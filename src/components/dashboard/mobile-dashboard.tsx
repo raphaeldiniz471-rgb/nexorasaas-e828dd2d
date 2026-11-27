@@ -26,6 +26,7 @@ import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { HudHero, HudWave } from "@/components/dashboard/hud";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 
@@ -468,7 +469,7 @@ export function MobileDashboard() {
   }
 
   return (
-    <div className="nx-account nx-suite w-full max-w-full overflow-x-hidden pb-10">
+    <div className="nx-account nx-suite nx-hud nx-hud-dashboard w-full max-w-full overflow-x-hidden pb-10">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -495,10 +496,10 @@ export function MobileDashboard() {
       </div>
 
       {/* Saudação */}
-      <div className="mt-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Visão geral</p>
-        <h1 className="mt-1 truncate text-2xl font-semibold">
-          {greeting()}, {me?.name || "bem-vindo"}
+      <HudHero className="mt-5">
+        <p className="nx-hud-pill">Nexora · Visão geral</p>
+        <h1 className="mt-4 text-2xl font-semibold">
+          {greeting()}, <span className="nx-hud-accent">{me?.name || "bem-vindo"}</span>
         </h1>
         <p className="mt-1 text-xs capitalize text-muted-foreground">
           {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
@@ -514,7 +515,8 @@ export function MobileDashboard() {
             <FileBarChart2 className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Relatórios</span>
           </Link>
         </div>
-      </div>
+        <div className="nx-hud-strip mt-5"><Rocket className="size-7" /><div><p className="text-sm font-semibold">Continue evoluindo!</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Seu próximo projeto começa aqui.</p></div></div>
+      </HudHero>
 
       <TrialOfferCard className="mt-4" />
 
@@ -560,15 +562,12 @@ export function MobileDashboard() {
       {/* Continue de onde parou */}
       {resume && (
         <Section title="Continue de onde parou">
-          <div className="nx-account-band relative overflow-hidden p-4">
+          <div className="relative overflow-hidden py-1">
             <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">
               Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
             </div>
-            <div className="mt-3 text-2xl font-bold tabular-nums">{projectProgress(resume)}%</div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/50">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${projectProgress(resume)}%` }} />
-            </div>
+            <div className="mt-4 flex items-center gap-3"><span className="nx-hud-kpi-icon"><Folder className="size-6" /></span><span className="text-sm font-medium">{statusLabel(resume).text}</span></div>
             <Link
               to="/projeto/$projectId/console"
               params={{ projectId: resume.id }}
@@ -582,8 +581,8 @@ export function MobileDashboard() {
 
       {/* Finanças do mês */}
       <Section title="Financeiro do mês" actionLabel="Ver detalhes" to="/relatorios">
-        <div className="nx-suite-card rounded-lg border border-border/70">
-          <div className="p-4">
+        <div>
+          <div className="pb-4">
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Lucro líquido</div>
             <div className={`mt-1 truncate text-2xl font-semibold tabular-nums ${fin.profit < 0 ? "text-destructive" : ""}`}>{brl(fin.profit)}</div>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
@@ -591,7 +590,7 @@ export function MobileDashboard() {
               <FinCell label="Despesas" value={brl(fin.expense)} tone="text-destructive" />
             </div>
           </div>
-          <div className="border-t border-border/60 p-4">
+          <div className="border-t border-border/60 pt-4">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium"><Target className="h-3.5 w-3.5 shrink-0 text-primary" /> Meta de faturamento</div>
@@ -644,7 +643,7 @@ export function MobileDashboard() {
             to="/ai-builder"
           />
         ) : (
-          <div className="nx-suite-card divide-y divide-border/60 rounded-lg border border-border/70">
+          <div className="divide-y divide-border/60">
             {projects.slice(0, 5).map((p) => {
               const st = statusLabel(p);
               return (
@@ -670,7 +669,7 @@ export function MobileDashboard() {
       <Section title="Recomendações">
         <div className="space-y-2">
           {insights.length === 0 ? (
-            <div className="rounded-lg nx-suite-card border border-border/70 p-4">
+            <div className="nx-hud-list-item p-4">
               <div className="text-sm font-semibold">Tudo em ordem</div>
               <div className="text-xs text-muted-foreground">Você está em dia com seus projetos.</div>
             </div>
@@ -679,7 +678,7 @@ export function MobileDashboard() {
               <Link
                 key={i.title}
                 to={i.to}
-                className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3"
+                className="flex items-center gap-3 nx-hud-list-item p-3"
               >
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${i.tone}`}>
                   <i.icon className="h-4 w-4" />
@@ -697,7 +696,7 @@ export function MobileDashboard() {
 
       {/* Analytics */}
       <Section title="Consumo de créditos">
-        <div className="rounded-lg nx-suite-card border border-border/70 p-4">
+        <div className="nx-hud-list-item p-4">
           <div className="flex justify-end">
             <div className="inline-flex rounded-lg bg-muted/50 p-1">
               {PERIODS.map((p) => (
@@ -745,7 +744,7 @@ export function MobileDashboard() {
         {automations.length === 0 ? (
           <Empty title="Nenhuma automação programada." cta="Criar com a IA Nexora" to="/assistente" />
         ) : (
-          <div className="divide-y divide-border/60 rounded-lg nx-suite-card border border-border/70 px-3">
+          <div className="divide-y divide-border/60 nx-hud-list-item px-3">
             {automations.map((a) => (
               <div key={a.id} className="flex items-center gap-3 py-3">
                 <Clock className="h-5 w-5 shrink-0 text-primary" />
@@ -768,7 +767,7 @@ export function MobileDashboard() {
           <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financas" />
         ) : (
           <>
-            <div className="rounded-lg nx-suite-card border border-border/70 p-3">
+            <div className="nx-hud-list-item p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">Evolução da sobra</span>
                 <span className={`text-[11px] font-semibold ${evoDelta >= 0 ? "text-success" : "text-destructive"}`}>
@@ -799,7 +798,7 @@ export function MobileDashboard() {
                 const s = a.analysis_result?.summary ?? {};
                 const left = Number(s.totalReceived ?? 0) - Number(s.totalSpent ?? 0);
                 return (
-                  <div key={a.id} className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3">
+                  <div key={a.id} className="flex items-center gap-3 nx-hud-list-item p-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium">{a.file_name ?? "Avaliação"}</span>
                       <span className="block truncate text-[11px] text-muted-foreground">
@@ -825,7 +824,7 @@ export function MobileDashboard() {
         ) : (
           <div className="space-y-2">
             {recent.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3">
+              <div key={r.id} className="flex items-center gap-3 nx-hud-list-item p-3">
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${r.tone}`}>
                   <Sparkles className="h-3.5 w-3.5" />
                 </span>
@@ -865,18 +864,19 @@ function Metric({
   return (
     <Link
       to={to}
-      className="nx-suite-card flex min-w-0 flex-col rounded-lg border border-border/70 p-3.5"
+      className="nx-hud-kpi" data-tone={tone.includes("success") ? "green" : tone.includes("warning") ? "violet" : "blue"}
     >
+      <HudWave />
       <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <span className="truncate text-[11px] font-medium text-muted-foreground">{label}</span>
-        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${tone}`}>
+        <span className="text-[11px] font-medium leading-4 text-muted-foreground">{label}</span>
+        <span className="nx-hud-kpi-icon">
           <Icon className="h-3.5 w-3.5" />
         </span>
       </span>
       {value === null ? (
         <span className="mt-2 block h-7 w-16 animate-pulse rounded bg-muted/50" />
       ) : (
-        <span className="mt-2 block truncate text-2xl font-semibold tabular-nums">{value}</span>
+        <span className="nx-hud-kpi-value mt-3 block">{value}</span>
       )}
       {typeof bar === "number" ? (
         <span className="mt-2 flex items-center gap-2">
@@ -904,7 +904,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="nx-account-section mt-6 pt-5">
+    <section className={title === "Indicadores" ? "mt-6" : "nx-hud-panel mt-5 p-4"}>
       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h2 className="truncate text-base font-semibold">{title}</h2>
         {actionLabel && to ? (
@@ -920,7 +920,7 @@ function Section({
 
 function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
   return (
-    <Link to={to} className="flex items-center gap-4 rounded-lg nx-suite-card border border-border/70 p-4">
+    <Link to={to} className="flex items-center gap-4 nx-hud-list-item p-4">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted/50 text-muted-foreground">
         <FileBarChart2 className="h-5 w-5" />
       </span>

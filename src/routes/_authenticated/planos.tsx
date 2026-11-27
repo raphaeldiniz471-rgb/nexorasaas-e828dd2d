@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Sparkles, Zap, Globe, Layers, Rocket, Diamond, ArrowUpRight } from "lucide-react";
+import { Check, Sparkles, Zap, Globe, Layers, Send, Crown, Diamond, ShieldCheck, CalendarDays, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { HudHero } from "@/components/dashboard/hud";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { reconcileMpPayments } from "@/lib/mp.functions";
@@ -13,7 +13,6 @@ import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 import { TrialOfferDialog } from "@/components/billing/trial-offer-dialog";
 import { getTrialOffer } from "@/lib/billing-subscription.functions";
 import { CheckoutDialog } from "@/components/billing/checkout-dialog";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -30,9 +29,9 @@ export const Route = createFileRoute("/_authenticated/planos")({
 });
 
 const PLAN_META: Record<PublicPlan["slug"], { icon: typeof Layers; highlight: string }> = {
-  free: { icon: Layers, highlight: "50 créditos por dia" },
-  pro: { icon: Rocket, highlight: "150 créditos por dia" },
-  pro_plus: { icon: Diamond, highlight: "300 créditos por dia" },
+  free: { icon: Send, highlight: "50 créditos por dia" },
+  pro: { icon: Diamond, highlight: "150 créditos por dia" },
+  pro_plus: { icon: Crown, highlight: "300 créditos por dia" },
 };
 
 const COMPARE_ROWS: Array<[string, string, string, string]> = [
@@ -50,8 +49,7 @@ const COMPARE_ROWS: Array<[string, string, string, string]> = [
 
 
 function formatPrice(cents: number) {
-  if (cents === 0) return "R$ 0";
-  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function buttonLabel(slug: PublicPlan["slug"], current: Plan | undefined) {
@@ -112,21 +110,17 @@ function PlanosPage() {
   }
 
   return (
-    <main className="nx-suite nx-billing mx-auto w-full max-w-[1320px] space-y-10 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-      <header className="nx-billing-heading flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0 space-y-3">
-          <p className="text-xs font-semibold uppercase text-primary">Nexora · Assinatura</p>
-          <h1 className="text-3xl font-semibold sm:text-4xl">Planos Nexora</h1>
-          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Sua próxima criação começa com a capacidade certa.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+    <main className="nx-suite nx-billing nx-hud mx-auto w-full max-w-[1320px] space-y-10 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <HudHero>
+        <p className="nx-hud-pill">Nexora · Assinatura</p>
+        <h1 className="nx-hud-hero-title mt-5">Planos <span className="nx-hud-accent">Nexora</span></h1>
+        <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">Sua próxima criação começa com a capacidade certa.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           {billing ? <Badge variant="outline">Plano atual: {plans.find((plan) => plan.slug === billing.plan)?.name ?? billing.plan}</Badge> : null}
           <Button variant="outline" size="sm" asChild><Link to="/creditos">Créditos <ArrowUpRight className="size-4" /></Link></Button>
+          <span className="text-xs text-muted-foreground">Assinatura mensal</span>
         </div>
-      </header>
-      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>Free · Pro · Pro+</span><span className="rounded-md border border-border bg-secondary/40 px-3 py-2">Assinatura mensal</span>
-      </div>
+      </HudHero>
 
       <TrialOfferDialog
         open={trialOpen}
@@ -147,7 +141,7 @@ function PlanosPage() {
         } : undefined}
       />
 
-      <section aria-label="Planos disponíveis" className="nx-billing-plans">
+      <section aria-label="Planos disponíveis" className="nx-hud-plans">
         {orderedPlans.map((plan) => {
           const current = billing?.plan === plan.slug;
           const meta = PLAN_META[plan.slug];
@@ -155,66 +149,42 @@ function PlanosPage() {
           const popular = plan.slug === "pro";
           const disabled = loading || current || plan.slug === "free" || (billing?.plan === "pro_plus" && plan.slug === "pro");
           return (
-            <Card
-              key={plan.slug}
-              className={cn(
-                "nx-billing-plan relative flex min-h-full min-w-0 flex-col p-5 sm:p-6",
-                popular && "nx-billing-plan-featured",
-              )}
-            >
-              {popular ? (
-                <Badge className="nx-billing-plan-badge w-fit border border-primary/40 bg-primary/10 text-primary">
-                  <Sparkles className="mr-1 size-3" /> Pro
-                </Badge>
-              ) : null}
-              <div className="nx-billing-plan-summary space-y-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="nx-suite-mark"><PlanIcon className="size-5" aria-hidden="true" /></span>
-                    <h2 className="text-xl font-semibold">{plan.name}</h2>
-                  </div>
-                  {current ? <Badge variant="outline">Seu plano</Badge> : null}
-                </div>
-                <div>
-                  <p className="nx-billing-price font-semibold tabular-nums">
-                    {formatPrice(plan.priceCents)}
-                    {plan.priceCents > 0 ? <span className="text-sm font-normal text-muted-foreground">/mês</span> : null}
-                  </p>
-                  <p className="mt-2 min-h-6 text-sm text-muted-foreground">{plan.limits.subtitle}</p>
-                </div>
-                <div className="border-y border-border py-4">
-                  <p className="flex items-center gap-2 font-semibold text-foreground">
-                    <Zap className="h-5 w-5 text-primary" aria-hidden="true" /> {meta.highlight}
-                  </p>
+            <article key={plan.slug} data-tier={plan.slug} className="nx-hud-plan">
+              {popular ? <span className="nx-hud-plan-flag"><Sparkles className="size-3.5" /> Em destaque</span> : null}
+              {plan.slug === "pro_plus" ? <span className="nx-hud-plan-corner"><Crown className="size-3.5" /> Premium</span> : null}
+              <div className="flex min-h-24 items-center gap-4">
+                <span className="nx-hud-plan-icon"><PlanIcon className="size-8" aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h2 className="nx-hud-plan-name">{plan.name}</h2>
+                  {current ? <Badge variant="outline" className="mt-2 text-[10px]">Seu plano</Badge> : null}
                 </div>
               </div>
-
+              <p className="mt-3 min-h-12 text-sm leading-6 text-muted-foreground">{plan.limits.subtitle}</p>
+              <p className="nx-hud-plan-price mb-6 mt-6"><span className="cur">R$</span><strong>{formatPrice(plan.priceCents)}</strong>{plan.priceCents > 0 ? <span className="per">/mês</span> : null}</p>
+              <div className="flex items-center gap-2 border-y border-border py-4 text-sm font-semibold">
+                <Zap className="nx-hud-plan-check size-4 shrink-0" aria-hidden="true" /> {meta.highlight}
+              </div>
               <ul className="my-6 flex-1 space-y-3 text-sm leading-6">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5">
-                    <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>{feature}</span>
-                  </li>
+                  <li key={feature} className="flex items-start gap-2.5"><Check className="nx-hud-plan-check mt-1 size-4 shrink-0" aria-hidden="true" /><span>{feature}</span></li>
                 ))}
               </ul>
-
-              <div className="mb-5 border-t border-border/70 pt-5">
-                <p className="flex items-start gap-2 text-sm font-medium"><Globe className="mt-0.5 size-4 shrink-0 text-primary" /> {plan.limits.domain_text}</p>
+              <div className="mb-6 border-t border-border pt-4">
+                <p className="flex items-start gap-2 text-sm font-medium"><Globe className="nx-hud-plan-check mt-0.5 size-4 shrink-0" />{plan.limits.domain_text}</p>
                 {plan.limits.domain_description ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{plan.limits.domain_description}</p> : null}
               </div>
-
-              <Button
-                size="lg"
-                variant={popular ? "premium" : "outline"}
-                className="min-h-12 w-full"
-                disabled={disabled}
-                onClick={() => choosePlan(plan)}
-              >
-                {buttonLabel(plan.slug, billing?.plan)}
+              <Button size="lg" variant="outline" className="nx-hud-plan-cta" disabled={disabled} onClick={() => choosePlan(plan)}>
+                {buttonLabel(plan.slug, billing?.plan)}<ArrowRight className="size-4 shrink-0" />
               </Button>
-            </Card>
+            </article>
           );
         })}
+      </section>
+
+      <section className="nx-hud-trust" aria-label="Informações da assinatura">
+        <div><ShieldCheck className="size-7" /><span><strong className="block text-sm">Pagamento via Pix</strong><span className="text-xs text-muted-foreground">Confira antes de confirmar</span></span></div>
+        <div><CalendarDays className="size-7" /><span><strong className="block text-sm">Assinatura mensal</strong><span className="text-xs text-muted-foreground">Gerencie seu plano na conta</span></span></div>
+        <div><Zap className="size-7" /><span><strong className="block text-sm">Créditos diários</strong><span className="text-xs text-muted-foreground">Capacidade de acordo com o plano</span></span></div>
       </section>
 
       {billing?.isTrial ? (

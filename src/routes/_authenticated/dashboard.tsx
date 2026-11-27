@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { getCreditsState } from "@/lib/credits.functions";
+import { HudHero, HudWave } from "@/components/dashboard/hud";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -11,6 +14,9 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
   TrendingUp,
+  Folder,
+  Database,
+  Activity,
   TrendingDown,
   Wallet,
   Globe,
@@ -71,6 +77,9 @@ const LIVE_KEYS = [
   "appointments-upcoming",
   "dashboard-finance-analyses",
   "aulas",
+  "credits-state",
+  "dashboard-latest-project",
+  "dashboard-recent-ledger",
 ];
 
 const LIVE_TABLES = [
@@ -82,6 +91,7 @@ const LIVE_TABLES = [
   "edu_plan_items",
   "edu_lessons",
   "edu_reviews",
+  "nexora_credit_ledger",
 ];
 
 function Dashboard() {
@@ -89,6 +99,24 @@ function Dashboard() {
   const [goals, setGoals] = useGoals();
   const [editGoal, setEditGoal] = useState(false);
   const ym = currentMonth();
+  const creditsFn = useServerFn(getCreditsState);
+  const { data: credits } = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), staleTime: 15_000 });
+  const { data: latestProject } = useQuery({
+    queryKey: ["dashboard-latest-project"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("ai_builder_projects").select("id,name,status,updated_at,published_at").eq("is_archived", false).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  const { data: activity = [] } = useQuery({
+    queryKey: ["dashboard-recent-ledger"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("nexora_credit_ledger").select("id,delta,description,kind,created_at").gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()).order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
   // Dashboard sempre atualizado com tudo que o usuário faz na Nexora
   useEffect(() => {
@@ -257,38 +285,17 @@ function Dashboard() {
     evolution.length >= 2 ? evolution[evolution.length - 1].Sobra - evolution[0].Sobra : 0;
 
   return (
-    <div className="nx-account nx-suite space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header className="nx-account-heading relative py-6 sm:py-8">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
-          <div className="min-w-0">
-            <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Nexora · Visão geral
-            </span>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-semibold">
-              {profile?.name ? profile.name : "Bem-vindo"}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Visão consolidada da sua operação ·{" "}
-              <span className="capitalize">
-                {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-              </span>
-            </p>
-          </div>
-          <div className="hidden sm:block shrink-0 rounded-lg border border-border/60 bg-background/40 px-4 py-3 text-right">
-            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-              Resultado do mês
-            </div>
-            <div className="text-xl font-semibold tabular-nums">{brl(profit)}</div>
-          </div>
-        </div>
+    <div className="nx-account nx-suite nx-hud nx-hud-dashboard space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
+      <HudHero>
+        <p className="nx-hud-pill">Nexora · Visão geral</p>
+        <h1 className="nx-hud-hero-title mt-5">{new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite"}, <span className="nx-hud-accent">{profile?.name || "bem-vindo"}</span></h1>
+        <p className="mt-3 text-sm capitalize text-muted-foreground">{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Button asChild variant="premium"><Link to="/ai-builder"><Rocket className="h-4 w-4" />Criar projeto</Link></Button>
           <Button asChild variant="outline"><Link to="/assistente"><Sparkles className="h-4 w-4" />Assistente</Link></Button>
-          <Button asChild variant="ghost"><Link to="/perfil">Minha conta<ArrowUpRight className="h-4 w-4" /></Link></Button>
         </div>
-      </header>
-
-
+        <div className="nx-hud-strip mt-6"><Rocket className="size-8" /><div><p className="font-semibold">Continue evoluindo!</p><p className="mt-1 text-xs text-muted-foreground">Seu próximo projeto começa aqui.</p></div></div>
+      </HudHero>
 
       <TrialOfferCard />
       <TrialBanner />
@@ -296,67 +303,95 @@ function Dashboard() {
 
       {projectCount === 0 && sites.length === 0 && <AhaMomentPanel name={profile?.name} />}
 
-      {/* Visão geral do uso */}
-      <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Indicadores</h2>
-      <div className="!mt-3 grid gap-3 grid-cols-2 xl:grid-cols-4">
-        <MiniCard
-          icon={Globe}
-          label="Sites publicados"
-          value={String(sites.length)}
-          accent="text-success bg-success/10"
-          to="/meus-sites"
-        />
-        <MiniCard
-          icon={Rocket}
-          label="Projetos criados"
-          value={String(projectCount)}
-          accent="text-primary bg-primary/10"
-          to="/projetos"
-        />
-        <MiniCard
-          icon={CalIcon}
-          label="Compromissos"
-          value={String(appointments.length)}
-          accent="text-primary bg-primary/10"
-          to="/agendamentos"
-        />
-        <MiniCard
-          icon={FileBarChart}
-          label="Avaliações financeiras"
-          value={String(analyses.length)}
-          accent="text-warning bg-warning/10"
-          to="/financas"
-        />
+      <section aria-label="Indicadores" className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <MiniCard icon={Folder} label="Seus projetos" value={String(projectCount)} accent="blue" to="/projetos" />
+        <MiniCard icon={Database} label="Créditos" value={credits ? credits.unlimited ? "∞" : credits.total.toLocaleString("pt-BR") : "—"} accent="green" to="/creditos" />
+        <MiniCard icon={Activity} label="Atividade 30 dias" value={String(activity.length)} accent="violet" to="/relatorios" />
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+      {/* Evolução das avaliações financeiras */}
+      <Panel
+        title="Evolução das avaliações financeiras"
+        action={
+          evolution.length >= 2 ? (
+            <span
+              className={`text-xs font-medium ${delta >= 0 ? "text-success" : "text-destructive"}`}
+            >
+              {delta >= 0 ? "Melhora" : "Queda"} de {brl(Math.abs(delta))}
+            </span>
+          ) : null
+        }
+      >
+        <div className="h-[240px]">
+          {evolution.length === 0 ? (
+            <EmptyState
+              text="Envie um extrato em Finanças para ver sua evolução."
+              to="/financas"
+              cta="Analisar extrato"
+            />
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={evolution} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="sobra" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <Tooltip
+                  formatter={(v: any) => brl(Number(v))}
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Sobra"
+                  stroke="var(--primary)"
+                  strokeWidth={2.5}
+                  fill="url(#sobra)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </Panel>
+
+
+        <aside className="nx-hud-panel flex flex-col items-center justify-center p-6 text-center">
+          <h2 className="text-base font-semibold">Continue de onde parou</h2>
+          <span className="nx-hud-resume-icon my-5"><Rocket className="size-12" /></span>
+          {latestProject ? <>
+            <p className="w-full truncate text-lg font-semibold">{latestProject.name ?? "Projeto"}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{latestProject.published_at ? "Publicado" : "Em construção"} · {new Date(latestProject.updated_at).toLocaleDateString("pt-BR")}</p>
+            <Button asChild variant="premium" className="mt-5 w-full"><Link to="/projeto/$projectId/console" params={{ projectId: latestProject.id }}>Continuar editando<ArrowUpRight className="size-4" /></Link></Button>
+          </> : <><p className="text-sm text-muted-foreground">Nenhum projeto criado ainda.</p><Button asChild variant="premium" className="mt-5 w-full"><Link to="/ai-builder">Criar projeto<ArrowUpRight className="size-4" /></Link></Button></>}
+        </aside>
       </div>
 
-      {/* Faturamento do mês */}
-      <h2 className="pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Financeiro do mês</h2>
-      <div className="!mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Receita do mês"
-          value={income}
-          icon={TrendingUp}
-          color="text-success"
-          ring="bg-success/10"
-        />
-        <StatCard
-          label="Gastos do mês"
-          value={expense}
-          icon={TrendingDown}
-          color="text-destructive"
-          ring="bg-destructive/10"
-        />
-        <StatCard
-          label="Quanto sobra"
-          value={profit}
-          icon={Wallet}
-          color="text-primary"
-          ring="bg-primary/10"
-        />
-      </div>
-
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="nx-hud-panel p-6">
+          <div className="nx-hud-panel-head mb-3"><h2><Activity className="size-5 text-primary" />Atividades recentes</h2><Link to="/creditos" className="nx-hud-link">Ver tudo<ArrowUpRight className="size-4" /></Link></div>
+          {activity.length === 0 ? <EmptyState text="Nenhuma movimentação de créditos neste período." to="/ai-builder" cta="Criar projeto" /> : activity.slice(0, 5).map((item) => <div key={item.id} className="nx-hud-row">
+            <span className={`nx-hud-dot ${item.delta < 0 ? "bg-primary/10 text-primary" : "bg-success/10 text-success"}`}><Sparkles className="size-4" /></span>
+            <span className="min-w-0"><span className="block truncate text-sm font-medium">{item.delta < 0 ? "Créditos usados" : "Créditos adicionados"}</span><span className="block truncate text-xs text-muted-foreground">{item.description ?? item.kind}</span></span>
+            <time className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</time>
+          </div>)}
+        </section>
+        <section className="nx-hud-panel p-6">
+          <div className="nx-hud-panel-head"><h2><Wallet className="size-5 text-primary" />Resumo financeiro</h2><Link to="/financas" className="nx-hud-link">Ver detalhes<ArrowUpRight className="size-4" /></Link></div>
+          <p className="mt-6 text-xs uppercase text-muted-foreground">Lucro líquido do mês</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums">{brl(profit)}</p>
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Receitas</p><p className="mt-1 font-semibold text-success">{brl(income)}</p></div><div><p className="text-xs text-muted-foreground">Despesas</p><p className="mt-1 font-semibold text-destructive">{brl(expense)}</p></div></div>
       {/* Meta de faturamento */}
-      <div className="nx-account-band p-5">
+      <div className="mt-5 border-t border-border pt-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary grid place-items-center">
@@ -391,20 +426,20 @@ function Dashboard() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Realizado</div>
-            <div className="text-xl sm:text-2xl font-semibold tabular-nums">{brl(income)}</div>
+            <div className="text-base font-semibold tabular-nums">{brl(income)}</div>
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Meta</div>
-            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-primary">
+            <div className="text-base font-semibold tabular-nums text-primary">
               {brl(goals.monthlyGoal)}
             </div>
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Restante</div>
-            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-warning">
+            <div className="text-base font-semibold tabular-nums text-warning">
               {brl(Math.max(0, goals.monthlyGoal - income))}
             </div>
           </div>
@@ -419,6 +454,10 @@ function Dashboard() {
         <div className="text-[11px] text-muted-foreground mt-1">
           {goalPct.toFixed(0)}% da meta deste mês · zera automaticamente no dia 1º
         </div>
+      </div>
+
+
+        </section>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -507,60 +546,6 @@ function Dashboard() {
           )}
         </Panel>
       </div>
-
-      {/* Evolução das avaliações financeiras */}
-      <Panel
-        title="Evolução das avaliações financeiras"
-        action={
-          evolution.length >= 2 ? (
-            <span
-              className={`text-xs font-medium ${delta >= 0 ? "text-success" : "text-destructive"}`}
-            >
-              {delta >= 0 ? "Melhora" : "Queda"} de {brl(Math.abs(delta))}
-            </span>
-          ) : null
-        }
-      >
-        <div className="h-[240px]">
-          {evolution.length === 0 ? (
-            <EmptyState
-              text="Envie um extrato em Finanças para ver sua evolução."
-              to="/financas"
-              cta="Analisar extrato"
-            />
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={evolution} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="sobra" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-                <Tooltip
-                  formatter={(v: any) => brl(Number(v))}
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 8,
-                    fontSize: 12,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="Sobra"
-                  stroke="var(--primary)"
-                  strokeWidth={2.5}
-                  fill="url(#sobra)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
@@ -664,18 +649,14 @@ function MiniCard({
   return (
     <Link
       to={to}
-      className="nx-suite-card group relative overflow-hidden rounded-lg border p-5 transition-colors hover:border-primary/50"
+      className="nx-hud-kpi group" data-tone={accent}
     >
-      <div className="flex items-start justify-between">
-        <div
-          className={`h-9 w-9 rounded-lg grid place-items-center transition-transform duration-300 group-hover:scale-110 ${accent}`}
-        >
-          <Icon className="h-4 w-4" />
-        </div>
-        <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+      <HudWave />
+      <div className="flex items-center gap-4">
+        <span className="nx-hud-kpi-icon"><Icon className="size-6" /></span>
+        <span className="min-w-0"><span className="block text-sm text-muted-foreground">{label}</span><span className="nx-hud-kpi-value mt-2 block">{value}</span></span>
+        <span className="nx-hud-kpi-go ml-auto"><ArrowUpRight className="size-4" /></span>
       </div>
-      <div className="mt-3 text-2xl sm:text-3xl font-semibold tracking-normal tabular-nums">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );
 }
@@ -694,7 +675,7 @@ function Panel({
 }) {
   return (
     <div
-      className={`nx-account-section min-w-0 py-5 ${className}`}
+      className={`nx-hud-panel min-w-0 p-6 ${className}`}
     >
       <div className="flex justify-between items-center mb-4 gap-2">
         <h3 className="font-semibold flex items-center gap-2">

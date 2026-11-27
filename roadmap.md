@@ -36,3 +36,4 @@
 - [ ] Fase 1.2 — Mídia e streaming (player de áudio fixo, vídeo, catálogo, playlists, painel do criador)
 - [ ] Fase 2 — Login Google e perfis
 - [ ] Fase 3 — Assinaturas recorrentes e DRE
+- [x] Referências tecnológicas — Dashboard e Planos: topo ilustrado, indicadores integrados, três planos reais, sem garantia de sete dias; conferido autenticado em 351/768/1024/1280px, metas e abertura de checkout sem cobrança; 13 testes passaram.

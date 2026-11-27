@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Dashboard mobile — referência aplicada (Terra, indicadores 2×2, gráfico, financeiro e projetos); dados/consultas/ações preservados. Conta real conferida em 351/390/430px e desktop em 768/1280px, sem extravasamento ou erros; períodos, metas sem salvar e acesso a créditos verificados; 13 testes passaram.
 - [x] Dashboard — segunda proposta mobile gerada e inspecionada: hierarquia editorial, indicadores integrados e contraste de superfícies; somente imagem, sem alterar o sistema.
 - [x] Dashboard — imagem conceitual mobile gerada e revisada: indicadores 2×2, ações, atividade, financeiro e navegação inferior; sem métricas inventadas ou alteração da tela atual.
 - [ ] Conta do dono — limpeza solicitada; aguarda definição do escopo destrutivo antes de apagar dados; preservar acesso de dono.

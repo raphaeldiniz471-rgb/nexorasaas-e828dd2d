@@ -48,4 +48,4 @@
 - Account presentation uses `.nx-account` for both dashboard views and profile, reusing existing queries, goals and account/payment mutations — keeps visual changes separate from account behavior.
 
 - Messaging presentation is scoped by `.nx-messages` and reuses existing conversation, message, typing, attachment and AI operations — avoids a parallel messaging engine or changes to access rules.
-- Dashboard and Plans share `.nx-hud` tokens and `dashboard/hud.tsx` artwork; visual accents never determine prices or progress — keeps the reference-inspired presentation separate from real account data.
+- Dashboard and Plans share `.nx-hud` tokens; the mobile dashboard adds `.nx-mobile-executive` presentation and its own decorative Earth asset without changing queries, calculations or destinations — isolates the mobile reference design from desktop, billing and account behavior.

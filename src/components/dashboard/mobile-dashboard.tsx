@@ -18,6 +18,9 @@ import {
   Clock,
   Target,
   FileBarChart2,
+  Wallet,
+  Box,
+  BarChart3,
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,7 +29,7 @@ import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { HudHero, HudWave } from "@/components/dashboard/hud";
+import earthArt from "@/assets/nexora-mobile-earth.webp.asset.json";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 
@@ -469,12 +472,13 @@ export function MobileDashboard() {
   }
 
   return (
-    <div className="nx-account nx-suite nx-hud nx-hud-dashboard w-full max-w-full overflow-x-hidden pb-10">
+    <div className="nx-account nx-suite nx-hud nx-hud-dashboard nx-mobile-executive w-full max-w-full overflow-x-hidden pb-10">
+      <img src={earthArt.url} alt="" aria-hidden="true" className="nx-mobile-earth" width={1200} height={800} fetchPriority="high" />
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="nx-mobile-brandbar flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <img src={nexoraLogo.url} alt="Nexora" className="h-7 w-7 shrink-0 rounded-lg object-contain" />
-          <span className="truncate text-sm font-semibold tracking-[0.18em]">NEXORA</span>
+          <img src={nexoraLogo.url} alt="Nexora" className="nx-mobile-logo h-9 w-9 shrink-0 rounded-lg object-contain" />
+          <span className="truncate text-base font-semibold">NEXORA</span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Link
@@ -495,30 +499,14 @@ export function MobileDashboard() {
         </div>
       </div>
 
-      {/* Saudação */}
-      <HudHero className="mt-5">
-        <p className="nx-hud-pill">Nexora · Visão geral</p>
-        <h1 className="mt-4 text-2xl font-semibold">
-          {greeting()}, <span className="nx-hud-accent">{me?.name || "bem-vindo"}</span>
-        </h1>
-        <p className="mt-1 text-xs capitalize text-muted-foreground">
-          {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link to="/ai-builder" className="nx-account-create col-span-2 flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold">
-            <Plus className="h-4 w-4 shrink-0" /> <span className="truncate">Novo projeto</span>
-          </Link>
-          <Link to="/assistente" className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card/70 px-2 text-xs font-medium">
-            <Sparkles className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Assistente</span>
-          </Link>
-          <Link to="/relatorios" className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card/70 px-2 text-xs font-medium">
-            <FileBarChart2 className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Relatórios</span>
-          </Link>
-        </div>
-        <div className="nx-hud-strip mt-5"><Rocket className="size-7" /><div><p className="text-sm font-semibold">Continue evoluindo!</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Seu próximo projeto começa aqui.</p></div></div>
-      </HudHero>
-
-      <TrialOfferCard className="mt-4" />
+      {/* Saudação: arte atmosférica, sem painel em volta do conteúdo. */}
+      <section className="nx-mobile-welcome">
+        <h1>{greeting()}, {me?.name || "bem-vindo"}! <span aria-hidden="true">👋</span></h1>
+        <p>Sua jornada com a Nexora continua evoluindo.</p>
+        <Link to="/relatorios" className="nx-mobile-overview">
+          <span aria-hidden="true" /> Visão geral da sua conta <ArrowRight className="size-3.5" />
+        </Link>
+      </section>
 
       {/* Métricas */}
       <Section title="Indicadores">
@@ -530,14 +518,6 @@ export function MobileDashboard() {
             value={loading ? null : String(projects.length)}
             hint={projectsThisMonth ? `+${projectsThisMonth} este mês` : "Nenhum novo este mês"}
             to="/projetos"
-          />
-          <Metric
-            icon={Globe}
-            tone="bg-primary/15 text-primary"
-            label="Sites publicados"
-            value={loading ? null : String(sites.length)}
-            hint={sitesThisMonth ? `+${sitesThisMonth} este mês` : "Nenhum novo este mês"}
-            to="/meus-sites"
           />
           <Metric
             icon={Database}
@@ -556,31 +536,66 @@ export function MobileDashboard() {
             hint={activityDelta === null ? "eventos registrados" : `${activityDelta >= 0 ? "+" : "−"}${Math.abs(activityDelta).toFixed(1)}% vs mês anterior`}
             to="/relatorios"
           />
+          <Metric
+            icon={Globe}
+            tone="bg-primary/15 text-primary"
+            label="Sites publicados"
+            value={loading ? null : String(sites.length)}
+            hint={sitesThisMonth ? `+${sitesThisMonth} este mês` : "Nenhum novo este mês"}
+            to="/meus-sites"
+          />
         </div>
       </Section>
 
-      {/* Continue de onde parou */}
-      {resume && (
-        <Section title="Continue de onde parou">
-          <div className="relative overflow-hidden py-1">
-            <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
-              Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
+      {/* Analytics */}
+      <Section title="Consumo de créditos">
+        <div className="nx-mobile-consumption">
+          <div className="nx-mobile-period-row">
+            <div className="nx-mobile-periods">
+              {PERIODS.map((p) => (
+                <Button
+                  key={p.key}
+                  variant="ghost" size="sm" aria-pressed={period === p.key}
+                  onClick={() => setPeriod(p.key)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                    period === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {p.key}
+                </Button>
+              ))}
             </div>
-            <div className="mt-4 flex items-center gap-3"><span className="nx-hud-kpi-icon"><Folder className="size-6" /></span><span className="text-sm font-medium">{statusLabel(resume).text}</span></div>
-            <Link
-              to="/projeto/$projectId/console"
-              params={{ projectId: resume.id }}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
-            >
-              Continuar editando <ArrowRight className="h-4 w-4" />
-            </Link>
           </div>
-        </Section>
-      )}
+          <div className="nx-mobile-chart-body">
+            <div className="min-w-0">
+              <div className="text-[11px] text-muted-foreground">Créditos consumidos</div>
+              <div className="truncate text-xl font-bold tabular-nums">{periodUsed.toLocaleString("pt-BR")}</div>
+            </div>
+            <div className="nx-mobile-chart">
+              {hasChart ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chart} margin={{ top: 10, right: 8, left: 8, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="nxmob" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="i" tick={false} axisLine={{ stroke: "var(--border)" }} tickLine={false} />
+                    <Tooltip formatter={(value: number) => [value.toLocaleString("pt-BR"), "Créditos"]} labelFormatter={() => "Consumo no período"} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    <Area type="monotone" dataKey="v" stroke="var(--primary)" strokeWidth={2.5} fill="url(#nxmob)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="nx-mobile-chart-empty">Sem consumo de créditos neste período</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </Section>
 
       {/* Finanças do mês */}
-      <Section title="Financeiro do mês" actionLabel="Ver detalhes" to="/relatorios">
+      <Section title="Resumo financeiro" actionLabel="Ver detalhes" to="/relatorios">
         <div>
           <div className="pb-4">
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Lucro líquido</div>
@@ -629,7 +644,7 @@ export function MobileDashboard() {
       </Section>
 
       {/* Seus projetos */}
-      <Section title="Seus projetos" actionLabel="Ver todos" to="/projetos">
+      <Section title="Projetos recentes" actionLabel="Ver todos" to="/projetos">
         {loading ? (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (
@@ -651,19 +666,53 @@ export function MobileDashboard() {
                   key={p.id}
                   to="/projeto/$projectId/console"
                   params={{ projectId: p.id }}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3"
+                  className="nx-mobile-project-row"
                 >
+                  <span className="nx-mobile-project-cover" aria-hidden="true">
+                    {p.cover_image_url ? <img src={p.cover_image_url} alt="" loading="lazy" /> : <Folder className="size-5" />}
+                  </span>
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{p.name ?? "Projeto"}</span>
                     <span className="block truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"} · {ago(p.updated_at)}</span>
                   </span>
-                  <span className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-medium ${st.cls}`}>{st.text}</span>
+                  <span className={`nx-mobile-project-status shrink-0 rounded-md px-2 py-1 text-[10px] font-medium ${st.cls}`}>{st.text}</span>
                 </Link>
               );
             })}
           </div>
         )}
       </Section>
+
+      <div className="nx-mobile-quick-actions">
+        <Link to="/ai-builder" className="nx-account-create"><Plus className="size-4" /> Novo projeto</Link>
+        <Link to="/relatorios"><FileBarChart2 className="size-4" /> Relatórios</Link>
+      </div>
+      <Link to="/assistente" className="nx-mobile-assistant">
+        <Sparkles className="size-8" aria-hidden="true" />
+        <span><strong>Precisa de ajuda?</strong><span>Converse com a IA da Nexora.</span></span>
+        <ArrowRight className="size-5" aria-hidden="true" />
+      </Link>
+      <TrialOfferCard className="mt-4" />
+
+      {/* Continue de onde parou */}
+      {resume && (
+        <Section title="Continue de onde parou">
+          <div className="relative overflow-hidden py-1">
+            <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">
+              Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
+            </div>
+            <div className="mt-4 flex items-center gap-3"><span className="nx-hud-kpi-icon"><Folder className="size-6" /></span><span className="text-sm font-medium">{statusLabel(resume).text}</span></div>
+            <Link
+              to="/projeto/$projectId/console"
+              params={{ projectId: resume.id }}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
+            >
+              Continuar editando <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Section>
+      )}
 
       {/* Nexora Intelligence */}
       <Section title="Recomendações">
@@ -691,51 +740,6 @@ export function MobileDashboard() {
               </Link>
             ))
           )}
-        </div>
-      </Section>
-
-      {/* Analytics */}
-      <Section title="Consumo de créditos">
-        <div className="nx-hud-list-item p-4">
-          <div className="flex justify-end">
-            <div className="inline-flex rounded-lg bg-muted/50 p-1">
-              {PERIODS.map((p) => (
-                <Button
-                  key={p.key}
-                  variant="ghost" size="sm" aria-pressed={period === p.key}
-                  onClick={() => setPeriod(p.key)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-                    period === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-                  }`}
-                >
-                  {p.key}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <div className="min-w-0">
-              <div className="text-[11px] text-muted-foreground">Créditos consumidos</div>
-              <div className="truncate text-xl font-bold tabular-nums">{periodUsed.toLocaleString("pt-BR")}</div>
-            </div>
-            <div className="h-14 w-32 shrink-0">
-              {hasChart ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chart} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="nxmob" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
-                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <Area type="monotone" dataKey="v" stroke="var(--primary)" strokeWidth={2} fill="url(#nxmob)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="grid h-full place-items-center text-[10px] text-muted-foreground">Sem dados</div>
-              )}
-            </div>
-          </div>
         </div>
       </Section>
 
@@ -864,30 +868,22 @@ function Metric({
   return (
     <Link
       to={to}
-      className="nx-hud-kpi" data-tone={tone.includes("success") ? "green" : tone.includes("warning") ? "violet" : "blue"}
+      className="nx-hud-kpi" data-tone={tone.includes("success") ? "green" : tone.includes("warning") ? "violet" : label === "Sites publicados" ? "gold" : "blue"}
     >
-      <HudWave />
-      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <span className="text-[11px] font-medium leading-4 text-muted-foreground">{label}</span>
-        <span className="nx-hud-kpi-icon">
-          <Icon className="h-3.5 w-3.5" />
-        </span>
+      <span className="nx-mobile-metric-icon"><Icon aria-hidden="true" /></span>
+      <span className="nx-mobile-metric-content">
+        <span className="nx-mobile-metric-label">{label}</span>
+        {value === null ? (
+          <span className="mt-2 block h-7 w-16 animate-pulse rounded bg-muted/50" />
+        ) : (
+          <span className="nx-hud-kpi-value">{value}</span>
+        )}
+        <span className="nx-mobile-metric-hint">{hint}</span>
+        {typeof bar === "number" && (
+          <span className="nx-mobile-metric-bar"><span style={{ width: `${Math.min(100, bar)}%` }} /></span>
+        )}
       </span>
-      {value === null ? (
-        <span className="mt-2 block h-7 w-16 animate-pulse rounded bg-muted/50" />
-      ) : (
-        <span className="nx-hud-kpi-value mt-3 block">{value}</span>
-      )}
-      {typeof bar === "number" ? (
-        <span className="mt-2 flex items-center gap-2">
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, bar)}%` }} />
-          </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{hint}</span>
-        </span>
-      ) : (
-        <span className="mt-2 block truncate text-[11px] text-muted-foreground">{hint}</span>
-      )}
+      <ArrowRight className="nx-mobile-metric-go" aria-hidden="true" />
     </Link>
   );
 }
@@ -904,9 +900,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={title === "Indicadores" ? "mt-6" : "nx-hud-panel mt-5 p-4"}>
-      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <h2 className="truncate text-base font-semibold">{title}</h2>
+    <section className={title === "Indicadores" ? "nx-mobile-indicators" : "nx-hud-panel nx-mobile-section mt-4 p-4"} data-section={title}>
+      <div className={title === "Indicadores" ? "sr-only" : "nx-mobile-section-head mb-3"}>
+        <h2 className="text-sm font-semibold">
+          {title === "Resumo financeiro" ? <Wallet aria-hidden="true" /> : title === "Projetos recentes" ? <Box aria-hidden="true" /> : title === "Consumo de créditos" ? <BarChart3 aria-hidden="true" /> : null}
+          {title}
+        </h2>
         {actionLabel && to ? (
           <Link to={to} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary">
             {actionLabel} <ChevronRight className="h-3.5 w-3.5" />

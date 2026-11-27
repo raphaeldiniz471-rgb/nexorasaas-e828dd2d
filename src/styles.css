@@ -1106,7 +1106,7 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
 }
 .nx-billing .nx-billing-plan { border-radius: 8px; padding-top: 48px; scroll-snap-align: start; box-shadow: var(--shadow-surface); }
 .nx-billing .nx-billing-plan-featured { border-color: var(--billing-line); background: var(--billing-surface); box-shadow: var(--shadow-elevated); }
-.nx-billing-plan-featured > .mb-5 { position: absolute; top: 12px; right: 20px; margin: 0; }
+.nx-billing-plan-badge { position: absolute; top: 12px; right: 20px; margin: 0; }
 .nx-billing-plan-summary { min-height: 224px; }
 .nx-billing-price { font-size: 34px; line-height: 1.2; white-space: nowrap; }
 .nx-billing-plan li { border-bottom: 1px solid var(--border); padding-bottom: 10px; }

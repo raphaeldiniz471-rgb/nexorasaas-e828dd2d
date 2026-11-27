@@ -169,7 +169,7 @@ function PlanosPage() {
               )}
             >
               {popular ? (
-                <Badge className="mb-5 w-fit border border-primary/40 bg-primary/10 text-primary">
+                <Badge className="nx-billing-plan-badge w-fit border border-primary/40 bg-primary/10 text-primary">
                   <Sparkles className="mr-1 size-3" /> Pro
                 </Badge>
               ) : null}

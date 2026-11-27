@@ -91,7 +91,7 @@ import { Route as SaasUsersRouteImport } from './routes/saas.users'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as AuthenticatedApresentacoesIdRouteImport } from './routes/_authenticated/apresentacoes.$id'
 import { Route as AuthenticatedConcursosSlugRouteImport } from './routes/_authenticated/concursos.$slug'
-import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
+import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes_.whatsapp'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
 import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
@@ -602,9 +602,9 @@ const AuthenticatedConcursosSlugRoute =
   } as any)
 const AuthenticatedConfiguracoesWhatsappRoute =
   AuthenticatedConfiguracoesWhatsappRouteImport.update({
-    id: '/whatsapp',
-    path: '/whatsapp',
-    getParentRoute: () => AuthenticatedConfiguracoesRoute,
+    id: '/configuracoes_/whatsapp',
+    path: '/configuracoes/whatsapp',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   id: '/',
@@ -1120,7 +1120,7 @@ export interface FileRoutesByFullPath {
   '/aulas': typeof AuthenticatedAulasRoute
   '/banco-de-dados': typeof AuthenticatedBancoDeDadosRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
+  '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/creditos': typeof AuthenticatedCreditosRoute
   '/crescimento': typeof AuthenticatedCrescimentoRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -1287,7 +1287,7 @@ export interface FileRoutesByTo {
   '/aulas': typeof AuthenticatedAulasRoute
   '/banco-de-dados': typeof AuthenticatedBancoDeDadosRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
+  '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/creditos': typeof AuthenticatedCreditosRoute
   '/crescimento': typeof AuthenticatedCrescimentoRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -1458,7 +1458,7 @@ export interface FileRoutesById {
   '/_authenticated/aulas': typeof AuthenticatedAulasRoute
   '/_authenticated/banco-de-dados': typeof AuthenticatedBancoDeDadosRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
-  '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
+  '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
   '/_authenticated/crescimento': typeof AuthenticatedCrescimentoRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -1509,7 +1509,7 @@ export interface FileRoutesById {
   '/nexorafinanceiro/': typeof NexorafinanceiroIndexRoute
   '/_authenticated/apresentacoes/$id': typeof AuthenticatedApresentacoesIdRoute
   '/_authenticated/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
-  '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
+  '/_authenticated/configuracoes_/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/_authenticated/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
   '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
@@ -2017,7 +2017,7 @@ export interface FileRouteTypes {
     | '/nexorafinanceiro/'
     | '/_authenticated/apresentacoes/$id'
     | '/_authenticated/concursos/$slug'
-    | '/_authenticated/configuracoes/whatsapp'
+    | '/_authenticated/configuracoes_/whatsapp'
     | '/_authenticated/crm/$id'
     | '/_authenticated/crm/auditoria'
     | '/_authenticated/crm/clientes'
@@ -2784,12 +2784,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConcursosSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/configuracoes/whatsapp': {
-      id: '/_authenticated/configuracoes/whatsapp'
-      path: '/whatsapp'
+    '/_authenticated/configuracoes_/whatsapp': {
+      id: '/_authenticated/configuracoes_/whatsapp'
+      path: '/configuracoes/whatsapp'
       fullPath: '/configuracoes/whatsapp'
       preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
-      parentRoute: typeof AuthenticatedConfiguracoesRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/crm/': {
       id: '/_authenticated/crm/'
@@ -3423,21 +3423,6 @@ const AuthenticatedCrmRouteRouteWithChildren =
     AuthenticatedCrmRouteRouteChildren,
   )
 
-interface AuthenticatedConfiguracoesRouteChildren {
-  AuthenticatedConfiguracoesWhatsappRoute: typeof AuthenticatedConfiguracoesWhatsappRoute
-}
-
-const AuthenticatedConfiguracoesRouteChildren: AuthenticatedConfiguracoesRouteChildren =
-  {
-    AuthenticatedConfiguracoesWhatsappRoute:
-      AuthenticatedConfiguracoesWhatsappRoute,
-  }
-
-const AuthenticatedConfiguracoesRouteWithChildren =
-  AuthenticatedConfiguracoesRoute._addFileChildren(
-    AuthenticatedConfiguracoesRouteChildren,
-  )
-
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardIdRoute: typeof AuthenticatedDashboardIdRoute
   AuthenticatedDashboardAuditoriaRoute: typeof AuthenticatedDashboardAuditoriaRoute
@@ -3476,7 +3461,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAulasRoute: typeof AuthenticatedAulasRoute
   AuthenticatedBancoDeDadosRoute: typeof AuthenticatedBancoDeDadosRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
-  AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
+  AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
   AuthenticatedCrescimentoRoute: typeof AuthenticatedCrescimentoRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
@@ -3505,6 +3490,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSoraRoute: typeof AuthenticatedSoraRoute
   AuthenticatedApresentacoesIdRoute: typeof AuthenticatedApresentacoesIdRoute
   AuthenticatedConcursosSlugRoute: typeof AuthenticatedConcursosSlugRoute
+  AuthenticatedConfiguracoesWhatsappRoute: typeof AuthenticatedConfiguracoesWhatsappRoute
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
   AuthenticatedEstudosIdRoute: typeof AuthenticatedEstudosIdRoute
   AuthenticatedJarvisIntegracoesRoute: typeof AuthenticatedJarvisIntegracoesRoute
@@ -3531,7 +3517,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAulasRoute: AuthenticatedAulasRoute,
   AuthenticatedBancoDeDadosRoute: AuthenticatedBancoDeDadosRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
-  AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
+  AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,
   AuthenticatedCrescimentoRoute: AuthenticatedCrescimentoRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
@@ -3560,6 +3546,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSoraRoute: AuthenticatedSoraRoute,
   AuthenticatedApresentacoesIdRoute: AuthenticatedApresentacoesIdRoute,
   AuthenticatedConcursosSlugRoute: AuthenticatedConcursosSlugRoute,
+  AuthenticatedConfiguracoesWhatsappRoute:
+    AuthenticatedConfiguracoesWhatsappRoute,
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,
   AuthenticatedEstudosIdRoute: AuthenticatedEstudosIdRoute,
   AuthenticatedJarvisIntegracoesRoute: AuthenticatedJarvisIntegracoesRoute,

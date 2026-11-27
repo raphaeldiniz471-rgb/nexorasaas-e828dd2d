@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { waGetConfig, waSaveConfig, waTestConnection, waEvolutionQr } from "@/lib/whatsapp.functions";
 
-export const Route = createFileRoute("/_authenticated/configuracoes/whatsapp")({
+export const Route = createFileRoute("/_authenticated/configuracoes_/whatsapp")({
   head: () => ({ meta: [
     { title: "Conexão WhatsApp — Nexora" },
     { name: "description", content: "Configurações de conexão e envio do WhatsApp." },

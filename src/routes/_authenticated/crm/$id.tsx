@@ -8,6 +8,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crm/$id")({
+  head: () => ({ meta: [
+    { title: "Detalhes do cliente — CRM Nexora" },
+    { name: "description", content: "Contato, status e notas do cliente na Nexora." },
+    { property: "og:title", content: "Detalhes do cliente — CRM Nexora" },
+    { property: "og:description", content: "Contato, status e notas do cliente na Nexora." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   component: CrmDetailView,
 });
 

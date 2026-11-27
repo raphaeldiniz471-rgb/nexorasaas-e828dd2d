@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/crm/auditoria")({
+  head: () => ({ meta: [{ title: "Auditoria — CRM Nexora" }, { name: "description", content: "Histórico de alterações dos clientes." }, { property: "og:title", content: "Auditoria — CRM Nexora" }, { property: "og:description", content: "Histórico de alterações dos clientes." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CrmAuditoriaView,
 });
 

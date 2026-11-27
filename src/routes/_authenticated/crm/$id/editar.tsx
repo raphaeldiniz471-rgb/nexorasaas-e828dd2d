@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/crm/$id/editar")({
+  head: () => ({ meta: [{ title: "Editar cliente — CRM Nexora" }, { name: "description", content: "Atualização dos dados do cliente." }, { property: "og:title", content: "Editar cliente — CRM Nexora" }, { property: "og:description", content: "Atualização dos dados do cliente." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CrmEditView,
 });
 

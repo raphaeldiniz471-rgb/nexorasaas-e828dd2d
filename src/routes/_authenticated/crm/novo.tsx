@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/crm/novo")({
+  head: () => ({ meta: [{ title: "Novo cliente — CRM Nexora" }, { name: "description", content: "Cadastro de contato e dados do cliente." }, { property: "og:title", content: "Novo cliente — CRM Nexora" }, { property: "og:description", content: "Cadastro de contato e dados do cliente." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: CrmNewView,
 });
 

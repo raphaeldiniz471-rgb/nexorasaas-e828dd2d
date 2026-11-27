@@ -51,12 +51,12 @@ function CoursePage() {
   const d: any = q.data;
   const exit = () => { setSession(null); qc.invalidateQueries({ queryKey: ["concursos"] }); };
 
-  if (session) return <div className="mx-auto max-w-3xl p-3 pb-24 sm:p-6"><QuestionPlayer {...session} courseSlug={slug} onExit={exit} /></div>;
+  if (session) return <div className="nx-suite mx-auto max-w-3xl p-3 pb-24 sm:p-6"><QuestionPlayer {...session} courseSlug={slug} onExit={exit} /></div>;
 
   const sub = subject ? d.subjects.find((s: any) => s.slug === subject) : null;
-  return <div className="mx-auto max-w-6xl space-y-6 p-3 pb-24 sm:p-6">
+  return <div className="nx-suite mx-auto max-w-6xl space-y-6 p-3 pb-24 sm:p-6">
     <Link to="/aulas" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Central de Estudos</Link>
-    <header className="overflow-hidden rounded-2xl border bg-card"><CourseCover name={d.course.title} coverUrl={d.course.cover_url} eager /><div className="grid gap-5 p-5 md:grid-cols-[1fr_280px]">
+    <header className="nx-suite-course overflow-hidden rounded-lg border bg-card"><CourseCover name={d.course.title} coverUrl={d.course.cover_url} eager /><div className="grid gap-5 p-5 md:grid-cols-[1fr_280px]">
       <div className="space-y-2"><Badge variant="secondary">{d.course.cargo}</Badge><h1 className="text-3xl font-semibold tracking-tight">{d.course.title}</h1><p className="text-sm text-muted-foreground">{d.course.description}</p></div>
       <div className="space-y-3"><div className="flex justify-between text-sm"><span>Progresso geral</span><strong>{d.progress}%</strong></div><Progress value={d.progress} />
         <p className="text-xs text-muted-foreground">{d.stats.total} questões · acerto {d.stats.accuracy ?? "—"}{d.stats.accuracy != null && "%"}</p>
@@ -65,7 +65,7 @@ function CoursePage() {
     </header>
 
     <Tabs defaultValue="disciplinas">
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+      <TabsList className="nx-suite-toolbar flex h-auto w-full flex-wrap justify-start gap-1">
         {[["disciplinas", "Disciplinas"], ["questoes", "Questões"], ["simulados", "Simulados"], ["desempenho", "Desempenho"], ["plano", "Plano"], ["edital", "Edital"], ["professor", "Professor"]].map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}
       </TabsList>
 

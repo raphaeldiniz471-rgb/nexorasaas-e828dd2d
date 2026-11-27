@@ -46,3 +46,5 @@
 - WhatsApp configuration is an unnested route at the existing URL; the general settings page remains independent — prevents the parent screen from hiding the connection form.
 - Billing presentation uses `.nx-billing` with horizontally comparable plan cards and the existing credit capsules; catalog, eligibility and payment handlers stay authoritative — prevents visual changes from inventing commercial offers.
 - Account presentation uses `.nx-account` for both dashboard views and profile, reusing existing queries, goals and account/payment mutations — keeps visual changes separate from account behavior.
+
+- Messaging presentation is scoped by `.nx-messages` and reuses existing conversation, message, typing, attachment and AI operations — avoids a parallel messaging engine or changes to access rules.

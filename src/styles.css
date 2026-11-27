@@ -1159,3 +1159,63 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
   .nx-billing-wallet dl > div:last-child { border: 0; padding-bottom: 0; }
   .nx-billing .credit-custom-card__visual { min-height: 220px; height: 220px; }
 }
+
+/* Messaging workspace: semantic surfaces, real message state, isolated from generated apps. */
+.nx-messages {
+  --message-accent: var(--success);
+  --message-line: color-mix(in oklab, var(--message-accent) 30%, var(--border));
+  --message-active: color-mix(in oklab, var(--message-accent) 9%, var(--card));
+  --message-outgoing: color-mix(in oklab, var(--message-accent) 16%, var(--card));
+  --message-canvas: color-mix(in oklab, var(--background) 90%, var(--success));
+  max-width: 1440px; margin-inline: auto; letter-spacing: 0;
+}
+.nx-messages-heading { padding-block: 0 20px; }
+.nx-messages h1, .nx-messages h2 { font-family: var(--font-display); letter-spacing: 0; }
+.nx-messages-brand { width: 44px; height: 44px; display: grid; place-items: center; color: var(--success); background: var(--message-active); border: 1px solid var(--message-line); border-radius: 8px; }
+.nx-messages-workspace { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: min(1000px, calc(100dvh - 192px)); min-height: 420px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); box-shadow: var(--shadow-elevated); }
+.nx-messages-sidebar { min-height: 0; flex-direction: column; background: var(--card); border-right: 1px solid var(--border); }
+.nx-messages-count { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.nx-messages-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.nx-messages-filter { height: 28px; padding: 0 10px; font-size: 10px; color: var(--muted-foreground); border-radius: 6px; }
+.nx-messages-filter[aria-pressed="true"] { background: var(--message-active); color: var(--message-accent); box-shadow: inset 0 0 0 1px var(--message-line); }
+.nx-messages-conversation { display: flex; width: 100%; height: 86px; padding: 16px; border-radius: 0; gap: 12px; text-align: left; justify-content: flex-start; border-bottom: 1px solid var(--border); }
+.nx-messages-conversation[aria-pressed="true"] { background: var(--message-active); box-shadow: inset 3px 0 var(--success); }
+.nx-messages-avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--message-active); color: var(--success); border: 1px solid var(--message-line); font-size: 13px; font-weight: 700; }
+.nx-messages-avatar-small { width: 40px; height: 40px; }
+.nx-messages-presence { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--success); border: 2px solid var(--card); }
+.nx-messages-unread { min-width: 20px; height: 20px; padding-inline: 6px; font-size: 10px; color: var(--foreground); background: var(--message-outgoing); border-color: var(--message-line); }
+.nx-messages-pane { flex-direction: column; min-width: 0; min-height: 0; background: var(--message-canvas); }
+.nx-messages-topbar { min-height: 72px; padding: 12px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+.nx-messages-ai-label { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; padding: 2px 6px; border-radius: 4px; background: var(--accent); color: var(--primary); }
+.nx-messages-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.nx-messages-date { display: flex; justify-content: center; padding: 8px 0 16px; }
+.nx-messages-date span { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 10px; color: var(--muted-foreground); }
+.nx-messages-bubble { position: relative; max-width: 82%; min-width: 80px; border-radius: 8px 8px 8px 2px; padding: 10px 12px; font-size: 13px; line-height: 1.6; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-surface); overflow-wrap: anywhere; }
+.nx-messages-bubble-mine { border-radius: 8px 8px 2px 8px; background: var(--message-outgoing); border-color: var(--message-line); }
+.nx-messages-bubble-ai { border-color: color-mix(in oklab, var(--primary) 28%, var(--border)); }
+.nx-messages-bubble :where(audio, video, img) { max-width: 100%; }
+.nx-messages-bubble audio { width: 260px; }
+.nx-messages-reply { position: absolute; left: -12px; top: -12px; width: 28px; height: 28px; background: var(--card); border: 1px solid var(--border); border-radius: 50%; opacity: 0; }
+.group:hover .nx-messages-reply, .nx-messages-reply:focus-visible { opacity: 1; }
+.nx-messages-composer { position: relative; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); flex-shrink: 0; }
+.nx-messages-tool { flex-shrink: 0; width: 36px; height: 36px; color: var(--muted-foreground); }
+.nx-messages-input { min-width: 0; width: 100%; flex: 1; min-height: 40px; max-height: 128px; resize: none; border-radius: 8px; padding: 10px 12px; font-size: 13px; background: var(--card); border: 1px solid var(--input); color: var(--foreground); outline: none; }
+.nx-messages-input:focus-visible { border-color: var(--message-accent); }
+.nx-messages-send { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; background: var(--message-outgoing); border: 1px solid var(--message-line); color: var(--success); }
+.nx-messages-send:hover { background: var(--message-active); }
+.nx-messages-emojis { position: absolute; z-index: 10; bottom: 72px; left: 12px; right: 12px; max-width: 340px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--popover); box-shadow: var(--shadow-elevated); }
+.nx-messages-emojis button { width: 100%; }
+.nx-messages-empty-mark { width: 80px; height: 80px; display: grid; place-items: center; border: 1px solid var(--message-line); border-radius: 8px; background: var(--message-active); color: var(--success); margin-inline: auto; }
+@media (max-width: 1023px) { .nx-messages-workspace { grid-template-columns: 280px minmax(0, 1fr); } .nx-messages-thread { padding: 20px; } }
+@media (max-width: 767px) {
+  .nx-messages-heading { padding-bottom: 14px; }
+  .nx-messages-workspace { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 222px); min-height: 300px; }
+  .nx-messages-topbar { min-height: 64px; padding: 10px; gap: 8px; }
+  .nx-messages-sidebar { border-right: 0; }
+  .nx-messages-thread { padding: 16px; }
+  .nx-messages-composer { padding: 10px; }
+  .nx-messages-composer > div:last-child { gap: 4px; }
+  .nx-messages-bubble { max-width: 88%; }
+  .nx-messages-reply { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .nx-messages *, .nx-messages *::before { animation: none; transition: none; } }

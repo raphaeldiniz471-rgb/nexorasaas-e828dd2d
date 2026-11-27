@@ -173,7 +173,7 @@ export function ChatView({
           {empty ? (
             <div className="nx-assist-enter pt-2 sm:pt-6">
               <div className="flex flex-col items-center text-center">
-                <img src={orbImg} alt="" width={1024} height={1024} className="w-64 max-w-[75vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen sm:w-80" />
+                <img src={orbImg} alt="" width={1024} height={1024} className="w-56 max-w-[70vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen [mask-image:radial-gradient(circle,black_52%,transparent_71%)] sm:w-72" />
                 <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                   {greeting().replace(".", "")}{name ? <>, <span className="text-gradient-brand">{name}!</span></> : "!"}
                 </h2>
@@ -190,7 +190,7 @@ export function ChatView({
           ) : (
             <>
               <div className="flex justify-center">
-                <img src={orbImg} alt="" width={1024} height={1024} className="w-40 max-w-[50vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen sm:w-52" />
+                <img src={orbImg} alt="" width={1024} height={1024} className="w-36 max-w-[45vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen [mask-image:radial-gradient(circle,black_52%,transparent_71%)] sm:w-44" />
               </div>
               {history.data?.hasMore && (
                 <div className="text-center">

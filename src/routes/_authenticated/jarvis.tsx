@@ -339,10 +339,10 @@ function Jarvis() {
     <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       <img src={bgPortrait} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center portrait:block" />
       <img src={bgLandscape.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center landscape:block" />
-      <header className="relative z-10 flex items-center justify-between px-4 pt-4">
-        <Link to="/assistente" className="flex items-center gap-1.5 rounded-full border border-border bg-background/45 px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
+      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-4">
+        <Link to="/assistente" className="flex items-center gap-1.5 rounded-full border border-border bg-background/45 px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:text-foreground justify-self-start"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
         <span className="text-gradient-brand whitespace-nowrap font-display text-xs font-semibold tracking-[0.18em]">NEXORA TALK</span>
-        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-full border border-border bg-background/45 p-2 backdrop-blur-md hover:text-primary"><Plug className="h-4 w-4" /></Link> : <span className="w-24" />}
+        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="justify-self-end rounded-full border border-border bg-background/45 p-2 backdrop-blur-md hover:text-primary"><Plug className="h-4 w-4" /></Link> : <span />}
       </header>
 
       {/* Orbe no centro do portal do fundo (49% em pé, 42% deitado). */}
@@ -361,7 +361,7 @@ function Jarvis() {
           <span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : st === "processing" || st === "executing" ? "bg-accent animate-bounce" : st === "speaking" ? "bg-primary animate-ping" : st === "error" ? "bg-destructive" : "bg-muted-foreground"}`} />
           {st === "listening" ? "OUVINDO…" : st === "processing" ? "PENSANDO…" : st === "executing" ? "EXECUTANDO…" : st === "speaking" ? "FALANDO…" : LABEL[st].toUpperCase()}
         </span>
-        {st === "idle" && <p className="text-xs text-muted-foreground drop-shadow">Toque no orbe para falar</p>}
+        {st === "idle" && <p className="rounded-full bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">Toque no orbe para falar</p>}
         {st === "listening" && input && <p className="max-w-md text-center text-sm text-foreground/90 drop-shadow">“{input}”</p>}
       </div>
 

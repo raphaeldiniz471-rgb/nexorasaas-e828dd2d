@@ -109,8 +109,7 @@ function AssistentePage() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <Link to="/dashboard" aria-label="Sair do assistente" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"><ArrowLeft className="h-4 w-4" /></Link>
-              <img src={logoAsset.url} alt="" className="h-8 w-8 shrink-0 object-contain lg:hidden" />
-              <div className="min-w-0">
+                            <div className="min-w-0">
                 <h1 className="truncate font-display text-base font-semibold">{active?.label ?? "Assistente"}</h1>
                 {active && <p className="hidden truncate text-xs text-muted-foreground sm:block">{active.hint}</p>}
               </div>

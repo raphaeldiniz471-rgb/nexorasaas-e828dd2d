@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Design Etapa 1 — Planos e Créditos: planos lado a lado com deslize no celular, saldo, recargas e extratos; verificação na conta do dono desktop/351px, cotação e confirmação prévia PIX sem cobrança; 13 testes passaram
 - [x] Design Bloco 1 — nova base visual (cores com profundidade, cartões, botões, campos) e tela de entrar/cadastrar em duas colunas
 - [x] Design Bloco 2 — Criador de Projetos: barra de ferramentas visível, chat, prévia ao lado dos painéis, galeria e abas; conferido em computador/celular com conta de teste
 - [x] Design Bloco 3 — Assistente IA: menu visível, chat, Histórico, Automações, Memória e Nexora Talk; conferido em computador/celular com conta de teste

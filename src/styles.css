@@ -1091,3 +1091,45 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
   .nx-suite-stat { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .nx-suite *, .nx-suite *::before, .nx-suite *::after { animation: none; transition: none; } }
+
+/* Billing presentation reuses the catalog and payment controls unchanged. */
+.nx-billing {
+  --billing-line: color-mix(in oklab, var(--primary) 38%, var(--border));
+  --billing-surface: linear-gradient(145deg, color-mix(in oklab, var(--primary) 8%, var(--card)), var(--surface-1));
+}
+.nx-billing-heading { border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+.nx-billing-plans {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr);
+  align-items: stretch; gap: 18px; padding: 4px 2px 24px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.nx-billing .nx-billing-plan { border-radius: 8px; padding-top: 48px; scroll-snap-align: start; box-shadow: var(--shadow-surface); }
+.nx-billing .nx-billing-plan-featured { border-color: var(--billing-line); background: var(--billing-surface); box-shadow: var(--shadow-elevated); }
+.nx-billing-plan-featured > .mb-5 { position: absolute; top: 12px; right: 20px; margin: 0; }
+.nx-billing-plan-summary { min-height: 224px; }
+.nx-billing-price { font-size: 34px; line-height: 1.2; white-space: nowrap; }
+.nx-billing-plan li { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.nx-billing-plan li:last-child { border-bottom: 0; }
+.nx-billing-subscription { border-radius: 8px; background: var(--surface-1); }
+.nx-billing-wallet { display: grid; grid-template-columns: 1fr 2fr; border-block: 1px solid var(--border); background: var(--billing-surface); }
+.nx-billing-wallet-total { min-width: 0; padding: 28px; border-right: 1px solid var(--border); }
+.nx-billing-wallet-total > p { overflow-wrap: anywhere; }
+.nx-billing .credit-package-card { min-height: 0; border-radius: 8px; }
+.nx-billing .credit-package-card__visual { min-height: 180px; height: 180px; }
+.nx-billing .credit-package-card__visual .credit-capsule { transform: scale(.8); }
+.nx-billing .credit-package-card:hover, .nx-billing .credit-package-card.is-selected { transform: none; border-color: var(--billing-line); box-shadow: var(--shadow-elevated); }
+.nx-billing .credit-custom-card { border-radius: 8px; border-color: var(--billing-line); }
+.nx-billing-ledger-row > div { min-width: 0; overflow-wrap: anywhere; }
+.nx-billing-ledger-row > div:last-child { max-width: 160px; }
+@media (max-width: 1023px) {
+  .nx-billing-wallet { grid-template-columns: 1fr; }
+  .nx-billing-wallet-total { border-right: 0; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 639px) {
+  .nx-billing-plans { grid-auto-columns: minmax(260px, 88%); }
+  .nx-billing-wallet dl { gap: 20px; }
+  .nx-billing-wallet dl > div { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .nx-billing-wallet dl > div:last-child { border: 0; padding-bottom: 0; }
+  .nx-billing .credit-custom-card__visual { min-height: 220px; height: 220px; }
+}

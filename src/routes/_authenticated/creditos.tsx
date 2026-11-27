@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Sparkles, Zap, Gift, Clock, QrCode, Loader2 } from "lucide-react";
+import { Sparkles, Zap, Gift, Clock, QrCode, Loader2, ArrowUpRight, Activity } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -108,52 +108,37 @@ function CreditosPage() {
   const s = state.data;
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-6xl space-y-8">
-      <header className="text-center space-y-3">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight flex items-center justify-center gap-2">
-          <Sparkles className="h-7 w-7 text-violet-500" /> Créditos Nexora
-        </h1>
-        <p className="text-muted-foreground">
-          {s?.cycleLabel ? `${s.cycleLabel} para criar e evoluir seus projetos com a Nexora.` : "Créditos renovados todos os dias para criar e evoluir seus projetos com a Nexora."}
-        </p>
-
+    <main className="nx-suite nx-billing mx-auto w-full max-w-[1320px] space-y-10 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <header className="nx-billing-heading flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0 space-y-3">
+          <p className="text-xs font-semibold uppercase text-primary">Nexora · Carteira</p>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Créditos Nexora</h1>
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Seu saldo, suas recargas e cada movimento em um só lugar.</p>
+        </div>
+        <Button variant="outline" size="sm" asChild><Link to="/planos">Ver planos <ArrowUpRight className="size-4" /></Link></Button>
       </header>
 
-      <div className="grid sm:grid-cols-4 gap-3">
-        <Card className="p-5 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Zap className="h-3.5 w-3.5" /> Créditos gratuitos</div>
-          <div className="text-3xl font-bold mt-1">{s ? s.daily : "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">
-            {s ? `Seus créditos: ${s.daily} / ${s.cycleAllowance}` : "—"}
-          </div>
-        </Card>
-        <Card className="p-5 bg-gradient-to-br from-amber-500/10 to-transparent border-amber-500/30">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Gift className="h-3.5 w-3.5" /> Comprados</div>
-          <div className="text-3xl font-bold mt-1">{s?.bonus ?? "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">Não expiram na renovação</div>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Total disponível</div>
-          <div className="text-3xl font-bold mt-1">{s?.unlimited ? "∞" : (s?.total ?? "—")}</div>
-          <div className="text-xs text-muted-foreground mt-1">
-            {s?.reserved ? `${s.reserved} em uso agora` : "Nada reservado"}
-          </div>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Próxima renovação</div>
-          <div className="text-2xl font-bold mt-1">{s ? formatCountdown(s.nextResetAt) : "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">{s?.cycleLabel ?? "—"}</div>
-        </Card>
-      </div>
+      <section aria-label="Saldo de créditos" className="nx-billing-wallet">
+        <div className="nx-billing-wallet-total">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Sparkles className="size-4 text-primary" /> Total disponível</p>
+          <p className="mt-4 text-5xl font-semibold tabular-nums">{s?.unlimited ? "∞" : s?.total?.toLocaleString("pt-BR") ?? "—"}</p>
+          <p className="mt-3 text-xs text-muted-foreground">{s?.reserved ? `${s.reserved} em uso agora` : "Nada reservado"}</p>
+        </div>
+        <dl className="grid min-w-0 grid-cols-1 gap-6 p-6 sm:grid-cols-3 lg:items-center">
+          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Zap className="size-4 text-primary" /> Créditos gratuitos</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{s?.daily?.toLocaleString("pt-BR") ?? "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">{s ? `De ${s.cycleAllowance} por ciclo` : "—"}</dd></div>
+          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Gift className="size-4 text-warning" /> Comprados</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{s?.bonus?.toLocaleString("pt-BR") ?? "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">Não expiram na renovação</dd></div>
+          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Clock className="size-4 text-success" /> Próxima renovação</dt><dd className="mt-2 text-xl font-semibold tabular-nums">{s ? formatCountdown(s.nextResetAt) : "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">{s?.cycleLabel ?? "—"}</dd></div>
+        </dl>
+      </section>
 
       <section className="credit-store space-y-6" aria-labelledby="credit-store-title">
         <div className="space-y-2">
-          <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">NÚCLEOS DE CRÉDITO</Badge>
-          <h2 id="credit-store-title" className="font-display text-2xl font-semibold md:text-3xl">Carregue sua cápsula Nexora</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">Quanto mais créditos você escolhe, mais carregado fica o núcleo. Créditos comprados não expiram na renovação diária.</p>
+          <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">RECARGAS</Badge>
+          <h2 id="credit-store-title" className="font-display text-2xl font-semibold md:text-3xl">Escolha sua recarga</h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">Créditos adicionais para seus próximos projetos. Não expiram na renovação diária.</p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {sortedPackages.map((p) => {
             const active = selectedCredits === p.credits;
             return (
@@ -169,8 +154,10 @@ function CreditosPage() {
                   <div className="text-3xl font-bold tabular-nums">{p.credits.toLocaleString("pt-BR")}</div>
                   <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Créditos</div>
                   <p className="mt-3 min-h-10 text-sm text-muted-foreground">{PACKAGE_COPY[p.credits] ?? "Créditos para criar com a Nexora"}</p>
-                  <div className="mt-4 text-xl font-semibold">{formatMoney(Number(p.price_brl))}</div>
+                  <div className="mt-4 text-2xl font-semibold tabular-nums">{formatMoney(Number(p.price_brl))}</div>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatMoney(Number(p.price_brl) / p.credits * 1000)} / 1.000 créditos</p>
                   <Button
+                    variant="premium"
                     className="mt-4 h-11 w-full"
                     onClick={() => { setSelectedCredits(p.credits); setSelection({ packageId: p.id, credits: p.credits, amount: Number(p.price_brl) }); }}
                   >
@@ -188,8 +175,8 @@ function CreditosPage() {
             <div className="space-y-5 p-5 sm:p-7">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Quantidade personalizada</div>
-                <h3 className="mt-2 text-2xl font-semibold">Defina o nível da cápsula</h3>
-                <p className="mt-2 text-sm text-muted-foreground">Escolha entre 500 e 100.000 créditos. O preço definitivo é calculado no servidor.</p>
+                <h3 className="mt-2 text-2xl font-semibold">Sua quantidade, sua recarga</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Escolha entre 500 e 100.000 créditos. O valor é confirmado antes do pagamento.</p>
               </div>
               <div className="space-y-3">
                 <Label htmlFor="custom-credits">Quantidade de créditos</Label>
@@ -215,6 +202,7 @@ function CreditosPage() {
                   <div className="mt-1 text-2xl font-bold tabular-nums">{quote.isPending || customQuote === null ? <span className="inline-flex items-center gap-2 text-base text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Calculando…</span> : formatMoney(customQuote)}</div>
                 </div>
                 <Button
+                  variant="premium"
                   className="h-12 sm:min-w-52"
                   disabled={!customValid || customQuote === null || quote.isPending}
                   onClick={() => { if (customQuote !== null) setSelection({ credits: customCredits, amount: customQuote }); }}
@@ -231,13 +219,13 @@ function CreditosPage() {
       </section>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">📊 Economia de créditos</h2>
+        <h2 className="flex items-center gap-2 text-xl font-semibold"><Activity className="size-5 text-primary" /> Economia de créditos</h2>
         <div className="grid lg:grid-cols-2 gap-4">
           <Card className="p-5">
             <h3 className="font-semibold mb-3">Operações recentes</h3>
             <div className="space-y-2 text-sm max-h-80 overflow-auto">
               {economy.data?.operations?.length ? economy.data.operations.map((o: any) => (
-                <div key={o.id} className="flex items-center justify-between border-b border-border/40 pb-2">
+                <div key={o.id} className="nx-billing-ledger-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border/40 pb-2">
                   <div>
                     <div className="font-medium">{o.operation_code}</div>
                     <div className="text-xs text-muted-foreground">
@@ -251,14 +239,14 @@ function CreditosPage() {
                     </div>
                   </div>
                 </div>
-              )) : <div className="text-xs text-muted-foreground">Nenhuma operação registrada ainda.</div>}
+              )) : <div className="nx-suite-empty text-xs text-muted-foreground">Nenhuma operação registrada ainda.</div>}
             </div>
           </Card>
           <Card className="p-5">
             <h3 className="font-semibold mb-3">Quanto custa cada ação</h3>
             <div className="space-y-1.5 text-sm max-h-80 overflow-auto">
               {opTypes.data?.length ? (opTypes.data as any[]).map((t) => (
-                <div key={t.code} className="flex items-center justify-between border-b border-border/30 pb-1.5">
+                <div key={t.code} className="nx-billing-ledger-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border/30 pb-1.5">
                   <span>{t.name}</span>
                   <span className="font-mono text-xs text-muted-foreground">
                     {t.min_cost === t.max_cost ? `${t.cost}` : `${t.min_cost}–${t.max_cost}`} ⚡
@@ -275,7 +263,7 @@ function CreditosPage() {
           <h3 className="font-semibold mb-3">Histórico de compras</h3>
           <div className="space-y-2 text-sm max-h-80 overflow-auto">
             {purchases.data?.length ? purchases.data.map((p) => (
-              <div key={p.id} className="flex items-center justify-between border-b border-border/40 pb-2">
+              <div key={p.id} className="nx-billing-ledger-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border/40 pb-2">
                 <div>
                   <div className="font-medium">⚡ {p.credits} créditos</div>
                   <div className="text-xs text-muted-foreground">{new Date(p.created_at).toLocaleString("pt-BR")} · {p.method ?? "—"}</div>
@@ -285,7 +273,7 @@ function CreditosPage() {
                   <Badge variant={p.status === "paid" ? "default" : "outline"} className="text-[10px]">{p.status}</Badge>
                 </div>
               </div>
-            )) : <div className="text-xs text-muted-foreground">Nenhuma compra ainda.</div>}
+            )) : <div className="nx-suite-empty text-xs text-muted-foreground">Nenhuma compra ainda.</div>}
           </div>
         </Card>
 
@@ -293,19 +281,19 @@ function CreditosPage() {
           <h3 className="font-semibold mb-3">Histórico de uso</h3>
           <div className="space-y-2 text-sm max-h-80 overflow-auto">
             {ledger.data?.length ? ledger.data.map((l) => (
-              <div key={l.id} className="flex items-center justify-between border-b border-border/40 pb-2">
+              <div key={l.id} className="nx-billing-ledger-row grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border/40 pb-2">
                 <div>
                   <div className="font-medium">{l.description ?? l.kind}</div>
                   <div className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("pt-BR")}</div>
                 </div>
-                <div className={`font-mono ${l.delta < 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                <div className={`font-mono ${l.delta < 0 ? "text-destructive" : "text-success"}`}>
                   {l.delta > 0 ? "+" : ""}{l.delta}
                 </div>
               </div>
-            )) : <div className="text-xs text-muted-foreground">Nenhuma movimentação ainda.</div>}
+            )) : <div className="nx-suite-empty text-xs text-muted-foreground">Nenhuma movimentação ainda.</div>}
           </div>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

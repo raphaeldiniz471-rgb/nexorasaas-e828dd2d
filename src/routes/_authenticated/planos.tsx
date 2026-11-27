@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Sparkles, Zap } from "lucide-react";
+import { Check, Sparkles, Zap, Globe, Layers, Rocket, Diamond, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,10 +29,10 @@ export const Route = createFileRoute("/_authenticated/planos")({
   }),
 });
 
-const PLAN_META: Record<PublicPlan["slug"], { emoji: string; highlight: string; domainIcon: string }> = {
-  free: { emoji: "🆓", highlight: "50 créditos por dia", domainIcon: "🌐" },
-  pro: { emoji: "🚀", highlight: "150 créditos por dia", domainIcon: "🌐" },
-  pro_plus: { emoji: "💎", highlight: "300 créditos por dia", domainIcon: "🌐" },
+const PLAN_META: Record<PublicPlan["slug"], { icon: typeof Layers; highlight: string }> = {
+  free: { icon: Layers, highlight: "50 créditos por dia" },
+  pro: { icon: Rocket, highlight: "150 créditos por dia" },
+  pro_plus: { icon: Diamond, highlight: "300 créditos por dia" },
 };
 
 const COMPARE_ROWS: Array<[string, string, string, string]> = [
@@ -118,14 +118,21 @@ function PlanosPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1320px] space-y-12 px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-      <header className="mx-auto max-w-3xl space-y-3 text-center">
-        <p className="text-sm font-semibold uppercase text-primary">Planos Nexora</p>
-        <h1 className="text-3xl font-bold sm:text-4xl lg:text-5xl">Crie no seu ritmo. Evolua sem limites.</h1>
-        <p className="text-base leading-7 text-muted-foreground sm:text-lg">
-          Escolha a capacidade ideal para seus projetos. Todos os planos permitem criar, editar e publicar com a Nexora.
-        </p>
+    <main className="nx-suite nx-billing mx-auto w-full max-w-[1320px] space-y-10 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <header className="nx-billing-heading flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0 space-y-3">
+          <p className="text-xs font-semibold uppercase text-primary">Nexora · Assinatura</p>
+          <h1 className="text-3xl font-semibold sm:text-4xl">Planos Nexora</h1>
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Sua próxima criação começa com a capacidade certa.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {billing ? <Badge variant="outline">Plano atual: {plans.find((plan) => plan.slug === billing.plan)?.name ?? billing.plan}</Badge> : null}
+          <Button variant="outline" size="sm" asChild><Link to="/creditos">Créditos <ArrowUpRight className="size-4" /></Link></Button>
+        </div>
       </header>
+      <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>Free · Pro · Pro+</span><span className="rounded-md border border-border bg-secondary/40 px-3 py-2">Assinatura mensal</span>
+      </div>
 
       <TrialOfferDialog
         open={trialOpen}
@@ -146,41 +153,42 @@ function PlanosPage() {
         } : undefined}
       />
 
-      <section aria-label="Planos disponíveis" className="grid items-stretch gap-5 lg:grid-cols-3">
+      <section aria-label="Planos disponíveis" className="nx-billing-plans">
         {orderedPlans.map((plan) => {
           const current = billing?.plan === plan.slug;
           const meta = PLAN_META[plan.slug];
+          const PlanIcon = meta.icon;
           const popular = plan.slug === "pro";
           const disabled = loading || current || plan.slug === "free" || (billing?.plan === "pro_plus" && plan.slug === "pro");
           return (
             <Card
               key={plan.slug}
               className={cn(
-                "relative flex min-h-full flex-col overflow-visible border-border/70 bg-card/80 p-6 shadow-lg backdrop-blur sm:p-7",
-                popular && "border-primary/60 bg-gradient-to-b from-primary/10 via-card to-card shadow-[0_18px_70px_-34px_var(--primary)] lg:-translate-y-2",
+                "nx-billing-plan relative flex min-h-full min-w-0 flex-col p-5 sm:p-6",
+                popular && "nx-billing-plan-featured",
               )}
             >
               {popular ? (
-                <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap border border-primary/40 bg-primary px-3 py-1 text-primary-foreground">
-                  ⭐ MAIS POPULAR
+                <Badge className="mb-5 w-fit border border-primary/40 bg-primary/10 text-primary">
+                  <Sparkles className="mr-1 size-3" /> Pro
                 </Badge>
               ) : null}
-              <div className="space-y-5">
+              <div className="nx-billing-plan-summary space-y-5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl" aria-hidden="true">{meta.emoji}</span>
-                    <h2 className="text-xl font-bold uppercase">{plan.name}</h2>
+                    <span className="nx-suite-mark"><PlanIcon className="size-5" aria-hidden="true" /></span>
+                    <h2 className="text-xl font-semibold">{plan.name}</h2>
                   </div>
                   {current ? <Badge variant="outline">Seu plano</Badge> : null}
                 </div>
                 <div>
-                  <p className="text-4xl font-bold">
+                  <p className="nx-billing-price font-semibold tabular-nums">
                     {formatPrice(plan.priceCents)}
                     {plan.priceCents > 0 ? <span className="text-sm font-normal text-muted-foreground">/mês</span> : null}
                   </p>
                   <p className="mt-2 min-h-6 text-sm text-muted-foreground">{plan.limits.subtitle}</p>
                 </div>
-                <div className={cn("rounded-lg border border-border/80 bg-secondary/45 p-4", popular && "border-primary/35 bg-primary/10")}>
+                <div className="border-y border-border py-4">
                   <p className="flex items-center gap-2 font-semibold text-foreground">
                     <Zap className="h-5 w-5 text-primary" aria-hidden="true" /> {meta.highlight}
                   </p>
@@ -197,14 +205,14 @@ function PlanosPage() {
               </ul>
 
               <div className="mb-5 border-t border-border/70 pt-5">
-                <p className="font-medium">{meta.domainIcon} {plan.limits.domain_text}</p>
+                <p className="flex items-start gap-2 text-sm font-medium"><Globe className="mt-0.5 size-4 shrink-0 text-primary" /> {plan.limits.domain_text}</p>
                 {plan.limits.domain_description ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{plan.limits.domain_description}</p> : null}
               </div>
 
               <Button
                 size="lg"
-                variant={popular ? "default" : "outline"}
-                className={cn("min-h-12 w-full", popular && "shadow-md shadow-primary/15")}
+                variant={popular ? "premium" : "outline"}
+                className="min-h-12 w-full"
                 disabled={disabled}
                 onClick={() => choosePlan(plan)}
               >
@@ -225,7 +233,7 @@ function PlanosPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="compare-heading" className="space-y-5">
+      <section aria-labelledby="compare-heading" className="nx-billing-plan-summary space-y-5">
         <div>
           <p className="text-sm font-semibold text-primary">Visão rápida</p>
           <h2 id="compare-heading" className="mt-1 text-2xl font-bold sm:text-3xl">Compare os planos</h2>
@@ -274,7 +282,7 @@ function PlanosPage() {
         </div>
       </section>
 
-      <SubscriptionPanel />
+      <SubscriptionPanel className="nx-billing-subscription" />
     </main>
   );
 }

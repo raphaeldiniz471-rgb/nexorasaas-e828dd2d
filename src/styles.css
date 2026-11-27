@@ -1219,3 +1219,91 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
   .nx-messages-reply { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .nx-messages *, .nx-messages *::before { animation: none; transition: none; } }
+
+/* HUD enterprise: Dashboard e Planos — vidro escuro, luz de borda azul elétrica e tons por indicador. */
+.nx-hud {
+  --hud-blue: oklch(0.66 0.21 258);
+  --hud-cyan: oklch(0.8 0.14 225);
+  --hud-green: var(--success);
+  --hud-violet: oklch(0.66 0.24 300);
+  --hud-gold: oklch(0.82 0.15 82);
+  --hud-coral: oklch(0.7 0.19 22);
+  --hud-line: color-mix(in oklab, var(--hud-blue) 30%, var(--border));
+  --hud-glass: linear-gradient(160deg, color-mix(in oklab, var(--hud-blue) 9%, var(--card)) 0%, color-mix(in oklab, var(--background) 92%, transparent) 100%);
+  --hud-glow: 0 0 0 1px color-mix(in oklab, var(--hud-blue) 16%, transparent), 0 24px 60px -28px color-mix(in oklab, var(--hud-blue) 55%, transparent);
+  --hud-text-gradient: linear-gradient(100deg, var(--hud-cyan) 0%, var(--hud-blue) 100%);
+  letter-spacing: 0;
+}
+.nx-hud h1, .nx-hud h2, .nx-hud h3 { font-family: var(--font-display); letter-spacing: 0; }
+.nx-hud-accent { background: var(--hud-text-gradient); background-clip: text; color: transparent; }
+.nx-hud-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; padding: 32px 32px 28px; border: 1px solid var(--hud-line); background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--hud-blue) 12%, transparent), transparent 55%), color-mix(in oklab, var(--background) 94%, var(--hud-blue)); box-shadow: var(--hud-glow); }
+.nx-hud-hero-art { position: absolute; inset: 0 0 0 auto; z-index: -1; width: min(68%, 820px); height: 100%; object-fit: cover; object-position: right center; mask-image: linear-gradient(90deg, transparent 0%, oklch(0 0 0) 42%); opacity: .92; pointer-events: none; }
+.nx-hud-hero-title { font-size: clamp(30px, 4.2vw, 52px); line-height: 1.05; font-weight: 700; }
+.nx-hud-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hud-line); border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--hud-cyan); background: color-mix(in oklab, var(--hud-blue) 12%, transparent); }
+.nx-hud-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; max-width: 560px; border: 1px solid var(--hud-line); border-radius: 12px; padding: 14px 18px; background: color-mix(in oklab, var(--background) 60%, transparent); backdrop-filter: blur(10px); }
+.nx-hud-strip svg { color: var(--hud-blue); }
+.nx-hud-panel { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--hud-line); border-radius: 14px; background: var(--hud-glass); box-shadow: var(--shadow-surface); }
+.nx-hud-panel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.nx-hud-panel-head h2 { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 16px; font-weight: 600; }
+.nx-hud-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--hud-blue); }
+.nx-hud-link:hover { color: var(--hud-cyan); }
+
+.nx-hud-kpi { --kpi: var(--hud-blue); position: relative; display: flex; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid color-mix(in oklab, var(--kpi) 40%, var(--border)); border-radius: 14px; padding: 20px 20px 22px; background: radial-gradient(110% 90% at 100% 100%, color-mix(in oklab, var(--kpi) 22%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in oklab, var(--kpi) 10%, var(--card)), color-mix(in oklab, var(--background) 92%, transparent)); box-shadow: 0 22px 50px -30px color-mix(in oklab, var(--kpi) 70%, transparent); transition: border-color 180ms ease, transform 180ms ease; }
+.nx-hud-kpi:hover { border-color: color-mix(in oklab, var(--kpi) 70%, var(--border)); transform: translateY(-2px); }
+.nx-hud-kpi[data-tone="green"] { --kpi: var(--hud-green); }
+.nx-hud-kpi[data-tone="violet"] { --kpi: var(--hud-violet); }
+.nx-hud-kpi[data-tone="gold"] { --kpi: var(--hud-gold); }
+.nx-hud-kpi-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; color: var(--kpi); background: color-mix(in oklab, var(--kpi) 16%, transparent); border: 1px solid color-mix(in oklab, var(--kpi) 35%, transparent); box-shadow: 0 0 24px -6px color-mix(in oklab, var(--kpi) 70%, transparent); }
+.nx-hud-kpi-value { font-family: var(--font-display); font-size: 32px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nx-hud-kpi-go { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--kpi) 45%, var(--border)); color: var(--foreground); background: color-mix(in oklab, var(--background) 60%, transparent); }
+.nx-hud-wave { position: absolute; inset: auto 0 0 0; z-index: 0; width: 100%; height: 56%; color: var(--kpi); pointer-events: none; opacity: .55; }
+.nx-hud-kpi > :not(.nx-hud-wave) { position: relative; z-index: 1; }
+
+.nx-hud-ring { --pct: 0; width: 148px; height: 148px; border-radius: 999px; display: grid; place-items: center; background: conic-gradient(var(--hud-blue) calc(var(--pct) * 1%), color-mix(in oklab, var(--hud-blue) 12%, var(--muted)) 0); box-shadow: 0 0 40px -10px color-mix(in oklab, var(--hud-blue) 70%, transparent); }
+.nx-hud-ring > span { display: grid; place-items: center; width: 118px; height: 118px; border-radius: 999px; background: color-mix(in oklab, var(--background) 92%, var(--hud-blue)); font-family: var(--font-display); font-size: 30px; font-weight: 700; }
+.nx-hud-dot { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; }
+.nx-hud-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-block: 11px; border-bottom: 1px solid var(--border); }
+.nx-hud-row:last-child { border-bottom: 0; }
+.nx-hud-bar { height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in oklab, var(--hud-blue) 12%, var(--muted)); }
+.nx-hud-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--hud-text-gradient); box-shadow: 0 0 12px color-mix(in oklab, var(--hud-blue) 60%, transparent); }
+
+/* Planos: três quadrados com luz própria */
+.nx-hud-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; padding-top: 18px; }
+.nx-hud-plan { --plan: var(--hud-blue); position: relative; display: flex; min-width: 0; flex-direction: column; border: 1px solid color-mix(in oklab, var(--plan) 30%, var(--border)); border-radius: 18px; padding: 28px 26px 26px; background: radial-gradient(90% 60% at 100% 0%, color-mix(in oklab, var(--plan) 16%, transparent), transparent 60%), linear-gradient(170deg, color-mix(in oklab, var(--plan) 7%, var(--card)), color-mix(in oklab, var(--background) 94%, transparent)); box-shadow: var(--shadow-surface); }
+.nx-hud-plan::before { content: ""; position: absolute; top: -1px; right: -1px; width: 96px; height: 96px; border-top-right-radius: 18px; background: linear-gradient(225deg, color-mix(in oklab, var(--plan) 70%, transparent) 0%, transparent 52%); opacity: .55; pointer-events: none; }
+.nx-hud-plan[data-tier="free"] { --plan: oklch(0.7 0.06 260); }
+.nx-hud-plan[data-tier="pro"] { --plan: var(--hud-blue); border-color: color-mix(in oklab, var(--hud-blue) 75%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--hud-blue) 40%, transparent), 0 0 46px -8px color-mix(in oklab, var(--hud-blue) 65%, transparent), var(--shadow-elevated); }
+.nx-hud-plan[data-tier="pro_plus"] { --plan: var(--hud-gold); border-color: color-mix(in oklab, var(--hud-gold) 55%, transparent); box-shadow: 0 0 40px -14px color-mix(in oklab, var(--hud-gold) 55%, transparent), var(--shadow-surface); }
+.nx-hud-plan[data-tier="pro_plus"]::before { opacity: .9; }
+.nx-hud-plan-icon { display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; border-radius: 16px; color: var(--plan); border: 1px solid color-mix(in oklab, var(--plan) 40%, var(--border)); background: color-mix(in oklab, var(--plan) 14%, var(--card)); box-shadow: 0 0 30px -8px color-mix(in oklab, var(--plan) 70%, transparent); }
+.nx-hud-plan-name { font-size: 30px; line-height: 1.1; font-weight: 700; }
+.nx-hud-plan-price { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nx-hud-plan-price strong { font-size: 52px; line-height: 1; }
+.nx-hud-plan-price .cur { font-size: 26px; }
+.nx-hud-plan-price .per { font-size: 15px; font-weight: 500; color: var(--muted-foreground); }
+.nx-hud-plan-check { color: var(--plan); }
+.nx-hud-plan-flag { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: 600; color: var(--primary-foreground); background: linear-gradient(100deg, var(--hud-blue), var(--hud-cyan)); box-shadow: 0 0 24px -4px color-mix(in oklab, var(--hud-blue) 80%, transparent); }
+.nx-hud-plan-corner { position: absolute; top: 14px; right: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--hud-gold); }
+.nx-hud-plan-cta { min-height: 52px; width: 100%; border-radius: 999px; font-weight: 600; }
+.nx-hud-plan[data-tier="pro"] .nx-hud-plan-cta { background: linear-gradient(100deg, var(--hud-blue), color-mix(in oklab, var(--hud-cyan) 70%, var(--hud-blue))); color: var(--primary-foreground); border: 0; box-shadow: 0 0 28px -6px color-mix(in oklab, var(--hud-blue) 80%, transparent); }
+.nx-hud-plan[data-tier="pro_plus"] .nx-hud-plan-cta { border-color: color-mix(in oklab, var(--hud-gold) 70%, transparent); color: var(--foreground); background: color-mix(in oklab, var(--hud-gold) 8%, transparent); }
+.nx-hud-trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--hud-line); border-radius: 14px; background: var(--hud-glass); }
+.nx-hud-trust > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 18px 22px; }
+.nx-hud-trust > div + div { border-left: 1px solid var(--border); }
+.nx-hud-trust svg { color: var(--hud-blue); }
+
+@media (max-width: 1023px) {
+  .nx-hud-plans { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(280px, 86%); overflow-x: auto; scroll-snap-type: x mandatory; padding: 22px 4px 12px; scrollbar-width: thin; }
+  .nx-hud-plan { scroll-snap-align: center; }
+}
+@media (max-width: 767px) {
+  .nx-hud-hero { padding: 22px 18px 20px; border-radius: 12px; }
+  .nx-hud-hero-art { width: 100%; opacity: .45; mask-image: linear-gradient(180deg, oklch(0 0 0) 0%, transparent 95%); }
+  .nx-hud-trust { grid-template-columns: minmax(0, 1fr); }
+  .nx-hud-trust > div + div { border-left: 0; border-top: 1px solid var(--border); }
+  .nx-hud-plan-price strong { font-size: 44px; }
+  .nx-hud-kpi-value { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-hud-kpi, .nx-hud-kpi:hover { transition: none; transform: none; }
+}

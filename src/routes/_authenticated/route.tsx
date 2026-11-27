@@ -56,6 +56,10 @@ function AuthedLayout() {
     return () => { cancelled = true; };
   }, [user, navigate, router]);
 
+  const isDashboard = useRouterState({
+    select: (router) => router.location.pathname === "/dashboard",
+  });
+
   const isFullscreen = useRouterState({
     select: (router) =>
       router.location.pathname === "/ai-builder" ||
@@ -84,14 +88,14 @@ function AuthedLayout() {
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         <SidebarInset className="flex-1 min-w-0">
-          <header className="h-14 flex items-center gap-3 border-b border-border/40 px-4 sticky top-0 z-20 bg-background/80 backdrop-blur">
+          <header className={`h-14 flex items-center gap-3 border-b border-border/40 px-4 sticky top-0 z-20 bg-background/80 backdrop-blur ${isDashboard ? "max-md:hidden" : ""}`}>
             <SidebarTrigger />
             <div className="text-sm text-muted-foreground">Nexora</div>
             <div className="ml-auto flex items-center gap-2">
               <GlobalSettingsButton align="right" />
             </div>
           </header>
-          <main className="flex-1 min-w-0 w-full p-3 sm:p-4 md:p-6 pb-24 overflow-x-hidden">
+          <main className={`flex-1 min-w-0 w-full p-3 sm:p-4 md:p-6 pb-24 overflow-x-hidden ${isDashboard ? "max-md:pt-0" : ""}`}>
             <Outlet />
           </main>
 

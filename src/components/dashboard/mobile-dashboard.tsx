@@ -28,6 +28,7 @@ import { getCreditsState } from "@/lib/credits.functions";
 import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
+import { useSidebar } from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
 import earthArt from "@/assets/nexora-mobile-earth.webp.asset.json";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
@@ -130,6 +131,7 @@ function statusLabel(p: Project) {
 }
 
 export function MobileDashboard() {
+  const { toggleSidebar, openMobile } = useSidebar();
   const qc = useQueryClient();
   const [goals, setGoals] = useGoals();
   const [goalDraft, setGoalDraft] = useState("");
@@ -476,10 +478,10 @@ export function MobileDashboard() {
       <img src={earthArt.url} alt="" aria-hidden="true" className="nx-mobile-earth" width={1200} height={800} fetchPriority="high" />
       {/* Header */}
       <div className="nx-mobile-brandbar flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <img src={nexoraLogo.url} alt="Nexora" className="nx-mobile-logo h-9 w-9 shrink-0 rounded-lg object-contain" />
+        <Button variant="ghost" onClick={toggleSidebar} aria-label="Abrir menu de navegação" aria-expanded={openMobile} title="Abrir menu de navegação" className="h-12 min-w-0 justify-start gap-2 p-0 hover:bg-transparent">
+          <img src={nexoraLogo.url} alt="" className="nx-mobile-logo h-9 w-9 shrink-0 rounded-lg object-contain" />
           <span className="truncate text-base font-semibold">NEXORA</span>
-        </div>
+        </Button>
         <div className="flex shrink-0 items-center gap-3">
           <Link
             to="/mensagens" aria-label="Mensagens"

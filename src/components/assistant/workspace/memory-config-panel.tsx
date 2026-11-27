@@ -40,9 +40,9 @@ export function MemoryConfigPanel({ row }: { row?: { id: string; value: string }
 
   return (
     <div className="mb-8 space-y-4">
-      <div className="rounded-2xl border border-primary/40 bg-card/50 p-5 text-center">
-        <div className="mx-auto mb-2 grid h-14 w-14 place-items-center rounded-full bg-primary/15 text-primary"><Brain className="h-7 w-7" /></div>
-        <h2 className="text-xl font-semibold">Memória do Assistente IA</h2>
+      <div className="glass-panel border-glow rounded-2xl p-5 text-center">
+        <div className="nx-assist-empty-icon mx-auto mb-2 grid h-14 w-14 place-items-center rounded-2xl"><Brain className="h-7 w-7" /></div>
+        <h2 className="font-display text-xl font-semibold">Memória do Assistente IA</h2>
         <p className="text-sm text-muted-foreground">Sua personalidade. Suas regras. Seu assistente. Tudo o que você configura aqui muda o jeito que ele pensa, conversa e age.</p>
       </div>
 
@@ -93,7 +93,7 @@ export function MemoryConfigPanel({ row }: { row?: { id: string; value: string }
         </Card>
       </div>
 
-      <div className="sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/90 px-4 py-3 backdrop-blur">
+      <div className="glass-panel sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
         <span className="flex items-center gap-2 text-xs text-muted-foreground"><Inf className="h-4 w-4 text-primary" /> {dirty ? "Alterações não salvas" : "Configurações salvas em sua memória"}</span>
         <Button size="sm" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>Salvar</Button>
       </div>

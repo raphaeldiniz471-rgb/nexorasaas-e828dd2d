@@ -116,25 +116,25 @@ export function AutomationsHub() {
   const top = view.k === "wizard" || view.k === "detail" ? null : view.k;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 p-4 md:p-6">
+    <div className="nx-assist-enter mx-auto w-full max-w-4xl space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">Automações</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight">Automações</h2>
           <p className="text-sm text-muted-foreground">Automatize tarefas que a Nexora pode executar para você.</p>
         </div>
-        <Button size="sm" className="gap-1" onClick={() => setView({ k: "wizard" })}><Plus className="h-4 w-4" /> Nova instância</Button>
+        <Button size="sm" variant="premium" className="gap-1" onClick={() => setView({ k: "wizard" })}><Plus className="h-4 w-4" /> Nova instância</Button>
       </div>
       {top && (
-        <div className="flex gap-1 overflow-x-auto border-b border-border/60">
+        <div className="nx-assist-tabs flex gap-1.5 overflow-x-auto">
           {tabs.map((t) => (
-            <button key={t.k} onClick={() => setView({ k: t.k } as View)}
-              className={`whitespace-nowrap px-3 py-2 text-sm ${top === t.k ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}>{t.label}</button>
+            <button key={t.k} type="button" aria-pressed={top === t.k} onClick={() => setView({ k: t.k } as View)}
+              className="nx-assist-tab">{t.label}</button>
           ))}
         </div>
       )}
       {view.k === "overview" && <Overview data={q.data} open={(id) => setView({ k: "detail", id })} />}
       {view.k === "mine" && (
-        <><AutomationsPanel /><AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} /></>
+        <><AutomationsPanel embedded /><AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} /></>
       )}
       {view.k === "wizard" && q.data && <Wizard data={q.data} edit={view.edit} onDone={(id) => setView(id ? { k: "detail", id } : { k: "mine" })} />}
       {view.k === "detail" && q.data && <Detail data={q.data} id={view.id} back={() => setView({ k: "mine" })} edit={(a) => setView({ k: "wizard", edit: a })} />}
@@ -167,11 +167,11 @@ function Overview({ data, open }: { data: any; open: (id: string) => void }) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
         {[["Ativas", active.length], ["Pausadas", autos.filter((a: any) => a.status === "paused").length], ["Contas", data?.accounts?.length ?? 0]].map(([l, v]) => (
-          <div key={l as string} className="rounded-xl border border-border/60 bg-card/40 p-3"><div className="text-2xl font-semibold">{v}</div><div className="text-xs text-muted-foreground">{l}</div></div>
+          <div key={l as string} className="nx-assist-card rounded-xl p-3"><div className="text-2xl font-semibold">{v}</div><div className="text-xs text-muted-foreground">{l}</div></div>
         ))}
       </div>
       {next ? (
-        <button onClick={() => open(next.id)} className="w-full rounded-xl border border-border/60 bg-card/40 p-4 text-left">
+        <button onClick={() => open(next.id)} className="w-full nx-assist-card rounded-xl p-4 text-left">
           <div className="text-xs text-muted-foreground">Próxima execução</div>
           <div className="font-medium">{next.name} · {fmt(next.next_run_at)}</div>
         </button>
@@ -187,10 +187,10 @@ function AutomationCatalog({ data, open, create }: { data: any; open: (id: strin
   return (
     <section aria-labelledby="automation-catalog-title" className="space-y-4">
       <div>
-        <p className="text-xs font-medium uppercase text-primary">Biblioteca Nexora</p>
-        <h3 id="automation-catalog-title" className="text-lg font-semibold">Minhas Automações</h3>
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">Biblioteca Nexora</p>
+        <h3 id="automation-catalog-title" className="font-display text-lg font-semibold">Minhas Automações</h3>
       </div>
-      <article className="group overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+      <article className="card-premium group overflow-hidden rounded-2xl">
         <div className="aspect-video overflow-hidden bg-muted">
           <img src={socialPublishingCover.url} alt="Publicação automática nas redes sociais" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" />
         </div>
@@ -293,11 +293,11 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
       </div>
       <ol className="flex gap-1 overflow-x-auto text-xs">
         {STEPS.map((s, i) => (
-          <li key={s} className={`whitespace-nowrap rounded-full px-3 py-1 ${i === step ? "bg-primary text-primary-foreground" : i < step ? "bg-secondary" : "text-muted-foreground"}`}>{i + 1}. {s}</li>
+          <li key={s} className={`whitespace-nowrap rounded-full border px-3 py-1 ${i === step ? "border-transparent bg-[image:var(--gradient-primary)] text-primary-foreground" : i < step ? "border-border bg-secondary" : "border-border text-muted-foreground"}`}>{i + 1}. {s}</li>
         ))}
       </ol>
 
-      <div className="rounded-2xl border border-border/60 bg-card/40 p-4">
+      <div className="nx-assist-card rounded-2xl p-4">
         {step === 0 && (
           <div className="space-y-4">
             <h4 className="font-medium">Contas sociais</h4>
@@ -484,20 +484,20 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border/60 pb-4">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-2"><StatusDot automation={a} runs={runs.data} /><span className="text-xs text-muted-foreground">Publicação automática nas redes sociais</span></div>
-          <h3 className="truncate text-xl font-semibold">{a.name}</h3>
+          <h3 className="truncate font-display text-xl font-semibold">{a.name}</h3>
           <p className="mt-1 text-sm text-muted-foreground">Ambiente independente para configurar, executar e acompanhar suas publicações.</p>
         </div>
         <Button size="icon" variant="ghost" aria-label="Fechar automação" title="Fechar automação" onClick={back}><X className="h-5 w-5" /></Button>
       </div>
       <Tabs defaultValue="overview" className="min-w-0">
-        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1">
+        <TabsList className="nx-assist-tabs h-auto w-full justify-start gap-1 overflow-x-auto border border-border bg-[color:var(--surface-1)] p-1">
           {tabItems.map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="shrink-0 gap-1.5"><Icon className="h-3.5 w-3.5" />{label}</TabsTrigger>)}
         </TabsList>
 
         <TabsContent value="overview" className="space-y-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[["Próxima execução", fmt(a.next_run_at)], ["Última execução", fmt(a.last_run_at)], ["Publicações", published], ["Contas", selectedAccounts.length]].map(([label, value]) => (
-              <div key={label as string} className="border-b border-border/60 p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 font-semibold">{value}</div></div>
+              <div key={label as string} className="nx-assist-card rounded-xl p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 font-semibold">{value}</div></div>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">

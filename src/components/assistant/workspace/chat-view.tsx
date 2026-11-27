@@ -47,6 +47,9 @@ async function readFile(file: File): Promise<Attachment | null> {
 }
 
 
+// Atalhos só preenchem a caixa de mensagem; nada é enviado sem o usuário confirmar.
+const STARTERS = ["Organizar meu dia", "Criar um PDF sobre ", "Criar uma automação para ", "Montar um plano de estudos para "];
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Bom dia." : h < 18 ? "Boa tarde." : "Boa noite.";
@@ -168,13 +171,20 @@ export function ChatView({
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto w-full max-w-3xl space-y-6">
           {empty ? (
-            <div className="pt-2 sm:pt-6">
+            <div className="nx-assist-enter pt-2 sm:pt-6">
               <div className="flex flex-col items-center text-center">
                 <img src={orbImg} alt="" width={1024} height={1024} className="w-64 max-w-[75vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen sm:w-80" />
-                <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-                  {greeting().replace(".", "")}{name ? <>, <span className="bg-gradient-to-r from-blue-400 to-violet-500 bg-clip-text text-transparent">{name}!</span></> : "!"}
-                </h1>
-                <p className="mt-2 text-lg text-foreground/75">Como posso ajudar você hoje?</p>
+                <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                  {greeting().replace(".", "")}{name ? <>, <span className="text-gradient-brand">{name}!</span></> : "!"}
+                </h2>
+                <p className="mt-2 text-lg text-muted-foreground">Como posso ajudar você hoje?</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  {STARTERS.map((t) => (
+                    <button key={t} type="button" className="nx-assist-tab" onClick={() => { setInput(t); taRef.current?.focus(); }}>
+                      <Sparkles className="h-3 w-3 text-primary" /> {t}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
@@ -223,7 +233,7 @@ export function ChatView({
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f, i) => (
-                <div key={i} className="group relative flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/60 py-1 pl-1.5 pr-6 text-xs">
+                <div key={i} className="nx-assist-card group relative flex items-center gap-1.5 rounded-lg py-1 pl-1.5 pr-6 text-xs">
                   {f.dataUrl ? (
                     <img src={f.dataUrl} alt={f.name} className="h-8 w-8 rounded object-cover" />
                   ) : (
@@ -231,6 +241,8 @@ export function ChatView({
                   )}
                   <span className="max-w-[9rem] truncate">{f.name}</span>
                   <button
+                    type="button"
+                    aria-label={`Remover ${f.name}`}
                     className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
                   >
@@ -240,7 +252,7 @@ export function ChatView({
               ))}
             </div>
           )}
-          <div className="flex items-end gap-2 items-center rounded-full border border-violet-400/25 bg-card/60 px-3 py-2 backdrop-blur-xl focus-within:border-blue-400/50">
+          <div className="nx-assist-composer flex items-center gap-2 rounded-3xl px-3 py-2">
             <input
               ref={fileRef}
               type="file"
@@ -251,9 +263,10 @@ export function ChatView({
             />
             <button
               type="button"
+              aria-label="Anexar imagem ou texto"
               title="Anexar imagem ou texto"
               onClick={() => fileRef.current?.click()}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
               <Paperclip className="h-4 w-4" />
             </button>
@@ -278,7 +291,9 @@ export function ChatView({
             />
             <Button
               size="icon"
-              className="h-10 w-10 shrink-0 rounded-full bg-blue-600 shadow-[0_0_20px_hsl(225_90%_55%/0.6)] hover:bg-blue-500"
+              variant="premium"
+              aria-label="Enviar mensagem"
+              className="h-10 w-10 shrink-0 rounded-full"
               disabled={(!input.trim() && files.length === 0) || send.isPending}
               onClick={() => submit(input)}
             >
@@ -315,7 +330,7 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
             )}
           </div>
         )}
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+        <div className="nx-assist-bubble-user max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md px-4 py-2.5 text-sm text-foreground">
           {message.content}
         </div>
       </div>
@@ -337,14 +352,14 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
       {message.actions?.protocol && !message.id.startsWith("tmp-") && <ProtocolCard messageId={message.id} draft={message.actions.protocol} />}
 
       {executed.length > 0 && (
-        <div className="space-y-1 rounded-xl border border-border/60 bg-card/40 px-3 py-2">
+        <div className="nx-assist-card space-y-1 rounded-xl px-3 py-2">
           {executed.map((a, i) => a.artifact && a.ok ? (
             <Button key={i} type="button" variant="ghost" size="sm" className="h-8 w-full justify-start gap-2 px-1 text-xs" onClick={() => onArtifact(a.artifact)}>
               <FileText className="h-3.5 w-3.5 text-primary" /> {a.artifact.filename}<Download className="ml-auto h-3.5 w-3.5" />
             </Button>
           ) : (
             <div key={i} className="flex items-center gap-2 text-xs">
-              {a.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
+              {a.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-success" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
               <span className={a.ok ? "text-foreground" : "text-destructive"}>{a.label}{a.error ? ` — ${a.error}` : ""}</span>
             </div>
           ))}
@@ -357,9 +372,9 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
             <button
               key={i}
               onClick={() => onAction(s.prompt ?? s.label)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-xs transition hover:border-violet-500/50 hover:bg-accent/60"
+              className="inline-flex items-center gap-1.5 nx-assist-tab"
             >
-              <Sparkles className="h-3 w-3 text-violet-300" /> {s.label}
+              <Sparkles className="h-3 w-3 text-primary" /> {s.label}
             </button>
           ))}
         </div>

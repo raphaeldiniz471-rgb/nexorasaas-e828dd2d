@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock, Webhook, Activity, RotateCw } from "lucide-react";
+import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock, Webhook, Activity, RotateCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
   listMemories, saveMemory, deleteMemory, clearMemories,
@@ -34,12 +34,12 @@ const ACTION_LABELS: Record<string, string> = {
   owner_digest: "Resumo do sistema (dono)",
 };
 
-function Section({ title, description, action, children }: any) {
+function Section({ title, description, action, embedded, children }: any) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <div className="mb-5 flex items-start gap-3">
-        <div className="flex-1">
-          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+    <div className={embedded ? "w-full" : "nx-assist-enter mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"}>
+      <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {action}
@@ -96,7 +96,7 @@ export function MemoryPanel() {
       ) : (
         <div className="space-y-2">
           {items.map((m: any) => (
-            <div key={m.id} className="flex items-start gap-3 rounded-xl border border-border/60 bg-card/40 px-4 py-3">
+            <div key={m.id} className="flex items-start gap-3 nx-assist-card rounded-xl px-4 py-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{m.key}</div>
                 <div className="mt-0.5 text-sm text-muted-foreground">{m.value}</div>
@@ -124,8 +124,8 @@ export function MemoryPanel() {
 // --------------------------------------------------------------- automações
 
 const HEALTH_LABEL: Record<HealthState, { text: string; cls: string }> = {
-  healthy: { text: "Saudável", cls: "border-emerald-400/40 text-emerald-400" },
-  degraded: { text: "Instável", cls: "border-amber-400/40 text-amber-400" },
+  healthy: { text: "Saudável", cls: "border-success/40 text-success" },
+  degraded: { text: "Instável", cls: "border-warning/40 text-warning" },
   failing: { text: "Falhando", cls: "border-destructive/50 text-destructive" },
   idle: { text: "Sem execuções", cls: "border-border text-muted-foreground" },
 };
@@ -141,7 +141,7 @@ function DiagnosisBox({ d, external, healAt }: { d: RunDiagnosis; external: bool
       <div className="font-medium text-destructive">{d.title}</div>
       <div className="mt-0.5 text-foreground/85">{d.explanation}{external && !mentionsDelivery(d) ? ` ${DELIVERY_TEXT[d.delivery]}` : ""}</div>
       <div className="mt-1 text-muted-foreground"><span className="font-medium text-foreground/80">O que fazer:</span> {d.fix}</div>
-      {healAt && <div className="mt-1 inline-flex items-center gap-1 text-amber-400"><RotateCw className="h-3 w-3" /> Autocorreção: nova tentativa automática em {fmt(healAt)}</div>}
+      {healAt && <div className="mt-1 inline-flex items-center gap-1 text-warning"><RotateCw className="h-3 w-3" /> Autocorreção: nova tentativa automática em {fmt(healAt)}</div>}
     </div>
   );
 }
@@ -156,7 +156,7 @@ const EMPTY_AUTOMATION = {
   action_kind: "daily_organization",
 };
 
-export function AutomationsPanel() {
+export function AutomationsPanel({ embedded = false }: { embedded?: boolean }) {
   const qc = useQueryClient();
   const list = useQuery<any[]>({ queryKey: ["assistant-automations"], queryFn: useServerFn(listAutomations) as any });
   const runsFn = useServerFn(listAutomationRuns);
@@ -198,7 +198,8 @@ export function AutomationsPanel() {
 
   return (
     <Section
-      title="Automações"
+      embedded={embedded}
+      title={embedded ? "Rotinas do Assistente" : "Automações"}
       description="Quando acontecer X, o assistente faz Y — de verdade, com histórico de execução."
       action={
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setForm({ ...EMPTY_AUTOMATION }); }}>
@@ -261,7 +262,7 @@ export function AutomationsPanel() {
             ["Falhas", String(overall.failed)],
             ["Tempo médio", overall.avgMs == null ? "—" : overall.avgMs < 1000 ? `${overall.avgMs} ms` : `${(overall.avgMs / 1000).toFixed(1)} s`],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-border/60 bg-card/40 px-3 py-2">
+            <div key={label} className="nx-assist-card rounded-xl px-3 py-2">
               <div className="text-[11px] text-muted-foreground">{label}</div>
               <div className="text-base font-semibold tabular-nums">{value}</div>
             </div>
@@ -273,7 +274,7 @@ export function AutomationsPanel() {
       ) : (
         <div className="space-y-2">
           {list.data.map((a: any) => { const h = health.data?.byAutomation[a.id]; const hl = HEALTH_LABEL[h?.state ?? "idle"]; return (
-            <div key={a.id} className="rounded-xl border border-border/60 bg-card/40 px-4 py-3">
+            <div key={a.id} className="nx-assist-card rounded-xl px-4 py-3">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-2">
@@ -311,7 +312,7 @@ export function AutomationsPanel() {
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> Próxima: {fmt(a.next_run_at)}</span>
                 <span>Última: {fmt(a.last_run_at)}</span>
-                {a.last_run_status === "success" && <span className="text-emerald-400">Última execução com sucesso</span>}
+                {a.last_run_status === "success" && <span className="text-success">Última execução com sucesso</span>}
                 {a.last_run_status === "error" && !h?.lastFailure && <span className="text-destructive">Erro: {a.last_error}</span>}
                 {!!h?.consecutiveFailures && <span className="text-destructive">{h.consecutiveFailures} falha(s) seguida(s)</span>}
               </div>
@@ -328,9 +329,9 @@ export function AutomationsPanel() {
           <h3 className="mb-2 text-sm font-semibold">Execuções recentes</h3>
           <div className="space-y-2">
             {runs.data.slice(0, 8).map((r: any) => (
-              <div key={r.id} className="rounded-lg border border-border/50 bg-card/30 px-3 py-2 text-xs">
+              <div key={r.id} className="nx-assist-card rounded-lg px-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
-                  {r.status === "success" ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
+                  {r.status === "success" ? <CheckCircle2 className="h-3.5 w-3.5 text-success" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
                   <span className="text-muted-foreground">{fmt(r.created_at)} · {r.trigger_source === "webhook" ? "evento externo" : r.trigger_source === "manual" ? "manual" : "agendada"}</span>
                 </div>
                 {r.output && <pre className="mt-1 whitespace-pre-wrap font-sans text-foreground/90">{r.output}</pre>}
@@ -355,8 +356,8 @@ export function ActivityPanel() {
       {!list.data?.length ? <Empty text="Nenhuma ação executada ainda." /> : (
         <div className="space-y-1.5">
           {list.data.map((a: any) => (
-            <div key={a.id} className="flex items-center gap-3 rounded-lg border border-border/50 bg-card/30 px-3 py-2 text-sm">
-              {a.result === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />}
+            <div key={a.id} className="flex items-center gap-3 nx-assist-card rounded-lg px-3 py-2 text-sm">
+              {a.result === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" /> : <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />}
               <span className="min-w-0 flex-1 truncate">{a.summary}</span>
               <span className="shrink-0 text-[11px] text-muted-foreground">{fmt(a.created_at)}</span>
             </div>
@@ -382,10 +383,10 @@ export function TasksPanel() {
       {!list.data?.length ? <Empty text='Sem tarefas. Peça no chat: "preciso terminar o projeto amanhã".' /> : (
         <div className="space-y-2">
           {list.data.map((t: any) => (
-            <div key={t.id} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/40 px-4 py-3">
+            <div key={t.id} className="flex items-center gap-3 nx-assist-card rounded-xl px-4 py-3">
               <button
                 onClick={() => updFn({ data: { id: t.id, status: t.status === "completed" ? "pending" : "completed" } }).then(refresh)}
-                className={`h-4 w-4 shrink-0 rounded-full border ${t.status === "completed" ? "border-emerald-400 bg-emerald-400" : "border-muted-foreground"}`}
+                className={`h-4 w-4 shrink-0 rounded-full border ${t.status === "completed" ? "border-success bg-success" : "border-muted-foreground"}`}
               />
               <div className="min-w-0 flex-1">
                 <div className={`truncate text-sm ${t.status === "completed" ? "text-muted-foreground line-through" : ""}`}>{t.title}</div>
@@ -405,5 +406,10 @@ export function TasksPanel() {
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="rounded-xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground">{text}</div>;
+  return (
+    <div className="nx-assist-empty flex flex-col items-center gap-3 px-4 py-10 text-center text-sm text-muted-foreground">
+      <span className="nx-assist-empty-icon grid h-11 w-11 place-items-center rounded-2xl"><Sparkles className="h-5 w-5" /></span>
+      <p className="max-w-sm">{text}</p>
+    </div>
+  );
 }

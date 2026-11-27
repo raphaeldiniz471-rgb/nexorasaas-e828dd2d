@@ -340,9 +340,9 @@ function Jarvis() {
       <img src={bgPortrait} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center portrait:block" />
       <img src={bgLandscape.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center landscape:block" />
       <header className="relative z-10 flex items-center justify-between px-4 pt-4">
-        <Link to="/assistente" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
-        <span className="whitespace-nowrap text-xs font-semibold tracking-[0.15em] text-primary">NEXORA TALK</span>
-        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border bg-background/40 p-2 backdrop-blur"><Plug className="h-4 w-4" /></Link> : <span className="w-8" />}
+        <Link to="/assistente" className="flex items-center gap-1.5 rounded-full border border-border bg-background/45 px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
+        <span className="text-gradient-brand whitespace-nowrap font-display text-xs font-semibold tracking-[0.18em]">NEXORA TALK</span>
+        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-full border border-border bg-background/45 p-2 backdrop-blur-md hover:text-primary"><Plug className="h-4 w-4" /></Link> : <span className="w-24" />}
       </header>
 
       {/* Orbe no centro do portal do fundo (49% em pé, 42% deitado). */}
@@ -357,15 +357,16 @@ function Jarvis() {
 
       {/* Status e transcrição ao vivo. */}
       <div className="absolute inset-x-0 z-10 flex flex-col items-center gap-2 px-6 portrait:top-[72%] landscape:top-[70%]">
-        <span aria-live="polite" className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold tracking-[0.12em] backdrop-blur ${st === "error" ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-primary/40 bg-background/50 text-primary"}`}>
+        <span aria-live="polite" className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold tracking-[0.12em] backdrop-blur ${st === "error" ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-primary/40 bg-background/55 text-primary shadow-[var(--shadow-surface)]"}`}>
           <span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : st === "processing" || st === "executing" ? "bg-accent animate-bounce" : st === "speaking" ? "bg-primary animate-ping" : st === "error" ? "bg-destructive" : "bg-muted-foreground"}`} />
           {st === "listening" ? "OUVINDO…" : st === "processing" ? "PENSANDO…" : st === "executing" ? "EXECUTANDO…" : st === "speaking" ? "FALANDO…" : LABEL[st].toUpperCase()}
         </span>
+        {st === "idle" && <p className="text-xs text-muted-foreground drop-shadow">Toque no orbe para falar</p>}
         {st === "listening" && input && <p className="max-w-md text-center text-sm text-foreground/90 drop-shadow">“{input}”</p>}
       </div>
 
       {task && (
-        <div className="absolute right-3 top-16 z-20 w-[min(88vw,300px)] rounded-xl border border-primary/30 bg-background/70 p-3 text-sm shadow-lg backdrop-blur">
+        <div className="absolute right-3 top-16 z-20 w-[min(88vw,300px)] glass-panel rounded-2xl p-3 text-sm">
           <div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4 text-primary" />Gerando {task.kind}</span><button onClick={() => setTask(null)} aria-label="Fechar"><X className="h-4 w-4 text-muted-foreground" /></button></div>
           <ul className="space-y-1.5">
             {task.steps.map((s, i) => <li key={s} className={`flex items-center gap-2 ${i > task.step ? "text-muted-foreground/60" : ""}`}>{i < task.step || task.done ? <CheckCircle2 className="h-4 w-4 text-primary" /> : i === task.step ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : <span className="h-4 w-4 rounded-full border border-border" />}{s}</li>)}
@@ -375,7 +376,7 @@ function Jarvis() {
       )}
 
       {demo && (
-        <div className={`z-30 flex flex-col overflow-hidden border border-primary/30 bg-background/90 shadow-2xl backdrop-blur transition-all ${demo.big ? "fixed inset-0" : "absolute bottom-24 left-3 h-[min(55vh,440px)] w-[min(92vw,420px)] rounded-xl"}`}>
+        <div className={`glass-panel z-30 flex flex-col overflow-hidden transition-all ${demo.big ? "fixed inset-0" : "absolute bottom-24 left-3 h-[min(55vh,440px)] w-[min(92vw,420px)] rounded-xl"}`}>
           <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-sm">
             <MonitorPlay className="h-4 w-4 shrink-0 text-primary" />
             <span className="min-w-0 flex-1 truncate font-semibold">Demonstração: {demo.title}</span>
@@ -387,7 +388,7 @@ function Jarvis() {
       )}
 
       {music && (
-        <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "absolute inset-x-3 bottom-4 mx-auto max-w-md items-center gap-3 rounded-xl bg-background/70 p-2"}`}>
+        <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "absolute inset-x-3 bottom-4 mx-auto max-w-md items-center gap-3 glass-panel rounded-2xl p-2"}`}>
           {full && <div className="mb-2 flex items-center gap-2 text-sm text-white"><Music2 className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{music.title}</span><span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : "bg-white/40"}`} /><span className="text-xs text-white/70">{st === "listening" ? "Ouvindo" : "Pronto"}</span></div>}
           <iframe ref={ytRef} title="Player" className={full ? "w-full flex-1 rounded-lg" : "h-12 w-20 shrink-0 rounded"} src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media; fullscreen" onLoad={() => ytVol(70)} />
           <div className={full ? "mt-2 flex items-center justify-center gap-6 text-white" : "contents"}>

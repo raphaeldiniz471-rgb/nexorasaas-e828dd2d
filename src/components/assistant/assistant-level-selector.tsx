@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const DOT: Record<AssistantLevel, string> = {
-  simple: "bg-emerald-400",
-  medium: "bg-amber-400",
+  simple: "bg-success",
+  medium: "bg-warning",
   plus: "bg-fuchsia-400",
 };
 

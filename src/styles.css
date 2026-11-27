@@ -26,6 +26,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -85,6 +87,8 @@
   --shadow-elevated: 0 1px 0 0 oklch(1 0 0 / 10%) inset, 0 2px 4px oklch(0 0 0 / 30%), 0 28px 70px -24px oklch(0 0 0 / 70%), 0 0 0 1px oklch(1 0 0 / 4%);
   --shadow-elegant: 0 10px 34px -12px color-mix(in oklab, var(--primary) 60%, transparent);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --success: oklch(0.78 0.15 158);
+  --warning: oklch(0.82 0.14 80);
 }
 
 @keyframes credit-float {
@@ -997,4 +1001,42 @@ button:not(:disabled):active,
   .nx-studio-tools { padding-block: 5px; }
   .nx-studio-welcome h2 { font-size: 30px; }
   .nx-studio-composer { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+
+/* Assistente: presentation only; reuses the shared surface tokens. */
+.nx-assist {
+  --assist-line: color-mix(in oklab, var(--primary) 26%, var(--border));
+  --assist-active: color-mix(in oklab, var(--primary) 16%, var(--card));
+  letter-spacing: 0;
+}
+.nx-assist-aura { background: radial-gradient(ellipse 70% 45% at 55% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%); }
+.nx-assist-rail { background: color-mix(in oklab, var(--sidebar) 86%, transparent); backdrop-filter: blur(20px); box-shadow: inset -1px 0 0 var(--surface-highlight); }
+.nx-assist-topbar { background: color-mix(in oklab, var(--background) 72%, transparent); backdrop-filter: blur(18px); }
+.nx-assist-nav-item {
+  display: flex; width: 100%; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 10px;
+  padding: 8px 10px; font-size: 13px; color: var(--muted-foreground); text-align: left;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.nx-assist-nav-item:hover { color: var(--foreground); background: var(--accent); }
+.nx-assist-nav-item[aria-current="page"] { color: var(--foreground); background: var(--assist-active); border-color: var(--assist-line); box-shadow: inset 0 1px 0 var(--surface-highlight); }
+.nx-assist-nav-item[aria-current="page"] svg { color: var(--primary); }
+.nx-assist-nav-item:focus-visible, .nx-assist-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nx-assist-tab {
+  display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px;
+  padding: 7px 12px; font-size: 12px; white-space: nowrap; color: var(--muted-foreground); background: var(--surface-1);
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.nx-assist-tab[aria-current="page"], .nx-assist-tab[aria-pressed="true"] { color: var(--foreground); background: var(--assist-active); border-color: var(--assist-line); }
+.nx-assist-tabs { scrollbar-width: none; }
+.nx-assist-tabs::-webkit-scrollbar { display: none; }
+.nx-assist-card { background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, var(--foreground) 3%), var(--surface-1)); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--surface-highlight), 0 8px 24px -16px oklch(0 0 0 / 60%); transition: border-color 200ms ease; }
+.nx-assist-card:hover { border-color: var(--assist-line); }
+.nx-assist-talk { background: linear-gradient(140deg, color-mix(in oklab, var(--primary) 22%, var(--card)), var(--surface-1)); border: 1px solid var(--assist-line); box-shadow: var(--shadow-surface); }
+.nx-assist-composer { background: color-mix(in oklab, var(--card) 88%, transparent); border: 1px solid var(--input); box-shadow: var(--shadow-surface); backdrop-filter: blur(18px); transition: border-color 180ms ease, box-shadow 180ms ease; }
+.nx-assist-composer:focus-within { border-color: var(--assist-line); box-shadow: var(--shadow-surface), 0 0 0 3px color-mix(in oklab, var(--ring) 14%, transparent); }
+.nx-assist-bubble-user { background: var(--assist-active); border: 1px solid var(--assist-line); box-shadow: var(--shadow-surface); overflow-wrap: anywhere; }
+.nx-assist-empty { border: 1px dashed var(--border); border-radius: 16px; background: color-mix(in oklab, var(--card) 40%, transparent); }
+.nx-assist-empty-icon { background: var(--assist-active); border: 1px solid var(--assist-line); color: var(--primary); }
+@media (prefers-reduced-motion: no-preference) {
+  .nx-assist-enter { animation: studio-enter 450ms var(--ease-out-expo) both; }
 }

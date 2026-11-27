@@ -141,16 +141,15 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
   const pickView = (k: ViewKey) => { setView(k); setNavOpen(false); };
 
   return (
-    <div className="min-h-dvh bg-black text-slate-100 relative">
-      <div className="pointer-events-none fixed inset-0 opacity-40"
-        style={{ backgroundImage: "radial-gradient(ellipse at top, rgba(34,211,238,0.08), transparent 55%), radial-gradient(ellipse at bottom right, rgba(168,85,247,0.06), transparent 55%)" }} />
+    <div className="nx-suite nx-suite-owner min-h-dvh bg-background text-foreground relative">
+      
 
       {navOpen && (
         <div className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm" onClick={() => setNavOpen(false)} />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 border-r border-white/5 bg-black/95 backdrop-blur-xl flex flex-col transition-transform duration-200 ${
+        className={`nx-suite-rail fixed inset-y-0 left-0 z-40 w-64 border-r border-border flex flex-col transition-transform duration-200 ${
           navOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -162,9 +161,9 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
             <div className="text-[11px] font-semibold tracking-[0.15em] text-slate-100">NEXORA</div>
             <div className="text-[9px] uppercase tracking-[0.25em] text-cyan-400/60">Owner Core</div>
           </div>
-          <button onClick={() => setNavOpen(false)} className="text-slate-500 hover:text-slate-200 p-1 rounded-md hover:bg-white/5">
+          <Button variant="ghost" size="icon" aria-label="Fechar menu do proprietário" onClick={() => setNavOpen(false)}>
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         <ScrollArea className="flex-1">
@@ -188,7 +187,7 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
                   </button>
                   {hasChildren && isOpen && (
                     <div className="ml-4 mt-0.5 border-l border-white/5 pl-2 space-y-0.5">
-                      {node.children!.map((c) => {
+                      {node.children?.map((c) => {
                         const CIcon = c.icon;
                         const cactive = view === c.key;
                         return (
@@ -234,14 +233,14 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
       </aside>
 
       <div className="min-w-0 relative">
-        <header className="sticky top-0 z-20 border-b border-white/5 bg-black/80 backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center gap-3">
-          <button
+        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-xl px-4 sm:px-6 py-3 flex items-center gap-3">
+          <Button variant="outline" size="icon"
             onClick={() => setNavOpen((v) => !v)}
-            className="h-9 w-9 grid place-items-center rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 ring-1 ring-white/10"
+            className="h-9 w-9 shrink-0"
             aria-label={navOpen ? "Fechar menu" : "Abrir menu"}
           >
             {navOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+          </Button>
           {/* Badge removido conforme solicitação do dono */}
           <div className="ml-auto text-[10px] uppercase tracking-[0.25em] text-slate-500">Centro de Comando</div>
         </header>

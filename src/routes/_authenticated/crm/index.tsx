@@ -6,23 +6,31 @@ import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/crm/")({
+  head: () => ({ meta: [
+    { title: "CRM — Nexora" },
+    { name: "description", content: "Clientes, projetos e pagamentos do seu negócio." },
+    { property: "og:title", content: "CRM — Nexora" },
+    { property: "og:description", content: "Clientes, projetos e pagamentos do seu negócio." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CrmDashboard,
 });
 
 function StatCard({ icon: Icon, label, value, tone = "primary" }: any) {
   const tones: Record<string, string> = {
     primary: "from-primary/20 to-primary/5 text-primary",
-    success: "from-emerald-500/20 to-emerald-500/5 text-emerald-400",
-    warning: "from-amber-500/20 to-amber-500/5 text-amber-400",
-    danger: "from-rose-500/20 to-rose-500/5 text-rose-400",
-    info: "from-sky-500/20 to-sky-500/5 text-sky-400",
+    success: "from-success/20 to-success/5 text-success",
+    warning: "from-warning/20 to-warning/5 text-warning",
+    danger: "from-destructive/20 to-destructive/5 text-destructive",
+    info: "from-primary/20 to-primary/5 text-primary",
   };
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5 transition hover:border-border">
-      <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${tones[tone]}`}>
+    <div className="nx-suite-card border p-4 sm:p-5">
+      <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
       </div>
-      <div className="mt-3 text-2xl font-bold tracking-tight">{value}</div>
+      <div className="nx-suite-stat mt-3 text-2xl font-semibold">{value}</div>
       <div className="text-xs text-muted-foreground mt-1">{label}</div>
     </div>
   );
@@ -60,7 +68,7 @@ function CrmDashboard() {
       description="Gerencie clientes, projetos, pagamentos e prazos em um só lugar."
       actions={<Button asChild><Link to="/crm/clientes">Ver clientes</Link></Button>}
     >
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <StatCard icon={Users} label="Total de clientes" value={d.totalClients} tone="primary" />
         <StatCard icon={UserCheck} label="Clientes ativos" value={d.activeClients} tone="success" />
         <StatCard icon={FolderKanban} label="Projetos em andamento" value={d.ongoing} tone="info" />
@@ -70,7 +78,7 @@ function CrmDashboard() {
       </div>
 
       {d.totalClients === 0 && (
-        <div className="rounded-2xl border border-border/60 bg-card/40 p-10 text-center mt-6">
+        <div className="rounded-lg border border-border/60 bg-card/40 p-10 text-center mt-6">
           <h3 className="text-lg font-semibold">Nenhum cliente encontrado.</h3>
           <p className="text-muted-foreground mt-2 max-w-md mx-auto">
             Cadastre seu primeiro cliente para começar a organizar seus projetos e pagamentos.

@@ -114,14 +114,14 @@ function DocumentWorkspace() {
   const busy = job && !TERMINAL.has(job.state);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 md:p-8">
+    <div className="nx-suite mx-auto w-full max-w-5xl space-y-6 p-4 md:p-8">
       <Link to="/documentos" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Documentos</Link>
-      <header className="space-y-1">
+      <header className="nx-suite-heading space-y-2">
         <h1 className="text-2xl font-semibold">{model?.metadata.title || doc.title}</h1>
         <p className="text-sm text-muted-foreground">{model?.metadata.subtitle || doc.request}</p>
       </header>
 
-      <section className="space-y-3 rounded-xl border bg-card p-4">
+      <section className="nx-suite-band space-y-4 p-5">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="flex min-w-0 items-center gap-2 font-medium">{busy && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}<span className="truncate">{busy && events.length ? events[events.length - 1].message : LABEL[job?.state ?? doc.status] ?? doc.status}</span></span>
           <span className="text-muted-foreground">v{doc.current_version}{q.data.pageCount ? ` · ${q.data.pageCount} páginas` : ""}</span>
@@ -144,25 +144,25 @@ function DocumentWorkspace() {
       </section>
 
       {doc.status === "COMPLETED" && (
-        <section className="space-y-2 rounded-xl border bg-card p-4">
+        <section className="nx-suite-band space-y-3 p-5">
           <p className="text-sm font-medium">Edição inteligente</p>
           <Textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder='Ex.: "Adicione imagens relevantes", "Refaça a capa", "Adicione cinco exercícios", "Mais exemplos no capítulo 3".' />
           <Button variant="secondary" onClick={applyEdit}><Wand2 className="mr-2 h-4 w-4" /> Aplicar (só a parte afetada é refeita)</Button>
         </section>
       )}
 
-      <nav className="flex gap-1 overflow-x-auto border-b text-sm">
+      <nav aria-label="Áreas do documento" className="nx-suite-toolbar flex gap-1 overflow-x-auto text-sm">
         {(["estrutura", "exercicios", "referencias", "versoes", "processo"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap px-3 py-2 capitalize ${tab === t ? "border-b-2 border-primary font-medium" : "text-muted-foreground"}`}>
+          <Button key={t} variant="ghost" size="sm" aria-pressed={tab === t} onClick={() => setTab(t)} className="nx-suite-tab capitalize">
             {t === "exercicios" ? "Exercícios" : t === "referencias" ? "Referências" : t === "versoes" ? "Versões" : t}
-          </button>
+          </Button>
         ))}
       </nav>
 
       {tab === "estrutura" && (
         <ol className="space-y-3">
           {model?.chapters.length ? model.chapters.map((c, i) => (
-            <li key={c.id} className="rounded-xl border bg-card p-4">
+            <li key={c.id} className="nx-suite-card border p-5">
               <div className="flex items-start justify-between gap-3">
                 <p className="font-medium">{i + 1}. {c.title}</p>
                 <span className="shrink-0 text-xs text-muted-foreground">{c.status === "planned" ? "planejado" : "escrito"}</span>
@@ -192,7 +192,7 @@ function DocumentWorkspace() {
       )}
       {tab === "versoes" && (
         <ul className="space-y-2 text-sm">{versions.map((v) => (
-          <li key={v.version} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <li key={v.version} className="nx-suite-card flex flex-wrap items-center justify-between gap-3 border p-4">
             <span>v{v.version} — {v.change_note}{v.page_count ? ` (${v.page_count} págs.)` : ""}</span>
             <span className="flex shrink-0 gap-1">
               {v.page_count ? <Button size="sm" variant="ghost" aria-label={`Baixar v${v.version}`} onClick={() => download(v.version)}><Download className="h-4 w-4" /></Button> : null}

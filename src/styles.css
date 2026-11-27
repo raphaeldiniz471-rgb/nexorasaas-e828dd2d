@@ -1040,3 +1040,54 @@ button:not(:disabled):active,
 @media (prefers-reduced-motion: no-preference) {
   .nx-assist-enter { animation: studio-enter 450ms var(--ease-out-expo) both; }
 }
+
+/* Operational workspaces: scoped presentation, never generated-app output. */
+.nx-suite {
+  --suite-line: color-mix(in oklab, var(--primary) 24%, var(--border));
+  --suite-active: color-mix(in oklab, var(--primary) 12%, var(--card));
+  min-width: 0; letter-spacing: 0; color: var(--foreground);
+}
+.nx-suite :where(h1, h2, h3) { font-family: var(--font-display); letter-spacing: 0; overflow-wrap: anywhere; }
+.nx-suite :where(input, textarea, select, [data-slot="select-trigger"]) { background: var(--surface-2); border-color: var(--input); }
+.nx-suite :where(input, textarea, select):focus-visible { outline-color: var(--ring); }
+.nx-suite [data-slot="card"], .nx-suite-card {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 94%, var(--foreground) 2%), var(--surface-1));
+  border-color: var(--border); border-radius: 8px; box-shadow: var(--shadow-surface);
+}
+.nx-suite-card { transition: border-color 180ms ease, box-shadow 180ms ease; }
+a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--suite-line); box-shadow: var(--shadow-elevated); }
+.nx-suite-heading { border-bottom: 1px solid var(--border); padding-block: 8px 24px; }
+.nx-suite-heading h1 { font-size: 28px; line-height: 1.25; font-weight: 600; }
+.nx-suite-band { border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; background: var(--surface-1); box-shadow: none; }
+.nx-suite-toolbar { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px; scrollbar-width: thin; }
+.nx-suite-tab { flex-shrink: 0; border-radius: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.nx-suite-tab[aria-current="page"], .nx-suite-tab[aria-pressed="true"] { background: var(--suite-active); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--suite-line); }
+.nx-suite-tab[aria-current="page"] svg, .nx-suite-tab[aria-pressed="true"] svg { color: var(--primary); }
+.nx-suite :where(thead, [data-slot="table-header"]) { background: var(--surface-2); }
+.nx-suite :where(th) { padding-block: 14px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.nx-suite :where(td) { padding-block: 14px; }
+.nx-suite :where(tbody tr) { transition: background-color 140ms ease; }
+.nx-suite :where(tbody tr):hover { background: var(--accent); }
+.nx-suite-empty { padding: 32px 20px; border: 1px dashed var(--border); border-radius: 8px; text-align: center; background: var(--surface-1); }
+.nx-suite-mark { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--suite-line); border-radius: 8px; background: var(--suite-active); color: var(--primary); }
+.nx-suite-stat { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nx-suite-rail { background: var(--sidebar); box-shadow: inset -1px 0 0 var(--surface-highlight); }
+.nx-suite-course { border-color: var(--suite-line); box-shadow: var(--shadow-surface); }
+.nx-suite-balance { background: linear-gradient(115deg, var(--card), color-mix(in oklab, var(--success) 7%, var(--card))); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-surface); }
+.nx-suite-balance-value { font-size: 36px; line-height: 1.2; overflow-wrap: anywhere; }
+/* Theme legacy owner modules at their boundary, without changing module logic. */
+.nx-suite-owner :where([class*="bg-black"], [class*="bg-[#"], [class*="bg-slate-9"]) { background-color: var(--card); }
+.nx-suite-owner :where([class*="text-white/"], [class*="text-slate-4"], [class*="text-slate-5"], [class*="text-slate-6"]) { color: var(--muted-foreground); }
+.nx-suite-owner :where([class*="text-slate-1"], [class*="text-slate-2"], [class*="text-slate-3"]) { color: var(--foreground); }
+.nx-suite-owner :where([class*="border-white/"]) { border-color: var(--border); }
+.nx-suite-owner :where([class*="text-cyan-"]) { color: var(--primary); }
+.nx-suite-owner :where([class*="bg-cyan-5"], [class*="bg-cyan-4"]) { background-color: var(--primary); color: var(--primary-foreground); }
+@media (min-width: 640px) { .nx-suite-balance-value { font-size: 48px; } }
+@media (max-width: 639px) {
+  .nx-suite-heading { padding-bottom: 18px; }
+  .nx-suite-heading h1 { font-size: 24px; }
+  .nx-suite-actions { flex-wrap: wrap; }
+  .nx-suite-actions > * { flex: 1 1 auto; }
+  .nx-suite-stat { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .nx-suite *, .nx-suite *::before, .nx-suite *::after { animation: none; transition: none; } }

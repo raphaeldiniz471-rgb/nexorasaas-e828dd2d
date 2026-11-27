@@ -41,19 +41,19 @@ function StudiesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4">
-      <div className="flex items-center gap-2"><GraduationCap className="h-6 w-6 text-primary" /><h1 className="text-2xl font-semibold">Estudos</h1></div>
-      <div className="rounded-xl border bg-card p-4 space-y-3">
+    <div className="nx-suite mx-auto max-w-5xl space-y-8 p-4 sm:p-6">
+      <div className="nx-suite-heading flex items-center gap-3"><span className="nx-suite-mark"><GraduationCap className="h-6 w-6" /></span><h1 className="text-2xl font-semibold">Estudos</h1></div>
+      <div className="nx-suite-band p-5 space-y-4">
         <p className="text-sm text-muted-foreground">O que você quer aprender ou para qual prova quer se preparar?</p>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: Quero me preparar para a Guarda Municipal" onKeyDown={(e) => e.key === "Enter" && submit()} />
-          <Button onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Começar"}</Button>
+          <Button variant="premium" onClick={submit} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Começar"}</Button>
         </div>
       </div>
-      <div className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {q.isLoading && <Loader2 className="h-5 w-5 animate-spin" />}
         {(q.data ?? []).map((j) => (
-          <Link key={j.id} to="/estudos/$id" params={{ id: j.id }} className="block rounded-xl border bg-card p-4 hover:bg-muted/40">
+          <Link key={j.id} to="/estudos/$id" params={{ id: j.id }} className="nx-suite-card block border p-5">
             <div className="font-medium">{j.goal}</div>
             <div className="text-xs text-muted-foreground">{j.category} · {j.study_minutes} min estudados · {humanizeState(j.state)}</div>
           </Link>

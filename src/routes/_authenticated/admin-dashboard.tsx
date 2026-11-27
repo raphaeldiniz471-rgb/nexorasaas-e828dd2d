@@ -46,5 +46,5 @@ function Page() {
       </div>
     );
   }
-  return <AffiliateAdminDashboard />;
+  return <div className="nx-suite"><AffiliateAdminDashboard /></div>;
 }

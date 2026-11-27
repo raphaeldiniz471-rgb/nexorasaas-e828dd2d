@@ -23,9 +23,9 @@ export function CentralEstudos() {
   const s = d.stats;
 
   return <div className="space-y-8">
-    <header className="space-y-1"><p className="text-sm text-muted-foreground">{d.name ? `Olá, ${d.name}` : "Olá"}</p><h1 className="text-3xl font-semibold tracking-tight">Central de Estudos</h1><p className="text-muted-foreground">Prepare-se de forma inteligente para o seu próximo concurso.</p></header>
+    <header className="nx-suite-heading space-y-2"><p className="text-sm text-muted-foreground">{d.name ? `Olá, ${d.name}` : "Olá"}</p><h1 className="text-3xl font-semibold">Central de Estudos</h1><p className="text-muted-foreground">Seu próximo concurso.</p></header>
 
-    <section className="grid gap-4 rounded-2xl border bg-card p-5 lg:grid-cols-[1.2fr_1fr]">
+    <section className="nx-suite-band grid gap-6 p-5 lg:grid-cols-[1.2fr_1fr]">
       <div className="space-y-3">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">Seu concurso</p>
         <p className="text-2xl font-semibold">{d.selected?.title ?? "Nenhum selecionado"}</p>
@@ -48,7 +48,7 @@ export function CentralEstudos() {
     {d.categories.map((c: any) => <section key={c.id} className="space-y-3">
       <h2 className="flex items-center gap-2 text-lg font-semibold">{c.slug === "seguranca-publica" ? <ShieldCheck className="h-5 w-5 text-primary" /> : <Briefcase className="h-5 w-5 text-primary" />}{c.name}</h2>
       <div className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-        {d.courses.filter((x: any) => x.category_id === c.id).map((x: any) => <article key={x.slug} className="flex w-72 max-w-full shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-card p-4 sm:w-auto">
+        {d.courses.filter((x: any) => x.category_id === c.id).map((x: any) => <article key={x.slug} className="nx-suite-card flex w-72 max-w-full shrink-0 snap-start flex-col overflow-hidden border p-4 sm:w-auto">
           <CourseCover name={x.title} coverUrl={x.cover_url} className="mb-3 rounded-lg" fallback={<div className="mb-3 grid aspect-video place-items-center rounded-lg bg-gradient-to-br from-primary/25 to-muted text-center"><span className="px-3 text-lg font-semibold">{x.title}</span></div>} />
           <p className="text-xs text-muted-foreground">{x.cargo}</p>
           <p className="mt-1 line-clamp-2 text-sm">{x.description}</p>

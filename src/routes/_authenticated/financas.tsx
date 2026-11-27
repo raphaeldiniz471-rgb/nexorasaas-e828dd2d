@@ -142,7 +142,7 @@ export const Route = createFileRoute("/_authenticated/financas")({
 function FinanceAIPage() {
   const [view, setView] = useState<"finance" | "documents">("finance");
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="nx-suite min-h-dvh bg-background">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto grid h-16 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
           <div className="flex min-w-0 items-center gap-3">

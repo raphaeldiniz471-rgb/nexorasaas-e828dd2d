@@ -8,15 +8,23 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/crm/kanban")({
+  head: () => ({ meta: [
+    { title: "Kanban — CRM Nexora" },
+    { name: "description", content: "Etapas de relacionamento e andamento dos seus clientes." },
+    { property: "og:title", content: "Kanban — CRM Nexora" },
+    { property: "og:description", content: "Etapas de relacionamento e andamento dos seus clientes." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: KanbanPage,
 });
 
 const COLUMN_TONE: Record<string, string> = {
-  lead: "border-slate-500/30",
-  negociacao: "border-amber-500/30",
-  projeto_iniciado: "border-sky-500/30",
-  cliente_ativo: "border-emerald-500/30",
-  finalizado: "border-violet-500/30",
+  lead: "border-muted/30",
+  negociacao: "border-warning/30",
+  projeto_iniciado: "border-primary/30",
+  cliente_ativo: "border-success/30",
+  finalizado: "border-primary/30",
 };
 
 function KanbanPage() {
@@ -64,7 +72,7 @@ function KanbanPage() {
               onDragLeave={() => setDragOver((p) => (p === key ? null : p))}
               onDrop={(e) => onDrop(e, key)}
               className={cn(
-                "rounded-2xl border bg-card/40 p-3 min-h-[400px] transition",
+                "rounded-lg border bg-muted/30 p-3 min-h-[400px] transition",
                 COLUMN_TONE[key],
                 dragOver === key && "ring-2 ring-primary/50 bg-card/70",
               )}
@@ -81,7 +89,7 @@ function KanbanPage() {
                     params={{ id: c.id }}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
-                    className="block rounded-xl border border-border/60 bg-background/60 p-3 hover:border-primary/40 transition cursor-grab active:cursor-grabbing"
+                    className="nx-suite-card block border p-4 hover:border-primary/40 transition cursor-grab active:cursor-grabbing"
                   >
                     <div className="font-medium text-sm truncate">{c.full_name}</div>
                     {c.company && <div className="text-xs text-muted-foreground truncate">{c.company}</div>}

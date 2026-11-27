@@ -13,15 +13,23 @@ import { toast } from "sonner";
 import { ClientFormDialog, CLIENT_STATUS, type CrmClient } from "@/components/crm/client-form-dialog";
 
 export const Route = createFileRoute("/_authenticated/crm/clientes")({
+  head: () => ({ meta: [
+    { title: "Clientes — CRM Nexora" },
+    { name: "description", content: "Contatos, projetos ativos e histórico dos seus clientes." },
+    { property: "og:title", content: "Clientes — CRM Nexora" },
+    { property: "og:description", content: "Contatos, projetos ativos e histórico dos seus clientes." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ClientesPage,
 });
 
 const STATUS_TONE: Record<string, string> = {
-  lead: "bg-slate-500/15 text-slate-300",
-  negociacao: "bg-amber-500/15 text-amber-400",
-  projeto_iniciado: "bg-sky-500/15 text-sky-400",
-  cliente_ativo: "bg-emerald-500/15 text-emerald-400",
-  finalizado: "bg-violet-500/15 text-violet-400",
+  lead: "bg-muted/15 text-muted-foreground",
+  negociacao: "bg-warning/15 text-warning",
+  projeto_iniciado: "bg-primary/15 text-primary",
+  cliente_ativo: "bg-success/15 text-success",
+  finalizado: "bg-primary/15 text-primary",
 };
 
 function ClientesPage() {
@@ -125,7 +133,7 @@ function ClientesPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-border/60 bg-card/40 p-10 text-center">
+        <div className="rounded-lg border border-border/60 bg-card/40 p-10 text-center">
           <h3 className="text-lg font-semibold">Nenhum cliente encontrado.</h3>
           <p className="text-muted-foreground mt-2 max-w-md mx-auto">
             Cadastre seu primeiro cliente para começar a organizar seus projetos e pagamentos.
@@ -135,7 +143,7 @@ function ClientesPage() {
           </Button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border/60 bg-card/40 overflow-x-auto">
+        <div className="rounded-lg border border-border/60 bg-card/40 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>

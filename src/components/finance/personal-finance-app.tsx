@@ -122,7 +122,7 @@ function Onboarding({ onDone }: { onDone: () => Promise<void> }) {
   const yieldLabel = !v.yields ? "Não rende" : v.type === "cdi" ? `${v.cdi.toLocaleString("pt-BR")}% do CDI` : v.type === "fixed" ? `${v.fixed.toLocaleString("pt-BR")}% ao ano` : v.note || "Outra forma";
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col px-1 py-6">
+    <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col px-3 py-6 sm:py-10">
       <div className="mb-10 flex items-center gap-3">
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
           <motion.div className="h-full bg-primary" animate={{ width: `${((step + 1) / steps.length) * 100}%` }} />
@@ -233,7 +233,7 @@ function Dashboard({ s }: { s: State }) {
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-28">
       {/* Minha conta */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/15 p-5 shadow-2xl sm:p-7">
+      <section className="nx-suite-balance relative overflow-hidden p-5 sm:p-7">
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -260,7 +260,7 @@ function Dashboard({ s }: { s: State }) {
 
         <div className="mt-7">
           <p className="text-sm text-muted-foreground">Saldo estimado</p>
-          <p className="min-h-12 text-4xl font-semibold tabular-nums sm:text-5xl">{balanceVisible ? brl(balance) : "••••••"}</p>
+          <p className="nx-suite-balance-value min-h-12 font-semibold tabular-nums">{balanceVisible ? brl(balance) : "••••••"}</p>
           {yieldAccs.length > 0 && <p className="mt-1 text-sm font-medium text-primary">{balanceVisible ? `+ ${brl(yToday)} de rendimento estimado hoje` : "Rendimento oculto"}</p>}
         </div>
 

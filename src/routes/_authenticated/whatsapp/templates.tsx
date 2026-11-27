@@ -18,6 +18,14 @@ import {
 } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/templates")({
+  head: () => ({ meta: [
+    { title: "Templates de WhatsApp — Nexora" },
+    { name: "description", content: "Modelos de mensagem e suas categorias de atendimento." },
+    { property: "og:title", content: "Templates de WhatsApp — Nexora" },
+    { property: "og:description", content: "Modelos de mensagem e suas categorias de atendimento." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: TemplatesPage,
 });
 
@@ -44,8 +52,8 @@ function TemplatesPage() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ["wa-templates"] });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="nx-suite mx-auto max-w-7xl space-y-6">
+      <div className="nx-suite-heading flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm"><Link to="/whatsapp"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <h1 className="text-2xl font-bold">Templates de mensagem</h1>
@@ -67,9 +75,9 @@ function TemplatesPage() {
                 </div>
               </div>
               <div className="flex gap-1">
-                <Button size="icon" variant="ghost" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" onClick={() => dup({ data: { id: t.id } }).then(() => { toast.success("Duplicado"); invalidate(); })}><Copy className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" onClick={() => { if (confirm("Excluir template?")) del({ data: { id: t.id } }).then(() => { toast.success("Removido"); invalidate(); }); }}><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                <Button size="icon" variant="ghost" aria-label="Editar template" title="Editar template" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label="Duplicar template" title="Duplicar template" onClick={() => dup({ data: { id: t.id } }).then(() => { toast.success("Duplicado"); invalidate(); })}><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" aria-label="Excluir template" title="Excluir template" onClick={() => { if (confirm("Excluir template?")) del({ data: { id: t.id } }).then(() => { toast.success("Removido"); invalidate(); }); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
               </div>
             </div>
             <pre className="whitespace-pre-wrap text-xs text-muted-foreground mt-3 line-clamp-6">{t.body}</pre>

@@ -53,7 +53,7 @@ function JourneyPage() {
   const d = q.data;
 
   return (
-    <div className={`mx-auto space-y-4 p-3 pb-20 sm:p-6 ${view.kind === "attempt" ? "max-w-3xl" : view.kind === "dash" ? "w-full max-w-none" : "max-w-[1500px]"}`}>
+    <div className={`nx-suite mx-auto space-y-5 p-3 pb-20 sm:p-6 ${view.kind === "attempt" ? "max-w-3xl" : view.kind === "dash" ? "w-full max-w-none" : "max-w-[1500px]"}`}>
       {view.kind !== "dash" && <div className="flex items-center gap-2">
         <Button size="icon" variant="ghost" onClick={back} aria-label="Voltar ao curso"><ArrowLeft className="h-5 w-5" /></Button>
         <h1 className="text-xl font-semibold">{d.journey.goal}</h1>
@@ -147,7 +147,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   return (
     <Tabs value={activeArea} onValueChange={(value) => { setActiveArea(value); setCourseMenuOpen(false); }} orientation="vertical" className="min-w-0">
       {courseMenuOpen && <div className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setCourseMenuOpen(false)} />}
-      <aside aria-label="Menu do curso" aria-hidden={!courseMenuOpen} className={`fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] min-w-0 flex-col overflow-hidden border-r bg-card shadow-xl transition-transform duration-200 motion-reduce:transition-none ${courseMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside aria-label="Menu do curso" aria-hidden={!courseMenuOpen} className={`nx-suite-rail fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] min-w-0 flex-col overflow-hidden border-r shadow-xl transition-transform duration-200 motion-reduce:transition-none ${courseMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b p-4">
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase text-muted-foreground">Ambiente do curso</p>

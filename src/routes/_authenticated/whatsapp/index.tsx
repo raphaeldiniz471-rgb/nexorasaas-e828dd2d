@@ -20,6 +20,14 @@ import {
 } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({
+  head: () => ({ meta: [
+    { title: "WhatsApp — Nexora" },
+    { name: "description", content: "Fila de atendimento e acompanhamento de mensagens." },
+    { property: "og:title", content: "WhatsApp — Nexora" },
+    { property: "og:description", content: "Fila de atendimento e acompanhamento de mensagens." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: WhatsAppDashboard,
 });
 
@@ -35,12 +43,12 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_COLOR: Record<string, string> = {
-  novo: "bg-blue-500/15 text-blue-500",
-  pendente: "bg-amber-500/15 text-amber-500",
-  enviado: "bg-emerald-500/15 text-emerald-500",
-  aguardando: "bg-purple-500/15 text-purple-500",
+  novo: "bg-primary/15 text-primary",
+  pendente: "bg-warning/15 text-warning",
+  enviado: "bg-success/15 text-success",
+  aguardando: "bg-primary/15 text-primary",
   finalizado: "bg-muted text-muted-foreground",
-  erro: "bg-red-500/15 text-red-500",
+  erro: "bg-destructive/15 text-destructive",
 };
 
 function WhatsAppDashboard() {
@@ -113,16 +121,16 @@ function WhatsAppDashboard() {
   ]), [stats]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="nx-suite mx-auto max-w-7xl space-y-6">
+      <div className="nx-suite-heading flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <MessageCircle className="h-6 w-6 text-emerald-500" />
+            <MessageCircle className="h-6 w-6 text-success" />
             WhatsApp
           </h1>
           <p className="text-sm text-muted-foreground">Fila de atendimento e envio de mensagens.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="nx-suite-actions flex gap-2">
           <Button asChild variant="outline"><Link to="/whatsapp/templates"><FileText className="h-4 w-4 mr-2" />Templates</Link></Button>
           <Button asChild variant="outline"><Link to="/configuracoes/whatsapp"><Settings2 className="h-4 w-4 mr-2" />Configurações</Link></Button>
           <Button onClick={() => setOpenNew(true)}><Plus className="h-4 w-4 mr-2" />Nova compra</Button>
@@ -133,12 +141,12 @@ function WhatsAppDashboard() {
         {kpis.map((k) => (
           <Card key={k.label} className="p-4">
             <div className="text-xs text-muted-foreground">{k.label}</div>
-            <div className="text-2xl font-bold mt-1">{k.value}</div>
+            <div className="nx-suite-stat text-2xl font-semibold mt-2">{k.value}</div>
           </Card>
         ))}
       </div>
 
-      <Card className="p-4">
+      <section className="nx-suite-band p-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
           <div>
             <Label className="text-xs">Período</Label>
@@ -187,9 +195,9 @@ function WhatsAppDashboard() {
                 const isError = r.status === "erro";
                 const alreadySent = r.status === "enviado";
                 const rowClass = isError
-                  ? "bg-red-500/5 border-l-2 border-l-red-500"
+                  ? "bg-destructive/5 border-l-2 border-l-red-500"
                   : isNew
-                    ? "bg-emerald-500/5 border-l-2 border-l-emerald-500"
+                    ? "bg-success/5 border-l-2 border-l-emerald-500"
                     : "";
                 const busy = previewMut.isPending && previewMut.variables?.id === r.id;
                 return (
@@ -254,7 +262,7 @@ function WhatsAppDashboard() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </section>
 
       <NewPurchaseDialog open={openNew} onOpenChange={setOpenNew} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); }} />
       <SendDialog item={sendTarget} onOpenChange={(o) => !o && setSendTarget(null)} onDone={() => { qc.invalidateQueries({ queryKey: ["wa-queue"] }); qc.invalidateQueries({ queryKey: ["wa-stats"] }); setSendTarget(null); }} />
@@ -263,7 +271,7 @@ function WhatsAppDashboard() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {welcomePreview?.resend ? <RotateCw className="h-4 w-4 text-amber-500" /> : <Zap className="h-4 w-4 text-emerald-500" />}
+              {welcomePreview?.resend ? <RotateCw className="h-4 w-4 text-warning" /> : <Zap className="h-4 w-4 text-success" />}
               {welcomePreview?.resend ? "Reenviar" : "Enviar"} boas-vindas · {welcomePreview?.customer_name}
             </DialogTitle>
           </DialogHeader>
@@ -274,7 +282,7 @@ function WhatsAppDashboard() {
                 <pre className="whitespace-pre-wrap text-sm font-sans">{welcomePreview.message}</pre>
               </Card>
               {welcomePreview.resend && (
-                <div className="text-xs text-amber-600 dark:text-amber-500 flex items-center gap-1">
+                <div className="text-xs text-warning dark:text-warning flex items-center gap-1">
                   <AlertCircle className="h-3 w-3" />
                   Este é um reenvio. O registro existente será atualizado (sem duplicar).
                 </div>

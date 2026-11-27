@@ -72,11 +72,11 @@ export function NfShell({ children }: { children: ReactNode }) {
   if (session === undefined) return <div className="nf min-h-screen" />;
   if (!session) return <AuthForm />;
   return (
-    <div className="nf min-h-screen pb-20 md:pb-0">
+    <div className="nf nx-suite min-h-screen pb-20 md:pb-0">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur">
         <Brand />
-        <nav className="hidden gap-1 md:flex">
-          {NAV.map((n) => <Link key={n.to} to={n.to} activeOptions={{ exact: true }} className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground" activeProps={{ className: "bg-accent text-primary" }}>{n.label}</Link>)}
+        <nav className="nx-suite-toolbar hidden gap-1 md:flex">
+          {NAV.map((n) => <Link key={n.to} to={n.to} activeOptions={{ exact: true }} className="nx-suite-tab rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground" activeProps={{ className: "bg-accent text-primary" }}>{n.label}</Link>)}
         </nav>
         <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()} aria-label="Sair"><LogOut className="h-4 w-4" /></Button>
       </header>

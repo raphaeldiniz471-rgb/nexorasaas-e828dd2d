@@ -10,7 +10,7 @@ import { ownerCheck, ownerUserDetail } from "@/lib/owner.functions";
 
 export const Route = createFileRoute("/_authenticated/owner/$userId")({
   component: OwnerUserPage,
-  head: () => ({ meta: [{ title: "Usuário — Painel do Dono" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Usuário — Painel do Dono Nexora" }, { name: "description", content: "Detalhes da conta, projetos e movimentações de créditos." }, { property: "og:title", content: "Usuário — Painel do Dono Nexora" }, { property: "og:description", content: "Histórico da conta e ações administrativas Nexora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
 });
 
 function OwnerUserPage() {
@@ -34,18 +34,18 @@ function OwnerUserPage() {
   const total = (u.credits.daily_balance ?? 0) + (u.credits.bonus_balance ?? 0);
 
   return (
-    <div className="space-y-6">
+    <div className="nx-suite space-y-6">
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm"><Link to="/owner" search={{}}><ArrowLeft className="mr-1 h-4 w-4" />Voltar</Link></Button>
       </div>
 
       <Card className="p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary/30 to-accent/30 grid place-items-center overflow-hidden ring-1 ring-white/10">
+          <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary/30 to-accent/30 grid place-items-center overflow-hidden ring-1 ring-border">
             {u.profile?.avatar_url ? <img src={u.profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <UserIcon className="h-7 w-7 text-muted-foreground" />}
           </div>
           <div className="flex-1 min-w-0 sm:min-w-[220px]">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold">{u.profile?.full_name || u.email || "Sem nome"}</h1>
               <Badge variant={u.role === "owner" ? "default" : u.role === "admin" ? "outline" : "secondary"}>
                 {u.role === "owner" ? <><Crown className="mr-1 h-3 w-3" />Dono</> : u.role === "admin" ? <><ShieldCheck className="mr-1 h-3 w-3" />Admin</> : "Cliente"}
@@ -109,7 +109,7 @@ function OwnerUserPage() {
                     <TableRow key={l.id}>
                       <TableCell className="text-xs whitespace-nowrap">{new Date(l.created_at).toLocaleString("pt-BR")}</TableCell>
                       <TableCell className="text-xs">{l.description || l.kind}</TableCell>
-                      <TableCell className={`text-right tabular-nums ${l.delta < 0 ? "text-red-400" : "text-emerald-400"}`}>{l.delta > 0 ? `+${l.delta}` : l.delta}</TableCell>
+                      <TableCell className={`text-right tabular-nums ${l.delta < 0 ? "text-destructive" : "text-success"}`}>{l.delta > 0 ? `+${l.delta}` : l.delta}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

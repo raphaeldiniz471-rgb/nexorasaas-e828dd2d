@@ -49,25 +49,26 @@ function DocumentsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-8">
-      <header className="space-y-1">
+    <div className="nx-suite mx-auto w-full max-w-5xl space-y-8 p-4 md:p-8">
+      <header className="nx-suite-heading space-y-3">
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><FileText className="h-6 w-6 text-primary" /> Documentos</h1>
-        <p className="text-sm text-muted-foreground">Peça uma apostila, guia ou livro. A Nexora planeja, pesquisa, escreve, ilustra, diagrama, revisa e entrega o PDF.</p>
+        <p className="text-sm text-muted-foreground">Apostilas, guias e livros digitais.</p>
       </header>
-      <section className="space-y-3 rounded-xl border bg-card p-4">
-        <Textarea value={request} onChange={(e) => setRequest(e.target.value)} rows={3} placeholder="Ex.: Crie uma apostila completa sobre História do Brasil para o ensino médio." />
-        <Button onClick={submit} disabled={busy} className="w-full sm:w-auto">
+      <section className="nx-suite-band space-y-4 p-5 sm:p-6">
+        <h2 className="font-semibold">Novo documento</h2>
+        <Textarea aria-label="Pedido do documento" value={request} onChange={(e) => setRequest(e.target.value)} rows={4} placeholder="Ex.: Crie uma apostila completa sobre História do Brasil para o ensino médio." />
+        <Button variant="premium" onClick={submit} disabled={busy} className="w-full sm:w-auto">
           {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />} Criar documento
         </Button>
       </section>
       <section className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Seus documentos</h2>
         {docs.isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
-        {docs.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhum documento ainda.</p>}
-        <ul className="divide-y rounded-xl border bg-card">
+        {docs.data?.length === 0 && <div className="nx-suite-empty"><FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><p className="text-sm text-muted-foreground">Nenhum documento ainda.</p></div>}
+        <ul className="grid gap-3 sm:grid-cols-2">
           {docs.data?.map((d) => (
             <li key={d.id}>
-              <Link to="/documentos/$id" params={{ id: d.id }} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50">
+              <Link to="/documentos/$id" params={{ id: d.id }} className="nx-suite-card flex h-full items-center justify-between gap-3 border p-5">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{d.title}</p>
                   <p className="text-xs text-muted-foreground">{d.kind} · {d.audience} · v{d.current_version}</p>

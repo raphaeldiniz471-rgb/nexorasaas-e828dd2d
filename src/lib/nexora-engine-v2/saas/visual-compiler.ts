@@ -1,7 +1,7 @@
 /**
  * Etapa 2 — Compilador visual nativo (puro, determinístico): contrato semântico validado → HTML + CSS.
  * A IA nunca escreve CSS/classe: cores vêm de palette.ts (OKLCH + WCAG), container de layout.ts,
- * escala tipográfica e espaçamento são calculados aqui. Navegação entre telas só com :target (sem script).
+ * escala tipográfica e espaçamento são calculados aqui. Navegação base por :target; o micro-runtime (runtime.ts) só acrescenta interação.
  */
 import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
 import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
@@ -10,6 +10,7 @@ import { appAccent } from "../apps";
 import { wantsLightTheme } from "../intent";
 import type { Entity, Field, Requirements } from "../structure";
 import { semanticSchema, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
+import { SAAS_RUNTIME } from "./runtime";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -110,7 +111,7 @@ h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:-.022em;margin
 input,select,textarea{width:100%;min-height:44px;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-in);border:1px solid var(--nx-border);background:var(--nx-bg);color:var(--nx-text);font:inherit;font-size:var(--fs-m1)}
 textarea{min-height:120px;resize:vertical}input::placeholder,textarea::placeholder{color:var(--nx-text-muted)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-primary);box-shadow:0 0 0 3px var(--glow)}
-.nx-scroll{overflow-x:auto}.nx-table{width:100%;border-collapse:collapse}
+.nx-scroll{position:relative;overflow-x:auto}.nx-table{width:100%;border-collapse:collapse}
 .nx-table th{text-align:left;font:600 var(--fs-m2)/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--nx-text-muted);padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--nx-border);white-space:nowrap;background:var(--nx-surface)}.nx-table .nx-num{text-align:right}
 .nx-empty{display:grid;justify-items:center;gap:var(--sp-3);padding:var(--sp-9) var(--sp-5);text-align:center;color:var(--nx-text-muted);font-size:var(--fs-m1)}.nx-empty .nx-ico{width:56px;height:56px;border-radius:50%}
 .nx-empty strong{color:var(--nx-text);font:600 var(--fs-1)/1.3 var(--f-head)}
@@ -124,6 +125,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-prose{display:grid;gap:var(--sp-4);padding:var(--sp-6);max-width:72ch}.nx-prose h2{font-size:var(--fs-2)}.nx-prose p,.nx-prose li{color:var(--nx-text-muted)}
 .nx-auth{display:grid;place-items:center;min-height:100vh;padding:var(--sp-6);background:radial-gradient(40rem 24rem at 50% 0,var(--glow),transparent 70%),var(--nx-bg)}
 .nx-auth .nx-panel{width:min(420px,100%);display:grid;gap:var(--sp-5);padding:var(--sp-7)}.nx-auth h1{font-size:var(--fs-3)}
+.nx-err{color:var(--nx-danger,#dc2626);font-size:var(--fs-m2);font-weight:500}[aria-invalid="true"]{border-color:var(--nx-danger,#dc2626)}[aria-invalid="true"]:focus{box-shadow:0 0 0 3px color-mix(in oklab,var(--nx-danger,#dc2626) 22%,transparent)}
+.nx-table td{padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--nx-border);font-size:var(--fs-m1);white-space:nowrap;max-width:28ch;overflow:hidden;text-overflow:ellipsis}.nx-table td.nx-num{font-variant-numeric:tabular-nums}.nx-table tbody tr:hover{background:var(--nx-surface)}
+.nx-racts{display:inline-flex;gap:var(--sp-2)}.nx-btn-sm{min-height:34px;padding:0 var(--sp-3);font-size:var(--fs-m2)}.nx-btn-ghost{background:transparent}
+.nx-card{display:grid;gap:var(--sp-3);padding:var(--sp-4);border:1px solid var(--nx-border);border-radius:var(--r-in);background:var(--nx-surface-elevated);box-shadow:var(--sh-1)}.nx-card strong{font-size:var(--fs-m1);overflow-wrap:anywhere}.nx-slot:has(.nx-card){border:0;min-height:0;display:grid;gap:var(--sp-3)}
+.nx-none{padding:var(--sp-7) var(--sp-5);text-align:center;color:var(--nx-text-muted)}.nx-count{color:var(--nx-text-muted);font-size:var(--fs-m1);margin-top:var(--sp-2)}.nx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.nx-dlg{width:min(640px,calc(100vw - 2*var(--sp-4)));max-height:calc(100vh - 2*var(--sp-6));padding:0;border:1px solid var(--nx-border);border-radius:calc(var(--r) + 4px);background:var(--nx-surface-elevated);color:var(--nx-text);box-shadow:var(--sh-2)}.nx-dlg::backdrop{background:rgb(8 10 14/.55);backdrop-filter:blur(4px)}
+.nx-dlg-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--nx-border)}.nx-dlg-h h2{font-size:var(--fs-2)}.nx-dlg .nx-form{border:0;box-shadow:none;border-radius:0}
+.nx-toast{position:fixed;inset-inline:var(--sp-4);margin-inline:auto;width:fit-content;max-width:calc(100vw - 2*var(--sp-4));bottom:calc(var(--sp-6) + 64px);z-index:30;text-align:center;padding:var(--sp-3) var(--sp-5);border-radius:999px;background:var(--nx-text);color:var(--nx-bg);font-weight:600;font-size:var(--fs-m1);box-shadow:var(--sh-2)}
+@media (min-width:861px){.nx-toast{bottom:var(--sp-6)}}
 @media (max-width:860px){.nx-hero{grid-template-columns:minmax(0,1fr);padding-block:var(--sp-6) var(--sp-8)}.nx-top{flex-wrap:wrap}.nx-top nav{order:3;width:100%;overflow-x:auto;gap:var(--sp-5);padding-bottom:var(--sp-1)}
 .nx-frame-in{grid-template-columns:110px minmax(0,1fr);min-height:240px}
 .nx-ws{grid-template-columns:minmax(0,1fr)}
@@ -132,7 +142,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-nav{flex:1 0 72px;flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:var(--sp-1);font-size:var(--fs-m2);text-align:center}.nx-nav span{max-width:84px}
 .nx-nav[aria-current="page"]{box-shadow:inset 0 2px 0 var(--nx-primary)}
 .nx-main{padding:var(--sp-5) var(--sp-4) calc(var(--sp-9) + var(--sp-6))}.nx-bar{flex-direction:column;align-items:stretch}.nx-bar h1{font-size:var(--fs-3)}
-.nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}.nx-kpi{padding:var(--sp-4);gap:var(--sp-3)}.nx-kpi b{font-size:var(--fs-3)}.nx-kpi .nx-ico{width:32px;height:32px}.nx-form{grid-template-columns:minmax(0,1fr);padding:var(--sp-5)}.nx-auth .nx-panel{padding:var(--sp-6)}}
+.nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}.nx-kpi{padding:var(--sp-4);gap:var(--sp-3)}.nx-kpi b{font-size:var(--fs-3)}.nx-kpi .nx-ico{width:32px;height:32px}.nx-form{grid-template-columns:minmax(0,1fr);padding:var(--sp-5)}.nx-dlg{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:calc(var(--r) + 4px) calc(var(--r) + 4px) 0 0}.nx-auth .nx-panel{padding:var(--sp-6)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
   return { palette: paletteToCss(pal), css, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
@@ -147,7 +157,7 @@ function fieldsOf(e: Entity, s: Screen): Field[] {
   return picked.length ? picked : e.fields;
 }
 function control(f: Field, id: string): string {
-  const req = f.required ? " required" : "";
+  const req = (f.required ? " required" : "") + ` aria-describedby="${id}-e"`;
   if (f.type === "status") return `<select id="${id}" name="${esc(f.name)}"${req}>${(f.options ?? []).map((o) => `<option>${esc(o)}</option>`).join("")}</select>`;
   if (f.type === "longtext") return `<textarea id="${id}" name="${esc(f.name)}"${req}></textarea>`;
   if (f.type === "money") return `<input id="${id}" name="${esc(f.name)}" inputmode="decimal" placeholder="R$ 0,00"${req}>`;
@@ -158,21 +168,21 @@ function body(s: Screen, req: Requirements, all: Screen[]): string {
   const e = entityOf(req, s);
   const listOf = (en: Entity) => all.find((x) => x.kind === "list" && entityOf(req, x) === en);
   if (s.kind === "dashboard") {
-    const kpis = (req.dash?.length ? req.dash.map((d) => [d.title, req.entities.find((x) => x.slug === d.entity)?.label ?? ""] as const) : req.entities.map((x) => [x.label, x.singular] as const)).slice(0, 8);
+    const kpis = (req.dash?.length ? req.dash.map((d) => [d.title, req.entities.find((x) => x.slug === d.entity)?.singular ?? "", `${d.entity}:${d.kind}`] as const) : req.entities.map((x) => [x.label, x.singular, `${x.slug}:count`] as const)).slice(0, 8);
     const links = req.entities.map((x) => { const l = listOf(x); return l ? `<a href="#s-${l.id}">${ico(x.label)}<span>${esc(x.label)}</span><small>${esc(x.fields.length)} campos</small></a>` : ""; }).join("");
-    return `<div class="nx-grid"><div class="nx-kpis">${kpis.map(([t, sub]) => `<article class="nx-panel nx-kpi"><header><span>${esc(t)}</span>${ico(t)}</header><b>—</b><small>${esc(sub)} · sem registros ainda</small></article>`).join("")}</div>${links ? `<section class="nx-panel"><div class="nx-ph"><h2>Cadastros</h2></div><div class="nx-links">${links}</div></section>` : ""}</div>`;
+    return `<div class="nx-grid"><div class="nx-kpis">${kpis.map(([t, sub, k]) => `<article class="nx-panel nx-kpi"><header><span>${esc(t)}</span>${ico(t)}</header><b data-kpi="${esc(k)}">—</b><small>${esc(sub)} · sem registros ainda</small></article>`).join("")}</div>${links ? `<section class="nx-panel"><div class="nx-ph"><h2>Cadastros</h2></div><div class="nx-links">${links}</div></section>` : ""}</div>`;
   }
   if (e && s.kind === "list") {
     const fs = fieldsOf(e, s).slice(0, 6), status = e.fields.find((f) => f.type === "status" && f.options?.length);
     const add = s.actions.find((a) => a.kind === "create")?.label ?? `Adicionar ${e.singular.toLowerCase()}`;
     const ask = e.fields.filter((f) => f.type !== "calc").slice(0, 4).map((f) => esc(f.label)).join(" · ");
-    const empty = `<div class="nx-empty" role="status">${ico(e.label)}<strong>Nenhum registro em ${esc(e.label)} ainda</strong><span>${esc(s.purpose && s.purpose !== s.label && s.purpose !== e.label ? s.purpose : "Cadastre o primeiro item real: a lista, os indicadores e o histórico passam a mostrar os seus dados.")}</span>${ask ? `<small>Você vai informar: ${ask}</small>` : ""}<button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div>`;
-    const view = e.view === "kanban" && status ? `<div class="nx-kb">${(status.options ?? []).map((o) => `<section class="nx-col"><header><span>${esc(o)}</span><small>0</small></header><div class="nx-slot"></div></section>`).join("")}</div>`
-      : `<div class="nx-scroll"><table class="nx-table"><thead><tr>${fs.map((f) => `<th${f.type === "money" || f.type === "number" ? ' class="nx-num"' : ""}>${esc(f.label)}</th>`).join("")}</tr></thead></table></div>${empty}`;
-    return `<section class="nx-panel"><div class="nx-tools"><input type="search" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"></div>${view}</section>`;
+    const empty = `<p class="nx-none" data-nx-none hidden></p><div class="nx-empty" role="status" data-nx-empty>${ico(e.label)}<strong>Nenhum registro em ${esc(e.label)} ainda</strong><span>${esc(s.purpose && s.purpose !== s.label && s.purpose !== e.label ? s.purpose : "Cadastre o primeiro item real: a lista, os indicadores e o histórico passam a mostrar os seus dados.")}</span>${ask ? `<small>Você vai informar: ${ask}</small>` : ""}<button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div>`;
+    const view = e.view === "kanban" && status ? `<div class="nx-kb" data-nx-kb="${esc(status.name)}">${(status.options ?? []).map((o) => `<section class="nx-col" data-col="${esc(o)}"><header><span>${esc(o)}</span><small>0</small></header><div class="nx-slot"></div></section>`).join("")}</div>${empty}`
+      : `<div class="nx-scroll"><table class="nx-table"><thead><tr>${fs.map((f) => `<th${f.type === "money" || f.type === "number" ? ' class="nx-num"' : ""}>${esc(f.label)}</th>`).join("")}<th class="nx-num"><span class="nx-sr">Ações</span></th></tr></thead><tbody data-nx-rows data-cols="${esc(fs.map((f) => f.name).join(","))}"></tbody></table></div>${empty}`;
+    return `<section class="nx-panel" data-nx-list="${esc(e.slug)}"><div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"></div>${view}</section>`;
   }
   if (e && s.kind === "form") {
-    return `<form class="nx-panel nx-form" data-entity="${esc(e.slug)}">${fieldsOf(e, s).filter((f) => f.type !== "calc").map((f, i) => `<div class="nx-f${f.type === "longtext" ? " nx-wide" : ""}"><label for="f-${s.id}-${i}">${esc(f.label)}${f.required ? " <em>*</em>" : ""}</label>${control(f, `f-${s.id}-${i}`)}</div>`).join("")}<div class="nx-end"><button class="nx-btn nx-btn-primary" type="submit">${esc(s.actions.find((a) => a.kind === "submit" || a.kind === "create")?.label ?? "Salvar")}</button></div></form>`;
+    return `<form class="nx-panel nx-form" data-entity="${esc(e.slug)}" novalidate>${fieldsOf(e, s).filter((f) => f.type !== "calc").map((f, i) => `<div class="nx-f${f.type === "longtext" ? " nx-wide" : ""}"><label for="f-${s.id}-${i}">${esc(f.label)}${f.required ? " <em>*</em>" : ""}</label>${control(f, `f-${s.id}-${i}`)}<small class="nx-err" id="f-${s.id}-${i}-e" role="alert" hidden></small></div>`).join("")}<div class="nx-end"><button class="nx-btn nx-btn-primary" type="submit">${esc(s.actions.find((a) => a.kind === "submit" || a.kind === "create")?.label ?? "Salvar")}</button></div></form>`;
   }
   if (e && s.kind === "detail") return `<section class="nx-panel"><dl class="nx-dl">${fieldsOf(e, s).map((f) => `<div><dt>${esc(f.label)}</dt><dd>—</dd></div>`).join("")}</dl></section>`;
   const prose = s.blocks.map((b) => b.kind === "heading" ? `<h2>${esc(b.text)}</h2>` : b.kind === "list_item" ? `<li>${esc(b.text)}</li>` : `<p>${esc(b.text)}</p>`).join("");
@@ -196,7 +206,7 @@ ${items.length ? `<ul class="nx-feats">${items.map((b) => `<li class="nx-feat">$
 
 function authScreen(s: Screen, brand: string, all: Screen[], def: boolean): string {
   const next = all.find((x) => x.kind === "dashboard") ?? all.find((x) => x.access === "authenticated" && x.kind !== "auth");
-  return `<section id="s-${s.id}" class="nx-screen"${def ? " data-default" : ""}><div class="nx-auth"><form class="nx-panel"><a class="nx-brand" href="#s-${all.find((x) => x.access === "public")?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a><h1>${esc(s.label)}</h1><div class="nx-f"><label for="a-${s.id}-e">E-mail</label><input id="a-${s.id}-e" type="email" autocomplete="email" required></div><div class="nx-f"><label for="a-${s.id}-p">Senha</label><input id="a-${s.id}-p" type="password" autocomplete="current-password" required></div>${next ? `<a class="nx-btn nx-btn-primary" href="#s-${next.id}">Entrar</a>` : `<button class="nx-btn nx-btn-primary" type="submit">Entrar</button>`}</form></div></section>`;
+  return `<section id="s-${s.id}" class="nx-screen"${def ? " data-default" : ""}><div class="nx-auth"><form class="nx-panel"><a class="nx-brand" href="#s-${all.find((x) => x.access === "public")?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a><h1>${esc(s.label)}</h1><div class="nx-f"><label for="a-${s.id}-e">E-mail</label><input id="a-${s.id}-e" type="email" autocomplete="email" required aria-describedby="a-${s.id}-e-e"><small class="nx-err" id="a-${s.id}-e-e" role="alert" hidden></small></div><div class="nx-f"><label for="a-${s.id}-p">Senha</label><input id="a-${s.id}-p" type="password" autocomplete="current-password" required aria-describedby="a-${s.id}-p-e"><small class="nx-err" id="a-${s.id}-p-e" role="alert" hidden></small></div>${next ? `<a class="nx-btn nx-btn-primary" href="#s-${next.id}" data-nx-login>Entrar</a>` : `<button class="nx-btn nx-btn-primary" type="submit">Entrar</button>`}</form></div></section>`;
 }
 
 function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean): string {
@@ -205,7 +215,7 @@ function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Scree
   const acts = s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
     || (form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(form.label)}</a>` : "");
   return `<section id="s-${s.id}" class="nx-screen nx-ws"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x) => `<a class="nx-nav" href="#s-${x.id}"${x.id === s.id || (e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(iconForLabel(x.label))}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
-<div class="nx-main"><header class="nx-bar"><div><p class="nx-eyebrow">${esc(brand)}</p><h1>${esc(s.label)}</h1>${s.purpose !== s.label ? `<p class="nx-sub">${esc(s.purpose)}</p>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}</header>${body(s, req, all)}</div></section>`;
+<div class="nx-main"><header class="nx-bar"><div><p class="nx-eyebrow">${esc(brand)}</p><h1>${esc(s.label)}</h1>${s.purpose !== s.label ? `<p class="nx-sub">${esc(s.purpose)}</p>` : ""}${e && s.kind === "list" ? `<p class="nx-count" data-nx-count>0 registros</p>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}</header>${body(s, req, all)}</div></section>`;
 }
 
 /** Compila o app inteiro a partir do contrato. Contrato inválido → null (nunca desenha referência quebrada). */
@@ -224,16 +234,18 @@ export function compileSemanticApp(input: { brand: string; prompt: string; plan:
   const def = (screens.find((s) => s.access === "public" && s.kind === "presentation") ?? screens[0])!.id;
   const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");
   const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, brand, views: screens.map((s) => [s.id, s.label]), ent: req.entities, routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, semantic: parsed.data, tokens: { niche: t.niche, mode: t.mode, primary: t.primary } }).replace(/</g, "\\u003c");
-  return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}">${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<script type="application/json" id="nx-data">${data}</script></body></html>`;
+  return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}">${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
 }
 
-/** Auditoria do resultado: telas presentes, links internos válidos, sem script executável/estilo inline, contraste da paleta. */
+/** Auditoria do resultado: telas presentes, links internos válidos, só o runtime nativo íntegro como script, sem estilo/evento inline, contraste da paleta. */
 export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: string): string[] {
   const issues: string[] = [];
   for (const s of plan.semantic.screens) if (!html.includes(`id="s-${s.id}"`)) issues.push(`Tela ausente: ${s.id}`);
   for (const [, id] of html.matchAll(/href="#s-([^"]+)"/g)) if (!html.includes(`id="s-${id}"`)) issues.push(`Link quebrado: ${id}`);
   if (/\sstyle="|\son[a-z]+="|javascript:/i.test(html)) issues.push("Estilo inline ou script em atributo.");
-  if ((html.match(/<script\b/g) ?? []).length !== 1) issues.push("Script executável não permitido.");
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+  const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a!) && !(/id="nx-runtime"/.test(a!) && c === SAAS_RUNTIME));
+  if (scripts.length !== 2 || foreign.length) issues.push("Script executável não permitido.");
   const t = visualTokens(prompt);
   issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode)).map((i) => `Contraste: ${i.code}`));
   return issues;

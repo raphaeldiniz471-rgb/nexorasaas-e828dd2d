@@ -154,20 +154,20 @@ function sync(){var n=CLOUD&&who?qGet().length:0,t=!CLOUD?"Dados salvos neste ap
 function authScreen(){return SC.filter(function(s){return s.kind==="auth"})[0]}
 var NEXT=null,UP=false;
 function authMsg(t,bad){document.querySelectorAll("[data-nx-amsg]").forEach(function(el){el.textContent=t;el.hidden=!t;if(bad)el.dataset.bad="1";else delete el.dataset.bad})}
-function setMode(up){UP=up;document.querySelectorAll("[data-nx-up]").forEach(function(el){el.hidden=!up});document.querySelectorAll("[data-nx-mode]").forEach(function(b){b.textContent=up?"Já tenho conta — entrar":"Criar conta"});
+function setMode(up){UP=up;document.querySelectorAll("[data-nx-up]").forEach(function(el){el.hidden=!up});document.querySelectorAll("[data-nx-mode]").forEach(function(b){if(b.dataset.nxMode){b.setAttribute("aria-pressed",String((b.dataset.nxMode==="signup")===up))}else b.textContent=up?"Já tenho conta — entrar":"Criar conta"});
  document.querySelectorAll("[data-nx-login]").forEach(function(b){b.textContent=up?"Criar conta e entrar":"Entrar"});document.querySelectorAll('[data-nx-auth] input[type="password"]').forEach(function(i){i.autocomplete=up?"new-password":"current-password"})}
 // Saída voluntária apaga o cache da conta neste aparelho; sessão expirada (keep) preserva a fila para reenviar ao entrar de novo.
 function signOut(msg,keep){var u=who;try{localStorage.removeItem(SK)}catch(_){}if(u&&!keep){try{Object.keys(localStorage).filter(function(k){return k.indexOf("nx:"+P+":"+APP+":"+u.u+":")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}}
- SEL={};FILTER={};Q={};setWho(null);clearTimeout(RT);renderAll();sync();var a=authScreen();authMsg(msg||"",!!msg);if(a)location.hash="s-"+a.id;else location.hash=""}
+ SEL={};FILTER={};Q={};setWho(null);setMode(false);clearTimeout(RT);renderAll();sync();var a=authScreen();authMsg(msg||"",!!msg);if(a)location.hash="s-"+a.id;else location.hash=""}
 function fErr(i,msg){i.setAttribute("aria-invalid",msg?"true":"false");var e=i.closest(".nx-f")&&i.closest(".nx-f").querySelector(".nx-err");if(e){e.hidden=!msg;e.textContent=msg}}
 document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout],[data-nx-signup]");if(!t)return;
  if(t.hasAttribute("data-nx-signup")){setMode(CLOUD);authMsg("");return}
- if(t.hasAttribute("data-nx-mode")){setMode(!UP);authMsg("");return}
+ if(t.hasAttribute("data-nx-mode")){setMode(t.dataset.nxMode?t.dataset.nxMode==="signup":!UP);authMsg(CLOUD?"":"Prévia local: sem conta real — os dados ficam só neste aparelho.");return}
  if(t.hasAttribute("data-nx-logout")){var n=qGet().length;if(n&&!confirm(n+(n===1?" alteração ainda não chegou":" alterações ainda não chegaram")+" ao servidor e será perdida. Sair mesmo assim?"))return;signOut("",false);return}
  var f=t.closest("form"),em=f&&f.querySelector('input[type="email"]'),pw=f&&f.querySelector('input[type="password"]'),nm=f&&f.querySelector("[data-nx-up] input"),bad=null;if(!em||!pw)return;
  [[em,/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em.value.trim())?"":"E-mail inválido."],[pw,pw.value.length>=6?"":"A senha precisa de ao menos 6 caracteres."]].concat(CLOUD&&UP&&nm?[[nm,nm.value.trim().length>=2?"":"Informe seu nome."]]:[]).forEach(function(p){fErr(p[0],p[1]);if(p[1]&&!bad)bad=p[0]});
  if(bad){ev.preventDefault();bad.focus();return}
- if(!CLOUD)return;
+ if(!CLOUD){if(UP){ev.preventDefault();authMsg("Abra a prévia conectada para criar uma conta real.",true)}return}
  ev.preventDefault();if(t.dataset.busy)return;t.dataset.busy="1";t.setAttribute("aria-busy","true");authMsg("Aguarde...");var go=NEXT?"#"+NEXT:t.getAttribute("href")||"";
  api("/api/public/app-auth",UP?{a:"signup",p:P,n:nm.value.trim(),e:em.value.trim(),pw:pw.value}:{a:"login",p:P,e:em.value.trim(),pw:pw.value}).then(function(j){try{localStorage.setItem(SK,JSON.stringify({s:j.s,n:j.n,e:j.e}))}catch(_){}var s=readSess();
   if(!s){authMsg("Não foi possível manter a sessão neste navegador.",true);return}setWho(s);pw.value="";authMsg("");NEXT=null;renderAll();sync();location.hash=go;return pull().then(flush)},function(err){authMsg(err.message||"Não foi possível entrar.",true)}).then(function(){delete t.dataset.busy;t.removeAttribute("aria-busy")})});
@@ -183,7 +183,7 @@ function route(){var id=location.hash.slice(1),sc=id&&document.getElementById(id
 addEventListener("hashchange",route);
 addEventListener("storage",function(ev){if(ev.key===SK){setWho(readSess());renderAll();sync();route();return}if(ev.key&&ev.key.indexOf("nx:"+APP+":")===0)renderAll()});
 if(CLOUD){setWho(readSess());document.querySelectorAll("[data-nx-mode]").forEach(function(b){b.hidden=false})}else authMsg("Prévia local: sem conta real — os dados ficam só neste aparelho.");
-setMode(false);renderAll();sync();route();if(who)pull().then(flush);document.documentElement.dataset.nxRuntime="1";
+setMode(CLOUD&&!who);renderAll();sync();route();if(who)pull().then(flush);document.documentElement.dataset.nxRuntime="1";
 `;
 
 export const RUNTIME_VERSION = "nexora.runtime.v2" as const;

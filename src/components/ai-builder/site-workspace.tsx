@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { injectAppAuthMeta } from "@/lib/app-auth";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -180,7 +181,7 @@ export function SiteWorkspace({
       </div>
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {tab === "editor" && <EditorTab html={html} onSave={persist} saving={saving} />}
+        {tab === "editor" && <EditorTab html={html} projectId={projectId} onSave={persist} saving={saving} />}
         {tab === "paginas" && <PagesTab html={html} onSave={persist} />}
         {tab === "estilos" && <StylesTab html={html} onSave={persist} />}
         {tab === "midia" && <IntelligentMediaLibrary projectId={projectId} />}
@@ -221,10 +222,12 @@ function collectEditable(doc: Document): EditableNode[] {
 
 function EditorTab({
   html,
+  projectId,
   onSave,
   saving,
 }: {
   html: string;
+  projectId: string;
   onSave: (next: string) => void;
   saving: boolean;
 }) {
@@ -313,7 +316,7 @@ function EditorTab({
       </div>
       <iframe
         title="Preview do site"
-        srcDoc={mode === "code" ? code : html}
+        srcDoc={injectAppAuthMeta(mode === "code" ? code : html, projectId, window.location.origin)}
         className="h-full w-full rounded-lg border bg-background"
         sandbox="allow-same-origin allow-scripts"
       />

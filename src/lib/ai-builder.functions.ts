@@ -12,6 +12,7 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
+import { guardCompiledVisualEdit } from "./nexora-engine-v2/saas/visual-edit-guard";
 
 /**
  * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
@@ -582,6 +583,11 @@ export const saveVisualEdit = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     if (!data.html || data.html.length < 100) throw new Error("HTML inválido");
+    const { data: owned, error: ownedError } = await context.supabase.from("ai_builder_projects").select("current_version_id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
+    if (ownedError || !owned) throw new Error("Projeto não encontrado.");
+    const { data: current, error: currentError } = await context.supabase.from("ai_builder_versions").select("html").eq("project_id", data.projectId).eq("id", owned.current_version_id ?? "").maybeSingle();
+    if (currentError || !current) throw new Error("Versão atual não encontrada.");
+    guardCompiledVisualEdit(data.html, current.html);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: versionId, error } = await supabaseAdmin.rpc(
       "ai_builder_create_version" as never,

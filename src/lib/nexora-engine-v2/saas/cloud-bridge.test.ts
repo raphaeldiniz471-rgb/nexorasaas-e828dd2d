@@ -47,6 +47,32 @@ function open(srv: ReturnType<typeof server>, hash: string, session?: string, ex
 const field = (d: Document, sel: string) => d.querySelector(sel) as HTMLInputElement;
 
 describe("ponte de banco do SaaS compilado (etapa 5)", () => {
+  it("entrar usa login explicitamente; cadastro continua separado e não envia duas vezes", async () => {
+    const srv = server(); const { w, d } = open(srv, "#s-conta");
+    (d.querySelector('[data-nx-mode="login"]') as HTMLElement).click();
+    field(d, '#s-conta input[name="e"]').value = "ana@clinica.com.br";
+    field(d, '#s-conta input[name="pw"]').value = "segredo1";
+    (d.querySelector("[data-nx-login]") as HTMLElement).click();
+    (d.querySelector("[data-nx-login]") as HTMLElement).click(); await tick();
+    expect(srv.calls.map((c) => c.body.a)).toEqual(["login"]);
+    expect(srv.calls[0]?.body).toEqual({ a: "login", p: P, e: "ana@clinica.com.br", pw: "segredo1" });
+    expect(w.location.hash).toBe("#s-conta");
+    w.close();
+  });
+
+  it("cadastro em prévia local não simula conta nem abre área privada", async () => {
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://x.test/#s-conta", beforeParse(w) { w.scrollTo = () => {}; } });
+    const d = dom.window.document;
+    (d.querySelector('[data-nx-mode="signup"]') as HTMLElement).click();
+    field(d, '#s-conta input[name="n"]').value = "Ana Souza";
+    field(d, '#s-conta input[name="e"]').value = "ana@clinica.com.br";
+    field(d, '#s-conta input[name="pw"]').value = "segredo1";
+    (d.querySelector("[data-nx-login]") as HTMLElement).click();
+    expect(dom.window.location.hash).toBe("#s-conta");
+    expect(dom.window.localStorage.getItem("nx-sess:null")).toBeNull();
+    dom.window.close();
+  });
+
   it("continua passando na auditoria: nenhum script além do runtime nativo", () => {
     expect(auditCompiledApp(html, plan, prompt)).toEqual([]);
   });
@@ -55,7 +81,7 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
     const srv = server(); const { w, d } = open(srv, "#s-ent_pacientes");
     await tick();
     expect(w.location.hash).toBe("#s-conta");
-    (d.querySelector("[data-nx-mode]") as HTMLElement).click();
+    (d.querySelector('[data-nx-mode="signup"]') as HTMLElement).click();
     expect((d.querySelector("[data-nx-up]") as HTMLElement).hidden).toBe(false);
     field(d, '#s-conta input[name="e"]').value = "ana@clinica.com.br"; field(d, '#s-conta input[name="pw"]').value = "segredo1";
     (d.querySelector("[data-nx-login]") as HTMLElement).click();
@@ -130,7 +156,7 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
     const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://x.test/#s-conta" });
     const d = dom.window.document;
     expect(required(d.querySelector("[data-nx-amsg]")).textContent).toContain("Prévia local");
-    expect((d.querySelector("[data-nx-mode]") as HTMLElement).hidden).toBe(true);
+    expect((d.querySelector('[data-nx-mode="signup"]') as HTMLElement).hidden).toBe(false);
   });
   it("falha ao guardar a fila não confirma cadastro nem deixa um registro apenas no cache", async () => {
     const srv = server(); const { w } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();

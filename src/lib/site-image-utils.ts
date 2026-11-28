@@ -467,6 +467,7 @@ function heroBackgroundStyle(bg: SiteBackground) {
 
 export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSITIVE_INFINITY, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
+  if (/data-app=["']/.test(html)) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram por qualquer
   // organização anterior. O CSS antigo precisa sair antes da versão atual.
@@ -689,6 +690,7 @@ function isAvatarOrBrandImage(src: string) {
 }
 
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
+  if (/data-app=["']/.test(html)) return html;
   const { pool } = imagePool(allowedImages, context, html);
   const fbPack = fallbackPack(context, html);
   const replacements = pool.length ? pool : fbPack;
@@ -717,6 +719,7 @@ export function repairSiteHtmlImages(html: string, allowedImages: string[] = [],
 }
 
 export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
+  if (/data-app=["']/.test(html)) return html;
   const { pool } = imagePool(allowedImages, context, html);
   const fbPack = fallbackPack(context, html);
   const replacements = pool.length ? pool : fbPack;

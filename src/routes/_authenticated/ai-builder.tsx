@@ -148,6 +148,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { renderCanonicalSiteHtml } from "@/lib/site-canonical-render";
+import { injectAppAuthMeta } from "@/lib/app-auth";
 
 import { describeEditIntent } from "@/lib/site-edit-intent";
 
@@ -1404,7 +1405,8 @@ export function BuilderPage() {
 
   // ===== Visual editor script (injected into iframe when editMode on) =====
   const EDITOR_SCRIPT = `<style>[data-nx-edit]:hover{outline:2px dashed #8b5cf6!important;outline-offset:2px;cursor:text}[data-nx-edit][contenteditable=true]:focus{outline:2px solid #8b5cf6!important}</style><script>(function(){var sel='h1,h2,h3,h4,h5,h6,p,span,a,li,button,strong,em,blockquote,td,th,label';document.querySelectorAll(sel).forEach(function(el){if(el.children.length===0||[].every.call(el.children,function(c){return['BR','STRONG','EM','SPAN','A','B','I','U'].indexOf(c.tagName)>=0})){el.setAttribute('data-nx-edit','1');el.setAttribute('contenteditable','true');el.addEventListener('click',function(e){e.preventDefault()});}});window.addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='nx-get-html')return;document.querySelectorAll('[data-nx-edit]').forEach(function(el){el.removeAttribute('data-nx-edit');el.removeAttribute('contenteditable')});parent.postMessage({type:'nx-html',html:'<!DOCTYPE html>'+document.documentElement.outerHTML},e.origin);});})();</script>`;
-  const normalizedHtml = html ? renderCanonicalSiteHtml(html, rawProjectName ?? "") : html;
+  const canonicalHtml = html ? renderCanonicalSiteHtml(html, rawProjectName ?? "") : html;
+  const normalizedHtml = activeId && typeof window !== "undefined" ? injectAppAuthMeta(canonicalHtml, activeId, window.location.origin) : canonicalHtml;
   const previewHtml =
     editMode && normalizedHtml && !/data-app="/.test(normalizedHtml) ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
 
@@ -2352,7 +2354,7 @@ export function BuilderPage() {
                     key={previewKey}
                     ref={iframeRef}
                     title="site"
-                    {...(v2FrameSrc && !editMode ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
+                    {...(v2FrameSrc ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                     style={{ width: vps.w, maxWidth: "100%", height: "100%" }}
                     className={`mx-auto block w-full bg-background transition ${editMode ? "ring-2 ring-primary/60" : ""}`}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"

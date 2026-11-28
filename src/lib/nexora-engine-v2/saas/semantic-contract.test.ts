@@ -86,4 +86,10 @@ describe("contrato semântico v1", () => {
     expect(plan.semantic.screens.every((s) => s.blocks.length === 0)).toBe(true);
     expect(plan.semantic.version).toBe("nexora.semantic.v1");
   });
+  it("normalização mantém a ficha explicitamente escolhida", () => {
+    const m = manifest(); m.entities[0].view = "master_detail";
+    const r = normalizeSemanticPlan(m, prompt);
+    if (!r.ok) throw new Error(r.issues.join("; "));
+    expect(r.plan.requirements.entities[0]?.view).toBe("master_detail");
+  });
 });

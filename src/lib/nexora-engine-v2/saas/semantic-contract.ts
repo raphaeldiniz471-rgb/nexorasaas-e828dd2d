@@ -19,7 +19,7 @@ const screen = z.object({
   kind: z.enum(["presentation", "dashboard", "list", "form", "detail", "settings", "auth"]),
   access: z.enum(["public", "authenticated"]), entity: label.nullable(),
   fields: z.array(label).max(12), blocks: z.array(block).max(16),
-  actions: z.array(z.object({ kind: z.enum(["navigate", "create", "update", "delete", "submit"]), label, target: id.nullable() }).strict()).max(8),
+  actions: z.array(z.object({ kind: z.enum(["navigate", "create", "update", "delete", "submit", "export"]), label, target: id.nullable() }).strict()).max(8),
 }).strict();
 
 export const SEMANTIC_VERSION = "nexora.semantic.v1" as const;
@@ -28,7 +28,7 @@ export const semanticSchema = z.object({
   screens: z.array(screen).min(1).max(24), questions: z.array(text).max(8),
 }).strict();
 export const semanticPlanSchema = semanticSchema.extend({
-  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
+  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
   dashboard: z.array(z.object({ entity: label, kind: z.enum(["by_status", "sum_money", "funnel"]), title: label }).strict()).max(4),
 }).strict();
 export type SemanticContract = z.infer<typeof semanticSchema>;

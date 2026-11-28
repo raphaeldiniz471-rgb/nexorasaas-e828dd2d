@@ -2,7 +2,7 @@ import { ICON_RUNTIME } from "./saas/art-direction";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
 export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
-export type EntityView = "table" | "kanban" | "cards";
+export type EntityView = "table" | "kanban" | "cards" | "master_detail" | "timeline";
 export type Entity = { slug: string; label: string; singular: string; fields: Field[]; view?: EntityView };
 export type DashWidget = { entity: string; kind: "by_status" | "sum_money" | "funnel"; title: string };
 export type Requirements = { entities: Entity[]; dash?: DashWidget[]; tables?: Record<string, string>; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };

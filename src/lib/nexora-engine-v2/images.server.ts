@@ -118,7 +118,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Apps com abas/rotina: foto nova em até 14s; se atrasar, foto real do acervo do mesmo nicho (instantâneo).
-  if (opts.kind === "modular") {
+  if (opts.kind === "modular" || opts.kind === "saas") {
     if (opts.skipHero) return out;
     const tag = opts.scene ? null : heroNicheTag(opts.prompt); // cena do Agente → sem acervo por palavra solta
     const stock = tag ? findInCatalog(supabaseAdmin, "hero", tag).catch(() => null) : Promise.resolve(null);

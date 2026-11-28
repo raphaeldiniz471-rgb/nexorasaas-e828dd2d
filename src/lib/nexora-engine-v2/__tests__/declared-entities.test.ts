@@ -20,7 +20,8 @@ describe("entidades declaradas no prompt", () => {
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.html).toContain("<title>MedCore");
-      expect(r.html).toContain("Para gestão hospitalar");
+      const match = r.html.match(/id="nx-data">([\s\S]*?)<\/script>/);
+      expect(JSON.parse(match?.[1] ?? "{}").ent.map((e: { slug: string }) => e.slug)).toEqual(["pacientes", "leitos", "internacoes", "materias_primas"]);
     }
   });
 });

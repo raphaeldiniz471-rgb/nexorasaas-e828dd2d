@@ -914,7 +914,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
             return { ok: false as const, code: "ROUTED" as const, message: v2m.STORE_NEEDS_PRODUCTS, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
           }
         }
-        if (questions.length) {
+        if (questions.length && dk0(data.message) !== "saas") {
           // Opcional: não bloqueia a criação; o usuário completa depois, se quiser.
           const tip = `Já estou criando seu projeto. Se quiser deixar ainda mais completo depois, você pode me enviar (opcional):\n\n${questions.map((q) => `- ${q}`).join("\n")}`;
           await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: tip } as never);
@@ -1263,7 +1263,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let raw = "";
     let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
-    let saasDefer: { prompt: string } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
+    let saasDefer: { prompt: string; cover: string | null } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
 
@@ -1355,7 +1355,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
         const tRead = Date.now(); // orçamento total: leitura + fotos sempre abaixo dos 30s da borda
         // PARALELO REAL: leitura/Arquiteto e fotos partem juntos no segundo zero, todos com o prompt original.
-        const readP = (async () => { try {
+        const { detectAppKind } = await import("./nexora-engine-v2/apps");
+        const kindV2 = detectAppKind(data.message);
+        const readP = (async () => { if (kindV2 === "saas") return; try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
           // Agente Arquiteto roda em paralelo à leitura (0s extras); falha → fluxo antigo.
@@ -1367,8 +1369,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); } })();
         const aiKind: unknown = undefined; // IA chega em paralelo; tipo final vem da leitura abaixo
         const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
-        const { detectAppKind } = await import("./nexora-engine-v2/apps");
-        const kindV2 = detectAppKind(data.message);
         const modularV2 = !sovereignTabs && (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
         // Abas declaradas mandam; senão a IA decide; regex só se a IA falhou.
         let bookingV2 = sovereignTabs ? false : typeof aiKind === "string" && aiKind ? aiKind === "booking" : (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
@@ -1380,6 +1380,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const imgBudget = 18_000; // lote paralelo (~12–15s) cabe inteiro; teto global de 22s segue valendo
         await Promise.all([
           (async () => {
+            if (kindV2 === "saas") return;
             if (sovereignTabs || screensV2) {
               const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 20);
               const chm = await import("./nexora-engine-v2/chameleon");
@@ -1394,7 +1395,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
-            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: null, deadlineMs: imgBudget }); return; }
+            if (kindV2 !== "saas" && (sovereignTabs || screensV2 || modularV2 || bookingV2)) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: null, deadlineMs: imgBudget }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
@@ -1440,7 +1441,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.
         let appHtml: string | null = null;
         // AGENDAMENTO & SERVIÇOS — IA lê o pedido inteiro (instrução ≠ dado real) → molde nativo de agenda.
-        if (bookingV2) {
+        if (bookingV2 && kindV2 !== "saas") {
           try {
             const bk = await import("./nexora-engine-v2/booking");
             const raw = bookingRead ?? await (await import("./nexora-engine-v2/booking.server")).requestBookingRead(v2Prompt); // leitura única; 2ª chamada só se faltar
@@ -1449,7 +1450,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][booking]", { source: spec.source, services: spec.services.length, staff: spec.staff.length });
           } catch (e) { console.warn("[ai-builder][booking] ignorado", (e as Error).message); }
         }
-        if (!appHtml) try {
+        if (!appHtml && kindV2 !== "saas") try {
           const bpm = await import("./nexora-engine-v2/app-blueprint");
           if (bpm.isApplicationPrompt(v2Prompt) && !(await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) {
             const raw = await (await import("./nexora-engine-v2/app-blueprint.server")).requestAppBlueprint(v2Prompt);
@@ -1459,26 +1460,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
-        // SaaS: Planejador IA (entidades, Kanban/cartões/tabela, análises do painel) aplicado já na criação; falha → leitura nativa.
-        // IA de desenho do SaaS começa junto com o planejador (em paralelo) para caber no tempo da criação.
-        let saasShellP: Promise<Awaited<ReturnType<typeof import("./nexora-engine-v2/shell.server")["requestSaasShell"]>>> | null = null;
-        // FALSA TERMINAÇÃO: SaaS responde já com o esqueleto; planejamento e desenho da IA rodam em etapas
-        // curtas (cada uma < 30s) pela fila nx_saas_jobs e o SaaS completo é entregue de uma vez no final.
-        if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt };
-        if (v2.ok && kindV2 === "saas" && !appHtml && !saasDefer) {
-          try {
-            const sh0 = await import("./nexora-engine-v2/shell.server");
-            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewLabels(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewIds(v2.html)).catch(() => null);
-          } catch { saasShellP = null; }
-          try {
-            const req = await Promise.race([(await import("./nexora-engine-v2/saas/planner.server")).planSaasWithAi(v2Prompt), new Promise<null>((r) => setTimeout(() => r(null), 12_000))]).catch(() => null);
-            const ph = req ? (await import("./nexora-engine-v2/saas/apply-plan")).applySaasPlan(v2.html, req) : null;
-            console.log("[ai-builder][saas-plan]", { applied: !!ph, entities: req?.entities.length ?? 0 });
-            if (ph) v2 = { ...v2, html: ph };
-          } catch (e) { console.warn("[ai-builder][saas-plan] ignorado", (e as Error).message); }
-        }
+        // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
+        if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
-        if (v2.ok && modularV2) {
+        if (v2.ok && modularV2 && kindV2 !== "saas") {
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
             if (sh.isShellActive()) {
@@ -1487,7 +1472,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
-        } else if (v2.ok && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // todo app passa pela IA de design
+        } else if (v2.ok && kindV2 !== "saas" && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // todo app passa pela IA de design
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
@@ -1500,12 +1485,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
                 const r = s.applyBookingShell(v2.html, await cap(sh.requestBookingShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
-              } else if (kindV2 === "saas" && !appHtml) {
-                if (saasDefer) { /* desenho feito pela fila em etapas */ } else {
-                const r = s.applySaasShell(v2.html, await cap(saasShellP ?? sh.requestSaasShell(v2Prompt, project.name ?? "", sel)), sel);
-                console.log("[ai-builder][shell-saas]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
-                if (r.applied) v2 = { ...v2, html: r.html };
-                }
               } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
                 const r = s.applyTabsShell(v2.html, await cap(sh.requestTabsShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
@@ -1938,7 +1917,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let saasJobId: string | null = null;
     if (saasDefer && newVersionId) {
-      const row = { user_id: userId, data: { prompt: saasDefer.prompt, slug: String(project.id).replace(/-/g, "").slice(0, 12), projectId: project.id, userId, brand: project.name ?? "SaaS" } };
+      const row = { user_id: userId, data: { prompt: saasDefer.prompt, cover: saasDefer.cover, slug: String(project.id).replace(/-/g, "").slice(0, 12), projectId: project.id, userId, brand: project.name ?? "SaaS" } };
       // Até 2 tentativas: sem a fila o SaaS ficaria no esqueleto inicial.
       for (let t = 0; t < 2 && !saasJobId; t++) {
         const { data: job, error: jErr } = await supabaseAdmin.from("nx_saas_jobs").insert(row as never).select("id").single();

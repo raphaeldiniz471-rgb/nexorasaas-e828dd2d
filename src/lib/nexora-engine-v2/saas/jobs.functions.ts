@@ -4,6 +4,8 @@ import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type St
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
+import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
+import { isCompiledApp } from "./compiled-editor";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
 const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
@@ -31,42 +33,52 @@ async function baseHtml(job: SaasJob): Promise<string | null> {
 
 export const saasStepRunner: StepRunner = async (step, job) => {
   const prompt = (await import("./enrich")).enrichedPrompt(String(job.data.prompt ?? ""), job.data.brief);
-  if (step === "enrich") return { ok: true, data: { brief: await (await import("./enrich.server")).enrichSaasPrompt(prompt) } };
+  if (step === "enrich") return { ok: true, data: { brief: null } }; // o pedido original já alimenta a única IA semântica
   const req = job.data.req as Requirements | undefined;
   if (step === "plan") {
     // IA projeta as entidades na 1ª tentativa; reparo ou falha da IA → leitor nativo.
     const { planSaasContractWithAi } = await import("./planner.server");
     const original = String(job.data.prompt ?? "");
     const ai = job.repairs === 0 ? await planSaasContractWithAi(prompt, original) : null;
-    const plan = ai ?? nativeSemanticPlan(parseRequirements(original));
+    const plan = ai ?? nativeSemanticPlan(parseRequirements(original), original);
     return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planner: ai ? "ai" : "native" } };
   }
-  if (step === "guard") { const g = guardRequirements(req!); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
-  if (step === "schema") { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req!.entities); return { ok: true, data: { sql } }; }
+  if (!req && ["guard", "schema", "migrate", "screens"].includes(step)) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
+  if (step === "guard" && req) { const g = guardRequirements(req); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
+  if (step === "schema" && req) { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req.entities); return { ok: true, data: { sql } }; }
   if (step === "migrate") {
     const g = guardSchemaSql(String(job.data.sql ?? ""));
     if (!g.ok) return { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "schema" };
     const pid = job.data.projectId ? String(job.data.projectId) : "";
     if (!pid) return { ok: true };
     const { materializeEntityTables } = await import("../orchestrator.server");
-    const m = await materializeEntityTables(pid, req!.entities);
+    if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
+    const m = await materializeEntityTables(pid, req.entities);
     return m.ok ? { ok: true, data: { tables: m.tables } } : { ok: false, issues: [`banco: ${m.error}`], repairTo: "schema" };
   }
   if (step === "screens") {
     if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
-    const screens = req.routes.map((r) => r.label);
+    const original = String(job.data.prompt ?? "");
+    const tables = (job.data.tables ?? req.tables) as Record<string, string> | undefined;
+    if (job.data.projectId && req.entities.some((e) => !tables?.[e.slug])) return { ok: false, issues: ["Tabelas do projeto ainda não confirmadas."], repairTo: "migrate" };
+    const plan = { requirements: { ...req, ...(tables ? { tables } : {}) }, semantic: (job.data.semantic ?? nativeSemanticPlan(req).semantic) as ReturnType<typeof nativeSemanticPlan>["semantic"] };
     const base = await baseHtml(job);
-    if (!base) return { ok: true, data: { screens } };
-    // Liga a planta da IA ao HTML em construção (só o #nx-data muda); nada é salvo até a entrega final.
-    const { applySaasPlan } = await import("./apply-plan");
-    const html = applySaasPlan(base, req, (job.data.tables ?? null) as Record<string, string> | null, job.data.semantic, String(job.data.prompt ?? ""));
-    if (job.data.semantic !== undefined && !html) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
-    return { ok: true, data: { screens, html: html ?? base } };
+    let cover = job.data.cover;
+    let brand = String(job.data.brand ?? "SaaS"), key: string | undefined;
+    try {
+      const d = JSON.parse(base?.match(/id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+      brand = String(d.brand || brand); key = typeof d.key === "string" ? d.key : undefined;
+      cover ??= d.cover ?? d.visuals?.hero;
+    } catch { /* o contrato novo não depende do HTML legado */ }
+    const html = compileSemanticApp({ brand, prompt: original, plan, ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
+    if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
+    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", req: plan.requirements } };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.
     const html = String(job.data.html ?? "");
     if (!html) return { ok: true };
+    if (isCompiledApp(html)) return { ok: true, data: { shell: "native" } };
     const sh = await import("../shell.server");
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
     const s = await import("../shell");
@@ -78,6 +90,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
   if (step === "design") {
     // Reserva: se a IA de desenho falhou, a IA 2 ainda escreve o CSS sobre as classes reais. Falha → visual nativo.
     const html = String(job.data.html ?? "");
+    if (isCompiledApp(html)) return { ok: true, data: { design: "native" } };
     if (!html || /id="nx-shell"/.test(html)) return { ok: true };
     const { collectSelectors, applyThemeCss } = await import("../shell");
     const { requestThemeCss } = await import("../shell.server");
@@ -90,21 +103,25 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     // ENTREGA ÚNICA: só aqui o SaaS completo vira versão do projeto (e do link publicado, se houver).
     const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
     const html = String(job.data.html ?? "");
+    if (isCompiledApp(html)) {
+      if (!req || !job.data.semantic) return { ok: false, issues: ["Contrato ausente na entrega."], repairTo: "plan" };
+      const issues = auditCompiledApp(html, { requirements: req, semantic: job.data.semantic as ReturnType<typeof nativeSemanticPlan>["semantic"] }, String(job.data.prompt ?? ""));
+      if (issues.length) return { ok: false, issues, repairTo: "screens" };
+    }
     if (!pid || !uid || !html) return { ok: true };
     const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
     const { data: p } = await sb.from("ai_builder_projects").select("id,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
     if (!p) return { ok: true };
     const { data: v } = p.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
     if (v?.html === html) return { ok: true, data: { html: null, delivered: true } };
-    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v?.version_number ?? 0) + 1, html, prompt: "SaaS completo (IA)" } as never).select("id").single();
-    if (!nv) return { ok: false, issues: ["entrega: versão não salva"], repairTo: "deliver" };
-    await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
+    const { data: versionId, error: saveError } = await sb.rpc("ai_builder_create_version" as never, { _project_id: pid, _user_id: uid, _html: html, _prompt: "SaaS completo · visual nativo" } as never);
+    if (saveError || !versionId) return { ok: false, issues: ["entrega: versão não salva"], repairTo: "deliver" };
     const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
     for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
       if (pub.spec?.html) await sb.from("published_sites").update({ spec: { ...pub.spec, html } } as never).eq("id", pub.id);
     }
     try { const { invalidateBusinessRuntimeCache } = await import("@/lib/business-runtime-factory.server"); await invalidateBusinessRuntimeCache(pid, uid); } catch { /* cache expira sozinho */ }
-    return { ok: true, data: { html: null, delivered: true, versionId: (nv as { id: string }).id } };
+    return { ok: true, data: { html: null, delivered: true, versionId } };
   }
   return { ok: true };
 };
@@ -131,6 +148,8 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("*").eq("id", data.id).maybeSingle();
     if (!r) throw new Error("Não encontrado.");
     const job: SaasJob = { id: r.id, step: r.step as SaasJob["step"], repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 };
+    const lock = job.data["_lock"] as { at?: number } | null;
+    if (lock?.at && Date.now() - lock.at < 130_000 && job.step !== "done" && job.step !== "failed") return view(job);
     const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
     await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
     return view(j);
@@ -165,7 +184,7 @@ export const saasJobHtml = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => ({ id: String(d.id) }))
   .handler(async ({ data, context }) => {
     const r = await deliveredVersion(data.id, context.userId, context.supabase as never);
-    return { html: r && !r.v.html.includes('id="nx-visual-polish"') ? r.v.html : null };
+    return { html: r && !isCompiledApp(r.v.html) && !r.v.html.includes('id="nx-visual-polish"') ? r.v.html : null };
   });
 
 /** Etapa extra: IA olha o print e o polimento vira nova versão. Falha/sem correção → nada muda. */
@@ -176,7 +195,7 @@ export const polishSaasJob = createServerFn({ method: "POST" })
     const { isValidShot, applyPolish } = await import("./critique");
     if (!isValidShot(data.shot)) return { applied: false };
     const r = await deliveredVersion(data.id, context.userId, context.supabase as never);
-    if (!r || r.v.html.includes('id="nx-visual-polish"')) return { applied: false };
+    if (!r || isCompiledApp(r.v.html) || r.v.html.includes('id="nx-visual-polish"')) return { applied: false };
     const { requestVisualCritique } = await import("./critique.server");
     const css = await requestVisualCritique(data.shot, r.slug, r.prompt.slice(0, 200));
     const out = applyPolish(r.v.html, css);

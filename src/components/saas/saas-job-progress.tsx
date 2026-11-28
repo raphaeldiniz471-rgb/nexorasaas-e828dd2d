@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
   { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
-  { keys: ["shell", "design"], label: "Visual sob medida com IA" },
+  { keys: ["shell", "design"], label: "Identidade visual nativa" },
   { keys: ["deliver"], label: "Entrega final" },
 ];
 const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];
@@ -30,7 +30,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
     const finish = async (r: V) => {
         if (r.step === "done") {
           // Revisão visual: foto da tela → IA corrige; qualquer falha ou demora entrega como está.
-          setS({ ...r, step: "deliver", progress: 96, label: "Revisando o visual com IA" });
+          setS({ ...r, step: "deliver", progress: 96, label: "Conferindo a entrega" });
           await Promise.race([
             (async () => {
               const { html } = await getHtml({ data: { id } });
@@ -108,7 +108,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
             );
           })}
         </ul>
-        {s.step === "failed" && <p className="text-center text-sm text-destructive">A IA não concluiu o visual; entregando a versão pronta do sistema.</p>}
+        {s.step === "failed" && <p className="text-center text-sm text-destructive">A criação não foi concluída; confira os detalhes antes de usar o projeto.</p>}
       </div>
     </div>
   );

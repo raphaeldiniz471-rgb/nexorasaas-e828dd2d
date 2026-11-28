@@ -20,10 +20,11 @@ const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIR
 
 export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt): Promise<SemanticPlan | null> {
   try {
+    const schema = await zodSchema(semanticPlanSchema).jsonSchema;
     const result = await streamChatCompletion({
       model: "google/gemini-3-flash-preview",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt.slice(0, 8000), planning_context: prompt.slice(0, 8000) }) }],
-      response_format: { type: "json_schema", json_schema: { name: "nexora_semantic", strict: true, schema: { ...await zodSchema(semanticPlanSchema).jsonSchema } } },
+      messages: [{ role: "system", content: `${SYSTEM}\nContrato JSON obrigatório: ${JSON.stringify(schema)}` }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt.slice(0, 8000), planning_context: prompt.slice(0, 8000) }) }],
+      response_format: { type: "json_object" }, // saída JSON; a validação estrita nativa continua sendo obrigatória
     }, { maxRetries: 0, signal: AbortSignal.timeout(12_000) });
     let output = "";
     for await (const event of result) {

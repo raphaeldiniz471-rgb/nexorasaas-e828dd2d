@@ -28,6 +28,7 @@ describe("planejador semântico integrado", () => {
     expect(result?.semantic.version).toBe(SEMANTIC_VERSION);
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3-flash-preview");
+    expect(stream.mock.calls[0]?.[0].response_format).toEqual({ type: "json_object" });
     expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
   });
   it("fila persiste semântica junto dos requisitos na etapa plan", async () => {
@@ -55,6 +56,13 @@ describe("planejador semântico integrado", () => {
     if (!result.ok) throw new Error("Fallback ausente");
     expect(result.data?.["planner"]).toBe("native");
     expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("conteúdo recebido com cadastro sem tela é rejeitado antes da compilação", async () => {
+    stream.mockReset();
+    const raw = plan();
+    stream.mockResolvedValueOnce(chunks({ ...raw, screens: raw.screens.filter((s) => !s.entity) }));
+    expect(await planSaasContractWithAi(prompt)).toBeNull();
     expect(stream).toHaveBeenCalledTimes(1);
   });
 });

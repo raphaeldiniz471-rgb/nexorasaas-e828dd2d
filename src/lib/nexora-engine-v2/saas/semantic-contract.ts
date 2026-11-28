@@ -4,8 +4,9 @@ import { normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
 
-const text = z.string().trim().min(1).max(600).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
-const label = text.pipe(z.string().max(80));
+const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
+const text = pureText(600);
+const label = pureText(80); // schema simples, sem allOf de pipelines incompatível com a leitura estruturada
 const id = z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/);
 const path = z.string().regex(/^\/(?:[a-z][a-z0-9_-]*(?:\/[a-z][a-z0-9_-]*)*)?$/).max(160);
 const field = z.object({ label, type: z.enum(["text", "email", "phone", "number", "money", "date", "datetime", "status", "longtext"]), required: z.boolean(), options: z.array(label).max(8).nullable() }).strict();
@@ -85,7 +86,7 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
 }
 
 /** Existing deterministic reader remains the fallback; no generated copy or extra model call. */
-export function nativeSemanticPlan(req: Requirements): SemanticPlan {
+export function nativeSemanticPlan(req: Requirements, prompt = ""): SemanticPlan {
   return { requirements: req, semantic: {
     version: SEMANTIC_VERSION, intent: "saas", questions: [],
     screens: req.routes.map((r) => {
@@ -93,7 +94,10 @@ export function nativeSemanticPlan(req: Requirements): SemanticPlan {
       return { id: r.view, path: r.path, label: r.label, purpose: r.label,
         kind: entity ? "list" : r.view === "painel" ? "dashboard" : r.view === "conta" ? "auth" : "presentation",
         access: entity || r.view === "painel" || r.auth ? "authenticated" : "public",
-        entity: entity?.slug ?? null, fields: entity?.fields.map((f) => f.name) ?? [], blocks: [], actions: [],
+        entity: entity?.slug ?? null, fields: entity?.fields.map((f) => f.name) ?? [], blocks: r.view === "sobre" ? (() => {
+          const text = prompt.match(/chamad[oa]\s+["“]?[^\s,."”]+(?:\s+[^\s,."”]+)?["”]?\s+(para\s+[^.\n]{3,160})/i)?.[1];
+          return text ? [{ kind: "paragraph" as const, text, source: "user_prompt" as const, evidence: text }] : [];
+        })() : [], actions: [],
       };
     }),
   } };

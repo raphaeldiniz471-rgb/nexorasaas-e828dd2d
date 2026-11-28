@@ -48,16 +48,15 @@ describe("V2 arquétipos de aplicação", () => {
     click('[data-view="catalogo"]');
     expect(document.body.textContent).toContain("Vendido por Sítio Bom");
   });
-  it("saas: login, CRUD, plano e persistência", () => {
-    const r = runEngineV2({ prompt: "SaaS Gestor Fit. Planos: Básico R$ 49; Pro R$ 99.", projectName: "Gestor Fit" });
-    expect(r.ok).toBe(true); if (!r.ok) return;
+  it("saas: cadastros reais do pedido persistem na prévia local sem sementes", () => {
+    const r = runEngineV2({ prompt: "SaaS Gestor Fit. Alunos (Nome, E-mail).", projectName: "Gestor Fit" });
+    if (!r.ok) throw new Error(r.reason);
     boot(r.html);
-    submit("login", { email: "a@b.com" });
-    click('[data-view="registros"]'); submit("rec", { t: "Aluno João" });
-    click('[data-view="planos"]'); click('[data-plan="1"]'); click('[data-view="painel"]');
-    expect(document.querySelector(".kpi")!.textContent).toBe("1");
-    expect(document.body.textContent).toContain("Pro");
-    expect(localStorage.getItem("nx_app_Gestor Fit")).toContain("Aluno João");
+    const w = document.defaultView as unknown as { nxStore: { put: (e: string, row: object) => boolean; list: (e: string) => unknown[] } };
+    expect(w.nxStore.list("alunos")).toEqual([]);
+    expect(w.nxStore.put("alunos", { id: "10000000-1000-4000-8000-100000000000", nome: "Aluno João" })).toBe(true);
+    expect(w.nxStore.list("alunos")).toHaveLength(1);
+    expect(localStorage.getItem("nx:gestor-fit:alunos")).toContain("Aluno João");
   });
   it("mídia: player, próxima faixa e favoritos", () => {
     const r = runEngineV2({ prompt: "App de streaming de músicas Som Livre.\n- Aurora - https://x.com/a.mp3\n- Maré - https://x.com/m.mp3\n- Cidade - https://x.com/c.mp3", projectName: "Som Livre" });
@@ -85,14 +84,14 @@ describe("apps V2 — pedidos, vendas e assinaturas na nuvem", () => {
   });
 });
 
-describe("V2 SaaS abre direto no sistema", () => {
-  it("visitante nunca é barrado na apresentação; login leva ao painel", () => {
-    const r = runEngineV2({ prompt: "SaaS de gestão PsiFlow. Planos: Básico R$ 49; Pro R$ 99. WhatsApp (11) 98888-7777", projectName: "PsiFlow" });
-    expect(r.ok).toBe(true); if (!r.ok) return;
+describe("V2 SaaS: separação entre prévia local e contas reais", () => {
+  it("prévia sem marca de projeto não apresenta uma sessão real", () => {
+    const r = runEngineV2({ prompt: "SaaS PsiFlow. Pacientes (Nome, E-mail).", projectName: "PsiFlow" });
+    if (!r.ok) throw new Error(r.reason);
     boot(r.html);
-    expect(document.querySelector('[data-section="apresentacao"]')).toBeNull();
-    submit("login", { email: "a@b.com" });
-    expect(document.body.textContent).toContain("Olá, a@b.com");
+    expect(document.querySelector('[data-nx-who]:not([hidden])')).toBeNull();
+    expect(document.querySelector('meta[name="nx-app"]')).toBeNull();
+    expect((document.defaultView as unknown as { nxStore: { list: (e: string) => unknown[] } }).nxStore.list("pacientes")).toEqual([]);
   });
 });
 

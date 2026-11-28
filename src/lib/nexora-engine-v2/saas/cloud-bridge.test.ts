@@ -69,7 +69,8 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
   });
 
   it("cadastro vai ao banco com o valor numérico, só com a sessão da conta, e aparece em outro aparelho", async () => {
-    const srv = server(); const { w, d } = open(srv, "#s-ent_orcamentos", token("u-ana"));
+    const session = token("u-ana");
+    const srv = server(); const { w, d } = open(srv, "#s-ent_orcamentos", session);
     await tick();
     (d.querySelector('[data-nx-new="orcamentos"]') as HTMLElement).click();
     const f = d.querySelector("dialog.nx-dlg form") as HTMLFormElement;
@@ -79,7 +80,7 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
     f.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true })); await tick();
     const put = required(srv.calls.find((c) => c.body.a === "put"));
     expect(put.url).toBe("https://api.test/api/public/app-records");
-    expect(put.auth).toBe("Bearer " + token("u-ana").split(".")[0] + ".assinatura");
+    expect(put.auth).toBe("Bearer " + session);
     expect(put.body.row).toMatchObject({ paciente: "Ana Souza", valor: 1250.5, etapa: "Aprovado" });
     expect(put.body.row).not.toHaveProperty("user_id");
     expect(required(d.querySelector("[data-nx-sync]")).textContent).toBe("Dados salvos na nuvem");

@@ -6,7 +6,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { preparePublishedHtml } from "@/lib/published-site";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
-import { injectAppAuthMeta } from "@/lib/app-auth";
+import { injectAppAuthMeta, publicApiOrigin } from "@/lib/app-auth";
 
 const notFound = (msg = "Pré-visualização indisponível") =>
   new Response(
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
         if (!ver?.html) return notFound("Sem conteúdo");
         const slug = `preview-${params.projectId.slice(0, 8)}`;
         const prepared = preparePublishedHtml(ver.html, slug);
-        const normalized = injectAppAuthMeta(normalizeWhatsAppLinks(prepared).html, params.projectId, url.origin);
+        const normalized = injectAppAuthMeta(normalizeWhatsAppLinks(prepared).html, params.projectId, publicApiOrigin(request));
         return new Response(normalized, {
           headers: {
             "Content-Type": "text/html; charset=utf-8",

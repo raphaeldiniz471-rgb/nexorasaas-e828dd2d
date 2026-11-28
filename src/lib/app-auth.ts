@@ -52,6 +52,22 @@ export async function verifyPassword(pw: string, stored: string | null | undefin
   return d === 0;
 }
 
+/** Origem pública da API dos apps: atrás de proxy o servidor pode ver localhost; usa o host repassado ou quem abriu a página — evita "Failed to fetch" em https. */
+export function publicApiOrigin(request: Request): string {
+  const url = new URL(request.url);
+  if (!/^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/.test(url.hostname)) return url.origin;
+  const first = (h: string) => (request.headers.get(h) ?? "").split(",")[0]!.trim();
+  const host = first("x-forwarded-host");
+  if (/^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+    const proto = first("x-forwarded-proto");
+    return `${proto === "http" ? "http" : "https"}://${host}`;
+  }
+  for (const h of ["origin", "referer"]) {
+    try { const o = new URL(first(h)); if (o.protocol === "https:") return o.origin; } catch { /* sem cabeçalho válido */ }
+  }
+  return url.origin;
+}
+
 /** Marca o HTML do app com o id do projeto e a origem da API (só se tiver a tela de entrada ou for SaaS compilado — este só recebe a marca, sem script extra). */
 export function injectAppAuthMeta(html: string, projectId: string, apiOrigin: string): string {
   if (!(html.includes('id="nx-gate"') || html.includes('data-app="booking"') || html.includes('data-compiler="nexora.visual.v1"')) || /<meta name="nx-app"[^>]*data-api=/.test(html)) return html;

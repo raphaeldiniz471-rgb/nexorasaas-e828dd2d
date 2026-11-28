@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { preparePublishedHtml } from "@/lib/published-site";
-import { injectAppAuthMeta } from "@/lib/app-auth";
+import { injectAppAuthMeta, publicApiOrigin } from "@/lib/app-auth";
 import { publicErrorResponse } from "@/lib/public-site-errors";
 import { nexoraSubdomainUrl, normalizeHostname, classifyHost } from "@/lib/public-site-routing";
 
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/s/$slug")({
 
         if (spec.kind !== "ai-builder" || !spec.html) return publicErrorResponse("unpublished");
         let html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin, site.thumbnail_url);
-        if (site.project_id) html = injectAppAuthMeta(html, site.project_id, url.origin);
+        if (site.project_id) html = injectAppAuthMeta(html, site.project_id, publicApiOrigin(request));
 
         // Marca d'água da Nexora — removível apenas por projetos de contas Pro.
         let hideWatermark = false;

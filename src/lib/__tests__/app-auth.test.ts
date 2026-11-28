@@ -5,6 +5,7 @@ import {
   APP_MAX_FAILED_LOGINS,
   hashPassword,
   injectAppAuthMeta,
+  publicApiOrigin,
   signToken,
   verifyPassword,
   verifyToken,
@@ -43,5 +44,21 @@ describe("contas dos apps gerados", () => {
     expect(out).toContain('<meta name="nx-app" content="p1" data-api="https://exemplo.app">');
     expect(injectAppAuthMeta(out, "p1", "https://exemplo.app")).toBe(out);
     expect(injectAppAuthMeta("<html><head></head></html>", "p1", "https://e")).not.toContain("nx-app");
+  });
+});
+
+describe("origem pública da API dos apps", () => {
+  const req = (u: string, h: Record<string, string> = {}) => new Request(u, { headers: h });
+  it("mantém a origem real quando o servidor já vê o domínio público", () => {
+    expect(publicApiOrigin(req("https://mynexora.org/s/x", { "x-forwarded-host": "evil.test" }))).toBe("https://mynexora.org");
+  });
+  it("atrás de proxy usa o host repassado, nunca localhost", () => {
+    expect(publicApiOrigin(req("http://localhost:8080/api/public/preview/p", { "x-forwarded-host": "app.lovable.app", "x-forwarded-proto": "https" }))).toBe("https://app.lovable.app");
+  });
+  it("sem host repassado usa a página https que abriu a prévia", () => {
+    expect(publicApiOrigin(req("http://localhost:8080/api/public/preview/p", { referer: "https://id-preview.lovable.app/ai-builder" }))).toBe("https://id-preview.lovable.app");
+  });
+  it("teste local sem proxy continua em localhost", () => {
+    expect(publicApiOrigin(req("http://localhost:8080/api/public/preview/p"))).toBe("http://localhost:8080");
   });
 });

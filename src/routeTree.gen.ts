@@ -117,6 +117,7 @@ import { Route as ApiPublicAppAuthRouteImport } from './routes/api/public/app-au
 import { Route as ApiPublicAppBookingsRouteImport } from './routes/api/public/app-bookings'
 import { Route as ApiPublicAppOrdersRouteImport } from './routes/api/public/app-orders'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
+import { Route as ApiPublicAppRecordsRouteImport } from './routes/api/public/app-records'
 import { Route as ApiPublicAppUserStateRouteImport } from './routes/api/public/app-user-state'
 import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
 import { Route as ApiPublicDlvTrackRouteImport } from './routes/api/public/dlv-track'
@@ -744,6 +745,11 @@ const ApiPublicAppPayRoute = ApiPublicAppPayRouteImport.update({
   path: '/api/public/app-pay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppRecordsRoute = ApiPublicAppRecordsRouteImport.update({
+  id: '/api/public/app-records',
+  path: '/api/public/app-records',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAppUserStateRoute = ApiPublicAppUserStateRouteImport.update({
   id: '/api/public/app-user-state',
   path: '/api/public/app-user-state',
@@ -1192,6 +1198,7 @@ export interface FileRoutesByFullPath {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-records': typeof ApiPublicAppRecordsRoute
   '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1359,6 +1366,7 @@ export interface FileRoutesByTo {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-records': typeof ApiPublicAppRecordsRoute
   '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1530,6 +1538,7 @@ export interface FileRoutesById {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-records': typeof ApiPublicAppRecordsRoute
   '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1701,6 +1710,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-records'
     | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -1868,6 +1878,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-records'
     | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -2038,6 +2049,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-records'
     | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -2149,6 +2161,7 @@ export interface RootRouteChildren {
   ApiPublicAppBookingsRoute: typeof ApiPublicAppBookingsRoute
   ApiPublicAppOrdersRoute: typeof ApiPublicAppOrdersRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
+  ApiPublicAppRecordsRoute: typeof ApiPublicAppRecordsRoute
   ApiPublicAppUserStateRoute: typeof ApiPublicAppUserStateRoute
   ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
   ApiPublicDlvTrackRoute: typeof ApiPublicDlvTrackRoute
@@ -2966,6 +2979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppPayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app-records': {
+      id: '/api/public/app-records'
+      path: '/api/public/app-records'
+      fullPath: '/api/public/app-records'
+      preLoaderRoute: typeof ApiPublicAppRecordsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/app-user-state': {
       id: '/api/public/app-user-state'
       path: '/api/public/app-user-state'
@@ -3631,6 +3651,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAppBookingsRoute: ApiPublicAppBookingsRoute,
   ApiPublicAppOrdersRoute: ApiPublicAppOrdersRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
+  ApiPublicAppRecordsRoute: ApiPublicAppRecordsRoute,
   ApiPublicAppUserStateRoute: ApiPublicAppUserStateRoute,
   ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,
   ApiPublicDlvTrackRoute: ApiPublicDlvTrackRoute,

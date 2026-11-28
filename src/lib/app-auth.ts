@@ -52,9 +52,9 @@ export async function verifyPassword(pw: string, stored: string | null | undefin
   return d === 0;
 }
 
-/** Marca o HTML do app com o id do projeto e a origem da API (só se tiver a tela de entrada). */
+/** Marca o HTML do app com o id do projeto e a origem da API (só se tiver a tela de entrada ou for SaaS compilado — este só recebe a marca, sem script extra). */
 export function injectAppAuthMeta(html: string, projectId: string, apiOrigin: string): string {
-  if (!(html.includes('id="nx-gate"') || html.includes('data-app="booking"')) || /<meta name="nx-app"[^>]*data-api=/.test(html)) return html;
+  if (!(html.includes('id="nx-gate"') || html.includes('data-app="booking"') || html.includes('data-compiler="nexora.visual.v1"')) || /<meta name="nx-app"[^>]*data-api=/.test(html)) return html;
   html = html.replace(/<meta name="nx-app"[^>]*>/g, "");
   const q = (s: string) => s.replace(/[&"<>]/g, "");
   const meta = `<meta name="nx-app" content="${q(projectId)}" data-api="${q(apiOrigin.replace(/\/$/, ""))}">`;

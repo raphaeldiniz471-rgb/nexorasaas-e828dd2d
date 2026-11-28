@@ -1,0 +1,238 @@
+/**
+ * Etapa 2 — Compilador visual nativo (puro, determinístico): contrato semântico validado → HTML + CSS.
+ * A IA nunca escreve CSS/classe: cores vêm de palette.ts (OKLCH + WCAG), container de layout.ts,
+ * escala tipográfica e espaçamento são calculados aqui. Navegação entre telas só com :target (sem script).
+ */
+import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
+import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
+import { detectSaasNiche, iconForLabel, svgIcon, type SaasNiche } from "./art-direction";
+import { appAccent } from "../apps";
+import { wantsLightTheme } from "../intent";
+import type { Entity, Field, Requirements } from "../structure";
+import { semanticSchema, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
+
+export const VISUAL_VERSION = "nexora.visual.v1" as const;
+type Screen = SemanticContract["screens"][number];
+type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
+export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string };
+
+/** Direção de arte por nicho: par tipográfico, razão da escala, raio, cor e tema padrão. */
+const NICHE: Record<SaasNiche, NicheStyle> = {
+  health: { head: "Manrope", body: "Manrope", ratio: 1.2, radius: 14, color: "#0f766e", mode: "light" },
+  sales: { head: "Space Grotesk", body: "DM Sans", ratio: 1.25, radius: 10, color: "#2563eb", mode: "dark" },
+  finance: { head: "Sora", body: "IBM Plex Sans", ratio: 1.2, radius: 10, color: "#10b981", mode: "dark" },
+  education: { head: "Plus Jakarta Sans", body: "Plus Jakarta Sans", ratio: 1.25, radius: 18, color: "#4f46e5", mode: "light" },
+  legal: { head: "Fraunces", body: "Manrope", ratio: 1.25, radius: 6, color: "#8a6d3b", mode: "light" },
+  realestate: { head: "Outfit", body: "DM Sans", ratio: 1.25, radius: 16, color: "#b45309", mode: "light" },
+  logistics: { head: "Space Grotesk", body: "IBM Plex Sans", ratio: 1.2, radius: 8, color: "#f59e0b", mode: "dark" },
+  people: { head: "Plus Jakarta Sans", body: "DM Sans", ratio: 1.2, radius: 14, color: "#db2777", mode: "light" },
+  projects: { head: "Outfit", body: "Inter Tight", ratio: 1.25, radius: 12, color: "#7c3aed", mode: "dark" },
+  general: { head: "Manrope", body: "DM Sans", ratio: 1.25, radius: 12, color: "#2563eb", mode: "light" },
+};
+const NEUTRAL_INK = new Set(["#0a0b0e", "#f4f4f5", "#4b5563"]);
+
+/** Tokens visuais: cor/tema citados no pedido prevalecem sobre o padrão do nicho. */
+export function visualTokens(prompt: string): VisualTokens {
+  const niche = detectSaasNiche(prompt), n = NICHE[niche];
+  const cited = appAccent(prompt).base, fallback = appAccent("").base;
+  const primary = cited !== fallback && !NEUTRAL_INK.has(cited) ? cited : /\b(verde|green)\b/i.test(prompt) ? fallback : n.color;
+  const p = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const mode: ThemeMode = /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;
+  return { ...n, niche, primary, mode };
+}
+
+const rem = (px: number) => `${+(px / 16).toFixed(4)}rem`;
+/** CSS compilado: tokens de cor (paleta canônica), escala modular, espaçamento 4/8 e superfícies. */
+export function compileVisualCss(t: VisualTokens): { palette: string; css: string; fonts: string } {
+  const pal = buildSemanticPalette(t.primary, t.mode);
+  const fs = [-2, -1, 0, 1, 2, 3, 4, 5, 6].map((n) => `--fs-${n < 0 ? "m" + -n : n}:${rem(16 * t.ratio ** n)}`).join(";");
+  const sp = [4, 8, 12, 16, 24, 32, 48, 64, 80].map((v, i) => `--sp-${i + 1}:${rem(v)}`).join(";");
+  const dark = t.mode === "dark", ink = dark ? "0 0 0" : "15 23 42";
+  const sh = `--sh-1:0 1px 2px rgb(${ink}/${dark ? 0.4 : 0.06}),0 1px 1px rgb(${ink}/${dark ? 0.3 : 0.04});--sh-2:0 24px 48px -24px rgb(${ink}/${dark ? 0.7 : 0.22}),0 2px 8px rgb(${ink}/${dark ? 0.35 : 0.06})`;
+  const fam = (f: string) => `'${f}',ui-sans-serif,system-ui,sans-serif`;
+  const fonts = [...new Set([t.head, t.body])].map((f) => "family=" + f.replace(/ /g, "+") + ":wght@400;500;600;700").join("&");
+  const css = `:root{${fs};${sp};${sh};--r:${t.radius}px;--r-in:${Math.max(4, t.radius - 4)}px;--f-head:${fam(t.head)};--f-body:${fam(t.body)};--glow:color-mix(in oklab,var(--nx-primary) ${dark ? 22 : 12}%,transparent)}
+*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:400 var(--fs-0)/1.55 var(--f-body);background:var(--nx-bg);color:var(--nx-text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:-.022em;margin:0;font-weight:700}p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--nx-primary);outline-offset:2px}
+.nx-screen{display:none;min-height:100vh}.nx-screen:target,body:not(:has(.nx-screen:target)) .nx-screen[data-default]{display:block}
+.nx-ws:target,body:not(:has(.nx-screen:target)) .nx-ws[data-default]{display:grid}
+.nx-wrap{width:var(--nx-site-container);margin-inline:auto}
+.nx-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-5);border-radius:var(--r-in);border:1px solid var(--nx-border);background:var(--nx-surface-elevated);color:var(--nx-text);font:600 var(--fs-m1)/1 var(--f-body);cursor:pointer;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s}
+.nx-btn:hover{border-color:color-mix(in oklab,var(--nx-primary) 50%,var(--nx-border))}
+.nx-btn-primary{background:var(--nx-primary);color:var(--nx-primary-foreground);border-color:var(--nx-primary);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),var(--sh-1)}.nx-btn-primary:hover{background:var(--nx-interactive-hover)}
+.nx-eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);font:600 var(--fs-m2)/1.2 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--nx-text-muted)}.nx-eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--nx-primary)}
+.nx-brand{display:inline-flex;align-items:center;gap:var(--sp-3);font:700 var(--fs-1)/1 var(--f-head);letter-spacing:-.02em;min-width:0}
+.nx-mark{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:var(--r-in);background:linear-gradient(140deg,var(--nx-primary),var(--nx-accent2));color:var(--nx-primary-foreground);font-size:var(--fs-0)}
+.nx-pub{background:radial-gradient(60rem 32rem at 85% -10%,var(--glow),transparent 70%),var(--nx-bg)}
+.nx-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-5);padding-block:var(--sp-5)}
+.nx-top nav{display:flex;gap:var(--sp-6);font-size:var(--fs-m1);color:var(--nx-text-muted)}.nx-top nav a:hover{color:var(--nx-text)}
+.nx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:var(--sp-8);align-items:center;padding-block:var(--sp-8) var(--sp-9)}
+.nx-hero h1{font-size:clamp(var(--fs-4),4.6vw,var(--fs-6));margin-top:var(--sp-4);text-wrap:balance}
+.nx-lead{font-size:var(--fs-1);color:var(--nx-text-muted);max-width:56ch;margin-top:var(--sp-5)}
+.nx-cta{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-top:var(--sp-7)}
+.nx-frame{border:1px solid var(--nx-border);border-radius:calc(var(--r) + 6px);background:var(--nx-surface-elevated);box-shadow:var(--sh-2);overflow:hidden}
+.nx-frame-bar{display:flex;gap:6px;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--nx-border)}.nx-frame-bar i{width:9px;height:9px;border-radius:50%;background:var(--nx-border)}
+.nx-frame-in{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:300px}
+.nx-frame-side{display:grid;align-content:start;gap:2px;padding:var(--sp-3);background:var(--nx-surface);border-right:1px solid var(--nx-border);font-size:var(--fs-m2);color:var(--nx-text-muted)}
+.nx-frame-side li{display:flex;align-items:center;gap:var(--sp-2);padding:6px var(--sp-2);border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.nx-frame-side li:first-child{background:var(--nx-surface-elevated);color:var(--nx-text);box-shadow:inset 2px 0 0 var(--nx-primary)}
+.nx-frame-side .nx-ic{width:14px;height:14px;flex:none}
+.nx-frame-main{display:grid;align-content:start;gap:var(--sp-3);padding:var(--sp-4)}
+.nx-frame-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:var(--sp-2)}
+.nx-frame-kpis span{display:grid;gap:8px;padding:var(--sp-3);border:1px solid var(--nx-border);border-radius:8px;font-size:var(--fs-m2);color:var(--nx-text-muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nx-frame-kpis span::after,.nx-sk{content:"";display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,color-mix(in oklab,var(--nx-primary) 55%,transparent),color-mix(in oklab,var(--nx-primary) 12%,transparent))}
+.nx-frame-rows{display:grid;border:1px solid var(--nx-border);border-radius:8px;overflow:hidden}
+.nx-frame-rows div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);align-items:center;padding:10px var(--sp-3);border-top:1px solid var(--nx-border);font-size:var(--fs-m2);color:var(--nx-text-muted)}.nx-frame-rows div:first-child{border-top:0;background:var(--nx-surface)}
+.nx-frame-rows div:not(:first-child) i{height:6px;border-radius:3px;background:var(--nx-border)}
+.nx-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--sp-4);padding-bottom:var(--sp-9)}
+.nx-feat{display:grid;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--nx-border);border-radius:var(--r);background:color-mix(in oklab,var(--nx-surface-elevated) 70%,transparent)}
+.nx-ico{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--r-in);background:var(--glow);color:var(--nx-text)}
+.nx-foot{padding-block:var(--sp-6);border-top:1px solid var(--nx-border);color:var(--nx-text-muted);font-size:var(--fs-m1)}
+.nx-ws{grid-template-columns:264px minmax(0,1fr)}
+.nx-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:var(--sp-6);padding:var(--sp-5) var(--sp-4);background:var(--nx-surface);border-right:1px solid var(--nx-border)}
+.nx-side nav{display:grid;gap:2px}
+.nx-nav{display:flex;align-items:center;gap:var(--sp-3);min-height:42px;padding:0 var(--sp-3);border-radius:var(--r-in);color:var(--nx-text-muted);font-size:var(--fs-m1);font-weight:500}
+.nx-nav span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx-nav .nx-ic{flex:none}
+.nx-nav:hover{background:var(--nx-surface-elevated);color:var(--nx-text)}.nx-nav[aria-current="page"]{background:var(--nx-surface-elevated);color:var(--nx-text);box-shadow:var(--sh-1),inset 2px 0 0 var(--nx-primary)}
+.nx-main{min-width:0;padding:var(--sp-7) clamp(var(--sp-5),3.2vw,var(--sp-8)) var(--sp-9)}
+.nx-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-5);padding-bottom:var(--sp-6);margin-bottom:var(--sp-6);border-bottom:1px solid var(--nx-border)}
+.nx-bar h1{font-size:var(--fs-4);margin-top:var(--sp-3)}.nx-sub{color:var(--nx-text-muted);margin-top:var(--sp-2);max-width:68ch}
+.nx-acts{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+.nx-panel{background:var(--nx-surface-elevated);border:1px solid var(--nx-border);border-radius:var(--r);box-shadow:var(--sh-1);overflow:hidden}
+.nx-grid{display:grid;gap:var(--sp-5)}
+.nx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--sp-4)}
+.nx-kpi{display:grid;gap:var(--sp-4);padding:var(--sp-5)}.nx-kpi header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);color:var(--nx-text-muted);font-size:var(--fs-m1);font-weight:500}
+.nx-kpi b{font:700 var(--fs-5)/1 var(--f-head);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.nx-kpi small{color:var(--nx-text-muted);font-size:var(--fs-m2)}
+.nx-ph{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--nx-border)}.nx-ph h2{font-size:var(--fs-1)}
+.nx-links a{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5);border-top:1px solid var(--nx-border)}.nx-links a:first-child{border-top:0}.nx-links a:hover{background:var(--nx-surface)}.nx-links small{margin-left:auto;color:var(--nx-text-muted)}
+.nx-tools{display:flex;gap:var(--sp-3);padding:var(--sp-4);border-bottom:1px solid var(--nx-border)}
+input,select,textarea{width:100%;min-height:44px;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-in);border:1px solid var(--nx-border);background:var(--nx-bg);color:var(--nx-text);font:inherit;font-size:var(--fs-m1)}
+textarea{min-height:120px;resize:vertical}input::placeholder,textarea::placeholder{color:var(--nx-text-muted)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-primary);box-shadow:0 0 0 3px var(--glow)}
+.nx-scroll{overflow-x:auto}.nx-table{width:100%;border-collapse:collapse}
+.nx-table th{text-align:left;font:600 var(--fs-m2)/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--nx-text-muted);padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--nx-border);white-space:nowrap;background:var(--nx-surface)}.nx-table .nx-num{text-align:right}
+.nx-empty{display:grid;justify-items:center;gap:var(--sp-3);padding:var(--sp-9) var(--sp-5);text-align:center;color:var(--nx-text-muted);font-size:var(--fs-m1)}.nx-empty .nx-ico{width:56px;height:56px;border-radius:50%}
+.nx-empty strong{color:var(--nx-text);font:600 var(--fs-1)/1.3 var(--f-head)}
+.nx-kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:var(--sp-4);overflow-x:auto;padding:var(--sp-4)}
+.nx-col{display:grid;align-content:start;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-in);background:var(--nx-surface)}.nx-col header{display:flex;justify-content:space-between;font-size:var(--fs-m1);font-weight:600}.nx-col small{color:var(--nx-text-muted)}
+.nx-slot{min-height:96px;border:1px dashed var(--nx-border);border-radius:var(--r-in)}
+.nx-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5);padding:var(--sp-6)}
+.nx-f{display:grid;gap:var(--sp-2);align-content:start}.nx-f label{font-weight:600;font-size:var(--fs-m1)}.nx-f.nx-wide{grid-column:1/-1}.nx-f em{font-style:normal;color:var(--nx-text-muted)}
+.nx-end{grid-column:1/-1;display:flex;justify-content:flex-end;gap:var(--sp-3);padding-top:var(--sp-5);border-top:1px solid var(--nx-border)}
+.nx-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.nx-dl div{display:grid;gap:var(--sp-1);padding:var(--sp-5);border-bottom:1px solid var(--nx-border)}.nx-dl dt{color:var(--nx-text-muted);font-size:var(--fs-m2);text-transform:uppercase;letter-spacing:.08em}
+.nx-prose{display:grid;gap:var(--sp-4);padding:var(--sp-6);max-width:72ch}.nx-prose h2{font-size:var(--fs-2)}.nx-prose p,.nx-prose li{color:var(--nx-text-muted)}
+.nx-auth{display:grid;place-items:center;min-height:100vh;padding:var(--sp-6);background:radial-gradient(40rem 24rem at 50% 0,var(--glow),transparent 70%),var(--nx-bg)}
+.nx-auth .nx-panel{width:min(420px,100%);display:grid;gap:var(--sp-5);padding:var(--sp-7)}.nx-auth h1{font-size:var(--fs-3)}
+@media (max-width:860px){.nx-hero{grid-template-columns:minmax(0,1fr);padding-block:var(--sp-6) var(--sp-8)}.nx-top{flex-wrap:wrap}.nx-top nav{order:3;width:100%;overflow-x:auto;gap:var(--sp-5);padding-bottom:var(--sp-1)}
+.nx-frame-in{grid-template-columns:110px minmax(0,1fr);min-height:240px}
+.nx-ws{grid-template-columns:minmax(0,1fr)}
+.nx-side{position:fixed;inset:auto 0 0 0;z-index:10;height:auto;padding:var(--sp-1) var(--sp-2) calc(var(--sp-1) + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--nx-border);background:color-mix(in oklab,var(--nx-surface) 90%,transparent);backdrop-filter:blur(14px)}
+.nx-side>.nx-brand{display:none}.nx-side nav{display:flex;overflow-x:auto;gap:2px}
+.nx-nav{flex:1 0 72px;flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:var(--sp-1);font-size:var(--fs-m2);text-align:center}.nx-nav span{max-width:84px}
+.nx-nav[aria-current="page"]{box-shadow:inset 0 2px 0 var(--nx-primary)}
+.nx-main{padding:var(--sp-5) var(--sp-4) calc(var(--sp-9) + var(--sp-6))}.nx-bar{flex-direction:column;align-items:stretch}.nx-bar h1{font-size:var(--fs-3)}
+.nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}.nx-kpi{padding:var(--sp-4);gap:var(--sp-3)}.nx-kpi b{font-size:var(--fs-3)}.nx-kpi .nx-ico{width:32px;height:32px}.nx-form{grid-template-columns:minmax(0,1fr);padding:var(--sp-5)}.nx-auth .nx-panel{padding:var(--sp-6)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
+  return { palette: paletteToCss(pal), css, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+}
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+const ico = (label: string) => `<span class="nx-ico">${svgIcon(iconForLabel(label))}</span>`;
+const INPUT: Partial<Record<Field["type"], string>> = { email: "email", phone: "tel", number: "number", date: "date", datetime: "datetime-local" };
+
+function entityOf(req: Requirements, s: Screen): Entity | undefined { return req.entities.find((e) => e.slug === s.entity || e.label === s.entity); }
+function fieldsOf(e: Entity, s: Screen): Field[] {
+  const picked = s.fields.map((n) => e.fields.find((f) => f.name === n || f.label === n)).filter((f): f is Field => !!f);
+  return picked.length ? picked : e.fields;
+}
+function control(f: Field, id: string): string {
+  const req = f.required ? " required" : "";
+  if (f.type === "status") return `<select id="${id}" name="${esc(f.name)}"${req}>${(f.options ?? []).map((o) => `<option>${esc(o)}</option>`).join("")}</select>`;
+  if (f.type === "longtext") return `<textarea id="${id}" name="${esc(f.name)}"${req}></textarea>`;
+  if (f.type === "money") return `<input id="${id}" name="${esc(f.name)}" inputmode="decimal" placeholder="R$ 0,00"${req}>`;
+  return `<input id="${id}" name="${esc(f.name)}" type="${INPUT[f.type] ?? "text"}"${req}>`;
+}
+
+function body(s: Screen, req: Requirements, all: Screen[]): string {
+  const e = entityOf(req, s);
+  const listOf = (en: Entity) => all.find((x) => x.kind === "list" && entityOf(req, x) === en);
+  if (s.kind === "dashboard") {
+    const kpis = (req.dash?.length ? req.dash.map((d) => [d.title, req.entities.find((x) => x.slug === d.entity)?.label ?? ""] as const) : req.entities.map((x) => [x.label, x.singular] as const)).slice(0, 8);
+    const links = req.entities.map((x) => { const l = listOf(x); return l ? `<a href="#s-${l.id}">${ico(x.label)}<span>${esc(x.label)}</span><small>${esc(x.fields.length)} campos</small></a>` : ""; }).join("");
+    return `<div class="nx-grid"><div class="nx-kpis">${kpis.map(([t, sub]) => `<article class="nx-panel nx-kpi"><header><span>${esc(t)}</span>${ico(t)}</header><b>—</b><small>${esc(sub)} · sem registros ainda</small></article>`).join("")}</div>${links ? `<section class="nx-panel"><div class="nx-ph"><h2>Cadastros</h2></div><div class="nx-links">${links}</div></section>` : ""}</div>`;
+  }
+  if (e && s.kind === "list") {
+    const fs = fieldsOf(e, s).slice(0, 6), status = e.fields.find((f) => f.type === "status" && f.options?.length);
+    const empty = `<div class="nx-empty">${ico(e.label)}<strong>Nenhum registro em ${esc(e.label)}</strong><span>Os registros aparecem aqui assim que forem cadastrados.</span></div>`;
+    const view = e.view === "kanban" && status ? `<div class="nx-kb">${(status.options ?? []).map((o) => `<section class="nx-col"><header><span>${esc(o)}</span><small>0</small></header><div class="nx-slot"></div></section>`).join("")}</div>`
+      : `<div class="nx-scroll"><table class="nx-table"><thead><tr>${fs.map((f) => `<th${f.type === "money" || f.type === "number" ? ' class="nx-num"' : ""}>${esc(f.label)}</th>`).join("")}</tr></thead></table></div>${empty}`;
+    return `<section class="nx-panel"><div class="nx-tools"><input type="search" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"></div>${view}</section>`;
+  }
+  if (e && s.kind === "form") {
+    return `<form class="nx-panel nx-form" data-entity="${esc(e.slug)}">${fieldsOf(e, s).filter((f) => f.type !== "calc").map((f, i) => `<div class="nx-f${f.type === "longtext" ? " nx-wide" : ""}"><label for="f-${s.id}-${i}">${esc(f.label)}${f.required ? " <em>*</em>" : ""}</label>${control(f, `f-${s.id}-${i}`)}</div>`).join("")}<div class="nx-end"><button class="nx-btn nx-btn-primary" type="submit">${esc(s.actions.find((a) => a.kind === "submit" || a.kind === "create")?.label ?? "Salvar")}</button></div></form>`;
+  }
+  if (e && s.kind === "detail") return `<section class="nx-panel"><dl class="nx-dl">${fieldsOf(e, s).map((f) => `<div><dt>${esc(f.label)}</dt><dd>—</dd></div>`).join("")}</dl></section>`;
+  const prose = s.blocks.map((b) => b.kind === "heading" ? `<h2>${esc(b.text)}</h2>` : b.kind === "list_item" ? `<li>${esc(b.text)}</li>` : `<p>${esc(b.text)}</p>`).join("");
+  return prose ? `<section class="nx-panel nx-prose">${prose}</section>` : "";
+}
+
+const nav = (a: Screen["actions"][number], primary: boolean) => a.kind === "navigate" && a.target ? `<a class="nx-btn${primary ? " nx-btn-primary" : ""}" href="#s-${a.target}">${esc(a.label)}</a>` : "";
+
+function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean): string {
+  const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth"), ws = all.filter((x) => x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind));
+  const facts = s.blocks.filter((b) => b.source === "user_prompt");
+  const h1 = facts.find((b) => b.kind === "heading")?.text ?? brand, lead = facts.find((b) => b.kind === "paragraph")?.text;
+  const items = facts.filter((b) => b.kind === "list_item");
+  const ctas = s.actions.map((a, i) => nav(a, i === 0)).join("") || (auth ? `<a class="nx-btn nx-btn-primary" href="#s-${auth.id}">${esc(auth.label)}</a>` : "");
+  const firstEnt = req.entities[0];
+  const frame = `<div class="nx-frame" aria-hidden="true"><div class="nx-frame-bar"><i></i><i></i><i></i></div><div class="nx-frame-in"><ul class="nx-frame-side">${ws.slice(0, 7).map((x) => `<li>${svgIcon(iconForLabel(x.label))}${esc(x.label)}</li>`).join("")}</ul><div class="nx-frame-main"><div class="nx-frame-kpis">${(req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label)).slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${firstEnt ? `<div class="nx-frame-rows"><div>${firstEnt.fields.slice(0, 3).map((f) => `<span>${esc(f.label)}</span>`).join("")}</div>${"<div><i></i><i></i><i></i></div>".repeat(4)}</div>` : ""}</div></div></div>`;
+  return `<section id="s-${s.id}" class="nx-screen nx-pub"${def ? " data-default" : ""}><div class="nx-wrap"><header class="nx-top"><a class="nx-brand" href="#s-${pub[0]?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a>${pub.length > 1 ? `<nav aria-label="Páginas">${pub.map((x) => `<a href="#s-${x.id}"${x.id === s.id ? ' aria-current="page"' : ""}>${esc(x.label)}</a>`).join("")}</nav>` : ""}${auth ? `<a class="nx-btn" href="#s-${auth.id}">${esc(auth.label)}</a>` : ""}</header>
+<main class="nx-hero"><div><p class="nx-eyebrow">${esc(s.label)}</p><h1>${esc(h1)}</h1>${lead ? `<p class="nx-lead">${esc(lead)}</p>` : ""}${ctas ? `<div class="nx-cta">${ctas}</div>` : ""}</div>${frame}</main>
+${items.length ? `<ul class="nx-feats">${items.map((b) => `<li class="nx-feat">${ico(b.text)}<span>${esc(b.text)}</span></li>`).join("")}</ul>` : ""}<footer class="nx-foot">© ${esc(brand)}</footer></div></section>`;
+}
+
+function authScreen(s: Screen, brand: string, all: Screen[], def: boolean): string {
+  const next = all.find((x) => x.kind === "dashboard") ?? all.find((x) => x.access === "authenticated" && x.kind !== "auth");
+  return `<section id="s-${s.id}" class="nx-screen"${def ? " data-default" : ""}><div class="nx-auth"><form class="nx-panel"><a class="nx-brand" href="#s-${all.find((x) => x.access === "public")?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a><h1>${esc(s.label)}</h1><div class="nx-f"><label for="a-${s.id}-e">E-mail</label><input id="a-${s.id}-e" type="email" autocomplete="email" required></div><div class="nx-f"><label for="a-${s.id}-p">Senha</label><input id="a-${s.id}-p" type="password" autocomplete="current-password" required></div>${next ? `<a class="nx-btn nx-btn-primary" href="#s-${next.id}">Entrar</a>` : `<button class="nx-btn nx-btn-primary" type="submit">Entrar</button>`}</form></div></section>`;
+}
+
+function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean): string {
+  const ws = all.filter((x) => x.access === "authenticated" && x.kind !== "auth" && x.kind !== "form" && x.kind !== "detail");
+  const e = entityOf(req, s), form = e && s.kind === "list" ? all.find((x) => x.kind === "form" && entityOf(req, x) === e) : undefined;
+  const acts = s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
+    || (form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(form.label)}</a>` : "");
+  return `<section id="s-${s.id}" class="nx-screen nx-ws"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x) => `<a class="nx-nav" href="#s-${x.id}"${x.id === s.id || (e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(iconForLabel(x.label))}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
+<div class="nx-main"><header class="nx-bar"><div><p class="nx-eyebrow">${esc(brand)}</p><h1>${esc(s.label)}</h1>${s.purpose !== s.label ? `<p class="nx-sub">${esc(s.purpose)}</p>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}</header>${body(s, req, all)}</div></section>`;
+}
+
+/** Compila o app inteiro a partir do contrato. Contrato inválido → null (nunca desenha referência quebrada). */
+export function compileSemanticApp(input: { brand: string; prompt: string; plan: SemanticPlan }): string | null {
+  const parsed = semanticSchema.safeParse(input.plan.semantic);
+  const req = input.plan.requirements;
+  if (!parsed.success || validateSemantic(parsed.data, req, input.prompt).length) return null;
+  const brand = input.brand.trim().slice(0, 60) || "App", screens = [...parsed.data.screens];
+  // Todo cadastro ganha tela de inclusão derivada dos próprios campos quando o contrato não declarou uma.
+  for (const list of parsed.data.screens.filter((s) => s.kind === "list")) {
+    const e = entityOf(req, list);
+    if (!e || screens.some((s) => s.kind === "form" && entityOf(req, s) === e)) continue;
+    screens.push({ id: `${list.id.slice(0, 33)}-novo`, path: `${list.path === "/" ? "" : list.path}/novo`, label: `Cadastrar ${e.singular.toLowerCase()}`, purpose: e.label, kind: "form", access: "authenticated", entity: e.slug, fields: [], blocks: [], actions: [] });
+  }
+  const t = visualTokens(input.prompt), { palette, css, fonts } = compileVisualCss(t);
+  const def = (screens.find((s) => s.access === "public" && s.kind === "presentation") ?? screens[0])!.id;
+  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");
+  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, brand, views: screens.map((s) => [s.id, s.label]), ent: req.entities, routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, semantic: parsed.data, tokens: { niche: t.niche, mode: t.mode, primary: t.primary } }).replace(/</g, "\\u003c");
+  return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}">${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<script type="application/json" id="nx-data">${data}</script></body></html>`;
+}
+
+/** Auditoria do resultado: telas presentes, links internos válidos, sem script executável/estilo inline, contraste da paleta. */
+export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: string): string[] {
+  const issues: string[] = [];
+  for (const s of plan.semantic.screens) if (!html.includes(`id="s-${s.id}"`)) issues.push(`Tela ausente: ${s.id}`);
+  for (const [, id] of html.matchAll(/href="#s-([^"]+)"/g)) if (!html.includes(`id="s-${id}"`)) issues.push(`Link quebrado: ${id}`);
+  if (/\sstyle="|\son[a-z]+="|javascript:/i.test(html)) issues.push("Estilo inline ou script em atributo.");
+  if ((html.match(/<script\b/g) ?? []).length !== 1) issues.push("Script executável não permitido.");
+  const t = visualTokens(prompt);
+  issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode)).map((i) => `Contraste: ${i.code}`));
+  return issues;
+}

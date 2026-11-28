@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Motor nativo — Etapa 2: compilador visual puro (contrato → HTML/CSS com paleta/layout nativos, fontes e escala por nicho, telas de cadastro derivadas, vazio honesto); 5 testes novos, 58 do SaaS passaram; clínica e CRM conferidos em computador/celular sem extravasamento ou erros.
+- [ ] Motor nativo — Etapa 2: compilador ainda não ligado ao Criador; formulários/busca/entrar são só visuais até o runtime (Etapa 4) e a ponte de banco (Etapa 5).
 - [x] Motor nativo — Etapa 1: contrato semântico versionado, validado e integrado ao planejador/fila/#nx-data; 40 testes passaram; visual e execução atuais preservados.
 - [ ] Motor nativo — Etapa 1: validar contrato com resposta real da IA e criação publicada; chamada inicial recusada (400), diagnóstico seguinte bloqueado por créditos (402). Sem comprovação de produção.
 - [x] Simulação isolada Vértice — 10 telas, 20 capturas desktop/mobile + 7 pranchas revisadas; sem extravasamento/erros; cadastro, busca e preferências locais testados. Entrada semântica simulada; composição específica em código, foto conceitual reutilizada; não instala motor nem conecta autenticação/banco.

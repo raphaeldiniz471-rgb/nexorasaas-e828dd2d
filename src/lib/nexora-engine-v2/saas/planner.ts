@@ -1,5 +1,6 @@
 /** Normaliza a planta de entidades devolvida pela IA para `Requirements` (puro). Inválido → null. */
 import { formulasFor, type DashWidget, type Entity, type Field, type FieldType, type Requirements } from "../structure";
+import { nativeRoutes } from "./prompt-rules";
 
 export type AiEntity = { label: string; singular: string; view?: string; fields: Array<{ label: string; type: string; required: boolean; options: string[] | null }> };
 const TYPES: FieldType[] = ["text", "email", "phone", "number", "money", "date", "datetime", "status", "longtext"];
@@ -46,11 +47,6 @@ export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: 
   return {
     entities,
     dash,
-    routes: [
-      { path: "/painel", view: "painel", label: "Painel", auth: true },
-      ...entities.map((e) => ({ path: `/${e.slug}`, view: `ent_${e.slug}`, label: e.label, auth: true })),
-      { path: "/planos", view: "planos", label: "Planos", auth: false },
-      { path: "/conta", view: "conta", label: "Conta", auth: false },
-    ],
+    routes: nativeRoutes(prompt, entities),
   };
 }

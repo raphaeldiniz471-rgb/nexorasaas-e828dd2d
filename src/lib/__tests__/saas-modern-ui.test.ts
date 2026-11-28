@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { repairCssVars } from "@/lib/nexora-engine-v2/shell";
-import { ENTITY_RUNTIME } from "@/lib/nexora-engine-v2/structure";
+import { ENTITY_RUNTIME } from "@/lib/nexora-engine-v2/saas/legacy-entity-runtime";
 
 describe("SaaS visual profissional", () => {
   it("conserta variáveis CSS sem var()", () => {

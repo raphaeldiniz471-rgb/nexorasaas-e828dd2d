@@ -1,7 +1,8 @@
 import { isMediaIntent, isDeliveryIntent } from "./intent-judge";
 import { onboardingScript } from "./onboarding";
 import { wantsLightTheme } from "./intent";
-import { ENTITY_RUNTIME, type Requirements } from "./structure";
+import type { Requirements } from "./structure";
+import { ENTITY_RUNTIME } from "./saas/legacy-entity-runtime";
 import { COMMERCE_JS } from "./commerce";
 import { PIX_JS, QR_JS, pixKeyFromPrompt } from "./pix";
 import { TRANSPARENT_JS } from "./transparent-checkout";

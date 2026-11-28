@@ -67,12 +67,12 @@ h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:0;margin:0;fon
 .nx-eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);font:600 var(--fs-m2)/1.2 var(--f-body);letter-spacing:0;text-transform:uppercase;color:var(--nx-text-muted)}.nx-eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--nx-primary)}
 .nx-brand{display:inline-flex;align-items:center;gap:var(--sp-3);font:700 var(--fs-1)/1 var(--f-head);letter-spacing:0;min-width:0}
 .nx-mark{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:var(--r-in);background:linear-gradient(140deg,var(--nx-primary),var(--nx-accent2));color:var(--nx-primary-foreground);font-size:var(--fs-0)}
-.nx-pub{background:radial-gradient(60rem 32rem at 85% -10%,var(--glow),transparent 70%),var(--nx-bg)}
+.nx-pub{background:var(--nx-bg)}
 .nx-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-5);padding-block:var(--sp-5)}
 .nx-top nav{display:flex;gap:var(--sp-6);font-size:var(--fs-m1);color:var(--nx-text-muted)}.nx-top nav a:hover{color:var(--nx-text)}
-.nx-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:var(--sp-8);align-items:center;padding-block:var(--sp-8) var(--sp-9)}
+.nx-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-7);align-items:center;padding-block:var(--sp-7)}.nx-hero>div{max-width:76ch}.nx-hero>.nx-frame{width:100%;max-width:100%;margin-top:var(--sp-5)}
 .nx-hero h1{font-size:var(--fs-5);margin-top:var(--sp-4);text-wrap:balance}
-.nx-cover{position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr);min-height:440px;padding:var(--sp-8);overflow:hidden;border-radius:var(--r);margin-bottom:var(--sp-7);background:var(--nx-surface)}.nx-cover>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}.nx-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in oklab,var(--nx-bg) 94%,transparent),color-mix(in oklab,var(--nx-bg) 75%,transparent) 50%,transparent)}.nx-cover>div{max-width:60ch}.nx-auth-cover{position:relative;isolation:isolate}.nx-auth-cover>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}.nx-auth-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in oklab,var(--nx-bg) 68%,transparent)}
+.nx-cover{position:relative;isolation:isolate;grid-template-columns:minmax(0,1fr);min-height:440px;padding:var(--sp-7);overflow:hidden;margin-bottom:var(--sp-7);background:var(--nx-surface)}.nx-cover>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}.nx-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in oklab,var(--nx-bg) 94%,transparent),color-mix(in oklab,var(--nx-bg) 75%,transparent) 50%,transparent)}.nx-cover>div{max-width:60ch}.nx-auth-cover{position:relative;isolation:isolate}.nx-auth-cover>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}.nx-auth-cover::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in oklab,var(--nx-bg) 68%,transparent)}
 .nx-lead{font-size:var(--fs-1);color:var(--nx-text-muted);max-width:56ch;margin-top:var(--sp-5)}
 .nx-cta{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-top:var(--sp-7)}
 .nx-frame{border:1px solid var(--nx-border);border-radius:calc(var(--r) + 6px);background:var(--nx-surface-elevated);box-shadow:var(--sh-2);overflow:hidden}
@@ -90,6 +90,7 @@ h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:0;margin:0;fon
 .nx-frame-rows div:not(:first-child) i{height:6px;border-radius:3px;background:var(--nx-border)}
 .nx-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--sp-4);padding-bottom:var(--sp-9)}
 .nx-feat{display:grid;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--nx-border);border-radius:var(--r);background:color-mix(in oklab,var(--nx-surface-elevated) 70%,transparent)}
+.nx-product-section{padding-block:var(--sp-7);border-top:1px solid var(--nx-border)}.nx-product-section h2{font-size:var(--fs-3);margin-bottom:var(--sp-6)}.nx-product-section .nx-feats{padding-bottom:0}.nx-feat h3{font-size:var(--fs-2);overflow-wrap:anywhere}.nx-feat p{font-size:var(--fs-m1);color:var(--nx-text-muted);overflow-wrap:anywhere}.nx-product-fields{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}.nx-product-fields li{font-size:var(--fs-m2);border-bottom:1px solid var(--nx-border);padding-bottom:var(--sp-1);color:var(--nx-text-muted)}.nx-product-intro{max-width:64ch}.nx-product-intro h2{font-size:var(--fs-3)}
 .nx-ico{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:var(--r-in);background:var(--glow);color:var(--nx-text)}
 .nx-foot{padding-block:var(--sp-6);border-top:1px solid var(--nx-border);color:var(--nx-text-muted);font-size:var(--fs-m1)}
 .nx-ws{grid-template-columns:264px minmax(0,1fr)}
@@ -181,7 +182,7 @@ function body(s: Screen, req: Requirements, all: Screen[]): string {
   const e = entityOf(req, s);
   const listOf = (en: Entity) => all.find((x) => x.kind === "list" && entityOf(req, x) === en);
   if (s.kind === "dashboard") {
-    const kpis = (req.dash?.length ? req.dash.map((d) => [d.title, req.entities.find((x) => x.slug === d.entity)?.singular ?? "", `${d.entity}:${d.kind}`] as const) : req.entities.map((x) => [x.label, x.singular, `${x.slug}:count`] as const)).slice(0, 8);
+    const kpis = [...req.entities.map((x) => [x.label, x.singular, `${x.slug}:count`] as const), ...(req.dash ?? []).map((d) => [d.title, req.entities.find((x) => x.slug === d.entity)?.singular ?? "", `${d.entity}:${d.kind}`] as const)].slice(0, 12);
     const links = req.entities.map((x) => { const l = listOf(x); return l ? `<a href="#s-${l.id}">${ico(x.label)}<span>${esc(x.label)}</span><small>${esc(x.fields.length)} campos</small></a>` : ""; }).join("");
     return `<div class="nx-grid"><div class="nx-kpis">${kpis.map(([t, sub, k]) => `<article class="nx-panel nx-kpi"><header><span>${esc(t)}</span>${ico(t)}</header><b data-kpi="${esc(k)}">—</b><small>${esc(sub)} · sem registros ainda</small><svg class="nx-spark" viewBox="0 0 120 32" data-nx-spark="${esc(k.split(":")[0])}" aria-hidden="true"></svg></article>`).join("")}</div>${links ? `<div class="nx-analysis"><section><h2>Atividade recente</h2><ul class="nx-feed" data-nx-feed></ul><div data-nx-distributions></div></section><section><h2>Cadastros</h2><div class="nx-links">${links}</div></section></div>` : ""}</div>`;
   }
@@ -214,12 +215,13 @@ function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[]
   const facts = s.blocks.filter((b) => b.source === "user_prompt");
   const h1 = facts.find((b) => b.kind === "heading")?.text ?? brand, lead = facts.find((b) => b.kind === "paragraph")?.text;
   const items = facts.filter((b) => b.kind === "list_item");
-  const ctas = s.actions.map((a, i) => nav(a, i === 0)).join("") || (auth ? `<a class="nx-btn nx-btn-primary" href="#s-${auth.id}">${esc(auth.label)}</a>` : "");
+  const ctas = s.actions.map((a, i) => nav(a, i === 0)).join("") || (auth ? `<a class="nx-btn nx-btn-primary" href="#s-${auth.id}" data-nx-signup>Criar minha conta</a><a class="nx-btn nx-btn-ghost" href="#s-${auth.id}">Acessar sistema</a>` : "");
   const firstEnt = req.entities[0];
   const frame = `<div class="nx-frame" aria-hidden="true"><div class="nx-frame-bar"><i></i><i></i><i></i></div><div class="nx-frame-in"><ul class="nx-frame-side">${ws.slice(0, 7).map((x) => `<li>${svgIcon(iconForLabel(x.label))}${esc(x.label)}</li>`).join("")}</ul><div class="nx-frame-main"><div class="nx-frame-kpis">${(req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label)).slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${firstEnt ? `<div class="nx-frame-rows"><div>${firstEnt.fields.slice(0, 3).map((f) => `<span>${esc(f.label)}</span>`).join("")}</div>${"<div><i></i><i></i><i></i></div>".repeat(4)}</div>` : ""}</div></div></div>`;
   return `<section id="s-${s.id}" class="nx-screen nx-pub"${def ? " data-default" : ""}><div class="nx-wrap"><header class="nx-top"><a class="nx-brand" href="#s-${pub[0]?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a>${pub.length > 1 ? `<nav aria-label="Páginas">${pub.map((x) => `<a href="#s-${x.id}"${x.id === s.id ? ' aria-current="page"' : ""}>${esc(x.label)}</a>`).join("")}</nav>` : ""}${auth ? `<a class="nx-btn" href="#s-${auth.id}">${esc(auth.label)}</a>` : ""}</header>
 <main class="nx-hero${cover ? " nx-cover" : ""}">${cover ? `<img src="${esc(cover)}" alt="" fetchpriority="high">` : ""}<div><p class="nx-eyebrow">${esc(s.label)}</p><h1>${esc(h1)}</h1>${lead ? `<p class="nx-lead">${esc(lead)}</p>` : ""}${ctas ? `<div class="nx-cta">${ctas}</div>` : ""}</div>${cover ? "" : frame}</main>
-${items.length ? `<ul class="nx-feats">${items.map((b) => `<li class="nx-feat">${ico(b.text)}<span>${esc(b.text)}</span></li>`).join("")}</ul>` : ""}<footer class="nx-foot">© ${esc(brand)}</footer></div></section>`;
+${s.id !== "planos" && req.entities.length ? `<section class="nx-product-section" aria-labelledby="${s.id}-resources"><h2 id="${s.id}-resources">${esc(brand)} · Recursos</h2><ul class="nx-feats">${req.entities.map((en) => `<li class="nx-feat">${ico(en.label)}<h3>${esc(en.label)}</h3><ul class="nx-product-fields">${en.fields.filter((f) => f.type !== "calc").map((f) => `<li>${esc(f.label)}</li>`).join("")}</ul>${en.fields.filter((f) => f.options?.length).map((f) => `<p>${esc(f.label)}: ${esc(f.options?.join(" → "))}</p>`).join("")}<a class="nx-btn nx-btn-ghost" href="#s-${ws.find((x) => x.entity === en.slug || x.entity === en.label)?.id ?? auth?.id ?? s.id}">${esc(en.label)} →</a></li>`).join("")}</ul></section>` : ""}
+${items.length ? `<section class="nx-product-section"><ul class="nx-feats">${items.map((b) => `<li class="nx-feat">${ico(b.text)}<span>${esc(b.text)}</span></li>`).join("")}</ul></section>` : ""}<footer class="nx-foot">© ${esc(brand)}</footer></div></section>`;
 }
 
 function authScreen(s: Screen, brand: string, all: Screen[], def: boolean, cover: string | null): string {
@@ -268,7 +270,7 @@ export function compileSemanticApp(input: CompileInput): string | null {
     screens.push({ id, path: "/" + id, label: "Entrar", purpose: "Entrar", kind: "auth", access: "public", entity: null, fields: [], blocks: [], actions: [] });
   }
   const t = resolveTokens(input.prompt, input.tokens), { palette, css, fonts } = compileVisualCss(t);
-  const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation") ?? screens[0];
+  const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation" && s.id !== "planos") ?? screens.find((s) => s.kind === "auth") ?? screens[0];
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
   const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");

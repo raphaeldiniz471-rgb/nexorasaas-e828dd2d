@@ -3,6 +3,7 @@ import { z } from "zod";
 import { normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
+import { excludes, productPurpose, requestedDashboard } from "./prompt-rules";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -41,6 +42,8 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
   const ids = new Set<string>(), paths = new Set<string>();
   const findEntity = (name: string | null) => req.entities.find((e) => e.slug === name || e.label === name);
   for (const s of semantic.screens) {
+    if (s.kind === "presentation" && s.id !== "planos" && excludes(prompt, "presentation")) issues.push(`Apresentação proibida: ${s.id}`);
+    if ((s.id === "planos" || s.path === "/planos") && excludes(prompt, "plans")) issues.push(`Planos proibidos: ${s.id}`);
     if (ids.has(s.id) || paths.has(s.path)) issues.push(`Tela/rota repetida: ${s.id}`);
     ids.add(s.id); paths.add(s.path);
     const entity = findEntity(s.entity);
@@ -79,7 +82,10 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
   for (const expected of declaredEntities(prompt)) {
     const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);
     for (const f of expected.fields) if (!actual?.fields.some((a) => a.name === f.name && (f.type === "text" || a.type === f.type))) issues.push(`Campo explícito ausente/alterado: ${expected.label}.${f.label}`);
+    for (const f of expected.fields.filter((f) => f.options?.length)) if (JSON.stringify(actual?.fields.find((a) => a.name === f.name)?.options) !== JSON.stringify(f.options)) issues.push(`Etapas explícitas alteradas: ${expected.label}.${f.label}`);
+    if (expected.view && actual?.view !== expected.view) issues.push(`Composição explícita alterada: ${expected.label}`);
   }
+  for (const d of requestedDashboard(prompt, req.entities)) if (!req.dash?.some((x) => x.entity === d.entity && x.kind === d.kind)) issues.push(`Indicador solicitado ausente: ${d.entity}`);
   if (req.entities.length !== entities.length || req.dash?.length !== dashboard.length || entities.some((e) => req.entities.find((n) => n.label === e.label)?.fields.filter((f) => f.type !== "calc").length !== e.fields.length)) issues.push("Entidades, campos ou métricas inválidos.");
   issues.push(...guardRequirements(req).issues.map((i) => `${i.where}: ${i.fix}`));
   return issues.length ? { ok: false, issues: issues.slice(0, 12) } : { ok: true, plan: { requirements: req, semantic } };
@@ -95,7 +101,7 @@ export function nativeSemanticPlan(req: Requirements, prompt = ""): SemanticPlan
         kind: entity ? "list" : r.view === "painel" ? "dashboard" : r.view === "conta" ? "auth" : "presentation",
         access: entity || r.view === "painel" || r.auth ? "authenticated" : "public",
         entity: entity?.slug ?? null, fields: entity?.fields.map((f) => f.name) ?? [], blocks: r.view === "sobre" ? (() => {
-          const text = prompt.match(/chamad[oa]\s+["“]?[^\s,."”]+(?:\s+[^\s,."”]+)?["”]?\s+(para\s+[^.\n]{3,160})/i)?.[1];
+          const text = productPurpose(prompt);
           return text ? [{ kind: "paragraph" as const, text, source: "user_prompt" as const, evidence: text }] : [];
         })() : [], actions: [],
       };

@@ -1,0 +1,80 @@
+/** Literal prompt rules shared by native reading and semantic validation; no provider or runtime. */
+import type { Entity, EntityView, Requirements, DashWidget } from "../structure";
+
+export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Negative scope ends at sentence boundaries; unrelated negations cannot ban a feature. */
+export function excludes(prompt: string, subject: "presentation" | "plans"): boolean {
+  const names = subject === "presentation" ? /\b(?:landing(?: page)?|apresentacao|pagina comercial)\b/ : /\b(?:planos?|precos? de assinatura|pricing)\b/;
+  return plain(prompt).split(/[.\n;!?]+/).some((line) => {
+    const negative = line.match(/\b(?:sem|nao (?:crie|criar|inclua|incluir|gere|gerar|quero|deve (?:criar|ter))|remova|exclua)\b(.+)/);
+    return !!negative && names.test(negative[1] ?? "");
+  });
+}
+
+export function productPurpose(prompt: string): string | null {
+  const explicit = prompt.match(/(?:objetivo|prop[oó]sito|posicionamento)\s*:\s*([^\n.!?]{3,500})/i)?.[1];
+  if (explicit) return explicit.trim();
+  return prompt.match(/\b(?:sistema|software|plataforma)\s+(?:operacional\s+)?(?:de\s+)?gest[aã]o\s+para\s+[^\n.!?]{3,300}/i)?.[0]?.trim() ?? null;
+}
+
+/** Entity-scoped instructions, including numbered headings and inline declarations. */
+export function entityContext(prompt: string, label: string): string {
+  const word = escaped(label);
+  const heading = new RegExp(`^(?:\\s*(?:#{1,6}\\s*|\\d+[.)]\\s*|[-*]\\s*))?${word}\\s*(?=[:(—–-]|$)`, "im").exec(prompt);
+  if (heading) {
+    const rest = prompt.slice(heading.index);
+    const next = /\n\s*(?:#{1,6}\s*|\d+[.)]\s*)[^\n]+/.exec(rest.slice(rest.indexOf("\n") + 1));
+    if (next) return rest.slice(0, rest.indexOf("\n") + 1 + next.index);
+    // Unnumbered headings terminate the current entity section too.
+    const end = /\n\s*[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}:\s*(?:\n|campos\b)/i.exec(rest);
+    return end ? rest.slice(0, end.index) : rest;
+  }
+  return prompt.split(/[\n.]+/).filter((s) => new RegExp(`\\b${word}\\b`, "i").test(s)).join("\n");
+}
+
+export function explicitView(context: string): EntityView | undefined {
+  const p = plain(context).replace(/\b(?:sem|nao usar)\s+(?:timeline|kanban|master[-_ ]detail|cards|tabela)/g, "");
+  const match = p.match(/\b(timeline|linha do tempo|master[-_ ]detail|lista\s*(?:\+|e)\s*ficha|kanban|cards|cartoes|tabela densa|table)\b/);
+  if (!match) return undefined;
+  const v = match[1] ?? "";
+  return /timeline|linha do tempo/.test(v) ? "timeline" : /master|ficha/.test(v) ? "master_detail" : /kanban/.test(v) ? "kanban" : /cards|cartoes/.test(v) ? "cards" : "table";
+}
+
+export function statusOptions(text: string): string[] {
+  const quoted = [...text.matchAll(/["“']([^"”']{1,80})["”']/g)].map((m) => m[1] ?? "");
+  const options = quoted.length > 1 ? quoted : text.split(/\s*(?:\/|→|->|\||;|,)\s*|\s+e\s+/i);
+  return [...new Set(options.map((v) => v.trim().replace(/[.]+$/, "")))].filter((v) => v && v.length <= 80).slice(0, 8);
+}
+
+export function applyEntityInstructions(prompt: string, entity: Entity): Entity {
+  const context = entityContext(prompt, entity.label), view = explicitView(context);
+  const optionsLine = context.match(/(?:colunas|etapas|op[cç][oõ]es(?: de status)?|status)\s*(?:exatas?|reais)?\s*:\s*([^\n.)]+)/i)?.[1];
+  const options = optionsLine ? statusOptions(optionsLine) : [];
+  const fields = entity.fields.map((f) => (f.type === "status" || /^(status|etapa|situa[cç][aã]o)$/i.test(f.label)) && options.length >= 2 ? { ...f, type: "status" as const, options } : f);
+  return { ...entity, fields, ...(view ? { view } : {}) };
+}
+
+export function requestedDashboard(prompt: string, entities: Entity[]): DashWidget[] {
+  const lines = prompt.split(/[\n.!?]+/).filter((s) => /painel|dashboard|faturamento|soma|total financeiro/i.test(s));
+  const dash: DashWidget[] = [];
+  for (const line of lines) {
+    if (!/faturamento|soma|total (?:financeiro|dos? valores|de valores)/i.test(line) || /sem\s+(?:faturamento|soma)|n[aã]o\s+(?:calcule|somar)/i.test(line)) continue;
+    const monetary = entities.filter((e) => e.fields.some((f) => f.type === "money"));
+    const named = monetary.filter((e) => plain(line).includes(plain(e.label)));
+    const targets = named.length ? named : monetary.length === 1 ? monetary : [];
+    for (const e of targets) if (!dash.some((d) => d.entity === e.slug)) dash.push({ entity: e.slug, kind: "sum_money", title: `Total · ${e.label}` });
+  }
+  return dash.slice(0, 4);
+}
+
+export function nativeRoutes(prompt: string, entities: Entity[]): Requirements["routes"] {
+  return [
+    ...(!excludes(prompt, "presentation") ? [{ path: "/", view: "sobre", label: "Apresentação", auth: false }] : []),
+    { path: "/conta", view: "conta", label: "Conta", auth: false },
+    { path: "/painel", view: "painel", label: "Painel", auth: true },
+    ...entities.map((e) => ({ path: `/${e.slug}`, view: `ent_${e.slug}`, label: e.label, auth: true })),
+    ...(!excludes(prompt, "plans") && /(?:p[aá]gina|tela|se[cç][aã]o)\s+(?:de\s+)?planos|planos\s*(?:de assinatura)?\s*:/i.test(prompt) ? [{ path: "/planos", view: "planos", label: "Planos", auth: false }] : []),
+  ];
+}

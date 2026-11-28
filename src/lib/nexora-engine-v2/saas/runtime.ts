@@ -160,7 +160,8 @@ function setMode(up){UP=up;document.querySelectorAll("[data-nx-up]").forEach(fun
 function signOut(msg,keep){var u=who;try{localStorage.removeItem(SK)}catch(_){}if(u&&!keep){try{Object.keys(localStorage).filter(function(k){return k.indexOf("nx:"+P+":"+APP+":"+u.u+":")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}}
  SEL={};FILTER={};Q={};setWho(null);clearTimeout(RT);renderAll();sync();var a=authScreen();authMsg(msg||"",!!msg);if(a)location.hash="s-"+a.id;else location.hash=""}
 function fErr(i,msg){i.setAttribute("aria-invalid",msg?"true":"false");var e=i.closest(".nx-f")&&i.closest(".nx-f").querySelector(".nx-err");if(e){e.hidden=!msg;e.textContent=msg}}
-document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout]");if(!t)return;
+document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout],[data-nx-signup]");if(!t)return;
+ if(t.hasAttribute("data-nx-signup")){setMode(CLOUD);authMsg("");return}
  if(t.hasAttribute("data-nx-mode")){setMode(!UP);authMsg("");return}
  if(t.hasAttribute("data-nx-logout")){var n=qGet().length;if(n&&!confirm(n+(n===1?" alteração ainda não chegou":" alterações ainda não chegaram")+" ao servidor e será perdida. Sair mesmo assim?"))return;signOut("",false);return}
  var f=t.closest("form"),em=f&&f.querySelector('input[type="email"]'),pw=f&&f.querySelector('input[type="password"]'),nm=f&&f.querySelector("[data-nx-up] input"),bad=null;if(!em||!pw)return;

@@ -222,6 +222,8 @@ export function pickSloganV2(prompt: string): [string, string] | null {
 export function pickAppBrandV2(prompt: string): [string, string] | null {
   const q = prompt.match(/\b(?:crie|criar|construa|construir|gere|gerar|fa[çc]a)\s+(?:o|a|um|uma)?\s*(?:app|aplicativo|saas|sistema|plataforma)?\s*["“]([A-Za-zÀ-ú0-9][^"”\n]{1,38})["”]/i);
   if (q) return [q[0], q[1].trim()];
+  const saas = prompt.match(/\b(?:crie|criar|construa|gere)\s+(?:o|um)?\s*saas\s+([A-ZÀ-Ú0-9][^,.;:\n"“”]{1,58})(?=[,.;:\n]|$)/i);
+  if (saas?.[1] && !/^(?:para|de|com|que|chamad[oa])\b/i.test(saas[1])) return [saas[0], (saas[1].split(/\s+(?:para|com|que)\s+/i)[0] ?? saas[1]).trim()];
   const m = prompt.match(/chamad[oa]\s+["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[\wÀ-ú&-]+){0,2})["”]?\s*(?:[,.;\n]|$)/);
   if (!m) return null;
   if (m[1].split(/\s+/).slice(1).some((w) => /^(ela|ele|que|com|de|da|do|e|para|onde|deve|no|na|em|um|uma|vende|venda)$/i.test(w))) return null;

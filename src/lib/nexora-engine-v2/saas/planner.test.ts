@@ -12,7 +12,8 @@ describe("planta da IA para SaaS", () => {
     const r = normalizeAiEntities(raw, "")!;
     expect(r.entities.map((e) => e.slug)).toEqual(["negocios"]);
     expect(r.entities[0].fields.map((f) => f.name)).toEqual(["titulo", "valor", "etapa"]);
-    expect(r.routes.some((x) => x.view === "sobre")).toBe(false);
+    expect(r.routes.some((x) => x.view === "sobre")).toBe(true);
+    expect(normalizeAiEntities(raw, "Sem apresentação")?.routes.some((x) => x.view === "sobre")).toBe(false);
   });
   it("passa no guardião e compila SQL", () => {
     const r = normalizeAiEntities(raw, "")!;

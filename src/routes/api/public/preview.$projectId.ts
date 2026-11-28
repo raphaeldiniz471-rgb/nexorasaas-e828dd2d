@@ -45,7 +45,7 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
           if (cv?.html && /data-app="/.test(cv.html)) v2Html = cv.html;
         }
         if (spec && !v2Html) {
-          return Response.redirect(`${url.origin}/sys/${params.projectId}?t=${encodeURIComponent(token)}`, 302);
+          return Response.redirect(`${publicApiOrigin(request)}/sys/${params.projectId}?t=${encodeURIComponent(token)}`, 302);
         }
 
         if (!project.current_version_id) return notFound("Sem versão gerada");

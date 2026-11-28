@@ -1,0 +1,1 @@
+- Generated-app API origin comes from `publicApiOrigin(request)` (forwarded host, then https Origin/Referer, only when the server sees loopback) — behind the preview proxy `request.url` is localhost, which made app sign-up fail with "Failed to fetch".

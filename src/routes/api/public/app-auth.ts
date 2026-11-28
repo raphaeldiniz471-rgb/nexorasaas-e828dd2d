@@ -5,6 +5,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { publicApiOrigin } from "@/lib/app-auth";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/api/public/app-auth")({
         const { SITE_URL } = await import("@/lib/ads-oauth.server");
         try {
           const p = pid.parse(url.searchParams.get("p"));
-          const go = await googleStartUrl(p, url.searchParams.get("r") ?? "", [url.origin, SITE_URL()]);
+          const go = await googleStartUrl(p, url.searchParams.get("r") ?? "", [publicApiOrigin(request), url.origin, SITE_URL()]);
           return Response.redirect(go, 302);
         } catch (e) {
           const msg = e instanceof AppAuthError ? e.message : "Login com Google indisponível";

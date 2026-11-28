@@ -35,7 +35,7 @@ export const Route = createFileRoute("/s/$slug")({
         // SYSTEM-FIRST: usa o MESMO renderer React do builder (preview == publicado).
         if (spec.kind === "nexora-system" && site.project_id) {
           return Response.redirect(
-            `${url.origin}/sys/${site.project_id}?pub=${encodeURIComponent(params.slug)}`,
+            `${publicApiOrigin(request)}/sys/${site.project_id}?pub=${encodeURIComponent(params.slug)}`,
             302,
           );
         }

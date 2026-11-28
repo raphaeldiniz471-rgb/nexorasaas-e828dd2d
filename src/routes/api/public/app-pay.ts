@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { publicApiOrigin } from "@/lib/app-auth";
 import { effectivePrices, type OwnerListing } from "@/lib/nexora-engine-v2/catalog-overrides";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" } });
@@ -9,6 +10,7 @@ export const Route = createFileRoute("/api/public/app-pay")({
       OPTIONS: async () => json({}),
       POST: async ({ request }) => {
         const url = new URL(request.url);
+        const origin = publicApiOrigin(request);
         const pay = await import("@/lib/nexora-engine-v2/payments.server");
         const body = (await request.json().catch(() => ({}))) as Record<string, any>;
         // Webhook do provedor: status reconsultado no provedor, nunca aceito do corpo.
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/api/public/app-pay")({
           if (!appId || !/^[0-9a-f-]{36}$/i.test(orderId) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || cpf.length !== 11) return json({ ok: false, error: "confira e-mail e CPF" }, 400);
           if (method === "card" && (!body.token || !body.paymentMethodId)) return json({ ok: false, error: "dados do cartão incompletos" }, 400);
           try {
-            const r = await pay.chargeTransparentV2({ appId, orderId, method, email, cpf, token: String(body.token ?? "").slice(0, 200) || undefined, paymentMethodId: String(body.paymentMethodId ?? "").slice(0, 40) || undefined, issuerId: body.issuerId ? String(body.issuerId).slice(0, 20) : undefined, installments: clampInstallmentsV2(body.installments), origin: url.origin });
+            const r = await pay.chargeTransparentV2({ appId, orderId, method, email, cpf, token: String(body.token ?? "").slice(0, 200) || undefined, paymentMethodId: String(body.paymentMethodId ?? "").slice(0, 40) || undefined, issuerId: body.issuerId ? String(body.issuerId).slice(0, 20) : undefined, installments: clampInstallmentsV2(body.installments), origin });
             return json({ ok: r.status !== "rejected", ...r, error: r.status === "rejected" ? "pagamento recusado — confira os dados ou use outro cartão" : undefined });
           } catch (e) {
             console.warn("[app-pay][charge]", (e as Error).message);
@@ -53,9 +55,9 @@ export const Route = createFileRoute("/api/public/app-pay")({
           const { data: ins, error } = await supabaseAdmin.from("nx_app_orders" as never).insert({ app_id: appId, buyer_email: email, items: clean, coupon_code: body.coupon ?? null, shipping: body.shipping ?? {} } as never).select("id,total").single();
           if (error || !ins) return json({ ok: false, error: error?.message?.replace(/^.*?:\s*/, "") || "pedido não registrado" }, 400);
           const order = ins as { id: string; total: number };
-          const ret = String(body.returnUrl ?? "").startsWith("https://") ? String(body.returnUrl) : url.origin;
+          const ret = String(body.returnUrl ?? "").startsWith("https://") ? String(body.returnUrl) : origin;
           try {
-            const r = await pay.createCheckoutV2({ appId, orderId: order.id, title: clean.map((i) => i.name).join(", ").slice(0, 120), total: Number(order.total), email, origin: url.origin, returnUrl: ret });
+            const r = await pay.createCheckoutV2({ appId, orderId: order.id, title: clean.map((i) => i.name).join(", ").slice(0, 120), total: Number(order.total), email, origin, returnUrl: ret });
             await supabaseAdmin.from("nx_app_orders" as never).update({ pay_ref: r.ref } as never).eq("id", order.id);
             const c = await pay.getPaymentConfigV2(appId);
             return json({ ok: true, url: r.url, order: order.id, total: Number(order.total), transparent: c?.provider === "mercadopago" && c.publicKey ? { pk: c.publicKey } : null });
@@ -75,9 +77,9 @@ export const Route = createFileRoute("/api/public/app-pay")({
         const order = o as { id: string; items: Array<{ name: string }>; total: number; status: string; user_id: string } | null;
         if (!order || order.user_id !== u.user.id) return json({ ok: false, error: "pedido não encontrado" }, 404);
         if (order.status !== "Aguardando pagamento") return json({ ok: false, error: "pedido já processado" }, 409);
-        const ret = String(body.returnUrl ?? "").startsWith("https://") ? String(body.returnUrl) : url.origin;
+        const ret = String(body.returnUrl ?? "").startsWith("https://") ? String(body.returnUrl) : origin;
         try {
-          const r = await pay.createCheckoutV2({ appId, orderId, title: (order.items ?? []).map((i) => i.name).join(", ").slice(0, 120) || "Pedido", total: Number(order.total), email: u.user.email ?? null, origin: url.origin, returnUrl: ret });
+          const r = await pay.createCheckoutV2({ appId, orderId, title: (order.items ?? []).map((i) => i.name).join(", ").slice(0, 120) || "Pedido", total: Number(order.total), email: u.user.email ?? null, origin, returnUrl: ret });
           await supabaseAdmin.from("nx_app_orders" as never).update({ pay_ref: r.ref } as never).eq("id", orderId);
           const c = await pay.getPaymentConfigV2(appId);
           return json({ ok: true, url: r.url, order: orderId, total: Number(order.total), email: u.user.email ?? null, transparent: c?.provider === "mercadopago" && c.publicKey ? { pk: c.publicKey } : null });

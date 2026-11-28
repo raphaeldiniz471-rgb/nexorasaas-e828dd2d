@@ -1,42 +1,47 @@
-/** IA lê o pedido de SaaS e projeta as entidades (tabelas/campos). Falha → null; o leitor nativo assume. */
-import { createOpenAI } from "@ai-sdk/openai";
-import { streamText, Output } from "ai";
-import { z } from "zod";
-import { normalizeAiEntities } from "./planner";
+/** One existing planner call now returns semantic intent, never visual code. */
+import { streamChatCompletion } from "@lovable.dev/ai-gateway";
+import { zodSchema } from "ai";
+import { semanticPlanSchema, normalizeSemanticPlan, type SemanticPlan } from "./semantic-contract";
 import type { Requirements } from "../structure";
 
-const schema = z.object({
-  entities: z.array(z.object({
-    label: z.string(), singular: z.string(), view: z.enum(["table", "kanban", "cards"]),
-    fields: z.array(z.object({ label: z.string(), type: z.enum(["text", "email", "phone", "number", "money", "date", "datetime", "status", "longtext"]), required: z.boolean(), options: z.array(z.string()).nullable() })),
-  })),
-  dashboard: z.array(z.object({ entity: z.string(), kind: z.enum(["by_status", "sum_money", "funnel"]), title: z.string() })),
-});
-
-const SYSTEM = `Você é o arquiteto de dados de um SaaS. Leia o pedido INTEIRO e devolva as entidades (cadastros/tabelas) que o sistema precisa para funcionar de verdade.
+const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIRO e devolva JSON conforme o schema, com version="nexora.semantic.v1", intent="saas".
 - Use primeiro as entidades e campos escritos pelo usuário, com os nomes dele.
 - Complete com as entidades essenciais que o fluxo pedido exige (ex.: CRM com pipeline → Leads, Negócios, Atividades), no máximo 8.
 - 3 a 10 campos por entidade; o primeiro é o título. Dinheiro = money, quantidades = number, etapas/situação = status com opções (ex.: Lead, Em negociação, Fechado).
 - view de cada entidade: "kanban" quando registros avançam por etapas (pipeline, tarefas, chamados), "cards" para catálogos/pessoas visuais, "table" para registros densos.
 - dashboard: 2 a 4 análises que o dono precisa ver (entity = label da entidade): by_status (barras por etapa), funnel (funil de conversão) ou sum_money (total em R$).
-- Nunca crie id, user_id, created_at, usuários ou login (já existem). Nunca invente dados de exemplo, preços ou pessoas.`;
+- Nunca crie campos id, user_id, created_at ou entidades de usuários/login (já existem). Nunca invente dados de exemplo, preços, métricas ou pessoas.
+- screens: todas as telas necessárias, públicas e autenticadas, com id único snake_case e path único /slug. kind: presentation, dashboard, list, form, detail, settings ou auth. Liste propósito, entidade (label exato ou null), campos (labels exatos), blocos e ações.
+- Toda entidade tem pelo menos uma tela. Telas list/form/detail e dashboard são authenticated; dados de cadastros nunca são públicos.
+- blocks são heading/paragraph/list_item com texto puro. Conteúdo público só literal do PEDIDO ORIGINAL: source=user_prompt e evidence=trecho exato que contém o text. Sem conteúdo real, deixe blocks vazio; nunca use enriquecimento como prova factual. Texto operacional inferido só em tela autenticada com source=inferred, evidence=null.
+- actions: navigate aponta target para id de outra tela; create/update/delete/submit só em telas com entidade, target=null. São intenções, nunca código executável.
+- Não gere HTML, CSS, JavaScript, SQL, classes, posições, estilos, credenciais, URLs externas ou registros. Não escolha layout, fonte ou paleta; o compilador nativo cuidará disso.
+- Respeite negações do dono; informações ausentes viram questions, não dados inventados. Não descreva uma regra de negócio como implementada.`;
 
-export async function planSaasWithAi(prompt: string): Promise<Requirements | null> {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) return null;
+export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt): Promise<SemanticPlan | null> {
   try {
-    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
-    const result = streamText({
-      model: openai.chat("google/gemini-3-flash-preview"),
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(12_000),
-      system: SYSTEM,
-      prompt: prompt.slice(0, 8000),
-      output: Output.object({ schema }),
-    });
-    return normalizeAiEntities((await result.output).entities, prompt, (await result.output).dashboard);
+    const result = await streamChatCompletion({
+      model: "google/gemini-3-flash-preview",
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt.slice(0, 8000), planning_context: prompt.slice(0, 8000) }) }],
+      response_format: { type: "json_schema", json_schema: { name: "nexora_semantic", strict: true, schema: { ...await zodSchema(semanticPlanSchema).jsonSchema } } },
+    }, { maxRetries: 0, signal: AbortSignal.timeout(12_000) });
+    let output = "";
+    for await (const event of result) {
+      for (const choice of event.choices ?? []) {
+        if (choice.delta.refusal) return null;
+        output += choice.delta.content ?? "";
+      }
+      if (output.length > 100_000) return null;
+    }
+    const validated = normalizeSemanticPlan(JSON.parse(output), originalPrompt);
+    return validated.ok ? validated.plan : null;
   } catch (e) {
     console.warn("[saas-planner] IA indisponível", (e as Error).message);
     return null;
   }
+}
+
+/** Compatibility for existing non-job callers; no duplicate inference. */
+export async function planSaasWithAi(prompt: string): Promise<Requirements | null> {
+  return (await planSaasContractWithAi(prompt))?.requirements ?? null;
 }

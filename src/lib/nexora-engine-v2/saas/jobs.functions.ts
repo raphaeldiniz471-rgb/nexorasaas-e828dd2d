@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type StepRunner } from "./jobs";
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
+import { nativeSemanticPlan } from "./semantic-contract";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
 const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
@@ -34,9 +35,11 @@ export const saasStepRunner: StepRunner = async (step, job) => {
   const req = job.data.req as Requirements | undefined;
   if (step === "plan") {
     // IA projeta as entidades na 1ª tentativa; reparo ou falha da IA → leitor nativo.
-    const { planSaasWithAi } = await import("./planner.server");
-    const ai = job.repairs === 0 ? await planSaasWithAi(prompt) : null;
-    return { ok: true, data: { req: ai ?? parseRequirements(prompt), planner: ai ? "ai" : "native" } };
+    const { planSaasContractWithAi } = await import("./planner.server");
+    const original = String(job.data.prompt ?? "");
+    const ai = job.repairs === 0 ? await planSaasContractWithAi(prompt, original) : null;
+    const plan = ai ?? nativeSemanticPlan(parseRequirements(original));
+    return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planner: ai ? "ai" : "native" } };
   }
   if (step === "guard") { const g = guardRequirements(req!); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
   if (step === "schema") { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req!.entities); return { ok: true, data: { sql } }; }
@@ -55,7 +58,8 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!base) return { ok: true, data: { screens } };
     // Liga a planta da IA ao HTML em construção (só o #nx-data muda); nada é salvo até a entrega final.
     const { applySaasPlan } = await import("./apply-plan");
-    const html = applySaasPlan(base, req!, (job.data.tables ?? null) as Record<string, string> | null);
+    if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
+    const html = applySaasPlan(base, req, (job.data.tables ?? null) as Record<string, string> | null, job.data.semantic, String(job.data.prompt ?? ""));
     return { ok: true, data: { screens, html: html ?? base } };
   }
   if (step === "shell") {

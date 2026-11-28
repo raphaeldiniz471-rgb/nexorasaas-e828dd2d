@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from "vitest";
+import { nativeSemanticPlan, SEMANTIC_VERSION } from "./semantic-contract";
+import { parseRequirements } from "../structure";
+
+const { stream } = vi.hoisted(() => ({ stream: vi.fn() }));
+vi.mock("@lovable.dev/ai-gateway", () => ({ streamChatCompletion: stream }));
+import { planSaasContractWithAi } from "./planner.server";
+import { saasStepRunner } from "./jobs.functions";
+import { newJob } from "./jobs";
+
+const prompt = "Pacientes (Nome, E-mail).";
+const plan = () => ({ ...nativeSemanticPlan(parseRequirements(prompt)).semantic,
+  entities: [{ label: "Pacientes", singular: "Paciente", view: "table", fields: [
+    { label: "Nome", type: "text", required: true, options: null },
+    { label: "E-mail", type: "email", required: false, options: null },
+  ] }], dashboard: [],
+});
+const chunks = (value: object) => (async function* () {
+  const text = JSON.stringify(value);
+  yield { choices: [{ delta: { content: text.slice(0, 80) } }] };
+  yield { choices: [{ delta: { content: text.slice(80) } }] };
+})();
+
+describe("planejador semântico integrado", () => {
+  it("uma chamada do modelo existente produz contrato validado", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const result = await planSaasContractWithAi(prompt);
+    expect(result?.semantic.version).toBe(SEMANTIC_VERSION);
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3-flash-preview");
+    expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
+  });
+  it("fila persiste semântica junto dos requisitos na etapa plan", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
+    if (!result.ok) throw new Error("Falha no plano");
+    expect(result.data?.["planner"]).toBe("ai");
+    expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
+    expect(result.data?.["req"]).toMatchObject({ entities: [{ slug: "pacientes" }] });
+  });
+  it("falha não repete inferência e preserva o leitor nativo", async () => {
+    stream.mockReset(); stream.mockRejectedValueOnce(new Error("indisponível"));
+    const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
+    if (!result.ok) throw new Error("Fallback ausente");
+    expect(result.data?.["planner"]).toBe("native");
+    expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+});

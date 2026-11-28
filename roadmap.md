@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Motor nativo — Etapa 1: contrato semântico versionado, validado e integrado ao planejador existente; preservar visual e execução atuais.
 - [x] Simulação isolada Vértice — 10 telas, 20 capturas desktop/mobile + 7 pranchas revisadas; sem extravasamento/erros; cadastro, busca e preferências locais testados. Entrada semântica simulada; composição específica em código, foto conceitual reutilizada; não instala motor nem conecta autenticação/banco.
 - [x] Dashboard mobile — barra superior redundante removida, conteúdo no topo e marca abre a gaveta existente; conferido autenticado em 351px, sem extravasamento/erros, com cabeçalho de Créditos e desktop preservados.
 - [x] Dashboard mobile — referência aplicada (Terra, indicadores 2×2, gráfico, financeiro e projetos); dados/consultas/ações preservados. Conta real conferida em 351/390/430px e desktop em 768/1280px, sem extravasamento ou erros; períodos, metas sem salvar e acesso a créditos verificados; 13 testes passaram.

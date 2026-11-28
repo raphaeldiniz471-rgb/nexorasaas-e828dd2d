@@ -50,3 +50,4 @@
 - Messaging presentation is scoped by `.nx-messages` and reuses existing conversation, message, typing, attachment and AI operations — avoids a parallel messaging engine or changes to access rules.
 - Dashboard and Plans share `.nx-hud` tokens; the mobile dashboard adds `.nx-mobile-executive` presentation and its own decorative Earth asset without changing queries, calculations or destinations — isolates the mobile reference design from desktop, billing and account behavior.
 - The mobile dashboard brand button reuses SidebarProvider to open navigation while its redundant shared header is hidden only on that screen — preserves one drawer and all other layouts.
+- SaaS semantic intent uses saas/semantic-contract.ts in the existing planner/job and #nx-data; structure.ts remains entity authority — separates future native visuals without parallel generation.

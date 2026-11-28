@@ -45,6 +45,12 @@ describe("contrato semântico v1", () => {
     const m = manifest(); m.screens[1].fields = ["Nome", "E-mail", "Saldo"];
     expect(normalizeSemanticPlan(m, prompt).ok).toBe(false);
   });
+  it("não permite omitir um campo explicitamente solicitado pelo dono", () => {
+    expect(normalizeSemanticPlan(manifest(), prompt.replace("Nome, E-mail", "Nome, E-mail, Telefone")).ok).toBe(false);
+  });
+  it("não permite trocar SaaS por outra intenção", () => {
+    expect(normalizeSemanticPlan({ ...manifest(), intent: "website" }, prompt).ok).toBe(false);
+  });
   it("recusa caminhos duplicados", () => {
     const m = manifest(); m.screens[1].path = "/";
     expect(normalizeSemanticPlan(m, prompt).ok).toBe(false);

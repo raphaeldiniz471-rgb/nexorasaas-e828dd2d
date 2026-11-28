@@ -53,13 +53,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     return m.ok ? { ok: true, data: { tables: m.tables } } : { ok: false, issues: [`banco: ${m.error}`], repairTo: "schema" };
   }
   if (step === "screens") {
-    const screens = req!.routes.map((r) => r.label);
+    if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
+    const screens = req.routes.map((r) => r.label);
     const base = await baseHtml(job);
     if (!base) return { ok: true, data: { screens } };
     // Liga a planta da IA ao HTML em construção (só o #nx-data muda); nada é salvo até a entrega final.
     const { applySaasPlan } = await import("./apply-plan");
-    if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
     const html = applySaasPlan(base, req, (job.data.tables ?? null) as Record<string, string> | null, job.data.semantic, String(job.data.prompt ?? ""));
+    if (job.data.semantic !== undefined && !html) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
     return { ok: true, data: { screens, html: html ?? base } };
   }
   if (step === "shell") {

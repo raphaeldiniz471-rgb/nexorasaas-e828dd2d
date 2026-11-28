@@ -37,6 +37,17 @@ describe("planejador semântico integrado", () => {
     expect(result.data?.["planner"]).toBe("ai");
     expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
     expect(result.data?.["req"]).toMatchObject({ entities: [{ slug: "pacientes" }] });
+    const html = '<div data-app="saas"></div><script type="application/json" id="nx-data">{"views":[["painel","Painel"]]}</script>';
+    const screens = await saasStepRunner("screens", newJob("test", 0, { prompt, ...result.data, html }));
+    if (!screens.ok) throw new Error("Contrato não chegou às telas");
+    const output = String(screens.data?.["html"] ?? "").match(/id="nx-data">([\s\S]*?)<\/script>/);
+    if (!output?.[1]) throw new Error("Dados ausentes");
+    expect(JSON.parse(output[1]).semantic).toEqual(result.data?.["semantic"]);
+  });
+  it("contrato adulterado não passa silenciosamente pela etapa de telas", async () => {
+    const html = '<div data-app="saas"></div><script type="application/json" id="nx-data">{"views":[]}</script>';
+    const result = await saasStepRunner("screens", newJob("test", 0, { prompt, req: parseRequirements(prompt), semantic: { css: "unsafe" }, html }));
+    expect(result).toMatchObject({ ok: false, repairTo: "plan" });
   });
   it("falha não repete inferência e preserva o leitor nativo", async () => {
     stream.mockReset(); stream.mockRejectedValueOnce(new Error("indisponível"));

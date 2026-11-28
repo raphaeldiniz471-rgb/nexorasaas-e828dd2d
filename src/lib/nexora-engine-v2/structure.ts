@@ -61,7 +61,7 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 
 /** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
 /** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
-function declaredEntities(prompt: string): Entity[] {
+export function declaredEntities(prompt: string): Entity[] {
   const out: Entity[] = [];
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
     const words = m[1].split(/[:,;.]/).pop()!.trim().replace(/^[^\n]*?\b(?:e|com|de|da|do|os|as|m[oó]dulos?(?:\s+de)?|cadastros?(?:\s+de)?|gest[aã]o\s+de|controle\s+de)\s+/i, "").trim();

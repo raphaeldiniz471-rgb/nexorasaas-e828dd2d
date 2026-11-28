@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
-import type { Requirements } from "../structure";
+import { declaredEntities, type Requirements } from "../structure";
 
 const text = z.string().trim().min(1).max(600).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const label = text.pipe(z.string().max(80));
@@ -74,6 +74,11 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
   if (!req) return { ok: false, issues: ["Nenhum cadastro válido."] };
   // Normalization must not silently drop a field/entity/metric requested in the manifest.
   const issues = validateSemantic(semantic, req, prompt);
+  if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");
+  for (const expected of declaredEntities(prompt)) {
+    const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);
+    for (const f of expected.fields) if (!actual?.fields.some((a) => a.name === f.name && (f.type === "text" || a.type === f.type))) issues.push(`Campo explícito ausente/alterado: ${expected.label}.${f.label}`);
+  }
   if (req.entities.length !== entities.length || req.dash?.length !== dashboard.length || entities.some((e) => req.entities.find((n) => n.label === e.label)?.fields.filter((f) => f.type !== "calc").length !== e.fields.length)) issues.push("Entidades, campos ou métricas inválidos.");
   issues.push(...guardRequirements(req).issues.map((i) => `${i.where}: ${i.fix}`));
   return issues.length ? { ok: false, issues: issues.slice(0, 12) } : { ok: true, plan: { requirements: req, semantic } };

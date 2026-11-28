@@ -22,7 +22,7 @@ export const Route = createFileRoute("/api/public/app-records")({
       const parsed = recordsRequest.safeParse(raw);
       if (!parsed.success) return reply({ error: "Dados inválidos" }, 400);
       const d = parsed.data;
-      const secret = process.env.APP_AUTH_SECRET;
+      const secret = process.env["APP_AUTH_SECRET"];
       if (!secret) return reply({ error: "Serviço indisponível" }, 503);
       const { verifyToken } = await import("@/lib/app-auth");
       const claims = await verifyToken<{ u: string; p: string; k: string }>(request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "", secret);
@@ -33,6 +33,8 @@ export const Route = createFileRoute("/api/public/app-records")({
       const { consumeRateLimit } = await import("@/lib/security/rate-limit.server");
       const rl = await consumeRateLimit("api:public", `app-records:${account.id}`, { max: 240, windowSeconds: 60 });
       if (!rl.allowed) return reply({ error: "Muitas alterações seguidas. Tente em instantes." }, 429);
+      const { data: project } = await db.from("ai_builder_projects").select("id").eq("id", d.p).is("deleted_at", null).maybeSingle();
+      if (!project) return reply({ error: "App indisponível" }, 404);
       // Só tabelas que o executor seguro criou para este projeto.
       const { data: versions } = await db.from("saas_schema_versions").select("created_tables").eq("project_id", d.p).eq("status", "applied");
       const owned = new Set((versions ?? []).flatMap((v) => (v as { created_tables: string[] | null }).created_tables ?? []));

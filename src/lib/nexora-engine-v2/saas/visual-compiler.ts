@@ -240,10 +240,18 @@ export function compileSemanticApp(input: CompileInput): string | null {
     if (!e || screens.some((s) => s.kind === "form" && entityOf(req, s) === e)) continue;
     screens.push({ id: `${list.id.slice(0, 33)}-novo`, path: `${list.path === "/" ? "" : list.path}/novo`, label: `Cadastrar ${e.singular.toLowerCase()}`, purpose: e.label, kind: "form", access: "authenticated", entity: e.slug, fields: [], blocks: [], actions: [] });
   }
+  // Toda área privada precisa de uma entrada real quando a ponte de banco estiver ativa.
+  if (screens.some((s) => s.access === "authenticated") && !screens.some((s) => s.kind === "auth")) {
+    let id = "nx-access";
+    while (screens.some((s) => s.id === id || s.path === "/" + id)) id += "-a";
+    screens.push({ id, path: "/" + id, label: "Entrar", purpose: "Entrar", kind: "auth", access: "public", entity: null, fields: [], blocks: [], actions: [] });
+  }
   const t = resolveTokens(input.prompt, input.tokens), { palette, css, fonts } = compileVisualCss(t);
-  const def = (screens.find((s) => s.access === "public" && s.kind === "presentation") ?? screens[0])!.id;
+  const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation") ?? screens[0];
+  if (!defaultScreen) return null;
+  const def = defaultScreen.id;
   const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");
-  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, lead: "", items: [], views: screens.map((s) => [s.id, s.label]), ent: req.entities, routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, semantic: parsed.data, tokens: { niche: t.niche, mode: t.mode, primary: t.primary } }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, lead: "", items: [], views: screens.map((s) => [s.id, s.label]), ent: req.entities, routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access }) => ({ id, kind, access })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary } }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}">${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
 }
 
@@ -254,7 +262,7 @@ export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: strin
   for (const [, id] of html.matchAll(/href="#s-([^"]+)"/g)) if (!html.includes(`id="s-${id}"`)) issues.push(`Link quebrado: ${id}`);
   if (/\sstyle="|\son[a-z]+="|javascript:/i.test(html)) issues.push("Estilo inline ou script em atributo.");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a!) && !(/id="nx-runtime"/.test(a!) && c === SAAS_RUNTIME));
+  const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a ?? "") && !(/id="nx-runtime"/.test(a ?? "") && c === SAAS_RUNTIME));
   if (scripts.length !== 2 || foreign.length) issues.push("Script executável não permitido.");
   const t = resolveTokens(prompt, tokens);
   issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode)).map((i) => `Contraste: ${i.code}`));

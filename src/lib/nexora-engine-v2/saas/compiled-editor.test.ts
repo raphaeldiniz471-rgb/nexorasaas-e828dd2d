@@ -7,11 +7,17 @@ import { SAAS_RUNTIME } from "./runtime";
 
 const prompt = "Clínica Horizonte. Pacientes (Nome, E-mail, Telefone).";
 const req = { ...parseRequirements(prompt), tables: { pacientes: "sx_v2abc_pacientes" } };
-const html = compileSemanticApp({ brand: "Clínica Horizonte", prompt, plan: nativeSemanticPlan(req) })!;
-const data = (h: string) => JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(h)![1]!);
+const compiled = compileSemanticApp({ brand: "Clínica Horizonte", prompt, plan: nativeSemanticPlan(req) });
+if (!compiled) throw new Error("App inválido");
+const html = compiled;
+const data = (h: string) => {
+  const raw = /id="nx-data">([\s\S]*?)<\/script>/.exec(h)?.[1];
+  if (!raw) throw new Error("Dados ausentes");
+  return JSON.parse(raw);
+};
 
 describe("edição pelo chat do SaaS compilado (etapa 5)", () => {
-  it("renomear recompila o app inteiro sem mudar a chave dos dados nem as tabelas", () => {
+  it("renomear atualiza a marca sem mudar a chave dos dados nem as tabelas", () => {
     const r = editV2(html, "mude o nome do sistema para Vida Plena");
     expect(r.renamedTo).toBe("Vida Plena");
     expect(r.html).toContain("<title>Vida Plena</title>");
@@ -35,3 +41,11 @@ describe("edição pelo chat do SaaS compilado (etapa 5)", () => {
     expect(r.missing[0]).toContain("nome, a cor principal e o tema");
   });
 });
+
+ it("edição preserva marcação da API e ajustes não relacionados", () => {
+   const marked = html.replace("</head>", '<meta name="nx-app" content="projeto" data-api="https://api.test"><style id="ajuste-do-dono">.x{display:grid}</style></head>');
+   const r = editV2(marked, "mude o nome para Vida Plena");
+   expect(r.html).toContain('<meta name="nx-app" content="projeto" data-api="https://api.test">');
+   expect(r.html).toContain('<style id="ajuste-do-dono">.x{display:grid}</style>');
+   expect(data(r.html).ent).toEqual(data(html).ent);
+ });

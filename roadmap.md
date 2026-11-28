@@ -1,9 +1,11 @@
 # Roadmap
+- [x] Motor nativo — Etapa 5: contas reais do app, cadastros nas tabelas do projeto, cache/fila por projeto e conta; criar/editar/excluir/recarregar e outro aparelho conferidos com banco real; edição por chat preserva chave/tabelas/marcação da API.
+- [ ] Motor nativo — Etapa 6: ligar compilador ao Criador e fotografia de capa; não ativado nesta etapa. Produção aguarda publicação.
 - [x] Motor nativo — Etapa 3: SaaS gerado nasce sem registros fictícios (exemplos antigos removidos ao replanejar e no aparelho); cadastros vazios com ícone, orientação, campos e botão do primeiro cadastro, no app atual e no compilador; 560 testes do motor passaram; conferido no navegador computador/celular.
 - [x] Motor nativo — Etapa 4: micro-runtime do app compilado (gaveta de cadastro/edição, validação ao digitar, busca, quadro por etapa, exclusão, indicadores, avisos, título por tela); 566 testes; conferido no navegador computador/351px, inclusive após recarregar. Extravasamento lateral em 351px do app atual corrigido.
-- [ ] Motor nativo — Etapa 4: dados ficam só no aparelho e o Entrar só valida e-mail/senha; banco e conta reais dependem da Etapa 5; compilador ainda não ligado ao Criador (Etapa 6).
+- [x] Motor nativo — Etapa 4/5: adaptador local substituído pela ponte de banco quando o app servido tem projeto e tabelas; prévia sem ponte permanece explicitamente local.
 - [x] Motor nativo — Etapa 2: compilador visual puro (contrato → HTML/CSS com paleta/layout nativos, fontes e escala por nicho, telas de cadastro derivadas, vazio honesto); 5 testes novos, 58 do SaaS passaram; clínica e CRM conferidos em computador/celular sem extravasamento ou erros.
-- [ ] Motor nativo — Etapa 2: compilador ainda não ligado ao Criador; formulários/busca/entrar são só visuais até o runtime (Etapa 4) e a ponte de banco (Etapa 5).
+- [x] Motor nativo — Etapa 2/4/5: formulários/busca funcionais e contas/cadastros reais na ponte validada; ligação ao Criador separada na Etapa 6.
 - [x] Motor nativo — Etapa 1: contrato semântico versionado, validado e integrado ao planejador/fila/#nx-data; 40 testes passaram; visual e execução atuais preservados.
 - [ ] Motor nativo — Etapa 1: validar contrato com resposta real da IA e criação publicada; chamada inicial recusada (400), diagnóstico seguinte bloqueado por créditos (402). Sem comprovação de produção.
 - [x] Simulação isolada Vértice — 10 telas, 20 capturas desktop/mobile + 7 pranchas revisadas; sem extravasamento/erros; cadastro, busca e preferências locais testados. Entrada semântica simulada; composição específica em código, foto conceitual reutilizada; não instala motor nem conecta autenticação/banco.

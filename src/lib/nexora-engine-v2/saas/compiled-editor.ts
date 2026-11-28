@@ -1,13 +1,13 @@
 /**
  * Etapa 5 — edição pelo chat dos SaaS compilados (puro). O app é função do contrato salvo em #nx-data:
- * a edição muda só nome/cor/tema nesse estado e recompila — chave de dados, tabelas e runtime ficam iguais,
+ * a edição muda só nome/cor/tema nesse estado e aplica patches — chave de dados, tabelas e runtime ficam iguais,
  * então cadastros no banco e no aparelho continuam ligados.
  */
 import type { ThemeMode } from "../../site-state/palette";
 import type { Requirements } from "../structure";
 import type { SaasNiche } from "./art-direction";
 import type { SemanticContract } from "./semantic-contract";
-import { auditCompiledApp, compileSemanticApp, VISUAL_VERSION } from "./visual-compiler";
+import { auditCompiledApp, compileVisualCss, resolveTokens, VISUAL_VERSION } from "./visual-compiler";
 
 type Data = { key?: string; brand: string; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode } };
 export type CompiledEdit = { html: string; changes: string[]; missing: string[]; renamedTo: string | null };
@@ -46,8 +46,28 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
   // O conteúdo público já foi validado contra o pedido original; as próprias evidências servem de prova na recompilação.
   const evidence = d.semantic.screens.flatMap((s) => s.blocks.map((b) => b.evidence ?? "")).join("\n");
   const plan = { semantic: d.semantic, requirements: { entities: d.ent, routes: d.routes, dash: d.dash ?? [], ...(d.tables ? { tables: d.tables } : {}) } };
-  const next = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.key ? { key: d.key } : {}), tokens });
-  if (!next || auditCompiledApp(next, plan, evidence, tokens).length) {
+  const visual = compileVisualCss(resolveTokens(evidence, tokens));
+  const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+  // Patch-first: não redesenha telas, não remove metadados/ajustes e nunca toca nos scripts executáveis.
+  let next = html;
+  if (brand !== d.brand) {
+    const old = esc(d.brand), value = esc(brand);
+    const mark = '<span class="nx-mark">';
+    next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${value}</title>`);
+    next = next.split(`<p class="nx-eyebrow">${old}</p>`).join(`<p class="nx-eyebrow">${value}</p>`);
+    next = next.split(`${mark}${esc(d.brand.trim().charAt(0).toUpperCase())}</span>`)
+      .join(`${mark}${esc(brand.trim().charAt(0).toUpperCase())}</span>`);
+    next = next.split(`</span><span>${old}</span></span>`).join(`</span><span>${value}</span></span>`);
+    next = next.split(`</span>${old}</a>`).join(`</span>${value}</a>`);
+    next = next.split(`© ${old}</footer>`).join(`© ${value}</footer>`);
+    next = next.replace(/(<meta (?:name="description"|property="og:title") content=")[^"]*"/g, `$1${value}"`);
+  }
+  if (tokens.primary !== d.tokens?.primary || tokens.mode !== d.tokens?.mode) {
+    next = next.replace(/(<style id="nexora-palette">)[\s\S]*?(<\/style>)/, (_m, a, b) => a + visual.palette + b)
+      .replace(/(<style id="nx-visual">)[\s\S]*?(<\/style>)/, (_m, a, b) => a + visual.css + b);
+  }
+  next = next.replace(DATA_RE, () => `<script type="application/json" id="nx-data">${JSON.stringify({ ...d, brand, tokens }).replace(/</g, "\\u003c")}</script>`);
+  if (auditCompiledApp(next, plan, evidence, tokens).length) {
     return { html, changes: [], missing: ["não consegui aplicar com segurança: a combinação deixaria texto sem contraste ou telas quebradas"], renamedTo: null };
   }
   out.html = next;

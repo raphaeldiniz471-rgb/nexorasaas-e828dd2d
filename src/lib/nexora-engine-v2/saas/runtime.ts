@@ -7,7 +7,7 @@
  * Sem o script o app continua navegável por :target (HTML e CSS do compilador não dependem dele).
  */
 const STORE = String.raw`
-var D=JSON.parse(document.getElementById("nx-data").textContent),EN=D.ent||[],SC=(D.semantic||{}).screens||[],APP=D.key||String(D.brand||"app").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+var D=JSON.parse(document.getElementById("nx-data").textContent),EN=D.ent||[],SC=D.runtimeScreens||(D.semantic||{}).screens||[],APP=D.key||String(D.brand||"app").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
 function uid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return"10000000-1000-4000-8000-100000000000".replace(/[018]/g,function(c){return(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)})}
 // Nuvem só quando o servidor marcou o app (meta nx-app) e o projeto tem tabelas reais; senão, prévia local no aparelho.
 var META=document.querySelector('meta[name="nx-app"]'),P=META&&META.content,API=META&&String(META.getAttribute("data-api")||"").replace(/\/$/,""),TBL=D.tables||{},
@@ -19,8 +19,8 @@ var local={key:function(s){return NS+s},list:function(s){try{var v=JSON.parse(lo
  del:function(s,id){return this.write(s,this.list(s).filter(function(x){return x.id!==id}))}};
 // Adaptador do banco (Etapa 5): mesmo contrato list/put/del; grava no cache e envia pela fila durável.
 var cloud={list:function(s){return who?local.list(s):[]},
- put:function(s,o){var en=ent(s);if(!who||!en||!TBL[s]||!local.put(s,o))return false;enqueue({op:"put",e:s,id:o.id,row:toRow(en,o)});return true},
- del:function(s,id){if(!who||!TBL[s])return false;local.del(s,id);enqueue({op:"del",e:s,id:id});return true}};
+ put:function(s,o){var en=ent(s),before=local.list(s);if(!who||!en||!TBL[s]||!local.put(s,o))return false;if(!enqueue({op:"put",e:s,id:o.id,row:toRow(en,o)})){local.write(s,before);return false}return true},
+ del:function(s,id){var before=local.list(s);if(!who||!TBL[s]||!local.del(s,id))return false;if(!enqueue({op:"del",e:s,id:id})){local.write(s,before);return false}return true}};
 var store=window.nxStore||(CLOUD?cloud:local);window.nxStore=store;
 function ent(s){return EN.filter(function(e){return e.slug===s})[0]}
 `;
@@ -85,13 +85,13 @@ document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.targe
  if(d.nxClose!==undefined){closeForm();return}
  if(d.nxNew&&openForm(d.nxNew)){ev.preventDefault();return}
  if(d.nxEdit){k=d.nxEdit.split(":");openForm(k[0],k.slice(1).join(":"));return}
- if(d.nxDel){k=d.nxDel.split(":");if(confirm("Excluir este registro?")){store.del(k[0],k.slice(1).join(":"));renderAll();toast("Registro excluído.")}return}
+ if(d.nxDel){k=d.nxDel.split(":");if(confirm("Excluir este registro?")){if(!store.del(k[0],k.slice(1).join(":"))){toast(failMsg());return}renderAll();toast(CLOUD?"Exclusão aguardando confirmação.":"Registro excluído.")}return}
  var hr=t.getAttribute("href");if(hr&&hr.indexOf("#s-")===0){var sc=document.getElementById(hr.slice(1)),f=sc&&sc.querySelector("form[data-entity]");if(f&&t.closest(".nx-main")&&openForm(f.dataset.entity)){ev.preventDefault()}}});
 document.addEventListener("submit",function(ev){var form=ev.target,en=form&&form.dataset&&ent(form.dataset.entity);if(!en)return;ev.preventDefault();form.dataset.tried="1";var bad=validate(form,en);if(bad){bad.focus();return}
  var o={id:form.dataset.id||uid()},old=form.dataset.id?store.list(en.slug).filter(function(x){return x.id===o.id})[0]:null;o.created_at=old&&old.created_at||new Date().toISOString();
  fieldsIn(form,en).forEach(function(f){var v=form.elements[f.name].value.trim();o[f.name]=f.type==="money"?(v?money(v):""):f.type==="number"?(v?+v.replace(",","."):""):v});calc(en,o);
  if(!store.put(en.slug,o)){toast(failMsg());return}var inDlg=dlg&&dlg.contains(form);if(inDlg)closeForm();else{form.reset();delete form.dataset.tried;var l=document.querySelector('[data-nx-list="'+en.slug+'"]'),ls=l&&l.closest(".nx-screen");if(ls)location.hash=ls.id}
- renderAll();toast(old?"Alterações salvas.":en.singular+" cadastrado.")});
+ renderAll();toast(CLOUD?"Alteração salva no aparelho; enviando ao servidor.":old?"Alterações salvas.":en.singular+" cadastrado.")});
 `;
 
 const CLOUD_JS = String.raw`
@@ -102,11 +102,11 @@ function toRow(en,o){var r={};en.fields.forEach(function(f){var v=o[f.name];if(v
 function fromRow(en,r){var o={id:r.id,created_at:r.created_at};en.fields.forEach(function(f){var v=r[col(f)];if(v==null){o[f.name]="";return}if(f.type==="money"||f.type==="number"||f.type==="calc"){o[f.name]=+v;return}
  if(f.type==="datetime"){var t=new Date(v);o[f.name]=isNaN(t)?"":t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate())+"T"+pad(t.getHours())+":"+pad(t.getMinutes());return}o[f.name]=String(v)});return o}
 function readSess(){try{var s=JSON.parse(localStorage.getItem(SK)||"null");if(!s||!s.s)return null;var c=JSON.parse(atob(String(s.s).split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return c.p===P&&c.k==="s"&&c.u&&c.x*1000>Date.now()?{s:s.s,n:s.n||"",e:s.e||"",u:c.u}:null}catch(_){return null}}
-function setWho(s){who=s;NS="nx:"+APP+":"+(s?s.u+":":"")}
+function setWho(s){who=s;NS="nx:"+P+":"+APP+":"+(s?s.u+":":"")}
 function qk(){return NS+"~q"}
 function qGet(){try{var q=JSON.parse(localStorage.getItem(qk())||"[]");return Array.isArray(q)?q:[]}catch(_){return[]}}
-function qSet(q){try{localStorage.setItem(qk(),JSON.stringify(q))}catch(_){}sync()}
-function enqueue(m){m.k=uid();var q=qGet().filter(function(x){return!(x.e===m.e&&x.id===m.id)});q.push(m);qSet(q);flush()}
+function qSet(q){try{localStorage.setItem(qk(),JSON.stringify(q))}catch(_){lastErr="Sem espaço para guardar alterações neste aparelho";sync();return false}sync();return true}
+function enqueue(m){m.k=uid();var q=qGet().filter(function(x){return!(x.e===m.e&&x.id===m.id)});q.push(m);if(!qSet(q))return false;flush();return true}
 function api(path,b,auth){var h={"content-type":"application/json"};if(auth)h.authorization="Bearer "+who.s;return fetch(API+path,{method:"POST",headers:h,body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||"Não foi possível concluir.");e.status=r.status;throw e}return j})})}
 function rec(b){return api("/api/public/app-records",Object.assign({p:P},b),true)}
 var busy=false,tries=0,RT=0,lastErr="";
@@ -120,7 +120,7 @@ function pull(){if(!who)return Promise.resolve();var u=who.u,ss=EN.filter(functi
   ss.forEach(function(s){var en=ent(s),mine=local.list(s),rows=((j.rows||{})[s]||[]).map(function(r){return fromRow(en,r)});
    q.filter(function(m){return m.e===s}).forEach(function(m){rows=rows.filter(function(r){return r.id!==m.id});var o=m.op==="put"&&mine.filter(function(x){return x.id===m.id})[0];if(o)rows.unshift(o)});local.write(s,rows)});renderAll();sync()},
  function(err){if(err.status===401)signOut("Sua sessão expirou. Entre novamente.",true);else{lastErr="Sem conexão com o servidor";sync()}})}
-function failMsg(){return!CLOUD?"Não foi possível salvar neste aparelho.":!who?"Entre na sua conta para salvar.":"Este cadastro ainda não está ligado ao banco."}
+function failMsg(){if(lastErr)return lastErr;return!CLOUD?"Não foi possível salvar neste aparelho.":!who?"Entre na sua conta para salvar.":"Este cadastro ainda não está ligado ao banco."}
 function sync(){var n=CLOUD&&who?qGet().length:0,t=!CLOUD?"Dados salvos neste aparelho":!who?"":n?n+(n===1?" alteração aguardando envio":" alterações aguardando envio"):lastErr||"Dados salvos na nuvem";
  document.querySelectorAll("[data-nx-sync]").forEach(function(el){el.textContent=t;el.dataset.state=!CLOUD?"local":n||lastErr?"wait":"ok"});
  document.querySelectorAll("[data-nx-who]").forEach(function(el){el.textContent=who?who.n||who.e:"";el.hidden=!who});
@@ -131,7 +131,7 @@ function authMsg(t,bad){document.querySelectorAll("[data-nx-amsg]").forEach(func
 function setMode(up){UP=up;document.querySelectorAll("[data-nx-up]").forEach(function(el){el.hidden=!up});document.querySelectorAll("[data-nx-mode]").forEach(function(b){b.textContent=up?"Já tenho conta — entrar":"Criar conta"});
  document.querySelectorAll("[data-nx-login]").forEach(function(b){b.textContent=up?"Criar conta e entrar":"Entrar"});document.querySelectorAll('[data-nx-auth] input[type="password"]').forEach(function(i){i.autocomplete=up?"new-password":"current-password"})}
 // Saída voluntária apaga o cache da conta neste aparelho; sessão expirada (keep) preserva a fila para reenviar ao entrar de novo.
-function signOut(msg,keep){var u=who;try{localStorage.removeItem(SK)}catch(_){}if(u&&!keep){try{Object.keys(localStorage).filter(function(k){return k.indexOf("nx:"+APP+":"+u.u+":")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}}
+function signOut(msg,keep){var u=who;try{localStorage.removeItem(SK)}catch(_){}if(u&&!keep){try{Object.keys(localStorage).filter(function(k){return k.indexOf("nx:"+P+":"+APP+":"+u.u+":")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}}
  setWho(null);clearTimeout(RT);renderAll();sync();var a=authScreen();authMsg(msg||"",!!msg);if(a)location.hash="s-"+a.id;else location.hash=""}
 function fErr(i,msg){i.setAttribute("aria-invalid",msg?"true":"false");var e=i.closest(".nx-f")&&i.closest(".nx-f").querySelector(".nx-err");if(e){e.hidden=!msg;e.textContent=msg}}
 document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout]");if(!t)return;

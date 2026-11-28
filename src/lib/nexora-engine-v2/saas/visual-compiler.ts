@@ -164,7 +164,9 @@ function body(s: Screen, req: Requirements, all: Screen[]): string {
   }
   if (e && s.kind === "list") {
     const fs = fieldsOf(e, s).slice(0, 6), status = e.fields.find((f) => f.type === "status" && f.options?.length);
-    const empty = `<div class="nx-empty">${ico(e.label)}<strong>Nenhum registro em ${esc(e.label)}</strong><span>Os registros aparecem aqui assim que forem cadastrados.</span></div>`;
+    const add = s.actions.find((a) => a.kind === "create")?.label ?? `Adicionar ${e.singular.toLowerCase()}`;
+    const ask = e.fields.filter((f) => f.type !== "calc").slice(0, 4).map((f) => esc(f.label)).join(" · ");
+    const empty = `<div class="nx-empty" role="status">${ico(e.label)}<strong>Nenhum registro em ${esc(e.label)} ainda</strong><span>${esc(s.purpose && s.purpose !== s.label && s.purpose !== e.label ? s.purpose : "Cadastre o primeiro item real: a lista, os indicadores e o histórico passam a mostrar os seus dados.")}</span>${ask ? `<small>Você vai informar: ${ask}</small>` : ""}<button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div>`;
     const view = e.view === "kanban" && status ? `<div class="nx-kb">${(status.options ?? []).map((o) => `<section class="nx-col"><header><span>${esc(o)}</span><small>0</small></header><div class="nx-slot"></div></section>`).join("")}</div>`
       : `<div class="nx-scroll"><table class="nx-table"><thead><tr>${fs.map((f) => `<th${f.type === "money" || f.type === "number" ? ' class="nx-num"' : ""}>${esc(f.label)}</th>`).join("")}</tr></thead></table></div>${empty}`;
     return `<section class="nx-panel"><div class="nx-tools"><input type="search" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"></div>${view}</section>`;

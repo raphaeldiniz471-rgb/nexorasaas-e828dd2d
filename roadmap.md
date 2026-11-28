@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Motor nativo — Etapa 3: SaaS gerado nasce sem registros fictícios (exemplos antigos removidos ao replanejar e no aparelho); cadastros vazios com ícone, orientação, campos e botão do primeiro cadastro, no app atual e no compilador; 560 testes do motor passaram; conferido no navegador computador/celular.
+- [ ] App SaaS gerado — extravasamento lateral em 351px (menu lateral/topo, já existia antes da Etapa 3); fica para o runtime da Etapa 4.
 - [x] Motor nativo — Etapa 2: compilador visual puro (contrato → HTML/CSS com paleta/layout nativos, fontes e escala por nicho, telas de cadastro derivadas, vazio honesto); 5 testes novos, 58 do SaaS passaram; clínica e CRM conferidos em computador/celular sem extravasamento ou erros.
 - [ ] Motor nativo — Etapa 2: compilador ainda não ligado ao Criador; formulários/busca/entrar são só visuais até o runtime (Etapa 4) e a ponte de banco (Etapa 5).
 - [x] Motor nativo — Etapa 1: contrato semântico versionado, validado e integrado ao planejador/fila/#nx-data; 40 testes passaram; visual e execução atuais preservados.

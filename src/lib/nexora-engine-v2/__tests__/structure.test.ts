@@ -31,11 +31,14 @@ describe("estrutura SaaS", () => {
     expect(d.querySelector("#login")).toBeTruthy();
     const lf = d.querySelector("#login"); lf.elements.email.value = "a@b.com";
     lf.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
-    expect(d.querySelectorAll(".nx-seedbar").length).toBe(1);
-    d.querySelector("[data-seedclr]").click();
-    expect(d.querySelector("[data-seedrst]")).toBeTruthy();
+    expect(d.querySelector(".nx-seedbar")).toBeNull();
     d.querySelector('[data-view="ent_pacientes"]').click();
     expect(w.location.search).toBe("?p=%2Fpacientes");
+    // sem exemplos: vazio orienta e abre o primeiro cadastro real
+    expect(d.querySelectorAll(".nx-recs .nx-rec").length).toBe(0);
+    expect(d.querySelector(".nx-empty").textContent).toMatch(/Nenhum registro em .+ ainda/);
+    d.querySelector(".nx-empty [data-enew]").click();
+    expect(d.querySelector("#ent")).toBeTruthy();
     const openEnt = () => { const b = d.querySelector("[data-enew]"); if (b) b.click(); return d.querySelector("#ent"); };
     const sub = () => openEnt().dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
     sub(); expect(d.querySelector("#ent-err").textContent).toMatch(/Nome é obrigatório/);

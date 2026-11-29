@@ -21526,6 +21526,228 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v22d464204b6_atendimentos: {
+        Row: {
+          created_at: string
+          data: string | null
+          id: string
+          paciente: string
+          profissional: string | null
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        Insert: {
+          created_at?: string
+          data?: string | null
+          id?: string
+          paciente: string
+          profissional?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          data?: string | null
+          id?: string
+          paciente?: string
+          profissional?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v22d464204b6_pacientes: {
+        Row: {
+          convenio: string | null
+          cpf: string | null
+          created_at: string
+          diagnostico: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          convenio?: string | null
+          cpf?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          convenio?: string | null
+          cpf?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22d464204b6_prontuarios: {
+        Row: {
+          conduta: string | null
+          created_at: string
+          data: string | null
+          evolucao: string | null
+          id: string
+          paciente: string
+          queixa: string | null
+          user_id: string
+        }
+        Insert: {
+          conduta?: string | null
+          created_at?: string
+          data?: string | null
+          evolucao?: string | null
+          id?: string
+          paciente: string
+          queixa?: string | null
+          user_id?: string
+        }
+        Update: {
+          conduta?: string | null
+          created_at?: string
+          data?: string | null
+          evolucao?: string | null
+          id?: string
+          paciente?: string
+          queixa?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23228530efe_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          responsavel: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          responsavel?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          responsavel?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23228530efe_pacientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23228530efe_prontuarios: {
+        Row: {
+          anotacao: string
+          created_at: string
+          data: string
+          id: string
+          paciente: string
+          user_id: string
+        }
+        Insert: {
+          anotacao: string
+          created_at?: string
+          data: string
+          id?: string
+          paciente: string
+          user_id?: string
+        }
+        Update: {
+          anotacao?: string
+          created_at?: string
+          data?: string
+          id?: string
+          paciente?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23228530efe_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2347e8f191e_agenda: {
         Row: {
           created_at: string
@@ -22162,6 +22384,489 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2938f674fd4_cartoes_de_credito: {
+        Row: {
+          bandeira: string | null
+          created_at: string
+          dia_de_fechamento: number
+          dia_de_vencimento: number
+          id: string
+          limite_total: number
+          nome_do_cartao: string
+          user_id: string
+        }
+        Insert: {
+          bandeira?: string | null
+          created_at?: string
+          dia_de_fechamento: number
+          dia_de_vencimento: number
+          id?: string
+          limite_total: number
+          nome_do_cartao: string
+          user_id?: string
+        }
+        Update: {
+          bandeira?: string | null
+          created_at?: string
+          dia_de_fechamento?: number
+          dia_de_vencimento?: number
+          id?: string
+          limite_total?: number
+          nome_do_cartao?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2938f674fd4_contas_a_pagar: {
+        Row: {
+          created_at: string
+          id: string
+          nome_da_conta: string
+          recorrente: string
+          status_de_pagamento: string
+          user_id: string
+          valor: number
+          vencimento: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nome_da_conta: string
+          recorrente: string
+          status_de_pagamento: string
+          user_id?: string
+          valor: number
+          vencimento: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome_da_conta?: string
+          recorrente?: string
+          status_de_pagamento?: string
+          user_id?: string
+          valor?: number
+          vencimento?: string
+        }
+        Relationships: []
+      }
+      sx_v2938f674fd4_contas_e_carteiras: {
+        Row: {
+          created_at: string
+          id: string
+          instituicao: string | null
+          nome_da_conta: string
+          saldo_atual: number
+          tipo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          instituicao?: string | null
+          nome_da_conta: string
+          saldo_atual: number
+          tipo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          instituicao?: string | null
+          nome_da_conta?: string
+          saldo_atual?: number
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2938f674fd4_insights_da_ia: {
+        Row: {
+          created_at: string
+          data_da_analise: string
+          detalhes: string
+          id: string
+          tipo_de_insight: string
+          titulo_da_analise: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_da_analise: string
+          detalhes: string
+          id?: string
+          tipo_de_insight: string
+          titulo_da_analise: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_da_analise?: string
+          detalhes?: string
+          id?: string
+          tipo_de_insight?: string
+          titulo_da_analise?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2938f674fd4_metas_financeiras: {
+        Row: {
+          created_at: string
+          id: string
+          objetivo: string
+          prazo_estimado: string | null
+          user_id: string
+          valor_acumulado: number
+          valor_alvo: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          objetivo: string
+          prazo_estimado?: string | null
+          user_id?: string
+          valor_acumulado: number
+          valor_alvo: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          objetivo?: string
+          prazo_estimado?: string | null
+          user_id?: string
+          valor_acumulado?: number
+          valor_alvo?: number
+        }
+        Relationships: []
+      }
+      sx_v2938f674fd4_transacoes: {
+        Row: {
+          categoria: string
+          created_at: string
+          data: string
+          descricao: string
+          forma_de_pagamento: string | null
+          id: string
+          situacao: string
+          tipo: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          categoria: string
+          created_at?: string
+          data: string
+          descricao: string
+          forma_de_pagamento?: string | null
+          id?: string
+          situacao: string
+          tipo: string
+          user_id?: string
+          valor: number
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          data?: string
+          descricao?: string
+          forma_de_pagamento?: string | null
+          id?: string
+          situacao?: string
+          tipo?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      sx_v297750d763f_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          responsavel: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          responsavel?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          responsavel?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v297750d763f_autenticacao: {
+        Row: {
+          acesso_com_login: string
+          cadastro_de_conta: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          acesso_com_login: string
+          cadastro_de_conta?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          acesso_com_login?: string
+          cadastro_de_conta?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v297750d763f_pacientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v297750d763f_prontuarios: {
+        Row: {
+          anotacao: string
+          created_at: string
+          data: string
+          id: string
+          paciente: string
+          user_id: string
+        }
+        Insert: {
+          anotacao: string
+          created_at?: string
+          data: string
+          id?: string
+          paciente: string
+          user_id?: string
+        }
+        Update: {
+          anotacao?: string
+          created_at?: string
+          data?: string
+          id?: string
+          paciente?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v297750d763f_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2a0cf12abb7_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          responsavel: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          responsavel?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          responsavel?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2a0cf12abb7_autenticacao: {
+        Row: {
+          acesso_com_login: string
+          cadastro_de_conta: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          acesso_com_login: string
+          cadastro_de_conta?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          acesso_com_login?: string
+          cadastro_de_conta?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2a0cf12abb7_pacientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2a0cf12abb7_prontuarios: {
+        Row: {
+          anotacao: string
+          created_at: string
+          data: string
+          id: string
+          paciente: string
+          user_id: string
+        }
+        Insert: {
+          anotacao: string
+          created_at?: string
+          data: string
+          id?: string
+          paciente: string
+          user_id?: string
+        }
+        Update: {
+          anotacao?: string
+          created_at?: string
+          data?: string
+          id?: string
+          paciente?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2a0cf12abb7_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2cbd41d9d5e_agendamentos: {
         Row: {
           created_at: string
@@ -22546,6 +23251,204 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2ddd0cf422c_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string | null
+          id: string
+          status: string | null
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora?: string | null
+          id?: string
+          status?: string | null
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string | null
+          id?: string
+          status?: string | null
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2ddd0cf422c_pacientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e10e1fab9e_acesso_direto: {
+        Row: {
+          cadastro: string | null
+          created_at: string
+          id: string
+          login: string
+          user_id: string
+        }
+        Insert: {
+          cadastro?: string | null
+          created_at?: string
+          id?: string
+          login: string
+          user_id?: string
+        }
+        Update: {
+          cadastro?: string | null
+          created_at?: string
+          id?: string
+          login?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e10e1fab9e_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          responsavel: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          responsavel?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          responsavel?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e10e1fab9e_pacientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e10e1fab9e_prontuarios: {
+        Row: {
+          anotacao: string
+          created_at: string
+          data: string
+          id: string
+          paciente: string
+          user_id: string
+        }
+        Insert: {
+          anotacao: string
+          created_at?: string
+          data: string
+          id?: string
+          paciente: string
+          user_id?: string
+        }
+        Update: {
+          anotacao?: string
+          created_at?: string
+          data?: string
+          id?: string
+          paciente?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e10e1fab9e_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2e3e5fea6c2_consultas: {
         Row: {
           created_at: string
@@ -22713,6 +23616,114 @@ export type Database = {
           paciente?: string
           prescricao_medica?: string
           queixa_principal?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_atendimentos: {
+        Row: {
+          created_at: string
+          data: string | null
+          horario: string | null
+          id: string
+          paciente: string
+          profissional: string | null
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        Insert: {
+          created_at?: string
+          data?: string | null
+          horario?: string | null
+          id?: string
+          paciente: string
+          profissional?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          data?: string | null
+          horario?: string | null
+          id?: string
+          paciente?: string
+          profissional?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_pacientes: {
+        Row: {
+          convenio: string | null
+          cpf: string | null
+          created_at: string
+          diagnostico: string | null
+          e_mail: string | null
+          id: string
+          nascimento: string | null
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          convenio?: string | null
+          cpf?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          convenio?: string | null
+          cpf?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          e_mail?: string | null
+          id?: string
+          nascimento?: string | null
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_prontuarios: {
+        Row: {
+          conduta: string | null
+          created_at: string
+          data: string | null
+          evolucao: string | null
+          id: string
+          paciente: string
+          queixa: string | null
+          user_id: string
+        }
+        Insert: {
+          conduta?: string | null
+          created_at?: string
+          data?: string | null
+          evolucao?: string | null
+          id?: string
+          paciente: string
+          queixa?: string | null
+          user_id?: string
+        }
+        Update: {
+          conduta?: string | null
+          created_at?: string
+          data?: string | null
+          evolucao?: string | null
+          id?: string
+          paciente?: string
+          queixa?: string | null
           user_id?: string
         }
         Relationships: []

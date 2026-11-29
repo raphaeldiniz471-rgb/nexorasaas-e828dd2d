@@ -34,7 +34,7 @@ export function slugify(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "campo";
 }
 
-function guessType(label: string): FieldType {
+export function guessType(label: string): FieldType {
   const l = label.toLowerCase();
   if (/e-?mail/.test(l)) return "email";
   if (/telefone|celular|whats/.test(l)) return "phone";

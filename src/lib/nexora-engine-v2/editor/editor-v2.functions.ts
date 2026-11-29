@@ -42,8 +42,14 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     }
     const r = editV2(html, data.prompt, data.assetUrls ?? []);
     let out = r.html;
-    const changes = [...r.changes];
+    let changes = [...r.changes];
     const missing = [...r.missing];
+    // Evolução do SaaS: banco primeiro (só aditivo, tabelas do próprio app); se falhar, nada muda na tela.
+    if (r.schema?.statements.length && out !== html) {
+      const { applySchemaEvolution } = await import("../orchestrator.server");
+      const m = await applySchemaEvolution(String(project.id), r.schema);
+      if (!m.ok) { out = html; changes = []; missing.push("não consegui atualizar o banco deste sistema, então nada foi alterado — tente de novo em instantes"); console.error("[saas-evolution]", m.error); }
+    }
     if (r.paymentKey) {
       const ps = await import("../payments.server");
       const v = await ps.verifyPaymentKeyV2(r.paymentKey.provider, r.paymentKey.secret);
@@ -69,7 +75,8 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     const saved = changed ? await saveVersion(sb, context.userId, project.id, out, safePrompt) : { versionId: null, publishedSlug: null };
     if (r.renamedTo) await sb.from("ai_builder_projects").update({ name: r.renamedTo } as never).eq("id", project.id).eq("user_id", context.userId);
     const nextD = readData(out);
-    const tips = out !== html && nextD ? adv.suggest(nextD) : [];
+    // Dicas de loja (banner/slogan) não valem para SaaS compilado.
+    const tips = out !== html && nextD && !(await import("../saas/compiled-editor")).isCompiledApp(out) ? adv.suggest(nextD) : [];
     const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ") + (tips.length ? ` Próximo passo sugerido: ${tips.join("; ")}.` : "");
     await sb.from("ai_builder_messages").insert([
       { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },

@@ -38,7 +38,7 @@ describe("edição pelo chat do SaaS compilado (etapa 5)", () => {
   it("pedido fora do alcance responde o que dá para ajustar, sem mexer no app", () => {
     const r = editV2(html, "adicione um botão de exportar");
     expect(r.html).toBe(html);
-    expect(r.missing[0]).toContain("nome, a cor principal e o tema");
+    expect(r.missing[0]).toContain("cor principal");
   });
 });
 

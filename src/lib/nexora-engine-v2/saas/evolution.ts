@@ -178,8 +178,11 @@ export function splitTop(s: string): string[] {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 function parseFieldList(spec: string, existing: Field[] = []): Field[] {
-  const single = OPTS_RE.test(spec) || /^[^,]+\([^)]*,[^)]*\)\s*$/.test(spec.trim());
-  const parts = single ? [spec] : splitTop(spec);
+  // "Categoria com opções A, B e C" sem parênteses: as vírgulas depois da palavra-chave pertencem ao último campo.
+  const kw = /\s(?:com\s+(?:as\s+)?)?(?:op[cç][oõ]es|valores|alternativas|escolhas)\b/i.exec(spec);
+  const open = kw ? (spec.slice(0, kw.index).match(/\(/g)?.length ?? 0) - (spec.slice(0, kw.index).match(/\)/g)?.length ?? 0) : 0;
+  let parts = splitTop(spec);
+  if (kw && open <= 0) { const head = splitTop(spec.slice(0, kw.index)), last = head.pop() ?? ""; parts = [...head, last + spec.slice(kw.index)]; }
   const fields: Field[] = [];
   for (const p of parts) {
     if (p.includes("=")) continue;
@@ -223,7 +226,7 @@ function insertAfterLast<T>(xs: T[], item: T, pred: (x: T) => boolean) {
 }
 
 function addScreen(c: string, ctx: Ctx): boolean {
-  const m = /^(?:adicion|inclu|cri|acrescent|coloc|insir|ger|mont|fa[cç]|quer)\w*\s+(?:tamb[eé]m\s+)?(?:uma?\s+|o\s+|a\s+|mais\s+uma?\s+)?(?:nov[oa]\s+)?(?:tela|m[oó]dulo|cadastro|aba|[aá]rea|se[cç][aã]o|p[aá]gina)\s+(?:nov[oa]\s+)?(?:de\s+|do\s+|da\s+|dos\s+|das\s+|para\s+(?:os?\s+|as?\s+)?|chamad[oa]\s+|com\s+o\s+nome\s+(?:de\s+)?)?(.+)$/i.exec(c);
+  const m = /^(?:adicion|inclu|cri|acrescent|colo[cq]|insir|ger|mont|fa[cç]|quer)\w*\s+(?:tamb[eé]m\s+)?(?:uma?\s+|o\s+|a\s+|mais\s+uma?\s+)?(?:nov[oa]\s+)?(?:tela|m[oó]dulo|cadastro|aba|[aá]rea|se[cç][aã]o|p[aá]gina)\s+(?:nov[oa]\s+)?(?:de\s+|do\s+|da\s+|dos\s+|das\s+|para\s+(?:os?\s+|as?\s+)?|chamad[oa]\s+|com\s+o\s+nome\s+(?:de\s+)?)?(.+)$/i.exec(c);
   if (!m) return false;
   const { st } = ctx;
   let rest = (m[1] ?? "").trim();
@@ -245,7 +248,7 @@ function addScreen(c: string, ctx: Ctx): boolean {
   if (!/^[a-z][a-z0-9_]*$/.test(slug) || st.ent.some((e) => e.slug === slug) || st.routes.some((r) => r.path === "/" + slug)) { ctx.missing.push(`já existe uma tela com o endereço de "${label}"`); return true; }
   const entity: Entity = { slug, label, singular: lx && label === lx.label ? lx.singular : singularOf(label), fields };
   const status = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) > 1), date = fields.find((f) => f.type === "date" || f.type === "datetime");
-  const v = view ?? (status && (status.options?.length ?? 0) >= 3 ? "kanban" : null);
+  const v = view ?? (status && (status.options?.length ?? 0) >= 3 && /^(status|etapas?|fases?|situa[cç][aã]o|andamento|est[aá]gio)$/i.test(status.label) ? "kanban" : null);
   if (v === "kanban" && !status) ctx.missing.push(`a tela "${label}" abriu como tabela: Kanban precisa de um campo com etapas`);
   else if (v === "timeline" && !date) ctx.missing.push(`a tela "${label}" abriu como tabela: linha do tempo precisa de um campo de data`);
   else if (v) entity.view = v;
@@ -298,7 +301,7 @@ function relabelEntity(st: EvolutionState, e: Entity, next: string) {
   for (const d of st.dash) if (d.entity === e.slug) d.title = d.title.split(old).join(next);
 }
 function renameScreen(c: string, ctx: Ctx): boolean {
-  const m = /^(?:renomei|renomear|mud|troc|alter)\w*\s+(?:o\s+nome\s+d[aoe]\s+|o\s+t[ií]tulo\s+d[aoe]\s+)?(?:a\s+|o\s+)?(tela|aba|m[oó]dulo|menu|cadastro|se[cç][aã]o|p[aá]gina)?\s*(?:de\s+|do\s+|da\s+|dos\s+|das\s+)?(.+?)\s+(?:para|pra|por)\s+(.+)$/i.exec(c)
+  const m = /^(?:renomei|renomear|mud|tro[cq]|alter)\w*\s+(?:o\s+nome\s+d[aoe]\s+|o\s+t[ií]tulo\s+d[aoe]\s+)?(?:a\s+|o\s+)?(tela|aba|m[oó]dulo|menu|cadastro|se[cç][aã]o|p[aá]gina)?\s*(?:de\s+|do\s+|da\s+|dos\s+|das\s+)?(.+?)\s+(?:para|pra|por)\s+(.+)$/i.exec(c)
     ?? /^(?:chame|chama)\s+(?:a\s+|o\s+)?(tela|aba|m[oó]dulo|cadastro)?\s*(?:de\s+)?(.+?)\s+de\s+(.+)$/i.exec(c)
     ?? /^(?:a\s+|o\s+)?(tela|aba|m[oó]dulo|cadastro)?\s*(?:de\s+)?(.+?)\s+(?:agora\s+)?(?:passa\s+a\s+se\s+chamar|vai\s+se\s+chamar|se\s+chama(?:r[aá])?)\s+(.+)$/i.exec(c);
   if (!m) return false;
@@ -317,7 +320,7 @@ function renameScreen(c: string, ctx: Ctx): boolean {
 
 function moveScreen(c: string, ctx: Ctx): boolean {
   const abs = /^(?:coloq|mov|pass|deix|ponh|p[oõ]e|jog|lev|orden)\w*\s+(?:a\s+|o\s+)?(?:tela|aba|m[oó]dulo|menu|item|cadastro|op[cç][aã]o)?\s*(?:de\s+|do\s+|da\s+)?(.+?)\s+(?:como\s+(?:a\s+|o\s+)?|em\s+|no\s+|na\s+|para\s+(?:o\s+|a\s+)?|ao\s+)(primeir[oa]|[uú]ltim[oa]|topo|come[cç]o|in[ií]cio|final|fim)\b.*$/i.exec(c);
-  const rel = abs ? null : /^(?:coloq|mov|pass|deix|ponh|p[oõ]e|lev)\w*\s+(?:a\s+|o\s+)?(?:tela|aba|m[oó]dulo|menu|item|cadastro)?\s*(?:de\s+|do\s+|da\s+)?(.+?)\s+(antes|depois|abaixo|acima)\s+d[eoa]s?\s+(.+)$/i.exec(c);
+  const rel = abs ? null : /^(?:coloq|mov|pass|deix|ponh|p[oõ]e|lev)\w*\s+(?:a\s+|o\s+)?(?:tela|aba|m[oó]dulo|menu|item|cadastro)?\s*(?:de\s+|do\s+|da\s+)?(.+?)\s+(?:para\s+|pra\s+|logo\s+)?(antes|depois|abaixo|acima)\s+d[eoa]s?\s+(.+)$/i.exec(c);
   if (!abs && !rel) return false;
   const { st } = ctx, target = screenNamed((abs ?? rel)?.[1] ?? "", st);
   if (!target) return false;
@@ -340,7 +343,7 @@ function moveScreen(c: string, ctx: Ctx): boolean {
 }
 
 function homeScreen(c: string, ctx: Ctx): boolean {
-  if (!/(?:tela\s+inicial|abr\w*\s+direto|come[cç]\w*\s+(?:pela|pelo|na|no)|ao\s+entrar|quando\s+entrar|ap[oó]s\s+(?:o\s+)?login|depois\s+do\s+login|ap[oó]s\s+entrar|depois\s+de\s+entrar)/i.test(c)) return false;
+  if (!/(?:tela\s+inicial|abr\w*\s+(?:o\s+(?:sistema|app|aplicativo)\s+)?direto|come[cç]\w*\s+(?:pela|pelo|na|no)|ao\s+entrar|quando\s+entrar|ap[oó]s\s+(?:o\s+)?login|depois\s+do\s+login|ap[oó]s\s+entrar|depois\s+de\s+entrar)/i.test(c)) return false;
   const { st } = ctx;
   const stripped = c.replace(/(?:tela\s+inicial|ao\s+entrar|quando\s+(?:o\s+cliente\s+|o\s+usu[aá]rio\s+)?entrar|ap[oó]s\s+(?:o\s+)?login|depois\s+do\s+login|ap[oó]s\s+entrar|depois\s+de\s+entrar)/gi, " ");
   const e = entityIn(stripped, st.ent);
@@ -375,7 +378,7 @@ function setStages(ctx: Ctx, e: Entity, field: Field | undefined, options: strin
 function stages(c: string, ctx: Ctx): boolean {
   const { st } = ctx;
   const pickEntity = (txt: string) => entityIn(txt, st.ent) ?? (st.ent.filter((e) => e.view === "kanban" || statusOf(e)).length === 1 ? st.ent.find((e) => e.view === "kanban" || statusOf(e)) : undefined);
-  const add = /^(?:adicion|inclu|cri|acrescent|coloc|insir)\w*\s+(?:tamb[eé]m\s+)?(?:a\s+|uma\s+|mais\s+uma\s+)?(?:nova\s+)?(etapa|coluna|fase|op[cç][aã]o)\s+["“]?(.+?)["”]?\s+(?:no|na|ao|à|em|para)\s+(.+)$/i.exec(c);
+  const add = /^(?:adicion|inclu|cri|acrescent|colo[cq]|insir)\w*\s+(?:tamb[eé]m\s+)?(?:a\s+|uma\s+|mais\s+uma\s+)?(?:nova\s+)?(etapa|coluna|fase|op[cç][aã]o)\s+["“]?(.+?)["”]?\s+(?:no|na|ao|à|em|para)\s+(.+)$/i.exec(c);
   const del = add ? null : /^(?:remov|tir|exclu|apag|retir)\w*\s+(?:a\s+)?(etapa|coluna|fase|op[cç][aã]o)\s+["“]?(.+?)["”]?\s+(?:do|da|de|no|na|em)\s+(.+)$/i.exec(c);
   if (add || del) {
     const m = (add ?? del)!, where = m[3] ?? "";
@@ -437,7 +440,7 @@ function fieldOps(c: string, ctx: Ctx): boolean {
   const resolve = (s: string) => { const r = splitTarget(s, st.ent); return { body: r.body, entity: r.entity ?? (st.ent.length === 1 ? st.ent[0] : undefined) }; };
   const findAnywhere = (name: string) => { const hits = st.ent.map((e) => [e, fieldNamed(name, e)] as const).filter(([, f]) => f); return hits.length === 1 ? hits[0] : undefined; };
   // Obrigatoriedade.
-  const req = /^(?:deix|torn|coloc|marq|defin|fa[cç]|mud)\w*\s+(?:o\s+|os\s+)?campos?\s+(.+?)\s+(?:como\s+|para\s+)?(obrigat[oó]ri[oa]s?|opcion(?:al|ais)|n[aã]o\s+obrigat[oó]ri[oa]s?)(?:\s+(?:em|na|no|de|da|do)\s+(.+))?$/i.exec(c)
+  const req = /^(?:deix|torn|colo[cq]|marq|defin|fa[cç]|mud)\w*\s+(?:o\s+|os\s+)?campos?\s+(.+?)\s+(?:como\s+|para\s+)?(obrigat[oó]ri[oa]s?|opcion(?:al|ais)|n[aã]o\s+obrigat[oó]ri[oa]s?)(?:\s+(?:em|na|no|de|da|do)\s+(.+))?$/i.exec(c)
     ?? /^(?:o\s+|os\s+)?campos?\s+(.+?)\s+(?:deve\s+ser|devem\s+ser|ser[aá]|fica|passa\s+a\s+ser|[eé])\s+(obrigat[oó]ri[oa]s?|opcion(?:al|ais)|n[aã]o\s+obrigat[oó]ri[oa]s?)(?:\s+(?:em|na|no|de|da|do)\s+(.+))?$/i.exec(c);
   if (req) {
     const r = req[3] ? { body: req[1] ?? "", entity: entityNamed(req[3], st.ent) } : resolve(req[1] ?? "");
@@ -455,7 +458,7 @@ function fieldOps(c: string, ctx: Ctx): boolean {
     return true;
   }
   // Renomear campo.
-  const ren = /^(?:renomei|renomear|mud|troc|alter)\w*\s+(?:o\s+)?(?:nome\s+do\s+)?campo\s+(.+?)\s+(?:para|pra|por)\s+(.+)$/i.exec(c);
+  const ren = /^(?:renomei|renomear|mud|tro[cq]|alter)\w*\s+(?:o\s+)?(?:nome\s+do\s+)?campo\s+(.+?)\s+(?:para|pra|por)\s+(.+)$/i.exec(c);
   if (ren) {
     const after = splitTarget(ren[2] ?? "", st.ent), before = splitTarget(ren[1] ?? "", st.ent);
     const e = after.entity ?? before.entity ?? (st.ent.length === 1 ? st.ent[0] : undefined);
@@ -463,7 +466,7 @@ function fieldOps(c: string, ctx: Ctx): boolean {
     const [en, f] = hit ?? [];
     if (!en || !f) { ctx.missing.push(`não encontrei o campo "${unquote(before.body)}"`); return true; }
     const nextRaw = unquote(article(after.body));
-    if (typeHint(nextRaw) && words(nextRaw).split(" ").length <= 2 && !/^data\s+d/i.test(nextRaw)) { ctx.missing.push(`não troco o tipo do campo "${f.label}" porque ele já guarda dados; crie um campo novo e remova o antigo`); return true; }
+    if (/\btipo\b/i.test(c) || /^(?:moeda|dinheiro|r\$|n[uú]mero|num[eé]rico|inteiro|texto(?:\s+longo)?|data\s+e\s+hora)$/i.test(nextRaw)) { ctx.missing.push(`não tro[cq]o o tipo do campo "${f.label}" porque ele já guarda dados; crie um campo novo e remova o antigo`); return true; }
     const next = safeText(cap(nextRaw), 40);
     if (!next) { ctx.missing.push("o novo nome do campo precisa ter de 2 a 40 letras"); return true; }
     if (en.fields.some((x) => x !== f && words(x.label) === words(next))) { ctx.missing.push(`"${en.label}" já tem um campo "${next}"`); return true; }
@@ -493,7 +496,7 @@ function fieldOps(c: string, ctx: Ctx): boolean {
     return true;
   }
   // Adicionar campo(s).
-  const add = /^(?:adicion|inclu|cri|acrescent|coloc|insir|bot|ponh|p[oõ]e)\w*\s+(?:tamb[eé]m\s+)?(?:o\s+|os\s+|um\s+|uns\s+|mais\s+(?:um\s+|uns\s+)?)?(?:nov[oa]s?\s+)?campos?\s+(?:de\s+|chamados?\s+|novos?\s+)?(.+)$/i.exec(c);
+  const add = /^(?:adicion|inclu|cri|acrescent|colo[cq]|insir|bot|ponh|p[oõ]e)\w*\s+(?:tamb[eé]m\s+)?(?:o\s+|os\s+|um\s+|uns\s+|mais\s+(?:um\s+|uns\s+)?)?(?:nov[oa]s?\s+)?campos?\s+(?:de\s+|chamados?\s+|novos?\s+)?(.+)$/i.exec(c);
   if (!add) return false;
   const r = resolve(add[1] ?? "");
   if (!r.entity) { ctx.missing.push("diga em qual tela fica o novo campo, por exemplo: \"adicione o campo Convênio em Pacientes\""); return true; }
@@ -516,7 +519,7 @@ function metrics(c: string, ctx: Ctx): boolean {
   const metricWord = METRIC.test(c) && (/\b(indicador|kpi|metrica|contador|grafico)/.test(p) || /\b(painel|dashboard)\b/.test(p));
   const onDash = /\b(painel|dashboard)\b/.test(p);
   if (!metricWord && !(onDash && /\b(faturamento|receita|soma|total|valor)\b/.test(p))) return false;
-  const ren = /^(?:mud|troc|alter|renomei)\w*\s+(?:o\s+)?(?:t[ií]tulo|nome)\s+do\s+(?:indicador|kpi|card|cart[aã]o|m[eé]trica|contador)\s+(?:de\s+|do\s+|da\s+)?["“]?(.+?)["”]?\s+(?:para|pra|por)\s+["“]?(.+?)["”]?$/i.exec(c);
+  const ren = /^(?:mud|tro[cq]|alter|renomei)\w*\s+(?:o\s+)?(?:t[ií]tulo|nome)\s+do\s+(?:indicador|kpi|card|cart[aã]o|m[eé]trica|contador)\s+(?:de\s+|do\s+|da\s+)?["“]?(.+?)["”]?\s+(?:para|pra|por)\s+["“]?(.+?)["”]?$/i.exec(c);
   const findDash = (txt: string) => { const w = words(article(unquote(txt))); return st.dash.find((d) => words(d.title) === w) ?? st.dash.find((d) => w && words(d.title).includes(w)); };
   if (ren) {
     const d = findDash(ren[1] ?? ""), next = safeText(cap(unquote(ren[2] ?? "")), 60);
@@ -534,7 +537,7 @@ function metrics(c: string, ctx: Ctx): boolean {
     ctx.changes.push(`Indicador "${d.title}" removido do painel.`);
     return true;
   }
-  if (!/^(?:adicion|cri|inclu|coloc|mostr|exib|quer|ponh|p[oõ]e|bot|acrescent|insir|tenha|ter|mostrar)/i.test(c)) return false;
+  if (!/^(?:adicion|cri|inclu|colo[cq]|mostr|exib|quer|ponh|p[oõ]e|bot|acrescent|insir|tenha|ter|mostrar)/i.test(c)) return false;
   const kind: DashWidget["kind"] | "count" = /\bfunil\b/.test(p) ? "funnel" : /por\s+(?:status|etapa|situacao|fase)|distribuicao/.test(p) ? "by_status"
     : /faturamento|receita|soma|valor|r\$|financeir|vendas|ticket|recebid|total\s+(?:em|de)\s+(?:reais|dinheiro|valores?)/.test(p) ? "sum_money" : "count";
   const named = entityIn(c, st.ent);
@@ -579,7 +582,7 @@ function texts(c: string, ctx: Ctx): boolean {
     const ix = s.blocks.findIndex((x) => x.kind === kind && x.source === "user_prompt");
     if (ix >= 0) s.blocks[ix] = b; else s.blocks.unshift(b);
   };
-  const list = /^(?:(?:mud|troc|alter|defin|coloc|atualiz)\w*\s+(?:os\s+|as\s+)?)?(benef[ií]cios|vantagens|destaques|diferenciais|t[oó]picos)\s*(?:d[aoe]\s+(?:apresenta[cç][aã]o|p[aá]gina\s+inicial|vitrine|home|site))?\s*(?:devem\s+ser|ser[aã]o|s[aã]o|para|pra|:)\s*:?\s*(.+)$/i.exec(c);
+  const list = /^(?:(?:mud|tro[cq]|alter|defin|colo[cq]|atualiz)\w*\s+(?:os\s+|as\s+)?)?(benef[ií]cios|vantagens|destaques|diferenciais|t[oó]picos)\s*(?:d[aoe]\s+(?:apresenta[cç][aã]o|p[aá]gina\s+inicial|vitrine|home|site))?\s*(?:devem\s+ser|ser[aã]o|s[aã]o|para|pra|:)\s*:?\s*(.+)$/i.exec(c);
   if (list) {
     const s = pub();
     if (!s) { ctx.missing.push("este sistema não tem página de apresentação"); return true; }
@@ -589,7 +592,7 @@ function texts(c: string, ctx: Ctx): boolean {
     ctx.changes.push(`Apresentação agora lista: ${items.join(", ")}.`);
     return true;
   }
-  const m = /^(?:mud|troc|alter|coloc|deix|defin|escrev|atualiz|ponh|use)\w*\s+(?:o\s+|a\s+)?(t[ií]tulo|chamada|headline|slogan|frase|subt[ií]tulo|descri[cç][aã]o|texto|lema)\s+(?:principal\s+)?(.*?)\s*(?:para|pra|por|como|:)\s*["“]?(.+?)["”]?$/i.exec(c);
+  const m = /^(?:mud|tro[cq]|alter|colo[cq]|deix|defin|escrev|atualiz|ponh|use)\w*\s+(?:o\s+|a\s+)?(t[ií]tulo|chamada|headline|slogan|frase|subt[ií]tulo|descri[cç][aã]o|texto|lema)\s+(?:principal\s+)?(.*?)\s*(?:para|pra|por|como|:)\s*["“]?(.+?)["”]?$/i.exec(c);
   if (!m) return false;
   const where = plain(m[2] ?? ""), kind: Block["kind"] = /^t[ií]tulo|chamada|headline/i.test(m[1] ?? "") ? "heading" : "paragraph";
   const toLogin = /\b(login|acesso|entrada|entrar|cadastro de conta)\b/.test(where);
@@ -604,7 +607,7 @@ function texts(c: string, ctx: Ctx): boolean {
   return true;
 }
 
-const IMP = "adicione|adiciona|acrescente|inclua|crie|cria|coloque|coloca|insira|bote|ponha|remova|remove|tire|tira|exclua|apague|oculte|retire|esconda|renomeie|mude|muda|troque|troca|altere|altera|transforme|mostre|exiba|deixe|deixa|torne|mova|passe|defina|abra|organize|use|faça|faca";
+const IMP = "adicione|adiciona|acrescente|inclua|crie|cria|coloque|colo[cq]a|insira|bote|ponha|remova|remove|tire|tira|exclua|apague|oculte|retire|esconda|renomeie|mude|muda|troque|tro[cq]a|altere|altera|transforme|mostre|exiba|deixe|deixa|torne|mova|passe|defina|abra|organize|use|faça|faca";
 export function splitClauses(prompt: string): string[] {
   return prompt.split(/\n+|;|(?<=[.!?])\s+/)
     .flatMap((s) => s.split(new RegExp(`\\s*(?:,|\\be\\b)\\s+(?:tamb[eé]m\\s+|depois\\s+|ent[aã]o\\s+)?(?=(?:${IMP})\\b)`, "i")))

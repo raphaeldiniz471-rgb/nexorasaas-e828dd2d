@@ -35,6 +35,18 @@ describe("execução das capacidades de negócio", () => {
     expect(x.d.querySelector("#s-contratos")?.textContent).toContain("Escavadeira");
     x.w.close();
   });
+  it("busca encontra o registro pelo nome do vínculo, não pelo identificador", () => {
+    const x = open(), relation = x.b.relations.find((r) => r.id === "contrato_maquina");
+    if (!relation) throw new Error("Vínculo ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" }); x.store.put(relation.to, { id: "m2", nome: "Guindaste" });
+    x.store.put(relation.from, { id: "c1", titulo: "Obra Norte", [relation.field]: "m1" }); x.store.put(relation.from, { id: "c2", titulo: "Obra Sul", [relation.field]: "m2" });
+    const q = x.d.querySelector<HTMLInputElement>("#s-contratos [data-nx-q]");
+    if (!q) throw new Error("Busca ausente");
+    q.value = "guindaste"; q.dispatchEvent(new x.w.Event("input", { bubbles: true }));
+    const cards = [...x.d.querySelectorAll("#s-contratos .nx-synth-record")];
+    expect(cards).toHaveLength(1); expect(cards[0]?.textContent).toContain("Obra Sul");
+    x.w.close();
+  });
   it("não exclui registro principal que ainda possui vínculos", () => {
     const x = open(), relation = x.b.relations[0];
     if (!relation) throw new Error("Vínculo ausente");
@@ -94,7 +106,12 @@ describe("execução das capacidades de negócio", () => {
     const s = (dom.window as unknown as { nxStore: typeof x.store }).nxStore;
     s.put(relation.to, { id: "parent", nome: "A" }); s.put(relation.to, { id: "other", nome: "B" }); s.put(relation.from, { id: "child", titulo: "C", [relation.field]: "other" }); s.put(relation.to, { id: "other", nome: "B2" });
     const queue = JSON.parse(Object.entries(dom.window.localStorage).find(([k]) => k.endsWith("~q"))?.[1] ?? "[]") as Array<{ id: string }>;
-    expect(queue.map((q) => q.id)).toEqual(["parent", "other", "child"]);
+    expect(queue.map((q) => q.id)).toEqual(["parent", "other", "child", "other"]);
+    // Repointing the child to a parent created later must not jump ahead of that parent.
+    s.put(relation.to, { id: "late", nome: "L" }); s.put(relation.from, { id: "child", titulo: "C", [relation.field]: "late" }); s.put(relation.from, { id: "child", titulo: "C2", [relation.field]: "late" });
+    const after = JSON.parse(Object.entries(dom.window.localStorage).find(([k]) => k.endsWith("~q"))?.[1] ?? "[]") as Array<{ id: string; row?: { titulo?: string } }>;
+    expect(after.map((q) => q.id)).toEqual(["parent", "other", "child", "other", "late", "child"]);
+    expect(after.at(-1)?.row?.titulo).toBe("C2");
     dom.window.close(); x.w.close();
   });
   it("aceita somente bytes reais de imagem/PDF e libera capacidades instaladas", () => {

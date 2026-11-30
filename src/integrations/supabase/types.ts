@@ -24265,6 +24265,30 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2f6931cd629_contratos: {
+        Row: {
+          created_at: string
+          id: string
+          maquina: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          maquina: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          maquina?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2f6931cd629_fornecedores: {
         Row: {
           categoria: string | null
@@ -24291,6 +24315,60 @@ export type Database = {
           id?: string
           nome?: string
           telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_itens_de_vistoria: {
+        Row: {
+          conferido: string
+          created_at: string
+          id: string
+          item: string
+          user_id: string
+          vistoria: string
+        }
+        Insert: {
+          conferido: string
+          created_at?: string
+          id?: string
+          item: string
+          user_id?: string
+          vistoria: string
+        }
+        Update: {
+          conferido?: string
+          created_at?: string
+          id?: string
+          item?: string
+          user_id?: string
+          vistoria?: string
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_maquinas: {
+        Row: {
+          created_at: string
+          horimetro: number | null
+          id: string
+          nome: string
+          proxima_revisao: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          horimetro?: number | null
+          id?: string
+          nome: string
+          proxima_revisao?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          horimetro?: number | null
+          id?: string
+          nome?: string
+          proxima_revisao?: number | null
           user_id?: string
         }
         Relationships: []
@@ -24366,6 +24444,30 @@ export type Database = {
           id?: string
           paciente?: string
           queixa?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f6931cd629_vistorias: {
+        Row: {
+          created_at: string
+          id: string
+          maquina: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          maquina: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          maquina?: string
+          titulo?: string
           user_id?: string
         }
         Relationships: []

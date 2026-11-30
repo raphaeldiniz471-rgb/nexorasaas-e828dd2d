@@ -31,6 +31,9 @@ export const Route = createFileRoute("/api/public/app-attachments")({ server: { 
     const scope = () => files().select("id,name,mime,size,capability,path,ready").eq("project_id", d.p).eq("user_id", userId).eq("entity", d.e).eq("record_id", d.record);
     const bucket = db.storage.from("saas-attachments");
     if (d.a === "list") {
+      // Uploads never confirmed (interrupted server call) are discarded, file included.
+      const { data: stale } = await scope().eq("ready", false).lt("created_at", new Date(Date.now() - 600_000).toISOString()).limit(20);
+      if (stale?.length) { await bucket.remove(stale.map((f) => f.path)); await files().delete().in("id", stale.map((f) => f.id)).eq("user_id", userId); }
       const { data, error } = await scope().eq("ready", true).order("created_at", { ascending: false }).limit(20);
       return error ? reply({ error: "Não foi possível carregar anexos" }, 500) : reply({ ok: true, files: (data ?? []).map(({ path: _p, ready: _r, ...file }) => file) });
     }
@@ -45,8 +48,9 @@ export const Route = createFileRoute("/api/public/app-attachments")({ server: { 
       if (reserveError) return reply({ error: "Não foi possível anexar; confira o registro e o limite de 20 arquivos." }, 409);
       const { error: uploadError } = await bucket.upload(path, bytes, { contentType: mime, upsert: false });
       if (uploadError) { await files().delete().eq("id", id).eq("user_id", userId); return reply({ error: "Não foi possível enviar o arquivo" }, 503); }
-      const { error: readyError } = await files().update({ ready: true }).eq("id", id).eq("user_id", userId);
-      if (readyError) { await bucket.remove([path]); await files().delete().eq("id", id).eq("user_id", userId); return reply({ error: "Não foi possível confirmar o anexo" }, 503); }
+      // Zero rows means the record was deleted while the file was travelling: nothing is kept.
+      const { data: confirmed, error: readyError } = await files().update({ ready: true }).eq("id", id).eq("user_id", userId).select("id");
+      if (readyError || !confirmed?.length) { await bucket.remove([path]); await files().delete().eq("id", id).eq("user_id", userId); return reply({ error: "Não foi possível confirmar o anexo" }, 503); }
       return reply({ ok: true, id });
     }
     if (!d.id) return reply({ error: "Anexo inválido" }, 400);

@@ -4,6 +4,7 @@ import { normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
 import { excludes, productPurpose, requestedDashboard } from "./prompt-rules";
+import { presentationCopy } from "./presentation";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -102,7 +103,8 @@ export function nativeSemanticPlan(req: Requirements, prompt = ""): SemanticPlan
         access: entity || r.view === "painel" || r.auth ? "authenticated" : "public",
         entity: entity?.slug ?? null, fields: entity?.fields.map((f) => f.name) ?? [], blocks: r.view === "sobre" ? (() => {
           const text = productPurpose(prompt);
-          return text ? [{ kind: "paragraph" as const, text, source: "user_prompt" as const, evidence: text }] : [];
+          const copy = presentationCopy(prompt);
+          return [...copy, ...(text && !copy.some((b) => b.kind === "paragraph") ? [{ kind: "paragraph" as const, text, source: "user_prompt" as const, evidence: text }] : [])];
         })() : [], actions: [],
       };
     }),

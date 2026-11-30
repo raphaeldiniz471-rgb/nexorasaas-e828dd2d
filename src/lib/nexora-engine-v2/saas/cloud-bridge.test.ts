@@ -45,6 +45,13 @@ function open(srv: ReturnType<typeof server>, hash: string, session?: string, ex
   return { w: dom.window as any, d: dom.window.document as Document };
 }
 const field = (d: Document, sel: string) => d.querySelector(sel) as HTMLInputElement;
+const response = (status: number, data: unknown) => ({ ok: status < 300, status, json: async () => data });
+function deferred<T>() {
+  let resolve: (v: T) => void = () => { throw new Error("Promessa não inicializada"); };
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+const recordId = "11111111-2222-4333-8444-555555555556";
 
 describe("ponte de banco do SaaS compilado (etapa 5)", () => {
   it("entrar usa login explicitamente; cadastro continua separado e não envia duas vezes", async () => {
@@ -184,4 +191,137 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
     dom.window.close();
   });
 
+  it("edição durante envio preserva o envio em curso e a versão nova, na ordem", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<void>(); let first = true;
+    srv.fetch = async (url, init) => {
+      if (JSON.parse(init.body).a === "put" && first) { first = false; await gate.promise; }
+      return original(url, init);
+    };
+    const { w, d } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    w.nxStore.put("pacientes", { id: recordId, nome: "Primeiro" });
+    w.nxStore.put("pacientes", { id: recordId, nome: "Corrigido" });
+    const queueKey = Object.keys(w.localStorage).find((k) => k.endsWith("~q"));
+    expect(JSON.parse(w.localStorage.getItem(required(queueKey)))).toHaveLength(2);
+    expect(d.querySelector('[data-nx-rows]')?.textContent).toContain("Corrigido");
+    gate.resolve(); await tick(24);
+    expect(srv.calls.filter((c) => c.body.a === "put").map((c) => c.body.row.nome)).toEqual(["Primeiro", "Corrigido"]);
+    expect(w.nxStore.list("pacientes")[0]?.nome).toBe("Corrigido");
+    w.close();
+  });
+
+  it("leitura atrasada não apaga um cadastro confirmado enquanto ela estava em curso", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<ReturnType<typeof response>>(); let first = true;
+    srv.fetch = async (url, init) => {
+      if (JSON.parse(init.body).a === "list" && first) { first = false; return gate.promise; }
+      return original(url, init);
+    };
+    const { w } = open(srv, "#s-ent_pacientes", token("u-ana"));
+    w.nxStore.put("pacientes", { id: recordId, nome: "Persistido" }); await tick();
+    gate.resolve(response(200, { ok: true, rows: { pacientes: [], orcamentos: [] } })); await tick(24);
+    expect(w.nxStore.list("pacientes")[0]?.nome).toBe("Persistido");
+    expect(srv.db["pacientes"]?.[0]?.nome).toBe("Persistido");
+    w.close();
+  });
+
+  it("falha permanente desfaz o cadastro recusado e continua enviando os demais", async () => {
+    const srv = server(), original = srv.fetch;
+    srv.fetch = async (url, init) => JSON.parse(init.body).id === recordId
+      ? response(400, { error: "Campo recusado" }) : original(url, init);
+    const { w, d } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    w.nxStore.put("pacientes", { id: recordId, nome: "Recusado" });
+    w.nxStore.put("pacientes", { id: "11111111-2222-4333-8444-555555555557", nome: "Aceito" });
+    await tick(24);
+    expect(w.nxStore.list("pacientes").map((r: { nome: string }) => r.nome)).toEqual(["Aceito"]);
+    expect(srv.db["pacientes"]?.map((r) => r.nome)).toEqual(["Aceito"]);
+    expect(d.querySelector('[data-nx-toast]')?.textContent).toBe("Campo recusado");
+    w.close();
+  });
+
+  it("resposta da sessão anterior não desconecta a nova conta nem mostra seus dados", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<ReturnType<typeof response>>(); let first = true;
+    srv.fetch = async (url, init) => {
+      if (JSON.parse(init.body).a === "list" && first) { first = false; return gate.promise; }
+      return original(url, init);
+    };
+    const { w, d } = open(srv, "#s-ent_pacientes", token("u-ana"));
+    const sessionKey = "nx-sess:" + P;
+    w.localStorage.setItem(sessionKey, JSON.stringify({ s: token("u-bia"), n: "Bia" }));
+    w.dispatchEvent(new w.StorageEvent("storage", { key: sessionKey })); await tick();
+    gate.resolve(response(401, { error: "Sessão antiga expirada" })); await tick();
+    expect(d.querySelector('[data-nx-who]')?.textContent).toBe("Bia");
+    expect(w.nxStore.list("pacientes")).toEqual([]);
+    expect(w.localStorage.getItem(sessionKey)).not.toBeNull();
+    w.close();
+  });
+
+  it("sair durante envio invalida a resposta antiga e limpa o formulário privado", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<ReturnType<typeof response>>();
+    srv.fetch = async (url, init) => JSON.parse(init.body).a === "put" ? gate.promise : original(url, init);
+    const { w, d } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    (d.querySelector('[data-nx-new="pacientes"]') as HTMLElement).click();
+    field(d, 'dialog input[name="nome"]').value = "Privado";
+    w.nxStore.put("pacientes", { id: recordId, nome: "Privado" });
+    (d.querySelector('#s-ent_pacientes [data-nx-logout]') as HTMLElement).click();
+    gate.resolve(response(200, { ok: true, row: { id: recordId, created_at: "2026-11-30T00:00:00Z" } })); await tick();
+    expect(d.querySelector('dialog')?.textContent).toBe("");
+    expect(w.nxStore.list("pacientes")).toEqual([]);
+    expect(w.location.hash).toBe("#s-conta");
+    expect(w.nxStore.put("pacientes", { id: recordId, nome: "Intruso" })).toBe(false);
+    w.close();
+  });
+
+  it("exclusão durante cadastro em envio fica por último e não ressuscita a linha", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<void>(); let first = true;
+    srv.fetch = async (url, init) => {
+      if (JSON.parse(init.body).a === "put" && first) { first = false; await gate.promise; }
+      return original(url, init);
+    };
+    const { w } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    w.nxStore.put("pacientes", { id: recordId, nome: "Excluir" });
+    w.nxStore.del("pacientes", recordId);
+    gate.resolve(); await tick(24);
+    expect(srv.calls.filter((c) => c.body.a !== "list").map((c) => c.body.a)).toEqual(["put", "del"]);
+    expect(w.nxStore.list("pacientes")).toEqual([]);
+    expect(srv.db["pacientes"]).toEqual([]);
+    w.close();
+  });
+
+  it("eventos simultâneos de retorno coalescem a leitura", async () => {
+    const srv = server(), original = srv.fetch, gate = deferred<ReturnType<typeof response>>(); let reads = 0;
+    srv.fetch = async (url, init) => {
+      if (JSON.parse(init.body).a === "list") { reads++; return gate.promise; }
+      return original(url, init);
+    };
+    const { w } = open(srv, "#s-ent_pacientes", token("u-ana"));
+    w.dispatchEvent(new w.Event("focus")); w.dispatchEvent(new w.Event("online"));
+    expect(reads).toBe(1);
+    gate.resolve(response(200, { ok: true, rows: { pacientes: [], orcamentos: [] } })); await tick();
+    w.close();
+  });
+  it("resposta 200 sem confirmação mantém a alteração pendente", async () => {
+    const srv = server(), original = srv.fetch;
+    srv.fetch = async (url, init) => JSON.parse(init.body).a === "put" ? response(200, {}) : original(url, init);
+    const { w, d } = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    w.nxStore.put("pacientes", { id: recordId, nome: "Não confirmado" }); await tick();
+    const key = required(Object.keys(w.localStorage).find((k) => k.endsWith("~q")));
+    expect(JSON.parse(w.localStorage.getItem(key))).toHaveLength(1);
+    expect(d.querySelector('[data-nx-sync]')?.textContent).toContain("aguardando envio");
+    expect(srv.db["pacientes"]).toBeUndefined();
+    w.close();
+  });
+  it("fila sobrevive à recarga offline e envia uma única versão final ao voltar", async () => {
+    const srv = server(); srv.offline = true;
+    const x = open(srv, "#s-ent_pacientes", token("u-ana")); await tick();
+    x.w.nxStore.put("pacientes", { id: recordId, nome: "Primeiro" }); await tick();
+    x.w.nxStore.put("pacientes", { id: recordId, nome: "Final" });
+    await tick();
+    const storage = Object.fromEntries(Object.keys(x.w.localStorage).map((key) => [key, x.w.localStorage.getItem(key) as string]));
+    x.w.close();
+    const y = open(srv, "#s-ent_pacientes", token("u-ana"), storage); await tick();
+    expect(y.w.nxStore.list("pacientes")[0]?.nome).toBe("Final");
+    srv.offline = false; y.w.dispatchEvent(new y.w.Event("online")); await tick(24);
+    expect(srv.db["pacientes"]?.map((r) => r.nome)).toEqual(["Final"]);
+    expect(y.d.querySelector('[data-nx-sync]')?.textContent).toBe("Dados salvos na nuvem");
+    y.w.close();
+  });
 });

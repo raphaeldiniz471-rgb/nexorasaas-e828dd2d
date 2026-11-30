@@ -86,4 +86,52 @@ describe("composição conectada ao runtime existente", () => {
     expect(auditCompiledApp(x.html.replace('data-nx-zone="records"', 'data-removed="records"'), x.p, prompt)).toContain("Zona ausente: ent_equipamentos.records");
     x.w.close();
   });
+  it("busca é isolada por tela, mesmo quando as telas compartilham a entidade", () => {
+    const x = open(); x.add("Escavadeira", "120", "Disponível", "Sul"); x.add("Guindaste", "240", "Locado", "Norte");
+    const input = x.get<HTMLInputElement>('#s-ent_equipamentos [data-nx-q]');
+    input.value = "Escavadeira"; input.dispatchEvent(new x.w.Event("input", { bubbles: true }));
+    expect(x.d.querySelectorAll('#s-ent_equipamentos .nx-synth-record')).toHaveLength(1);
+    expect(x.d.querySelectorAll('#s-secondary .nx-synth-record')).toHaveLength(2);
+    x.w.close();
+  });
+  it("formulário parcial mantém os campos que não foram apresentados", () => {
+    const x = open(); x.add("Escavadeira", "120", "Disponível", "Sul");
+    x.click('[data-nx-edit]');
+    const f = x.get<HTMLFormElement>("dialog form");
+    f.querySelector('[name="regiao"]')?.remove();
+    const input = f.elements.namedItem("horimetro");
+    if (!(input instanceof x.w.HTMLInputElement)) throw new Error("Campo ausente");
+    input.value = "360";
+    f.dispatchEvent(new x.w.Event("submit", { bubbles: true, cancelable: true }));
+    const rows = JSON.parse(x.w.localStorage.getItem("nx:frota:equipamentos") ?? "[]");
+    expect(rows[0]).toMatchObject({ regiao: "Sul", horimetro: 360 });
+    x.w.close();
+  });
+  it("envio repetido do formulário fechado não duplica o cadastro", () => {
+    const x = open(); x.add("Escavadeira", "120", "Disponível", "Sul");
+    x.get<HTMLFormElement>("dialog form").dispatchEvent(new x.w.Event("submit", { bubbles: true, cancelable: true }));
+    expect(JSON.parse(x.w.localStorage.getItem("nx:frota:equipamentos") ?? "[]")).toHaveLength(1);
+    x.w.close();
+  });
+  it("atualização direta pelo adaptador reflete métricas e ficha sem novo clique", () => {
+    const x = open();
+    const store = (x.w as unknown as { nxStore: { put: (s: string, r: object) => boolean; del: (s: string, id: string) => boolean } }).nxStore;
+    store.put("equipamentos", { id: "one", nome: "Escavadeira", horimetro: 120 });
+    expect(x.get('[data-nx-metric]').textContent).toBe("120");
+    expect(x.get('[data-nx-inspector] h2').textContent).toBe("Escavadeira");
+    store.del("equipamentos", "one");
+    expect(x.get('[data-nx-metric]').textContent).toBe("—");
+    expect(x.d.querySelectorAll('.nx-synth-record')).toHaveLength(0);
+    x.w.close();
+  });
+  it("transição só aceita a etapa adjacente declarada e preserva os outros campos", () => {
+    const x = open(); x.add("Escavadeira", "120", "Disponível", "Sul");
+    const button = x.get<HTMLButtonElement>('[data-nx-move]');
+    const action = button.dataset['nxMove']; if (!action) throw new Error("Ação ausente");
+    button.dataset['nxMove'] = action.replace(/:\d+$/, ":99"); button.click();
+    expect(JSON.parse(x.w.localStorage.getItem("nx:frota:equipamentos") ?? "[]")[0]?.status).toBe("Disponível");
+    button.dataset['nxMove'] = action; button.click();
+    expect(JSON.parse(x.w.localStorage.getItem("nx:frota:equipamentos") ?? "[]")[0]).toMatchObject({ status: "Locado", regiao: "Sul", horimetro: 120 });
+    x.w.close();
+  });
 });

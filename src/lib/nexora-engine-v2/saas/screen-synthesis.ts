@@ -14,9 +14,8 @@ export function resolveComposition(c: Composition, req: Requirements, entity?: E
     ...c,
     metrics: c.metrics.map((m) => {
       const e = req.entities.find((e) => e.label === m.entity || e.slug === m.entity);
-      return { ...m, entity: e?.slug ?? m.entity,
-        numerator: { ...m.numerator, field: field(e, m.numerator.field) },
-        denominator: m.denominator ? { ...m.denominator, field: field(e, m.denominator.field) } : null };
+      const operand = (op: Metric["numerator"]) => ({ ...op, field: field(e, op.field), ...(op.where ? { where: { ...op.where, field: field(e, op.where.field) ?? op.where.field } } : {}) });
+      return { ...m, entity: e?.slug ?? m.entity, numerator: operand(m.numerator), denominator: m.denominator ? operand(m.denominator) : null };
     }),
     facets: c.facets.map((f) => ({ ...f, field: field(entity, f.field) ?? f.field })),
     inspector: c.inspector ? { fields: c.inspector.fields.map((f) => field(entity, f) ?? f) } : null,
@@ -69,8 +68,9 @@ export function renderComposition(c: Composition, content: (zone: Zone) => strin
 /** Numerical grammar used verbatim in the canonical runtime; no eval, constants or fake rows. */
 export function compositionMetric(metric: Metric, rows: Record<string, unknown>[]): number | null {
   const aggregate = (op: Metric["numerator"]): number | null => {
-    if (op.operation === "count") return rows.length;
-    const values = rows.flatMap((r) => {
+    const scope = op.where, scoped = scope ? rows.filter((r) => String(r[scope.field] ?? "") === scope.value) : rows;
+    if (op.operation === "count") return scoped.length;
+    const values = scoped.flatMap((r) => {
       const v = op.field ? r[op.field] : null;
       return typeof v === "number" && Number.isFinite(v) ? [v] : [];
     });
@@ -120,7 +120,10 @@ export const SYNTHESIS_FINISH_CSS = `
 .nx-composition .nx-dl [data-type="number"] dd,.nx-composition .nx-dl [data-type="money"] dd,.nx-composition .nx-dl [data-type="calc"] dd{font-variant-numeric:tabular-nums;font-weight:600}
 .nx-composition .nx-dl [data-type="longtext"]{grid-column:1/-1}
 .nx-composition .nx-badge{max-width:100%;border-radius:4px;padding:var(--sp-1) var(--sp-2);background:var(--nx-surface-elevated);border-color:var(--nx-border);color:var(--nx-text);line-height:1.5;white-space:normal;overflow-wrap:anywhere}
-.nx-synth-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-3);padding-top:var(--sp-3);margin-top:auto}
+.nx-zone[data-content="records"] .nx-workspace>[data-nx-compose-records].nx-synth-board{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start}
+.nx-synth-col{display:grid;align-content:start;gap:var(--sp-3);min-width:0;padding:var(--sp-3);border:1px solid var(--nx-border);border-radius:var(--nx-synth-radius);background:color-mix(in oklab,var(--nx-surface-card) 55%,transparent)}
+.nx-synth-col>header{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:var(--sp-1) var(--sp-2)}.nx-synth-col h3{font:600 var(--fs-m1)/1.4 var(--f-head);overflow-wrap:anywhere}.nx-synth-col>header span{font-size:var(--fs-m2);font-variant-numeric:tabular-nums;color:var(--nx-text-muted)}.nx-synth-col>p{font-size:var(--fs-m2);color:var(--nx-text-muted);padding:var(--sp-2)}
+.nx-synth-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:var(--sp-3);padding-top:var(--sp-3);margin-top:auto}
 .nx-synth-actions>.nx-racts:empty{display:none}.nx-synth-actions>.nx-racts:last-child{margin-left:auto}
 .nx-composition .nx-racts .nx-btn{min-height:44px;border-radius:var(--nx-synth-radius)}
 .nx-composition .nx-synth-inspector{border-top:2px solid var(--nx-primary);padding-top:var(--sp-5);scroll-margin-top:var(--sp-5)}

@@ -4,7 +4,7 @@ import { declaredEntities, parseRequirements } from "../structure";
 import { inferAnatomy } from "./composition";
 import { excludes, productPurpose } from "./prompt-rules";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
-import { compileSemanticApp, auditCompiledApp } from "./visual-compiler";
+import { compileSemanticApp, auditCompiledApp, visualTokens } from "./visual-compiler";
 import { runEngineV2 } from "../index";
 
 export const CLINIC_PROMPT = `Crie o SaaS OmniClínica, sistema de gestão para clínicas de fisioterapia.
@@ -110,5 +110,24 @@ describe("leitor nativo fiel ao pedido", () => {
     expect(d.querySelector('[data-kpi="atendimentos:sum_money"]')?.textContent).toMatch(/125,50/);
     expect(d.querySelector('[data-kpi="atendimentos:count"]')?.textContent).toBe("1");
     w.close();
+  });
+  it("lê opções por campo e o formato de tela de cada cadastro declarado em linha", () => {
+    const es = declaredEntities(`Atrações (nome, tipo, status: Operando / Interditada).
+Assinantes (nome, plano: Mensal / Anual / Família, valor mensal, status: Ativo / Inadimplente / Cancelado).
+Manutenções (atração, custo, status: Aberta / Em execução / Concluída).
+
+Manutenções em quadro por status. Assinantes em lista com ficha lateral.`);
+    const of = (label: string) => es.find((e) => e.label === label);
+    expect(of("Assinantes")?.fields.find((f) => f.label === "Plano")?.options).toEqual(["Mensal", "Anual", "Família"]);
+    expect(of("Assinantes")?.fields.find((f) => f.label === "Status")?.options).toEqual(["Ativo", "Inadimplente", "Cancelado"]);
+    expect(of("Assinantes")?.view).toBe("master_detail");
+    expect(of("Manutenções")?.view).toBe("kanban");
+    expect(of("Atrações")?.view).toBeUndefined(); // instrução de outro cadastro não vaza
+  });
+  it("usa a nuance e a segunda cor escritas pelo dono", () => {
+    const t = visualTokens("SaaS para parque aquático. Cores: azul-piscina e coral.");
+    expect(t.primary).toBe("#06b6d4");
+    expect(t.accent).toBe("#ff6f61");
+    expect(visualTokens("CRM azul").accent).toBeUndefined();
   });
 });

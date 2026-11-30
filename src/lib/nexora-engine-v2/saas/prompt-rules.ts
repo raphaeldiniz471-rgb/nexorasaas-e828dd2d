@@ -25,6 +25,14 @@ export function entityContext(prompt: string, label: string): string {
   const heading = new RegExp(`^(?:\\s*(?:#{1,6}\\s*|\\d+[.)]\\s*|[-*]\\s*))?${word}\\s*(?=[:(—–-]|$)`, "im").exec(prompt);
   if (heading) {
     const rest = prompt.slice(heading.index);
+    // Inline "Label (campos)" declaration: its own paragraph plus sentences elsewhere naming it,
+    // never the following entities' declarations.
+    if (rest[heading[0].length] === "(") {
+      const stop = /\n\s*\n|\n(?=\s*[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}\s*\()/.exec(rest);
+      if (!stop) return rest;
+      const mentions = `${prompt.slice(0, heading.index)}\n${rest.slice(stop.index)}`.split(/[\n.]+/).filter((line) => new RegExp(`\\b${word}\\b`, "i").test(line));
+      return [rest.slice(0, stop.index), ...mentions].join("\n");
+    }
     const next = /\n\s*(?:#{1,6}\s*|\d+[.)]\s*)[^\n]+/.exec(rest.slice(rest.indexOf("\n") + 1));
     if (next) return rest.slice(0, rest.indexOf("\n") + 1 + next.index);
     // Unnumbered headings terminate the current entity section too.
@@ -36,10 +44,10 @@ export function entityContext(prompt: string, label: string): string {
 
 export function explicitView(context: string): EntityView | undefined {
   const p = plain(context).replace(/\b(?:sem|nao usar)\s+(?:timeline|kanban|master[-_ ]detail|cards|tabela)/g, "");
-  const match = p.match(/\b(timeline|linha do tempo|master[-_ ]detail|lista\s*(?:\+|e)\s*ficha|kanban|cards|cartoes|tabela densa|table)\b/);
+  const match = p.match(/\b(timeline|linha do tempo|master[-_ ]detail|lista\s*(?:\+|e|com)\s*ficha|kanban|quadro|cards|cartoes|tabela densa|table)\b/);
   if (!match) return undefined;
   const v = match[1] ?? "";
-  return /timeline|linha do tempo/.test(v) ? "timeline" : /master|ficha/.test(v) ? "master_detail" : /kanban/.test(v) ? "kanban" : /cards|cartoes/.test(v) ? "cards" : "table";
+  return /timeline|linha do tempo/.test(v) ? "timeline" : /master|ficha/.test(v) ? "master_detail" : /kanban|quadro/.test(v) ? "kanban" : /cards|cartoes/.test(v) ? "cards" : "table";
 }
 
 export function statusOptions(text: string): string[] {
@@ -52,7 +60,7 @@ export function applyEntityInstructions(prompt: string, entity: Entity): Entity 
   const context = entityContext(prompt, entity.label), view = explicitView(context);
   const optionsLine = context.match(/(?:colunas|etapas|op[cç][oõ]es(?: de status)?|status)\s*(?:exatas?|reais)?\s*:\s*([^\n.)]+)/i)?.[1];
   const options = optionsLine ? statusOptions(optionsLine) : [];
-  const fields = entity.fields.map((f) => (f.type === "status" || /^(status|etapa|situa[cç][aã]o)$/i.test(f.label)) && options.length >= 2 ? { ...f, type: "status" as const, options } : f);
+  const fields = entity.fields.map((f) => (/^(status|etapa|situa[cç][aã]o)$/i.test(f.label) || f.type === "status" && !f.options?.length) && options.length >= 2 ? { ...f, type: "status" as const, options } : f);
   return { ...entity, fields, ...(view ? { view } : {}) };
 }
 

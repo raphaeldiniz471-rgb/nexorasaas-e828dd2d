@@ -6,7 +6,7 @@
 import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
 import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { detectSaasNiche, iconForLabel, svgIcon, type SaasNiche } from "./art-direction";
-import { appAccent } from "../apps";
+import { appAccent, citedAccents } from "../apps";
 import { wantsLightTheme } from "../intent";
 import type { Entity, Field, Requirements } from "../structure";
 import { semanticSchema, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
@@ -19,7 +19,7 @@ import { businessBindings } from "./business-execution";
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
 type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
-export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; density: "compact" | "comfortable" };
+export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable" };
 
 /** Direção de arte por nicho: par tipográfico, razão da escala, raio, cor e tema padrão. */
 const NICHE: Record<SaasNiche, NicheStyle> = {
@@ -43,13 +43,16 @@ export function visualTokens(prompt: string): VisualTokens {
   const primary = cited !== fallback && !NEUTRAL_INK.has(cited) ? cited : /\b(verde|green)\b/i.test(prompt) ? fallback : n.color;
   const p = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const mode: ThemeMode = /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;
-  return { ...n, niche, primary, mode, density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
+  const accent = citedAccents(prompt).find((c) => c !== primary); // second colour the owner wrote
+  return { ...n, niche, primary, ...(accent ? { accent } : {}), mode, density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
 }
 
+/** Only when the owner cited two colours: the second marks secondary highlights; actions keep the primary. */
+const SECOND_ACCENT_CSS = `.nx-eyebrow::before,.nx-composition .nx-kpi::before{background:var(--nx-accent2)}.nx-public-flow>li::before,.nx-composition .nx-kpi .nx-ico{color:var(--nx-accent2)}.nx-public-flow>li{border-top-color:color-mix(in oklab,var(--nx-accent2) 45%,var(--nx-border))}.nx-synth-col>header span{color:var(--nx-accent2)}`;
 const rem = (px: number) => `${+(px / 16).toFixed(4)}rem`;
 /** CSS compilado: tokens de cor (paleta canônica), escala modular, espaçamento 4/8 e superfícies. */
 export function compileVisualCss(t: VisualTokens): { palette: string; css: string; fonts: string } {
-  const pal = buildSemanticPalette(t.primary, t.mode);
+  const pal = buildSemanticPalette(t.primary, t.mode, t.accent ? { accent: t.accent } : {});
   const fs = [-2, -1, 0, 1, 2, 3, 4, 5, 6].map((n) => `--fs-${n < 0 ? "m" + -n : n}:${rem(16 * t.ratio ** n)}`).join(";");
   const sp = [4, 8, 12, 16, 24, 32, 48, 64, 80].map((v, i) => `--sp-${i + 1}:${rem(v)}`).join(";");
   const dark = t.mode === "dark", ink = dark ? "0 0 0" : "15 23 42";
@@ -180,7 +183,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 @media(max-width:860px){.nx-commercial .nx-hero{padding-block:var(--sp-7)}.nx-commercial .nx-hero h1{font-size:var(--fs-4)}.nx-commercial .nx-cover{padding:var(--sp-5);min-height:380px}.nx-commercial .nx-top{gap:var(--sp-3)}.nx-commercial .nx-top .nx-btn{padding-inline:var(--sp-3)}.nx-commercial .nx-frame-in{grid-template-columns:minmax(0,1fr)}.nx-commercial .nx-frame-side{display:none}.nx-commercial .nx-frame-main{padding:var(--sp-4)}.nx-preview-head{flex-wrap:wrap}.nx-commercial .nx-product-section{padding-block:var(--sp-7)}.nx-commercial .nx-product-section h2,.nx-public-close h2{font-size:var(--fs-3)}.nx-public-close{display:block;padding-block:var(--sp-7)}.nx-public-close .nx-cta{max-width:100%;margin-top:var(--sp-5)}.nx-commercial .nx-cta .nx-btn{flex:1 1 150px}.nx-public-preview>header{flex-wrap:wrap}.nx-commercial .nx-feat{padding:var(--sp-5)}}
 .nx-business-alert{display:inline-flex;align-items:center;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--nx-warning,#d97706);border-radius:var(--r-in);color:var(--nx-text);background:color-mix(in oklab,var(--nx-warning,#d97706) 12%,transparent);font-size:var(--fs-m2);font-weight:600;overflow-wrap:anywhere}.nx-business-body{display:grid;gap:var(--sp-4);padding:var(--sp-5)}.nx-business-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);padding-block:var(--sp-3);border-bottom:1px solid var(--nx-border)}.nx-business-item label{display:flex;align-items:center;gap:var(--sp-3);min-width:0;overflow-wrap:anywhere}.nx-business-item>:first-child{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}.nx-business-item input[type=checkbox]{flex:none;width:20px;min-height:20px;accent-color:var(--nx-primary)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  return { palette: paletteToCss(pal), css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+  return { palette: paletteToCss(pal), css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS + (t.accent ? SECOND_ACCENT_CSS : ""), fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -207,7 +210,7 @@ function composedBody(s: Screen, req: Requirements, all: Screen[]): string | nul
   const fieldNames = e ? fieldsOf(e, s).map((f) => f.name) : [];
   const inspector = (fields: string[]) => e ? `<div class="nx-synth-inspector" data-nx-inspector="${esc(e.slug)}" data-fields="${esc(JSON.stringify(fields))}" aria-live="polite"><p class="nx-sub">Nenhum registro selecionado</p></div>` : "";
   return renderComposition(c, (zone) => {
-    if (zone.content === "metrics") return c.metrics.map((m) => `<article class="nx-kpi"><header><span>${esc(m.title)}</span>${ico(m.title)}</header><b data-nx-metric="${esc(JSON.stringify(m))}">—</b>${m.unit ? `<small>${esc(m.unit)}</small>` : ""}</article>`).join("");
+    if (zone.content === "metrics") return c.metrics.map((m) => `<article class="nx-kpi"><header><span>${esc(m.title)}</span>${ico(m.title)}</header><b data-nx-metric="${esc(JSON.stringify(m))}"${m.unit === "R$" ? " data-nx-money" : ""}>—</b>${m.unit && m.unit !== "R$" ? `<small>${esc(m.unit)}</small>` : ""}</article>`).join("");
     if (zone.content === "facets" && e) return c.facets.map((f) => `<fieldset class="nx-facet"><legend>${esc(e.fields.find((v) => v.name === f.field)?.label ?? f.field)}</legend>${["", ...f.values].map((value) => `<button class="nx-btn nx-btn-sm" type="button" data-nx-facet="${esc(e.slug)}" data-field="${esc(f.field)}" data-value="${esc(value)}" aria-pressed="${value === ""}">${esc(value || "Todos")}</button>`).join("")}</fieldset>`).join("");
     if (zone.content === "inspector") return inspector(c.inspector?.fields ?? fieldNames);
     if (zone.content === "records" && e) {
@@ -257,10 +260,13 @@ const nav = (a: Screen["actions"][number], primary: boolean) => a.kind === "navi
 function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null): string {
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
   const facts = s.blocks.filter((b) => b.source === "user_prompt"), model = presentationModel(req, all);
-  const head = facts.find((b) => b.kind === "heading")?.text, lead = facts.find((b) => b.kind === "paragraph")?.text;
+  const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
+  const head = facts.find((b) => b.kind === "heading")?.text, lead = sentence(facts.find((b) => b.kind === "paragraph")?.text);
   const items = facts.filter((b) => b.kind === "list_item");
   const account = auth ? `<a class="nx-btn nx-btn-primary" href="#s-${auth.id}" data-nx-signup>Criar minha conta ${svgIcon(iconForLabel("Avançar"))}</a><a class="nx-btn nx-btn-ghost" href="#s-${auth.id}">Acessar sistema</a>` : "";
-  const ctas = s.actions.map((a, i) => nav(a, i === 0)).join("") || account;
+  // A lone "Entrar" from the plan must not replace account creation: links to the access screen become the native pair.
+  const extra = s.actions.filter((a) => !(auth && a.kind === "navigate" && a.target === auth.id));
+  const ctas = account + extra.map((a, i) => nav(a, !account && i === 0)).join("");
   const publicLinks = pub.map((x) => `<a href="#s-${x.id}"${x.id === s.id ? ' aria-current="page"' : ""}>${esc(x.label)}</a>`).join("");
   const first = model.modules[0];
   // Inert interface preview: no runtime data-* hooks, no record values, no private-account queries.

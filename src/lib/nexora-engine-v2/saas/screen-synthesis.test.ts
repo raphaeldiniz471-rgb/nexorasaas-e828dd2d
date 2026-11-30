@@ -68,4 +68,10 @@ describe("métricas tipadas reais", () => {
     expect(compositionMetric({ ...metric("sum"), denominator: { operation: "count", field: null } }, rows)).toBe(90);
     expect(compositionMetric(metric("average"), [{ horimetro: Infinity }, { horimetro: 12 }])).toBe(12);
   });
+  it("conta e soma somente os registros da situação declarada", () => {
+    const rows = [{ status: "Ativo", valor: 100 }, { status: "Cancelado", valor: 40 }, { status: "Ativo", valor: 10 }];
+    const m = (operation: "count" | "sum", field: string | null): Metric => ({ id: "m", entity: "assinantes", title: "Ativos", unit: null, numerator: { operation, field, where: { field: "status", value: "Ativo" } }, denominator: null });
+    expect(compositionMetric(m("count", null), rows)).toBe(2);
+    expect(compositionMetric(m("sum", "valor"), rows)).toBe(110);
+  });
 });

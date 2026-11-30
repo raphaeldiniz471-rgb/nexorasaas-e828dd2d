@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { businessSchema, planningHold, sourceClauses, validateBusiness, type BusinessContract } from "./business-contract";
+import { businessSchema, planningHold, sourceClauses, validateBusiness, writtenNumbers, type BusinessContract } from "./business-contract";
 import { normalizeSemanticPlan, repairSemanticDraft, semanticPlanSchema, SEMANTIC_VERSION } from "./semantic-contract";
 import { advanceJob, newJob } from "./jobs";
 import { saasStepRunner } from "./jobs.functions";
@@ -130,5 +130,51 @@ describe("Bloco 1: especificação fiel sem confundir plano e execução", () =>
     expect(repaired.raw.screens.at(-1)?.composition?.zones.some((z) => z.content === "facets")).toBe(true);
     expect(repaired.raw.screens.at(-1)?.composition?.facets).toEqual(s.composition.facets);
     expect(repaired.repairs).toContain("missing_data_zone");
+  });
+  it("reconhece limiar escrito em formato brasileiro", () => {
+    expect(writtenNumbers("passar de R$ 5.000")).toContain(5000);
+    expect(writtenNumbers("acima de 1.250,50 ou 3 dias")).toEqual([1250.5, 3]);
+    expect(writtenNumbers("passar de R$ 5.000")).not.toContain(500);
+  });
+  it("religa checklist apontado para o vínculo errado ao próprio cadastro de itens", () => {
+    const m = manifest(), c = m.business.checklists[0];
+    const own = m.business.relations.find((r) => r.id === c?.parentRelation), other = m.business.relations.find((r) => r.from.entity !== c?.entity);
+    if (!c || !own || !other) throw new Error("Fixture inválida");
+    m.business.relations = m.business.relations.filter((r) => r !== own);
+    for (const r of m.business.requirements) r.capabilities = r.capabilities.filter((id) => id !== own.id);
+    c.parentRelation = other.id;
+    const repaired = repairSemanticDraft(semanticPlanSchema.parse(m), prompt);
+    expect(repaired.repairs).toContain("checklist_parent_relation");
+    const link = repaired.raw.business?.relations.find((r) => r.id === repaired.raw.business?.checklists[0]?.parentRelation);
+    expect(link?.from).toEqual(own.from);
+    expect(link?.to).toBe(own.to);
+    expect(normalizeSemanticPlan(repaired.raw, prompt).ok).toBe(true);
+  });
+  it("indicador cujo título cita uma situação real passa a contar só essa situação", () => {
+    const m = manifest(), s = m.screens.find((x) => x.composition);
+    if (!s?.composition) throw new Error("Fixture inválida");
+    s.composition.metrics.push({ id: "pendentes", entity: "Itens de vistoria", title: "Itens pendentes", unit: null, numerator: { operation: "count", field: null }, denominator: null } as never);
+    const repaired = repairSemanticDraft(semanticPlanSchema.parse(m), prompt);
+    expect(repaired.repairs).toContain("metric_scope_from_title");
+    expect(repaired.raw.screens.find((x) => x.id === s.id)?.composition?.metrics.at(-1)?.numerator.where).toEqual({ field: "Conferido", value: "Pendente" });
+  });
+  it("remove texto público que o dono não escreveu em vez de certificá-lo", () => {
+    const m = manifest(), s = m.screens[0];
+    if (!s) throw new Error("Fixture inválida");
+    const before = s.blocks.length;
+    s.blocks.push({ kind: "paragraph", text: "A melhor plataforma do mercado", source: "user_prompt", evidence: "A melhor plataforma do mercado" } as never);
+    const repaired = repairSemanticDraft(semanticPlanSchema.parse(m), prompt);
+    expect(repaired.repairs).toContain("unproven_copy_removed");
+    expect(repaired.raw.screens[0]?.blocks).toHaveLength(before);
+  });
+  it("cor pedida pelo dono não vira pergunta nem item sem suporte", () => {
+    const colours = `${prompt} Cores: azul-piscina e coral.`, m = manifest(), q = "Confirma as cores?";
+    m.business.requirements.push({ id: "req_cor", evidence: "Cores: azul-piscina e coral.", status: "unsupported", screens: [], fields: [], capabilities: [], question: q });
+    m.questions = [q] as never;
+    const repaired = repairSemanticDraft(semanticPlanSchema.parse(m), colours);
+    expect(repaired.repairs).toContain("visual_requirement_native");
+    const r = normalizeSemanticPlan(repaired.raw, colours);
+    if (!r.ok) throw new Error(r.issues.join("; "));
+    expect(planningHold(r.plan.semantic)).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ export type PlanningHold = { kind: "needs_input" | "unsupported" | "invalid"; qu
 
 /** Preserve every source paragraph/sentence, including the end; never silently truncate a prompt. */
 export function sourceClauses(prompt: string): string[] {
-  return prompt.split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ú])/u).map((s) => s.trim()).filter(Boolean);
+  return prompt.split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ú])/u).map((s) => s.trim()).filter((s) => s && s !== "Esclarecimentos do dono:"); // marker added by the answer flow, not owner text
 }
 
 export function validateBusiness(b: BusinessContract, req: Requirements, screens: Array<{ id: string; entity: string | null }>, prompt: string): string[] {
@@ -72,12 +72,20 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
     if (!["eq", "neq"].includes(r.operator) && !numeric(left.type) && !["date", "datetime"].includes(left.type)) issues.push("Comparação inválida");
     if (r.right.literal !== null) {
       const evidence = r.right.evidence;
-      if (!evidence || !prompt.includes(evidence) || !evidence.includes(String(r.right.literal))) issues.push("Limiar sem evidência literal");
+      if (!evidence || !prompt.includes(evidence) || !(evidence.includes(String(r.right.literal)) || typeof r.right.literal === "number" && writtenNumbers(evidence).includes(r.right.literal))) issues.push("Limiar sem evidência literal");
       if (numeric(left.type) && typeof r.right.literal !== "number" || !numeric(left.type) && typeof r.right.literal !== "string") issues.push("Limiar incompatível");
       if (left.options && !left.options.includes(String(r.right.literal))) issues.push("Etapa de regra inexistente");
     }
   }
   return [...new Set(issues)];
+}
+
+/** Numbers as written in Brazilian prompts: "5.000" and "1.250,50" are 5000 and 1250.5. */
+export function writtenNumbers(text: string): number[] {
+  return [...text.matchAll(/\d[\d.,]*\d|\d/g)].map((m) => {
+    const t = m[0];
+    return Number(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t) || /,\d+$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t);
+  }).filter((n) => Number.isFinite(n));
 }
 
 /** Installed execution support only; scheduled checks need an explicit scheduler and remain blocked. */

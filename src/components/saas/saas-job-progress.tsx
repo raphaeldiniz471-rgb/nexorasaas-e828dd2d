@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions, retrySaasPlanning } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { captureSaasShot } from "./saas-visual-shot";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,7 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
   const getHtml = useServerFn(saasJobHtml);
   const polish = useServerFn(polishSaasJob);
   const answerQuestions = useServerFn(answerSaasQuestions);
+  const retryPlanning = useServerFn(retrySaasPlanning);
   const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null }>({ step: "plan", progress: 3, issues: [] });
   const [answer, setAnswer] = useState("");
   const [saving, setSaving] = useState(false);
@@ -133,6 +134,15 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
             <Button type="submit" disabled={saving || !answer.trim()}>{saving ? "Salvando…" : "Responder e continuar"}</Button>
             {answerError && <p role="alert" className="text-destructive">{answerError}</p>}
           </form>}
+        </div>}
+        {s.hold?.kind === "invalid" && s.step === "plan" && <div className="space-y-2">
+          <Button disabled={saving} onClick={async () => {
+            setSaving(true); setAnswerError("");
+            try { await retryPlanning({ data: { id } }); setS({ step: "plan", progress: 3, issues: [] }); setRevision((n) => n + 1); }
+            catch (e) { setAnswerError(e instanceof Error ? e.message : "Não foi possível repetir a leitura."); }
+            finally { setSaving(false); }
+          }}>{saving ? "Repetindo…" : "Tentar a leitura novamente"}</Button>
+          {answerError && <p role="alert" className="text-sm text-destructive">{answerError}</p>}
         </div>}
         {s.step === "failed" && <p className="text-center text-sm text-destructive">A criação não foi concluída; confira os detalhes antes de usar o projeto.</p>}
         {(s.hold || s.step === "failed") && onDismiss && <Button variant="outline" onClick={onDismiss}>Voltar ao projeto</Button>}

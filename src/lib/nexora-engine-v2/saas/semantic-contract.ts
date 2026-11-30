@@ -18,7 +18,8 @@ const block = z.object({
   source: z.enum(["user_prompt", "inferred"]), evidence: text.nullable(),
 }).strict();
 // Additive construction grammar, not a catalog of complete screens. No executable expressions.
-const aggregate = z.object({ operation: z.enum(["count", "sum", "average", "min", "max"]), field: label.nullable() }).strict();
+// where narrows the aggregated records to one real status option ("assinantes ativos"); absent/null = all records.
+const aggregate = z.object({ operation: z.enum(["count", "sum", "average", "min", "max"]), field: label.nullable(), where: z.object({ field: label, value: label }).strict().nullable().optional() }).strict();
 export const screenCompositionSchema = z.object({
   version: z.literal("nexora.composition.v1"),
   topology: label, density: z.enum(["compact", "comfortable"]),
@@ -61,6 +62,7 @@ export type SemanticPlan = { requirements: Requirements; semantic: SemanticContr
 export type SemanticResult = { ok: true; plan: SemanticPlan } | { ok: false; issues: string[] };
 
 /** Structural repairs only: no new entity, business field, threshold, action or formula. */
+const plainWords = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, prompt: string): { raw: z.infer<typeof semanticPlanSchema>; repairs: string[] } {
   const draft = structuredClone(raw), repairs: string[] = [];
   // Existing compiler already derives forms. Materialize only explicit, unambiguous
@@ -89,14 +91,26 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     for (const b of s.blocks) {
       if (b.source !== "user_prompt") continue;
       const at = prompt.toLocaleLowerCase("pt-BR").indexOf(b.text.toLocaleLowerCase("pt-BR"));
-      if (at < 0) continue; // unverifiable copy is still rejected, never invented
+      if (at < 0) continue; // unverifiable copy is removed below, never invented
       const literal = prompt.slice(at, at + b.text.length);
       if (b.text !== literal || !b.evidence || !prompt.includes(b.evidence) || !b.evidence.includes(literal)) {
         b.text = literal; b.evidence = literal; repairs.push("literal_copy_reference");
       }
     }
+    // Copy the owner did not write is dropped (the core derives the presentation), never certified.
+    const proven = s.blocks.filter((b) => b.source === "user_prompt" ? !!b.evidence && prompt.includes(b.evidence) && b.evidence.includes(b.text) : s.access !== "public");
+    if (proven.length !== s.blocks.length) { s.blocks = proven; repairs.push("unproven_copy_removed"); }
+    for (const b of s.blocks) if (b.source === "inferred" && b.evidence !== null) { b.evidence = null; repairs.push("unproven_copy_removed"); }
     const c = s.composition;
     if (!c) continue;
+    // A title naming exactly one real status option ("assinantes ativos") cannot total every record.
+    for (const m of c.metrics) {
+      const source = draft.entities.find((e) => e.label === m.entity);
+      if (!source || m.numerator.where) continue;
+      const words = plainWords(m.title);
+      const hits = source.fields.flatMap((f) => (f.options ?? []).filter((o) => { const w = plainWords(o); return w.length === 1 && (w[0]?.length ?? 0) >= 4 && words.some((t) => t === w[0] || t === `${w[0]}s`); }).map((value) => ({ field: f.label, value })));
+      if (hits.length === 1 && hits[0]) { m.numerator.where = hits[0]; repairs.push("metric_scope_from_title"); }
+    }
     const roots = c.zones.filter((z) => z.parent === null && z.content === "container");
     const root = roots[0];
     if (roots.length !== 1 || !root) continue;
@@ -117,6 +131,44 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     }
   }
   if (draft.business) {
+    // A checklist must hang from its own items→parent link. When the items entity names exactly one
+    // other entity in a text field, declare that link instead of rejecting the whole reading.
+    const plainName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    for (const c of draft.business.checklists) {
+      const current = draft.business.relations.find((r) => r.id === c.parentRelation);
+      const items = draft.entities.find((e) => e.label === c.entity);
+      if (!items || current?.from.entity === c.entity) continue;
+      const texts = items.fields.filter((f) => f.type === "text" && f.label !== c.itemField);
+      const named = texts.flatMap((f) => {
+        const parent = draft.entities.find((e) => e !== items && [e.label, e.singular].some((n) => plainName(n) === plainName(f.label)));
+        return parent ? [{ field: f.label, to: parent.label }] : [];
+      });
+      // Otherwise the mistaken link still names the owner: its origin entity, through the only free text field.
+      const owner = current && current.from.entity !== c.entity ? draft.entities.find((e) => e.label === current.from.entity) : undefined;
+      const candidates = named.length ? named : owner && texts.length === 1 && texts[0] ? [{ field: texts[0].label, to: owner.label }] : [];
+      const only = candidates[0];
+      if (candidates.length !== 1 || !only) continue; // ambiguous parent stays rejected
+      const existing = draft.business.relations.find((r) => r.from.entity === c.entity && r.from.field === only.field);
+      if (existing && existing.to !== only.to) continue;
+      let relationId = existing?.id ?? `${c.id}_pai`.slice(0, 40);
+      if (!existing) {
+        if (draft.business.relations.length >= 24 || [...draft.business.relations, ...draft.business.checklists, ...draft.business.attachments, ...draft.business.rules].some((x) => x.id === relationId)) continue;
+        draft.business.relations.push({ id: relationId, from: { entity: c.entity, field: only.field }, to: only.to, cardinality: "many_to_one", onDelete: "restrict" });
+      }
+      c.parentRelation = relationId; repairs.push("checklist_parent_relation");
+    }
+    // Colours/theme are applied by the native palette: never a question or an unsupported item.
+    for (const r of draft.business.requirements) {
+      const words = plainWords(r.evidence);
+      const visual = words.some((w) => ["cor", "cores", "paleta", "tipografia"].includes(w)) || /\b(?:tema|modo|visual)\s+(?:claro|escuro)\b|identidade visual/i.test(r.evidence);
+      if (r.status === "specified" || !visual || r.capabilities.length || draft.entities.some((e) => plainWords(e.label).every((w) => words.includes(w)))) continue;
+      const home = draft.screens.find((x) => x.kind === "presentation") ?? draft.screens.find((x) => x.kind === "auth") ?? draft.screens[0];
+      if (!home) continue;
+      draft.questions = draft.questions.filter((q) => q !== r.question);
+      r.status = "specified"; r.question = null;
+      if (!r.screens.length) r.screens = [home.id];
+      repairs.push("visual_requirement_native");
+    }
     for (const r of draft.business.requirements) for (const relation of draft.business.relations) {
       if (r.fields.some((f) => f.entity === relation.from.entity && f.field === relation.from.field) && !r.capabilities.includes(relation.id) && r.capabilities.length < 16) {
         r.capabilities.push(relation.id); repairs.push("relation_field_reference");
@@ -178,6 +230,8 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
         for (const operand of [metric.numerator, ...(metric.denominator ? [metric.denominator] : [])]) {
           const value = source?.fields.find((f) => f.name === operand.field || f.label === operand.field);
           if (operand.operation === "count" ? operand.field !== null : !value || !["number", "money", "calc"].includes(value.type)) issues.push(`Operando inválido: ${s.id}.${metric.id}`);
+          const scope = operand.where;
+          if (scope && !source?.fields.find((f) => f.name === scope.field || f.label === scope.field)?.options?.includes(scope.value)) issues.push(`Operando inválido: ${s.id}.${metric.id}`);
         }
       }
       for (const facet of c.facets) {

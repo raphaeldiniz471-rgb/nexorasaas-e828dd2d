@@ -27,3 +27,18 @@
 
 ## Resíduo do teste
 - Tabelas, contas, alertas e arquivos temporários removidos e conferidos. Permanece no histórico do projeto de validação o registro da versão 3 de banco, marcada como desfeita.
+
+## Etapa 4 — criação real de ponta a ponta (AquaGestor, parque aquático)
+
+Pedido digitado no chat do Criador, leitura real da IA (GPT-5.4 mini), compilação nativa e tabelas instaladas.
+
+Falhas encontradas no fluxo real e corrigidas:
+- leitura recusada na 1ª criação (limite "5.000" lido como 5, relação do checklist no lado errado, esquema estrito incompleto) → repetição automática, reparos auditáveis e botão "Tentar a leitura novamente";
+- Plano/Tipo tratados como quadro de etapas; "quadro" e "lista com ficha" ignorados;
+- indicador "assinantes ativos" contava todos → filtro por situação;
+- cores do pedido viravam pergunta; textos em minúsculas; pergunta redundante de confirmação;
+- quadro não agrupava por status; apresentação perdia "Criar minha conta"; valores em reais sem formato.
+
+Operação real (2 contas, computador e celular 351 px): 11 verificações — painel zerado, lista com ficha, vínculo por seletor, quadro por status, alerta só acima de R$ 5.000, checklist e etapa persistidos, arquivo falso recusado e foto baixada idêntica, exclusão de atração em uso e vínculo forjado recusados, painel R$ 120,00 / 1 ativo / R$ 5.001,00, isolamento entre contas, zero erros JS. 736 testes do motor.
+
+Limites: 1 criação aprovada de 2 (a 1ª pausou antes das correções); as 3 últimas correções foram conferidas recompilando o mesmo contrato, não numa terceira criação pelo chat; versão publicada, edição por chat, equipes, regras agendadas e >1000 registros não testados.

@@ -98,7 +98,7 @@ export function declaredEntities(prompt: string): Entity[] {
     const label = lx && lx.re.exec(words)?.[0].length === words.length ? lx.label : cap(words.toLowerCase());
     const slug = lx && label === lx.label ? lx.slug : slugify(words);
     if (out.some((e) => e.slug === slug)) continue;
-    const flow = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) >= 3 && !/^status$/i.test(f.label));
+    const flow = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) >= 3 && /etapa|fase|est[aá]gio|pipeline|andamento|fluxo/i.test(f.label)); // categoria (plano, tipo) não é fluxo
     out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, ""), fields: dedupeFields(fields), ...(flow ? { view: "kanban" as const } : {}) });
   }
   // Numbered or plain entity headings with literal field lists; prose is not a field.

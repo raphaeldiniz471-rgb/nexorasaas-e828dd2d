@@ -34,10 +34,30 @@ const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIR
 - Exemplo de referência, NÃO conteúdo para copiar: se relations=[{id:"vinculo_a",...}] e attachments=[{id:"foto_a",...}], o requisito desses recursos usa capabilities:["vinculo_a","foto_a"]. Não use "relations", "attachments" ou os nomes de entidades nesse array. Se não houver capacidade especializada, capabilities=[] e aponte screens/fields reais. Se uma tela não tem entidade, suas ações são SOMENTE navigate (ou []). Todos create/update/delete/submit/export devem ter target=null; para abrir outra tela, use navigate.
 - Exemplo ESTRUTURAL de checklist: pai="Inspeções"; entidade FILHA="Itens de inspeção" com campos Item:text obrigatório, Inspeção:text obrigatório, Conferido:status obrigatório options=["Pendente","Sim"]. relation id=item_inspecao from={entity:"Itens de inspeção",field:"Inspeção"} to="Inspeções"; checklist={id:"itens",entity:"Itens de inspeção",parentRelation:"item_inspecao",itemField:"Item",checkedField:"Conferido",checkedValue:"Sim"}. Adapte os nomes ao negócio. Checklist nunca é campo text/longtext do pai. Foto nunca é campo text/longtext; só attachments. A entidade filha também tem tela list e composição. Todos os arrays metrics/facets vazios implicam ausência das respectivas zonas; não crie zonas decorativas sem dados.
 - Alertas NÃO são cadastro extra de alertas: somente business.rules. Fotos NÃO exigem cadastro extra de fotos: attachments aponta à entidade dona da foto (por exemplo Vistorias). Não invente tabelas auxiliares redundantes. Use blocos públicos vazios se não puder copiar literalmente, respeitando maiúsculas/minúsculas e pontuação. Conteúdo da apresentação será derivado do pedido pelo núcleo existente.
+- Painel: se o pedido cita painel/dashboard/indicadores gerais ou dashboard não é vazio, screens DEVE conter exatamente UMA tela kind=dashboard, entity=null, authenticated, com composição de metrics de entidades reais; requirements só citam IDs de telas que existem em screens.
+- Checklist: parentRelation é SEMPRE uma relação própria com from.entity = entidade de itens e to = cadastro pai; nunca reutilize a relação do pai com outro cadastro.
+- needs_input e questions só para informação que o pedido NÃO traz; nunca peça confirmação de valor, limite ou regra que o dono já escreveu.
+- Se previous_rejection vier preenchido, a resposta anterior foi recusada por essas categorias: corrija cada uma sem remover requisitos.
+- numerator/denominator sempre trazem where: null para todos os registros, ou {field: campo status, value: opção existente} para contar/somar só os registros nessa situação. Indicador cujo título cita uma situação ("assinantes ativos", "manutenções abertas") EXIGE where com essa opção.
+- Cores, tema e identidade visual são aplicados pelo núcleo: requisito specified apontando para a tela presentation (ou auth); nunca needs_input, unsupported nem pergunta.
+- Ordem das zonas = ordem de leitura na tela: metrics primeiro, depois facets, depois records; inspector ao lado ou depois de records.
+- Labels de entidades e campos com inicial maiúscula como em um formulário (Nome, Valor mensal, CPF), mantendo as palavras do dono.
+- Na presentation, o bloco paragraph é a proposta/objetivo do produto copiado do pedido sem o rótulo (de "Objetivo: controlar X" use "controlar X"); nunca use a linha de público-alvo como paragraph.
 - Não gere HTML, CSS, JavaScript, SQL, classes, estilos, credenciais, URLs externas ou registros. Só descreva composição estrutural; fonte e paleta continuam nativas.
 - Respeite negações do dono; informações ausentes viram questions, não dados inventados. Não descreva uma regra de negócio como implementada.`;
 
-export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt): Promise<SemanticPlan | null> {
+/** Strict structured output needs every key listed; optional-but-nullable keys are sent as null. */
+function requireAll<T>(node: T): T {
+  if (Array.isArray(node)) { node.forEach(requireAll); return node; }
+  if (node && typeof node === "object") {
+    const o = node as Record<string, unknown>;
+    if (o["properties"] && typeof o["properties"] === "object") o["required"] = Object.keys(o["properties"] as object);
+    Object.values(o).forEach(requireAll);
+  }
+  return node;
+}
+
+export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt, previousRejection: string[] = [], report?: { issues: string[] }): Promise<SemanticPlan | null> {
   try {
     if (originalPrompt.length > 8000 || prompt.length > 24000) return null; // reject, never lose the end
     // Inference requires explicit composition:null; saved pre-composition contracts remain optional.
@@ -51,10 +71,10 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
       business: semanticPlanSchema.shape.business.unwrap(),
       questions: semanticPlanSchema.shape.questions,
     }).strict();
-    const schema = await zodSchema(inferenceSchema).jsonSchema;
+    const schema = requireAll(await zodSchema(inferenceSchema).jsonSchema);
     const result = await streamChatCompletion({
       model: "openai/gpt-5.4-mini",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, source_clauses: sourceClauses(originalPrompt), planning_context: prompt }) }],
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, source_clauses: sourceClauses(originalPrompt), planning_context: prompt, previous_rejection: previousRejection.slice(0, 12) }) }],
       response_format: { type: "json_schema", json_schema: { name: "nexora_saas_plan", schema: { ...schema }, strict: true } },
     }, { maxRetries: 0, signal: AbortSignal.timeout(25_000) });
     let output = "";
@@ -71,12 +91,14 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
     const validated = repaired ? normalizeSemanticPlan(repaired.raw, originalPrompt) : { ok: false as const, issues: inference.success ? ["Contrato inválido"] : inference.error.issues.map((i) => i.path.join(".")).slice(0, 12) };
     if (!validated.ok) {
       // Only fixed validator categories/structural paths; never log prompt, labels or provider output.
-      console.warn("[saas-planner] Contrato rejeitado", validated.issues.map((issue) => {
+      const categories = validated.issues.map((issue) => {
         const category = issue.split(":")[0] ?? "Validação";
         if (/^(?:screens|entities|dashboard|questions|version|intent)(?:\.[a-z_0-9]+)*$/.test(category)) return category;
         return /^(?:Apresentação proibida|Planos proibidos|Tela\/rota repetida|Entidade inexistente|Tela sem entidade|Dados de cadastro exigem acesso autenticado|Painel exige acesso autenticado|Campos repetidos|Campo inexistente|Árvore de composição inválida|Zona órfã\/cíclica|Zona excede colunas|Zona sem entidade|Zona sem indicadores|Zona sem filtros|Zona sem ficha|Indicadores repetidos|Filtros repetidos|Composição de dados exige autenticação|Indicador sem entidade|Operando inválido|Filtro sem opções reais|Ficha com campos repetidos|Ficha com campo inexistente|Conteúdo sem evidência literal|Conteúdo público não comprovado|Destino inexistente|Ação sem cadastro válido|Cadastro sem tela|Nenhum cadastro válido\.|O planejador SaaS não pode mudar a intenção do projeto\.|Campo explícito ausente\/alterado|Etapas explícitas alteradas|Composição explícita alterada|Indicador solicitado ausente|Entidades, campos ou métricas inválidos\.|Composição operacional ausente|Raiz não é container|Composição sem registros|Dados sem zona|Normalização alteraria o contrato|Capacidade repetida|Requisito repetido|Capacidade sem requisito|Requisito sem evidência literal|Requisito sem especificação|Pendência sem pergunta|Referência de requisito inválida|Trecho do pedido sem cobertura|Relação inválida|Vínculo de campo repetido|Checklist inválido|Anexo sem entidade|Regra inválida|Operandos de regra incompatíveis|Comparação inválida|Limiar sem evidência literal|Limiar incompatível|Etapa de regra inexistente)$/.test(category)
           ? category : "Regra de cadastro inválida";
-      }));
+      });
+      console.warn("[saas-planner] Contrato rejeitado", categories);
+      if (report) report.issues = [...new Set(categories)];
       return null;
     }
     return { ...validated.plan, ...(repaired?.repairs.length ? { planningRepairs: repaired.repairs } : {}) };

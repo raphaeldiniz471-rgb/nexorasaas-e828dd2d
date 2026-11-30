@@ -41,7 +41,10 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     // IA projeta as entidades na 1ª tentativa; reparo ou falha da IA → leitor nativo.
     const { planSaasContractWithAi } = await import("./planner.server");
     const original = String(job.data.prompt ?? "");
-    const ai = job.repairs === 0 ? await planSaasContractWithAi(prompt, original) : null;
+    // One diagnosed retry: the second reading receives only the fixed rejection categories.
+    const report = { issues: [] as string[] };
+    const ai = job.repairs <= 1 ? await planSaasContractWithAi(prompt, original, job.repairs === 1 ? job.issues : [], report) : null;
+    if (!ai && job.repairs === 0 && report.issues.length) return { ok: false, issues: report.issues, repairTo: "plan" };
     const plan = ai ?? nativeSemanticPlan(parseRequirements(original), original);
     if (!ai?.semantic.business) return { ok: false, hold: true, issues: ["A leitura completa do pedido não foi validada. Nenhuma entrega foi autorizada."], data: { req: plan.requirements, semantic: plan.semantic, planner: "native", planningHold: { kind: "invalid", questions: [], reasons: ["O planejador não devolveu uma especificação completa válida; o rascunho nativo não substitui essa validação."] } } };
     return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: ai ? "ai" : "native" } };
@@ -179,6 +182,25 @@ export const answerSaasQuestions = createServerFn({ method: "POST" })
     const next = { ...current, prompt, planningHold: null, semantic: null, req: null, _lock: null, planningVersion: 2 };
     const { data: saved, error } = await context.supabase.from("nx_saas_jobs").update({ step: "plan", repairs: 0, issues: [], data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", row.updated_at).select("id").maybeSingle();
     if (error || !saved) throw new Error("O pedido mudou; recarregue antes de responder novamente.");
+    return { id: saved.id };
+  });
+
+/** Owner-requested new reading after a rejected plan; nothing was migrated or delivered at this step. */
+export const retrySaasPlanning = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.id)) throw new Error("Pedido inválido.");
+    return { id: d.id };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: row } = await context.supabase.from("nx_saas_jobs").select("data,updated_at,step").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    const current = (row?.data ?? {}) as Record<string, unknown>;
+    const hold = current.planningHold as PlanningHold | undefined, tries = Number(current.planRetries ?? 0);
+    if (!row || row.step !== "plan" || hold?.kind !== "invalid") throw new Error("Este pedido não pode repetir a leitura.");
+    if (tries >= 3) throw new Error("A leitura já foi repetida três vezes. Revise o pedido e envie novamente.");
+    const next = { ...current, planningHold: null, semantic: null, req: null, _lock: null, planRetries: tries + 1, planningVersion: 2 };
+    const { data: saved, error } = await context.supabase.from("nx_saas_jobs").update({ step: "plan", repairs: 0, issues: [], data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", row.updated_at).select("id").maybeSingle();
+    if (error || !saved) throw new Error("O pedido mudou; recarregue antes de tentar novamente.");
     return { id: saved.id };
   });
 

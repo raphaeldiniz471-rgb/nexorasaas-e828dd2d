@@ -277,6 +277,8 @@ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&(S.open!=
 document.addEventListener("input",function(ev){var nm=ev.target.name;if(ev.target.form&&ev.target.form.id==="ck"&&(nm==="cpf"||nm==="phone")){var dg=ev.target.value.replace(/\\D/g,"");ev.target.value=nm==="cpf"?mcpf(dg):mtel(dg);return}if(ev.target.id==="cpn-in"){S.cpnIn=ev.target.value;return}if(ev.target.id==="cep"){var cd=ev.target.value.replace(/\\D/g,"").slice(0,8);S.cepIn=cd.length>5?cd.slice(0,5)+"-"+cd.slice(5):cd;ev.target.value=S.cepIn;if(cd.length===8&&(!S.addr||S.addr.cep!==cd)){S.cepMsg="Buscando endereço...";fetch("https://viacep.com.br/ws/"+cd+"/json/").then(function(x){return x.json()}).then(function(j){if(!j||j.erro||!j.uf){S.addr=null;S.cepMsg="CEP não encontrado.";}else{S.addr={cep:cd,street:j.logradouro||"",district:j.bairro||"",city:j.localidade||"",uf:j.uf};S.cepMsg="";S.ship=null}r();var n=document.getElementById("cep");if(n){n.focus()}}).catch(function(){S.cepMsg="Não foi possível consultar o CEP agora.";r()})}return}if(ev.target.id==="q"){S.q=ev.target.value;if(D.kind==="store"&&S.view!=="catalogo"){S.view="catalogo";S.open=null}var p=ev.target.selectionStart;r();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}});if(D.kind==="store"){var hm=location.hash.match(/^#p(\\d+)$/);if(hm&&S.items[+hm[1]]){S.open=+hm[1];S.qn=1}}r()})();`;
 
 const PALETTE: Array<[RegExp, string, string]> = [
+  // Nuances nomeadas vêm antes da cor genérica que contêm ("azul-piscina" não é azul comum).
+  [/azul[- ]piscina|[aá]gua[- ]marinha|\baqua\b/, "#67e8f9", "#06b6d4"], [/\bcoral\b|salm[aã]o/, "#ffa69e", "#ff6f61"],
   [/dourad|ouro|gold/, "#d4af37", "#b8962e"], [/azul|blue/, "#60a5fa", "#3b82f6"], [/roxo|violeta|lil[aá]s/, "#a78bfa", "#8b5cf6"],
   [/vermelh|\bred\b/, "#f87171", "#ef4444"], [/laranja/, "#fb923c", "#f97316"], [/rosa|pink/, "#f472b6", "#ec4899"],
   [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom|bege/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
@@ -286,6 +288,12 @@ const NEUTRAL: Array<[RegExp, string, string]> = [
   [/\b(pret[oa]s?|black)\b/, "#3a3d45", "#0a0b0e"], [/\b(branc[oa]s?|white)\b/, "#ffffff", "#f4f4f5"], [/\b(cinza|grafite|prata|chumbo)\b/, "#9ca3af", "#4b5563"],
 ];
 const hexAccent = (h: string): [RegExp, string, string] => [/x/, h, h];
+/** Cores vivas na ordem em que o dono escreveu; a segunda é o destaque secundário. */
+export function citedAccents(prompt = ""): string[] {
+  const p = prompt.toLowerCase(), seen = new Set<number>();
+  return [...new Set(PALETTE.map((x) => [x[2], p.search(x[0])] as const).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1])
+    .filter(([, i]) => !seen.has(i) && !!seen.add(i)).map(([hex]) => hex))];
+}
 /** Cor de destaque vinda do prompt + texto do botão com contraste garantido (WCAG).
  *  Prioridade: cor (ou #hex) escrita junto de "botão" → #hex → cor viva → neutra → verde. */
 export function appAccent(prompt = ""): { light: string; base: string; ink: string } {

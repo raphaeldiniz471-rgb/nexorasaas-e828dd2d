@@ -16,7 +16,7 @@ export type SaasJob = {
   id: string; step: SaasStep; repairs: number; data: Record<string, unknown>;
   issues: string[]; startedAt: number; updatedAt: number;
 };
-export type StepResult = { ok: true; data?: Record<string, unknown> } | { ok: false; issues: string[]; repairTo?: SaasStep };
+export type StepResult = { ok: true; data?: Record<string, unknown> } | { ok: false; issues: string[]; repairTo?: SaasStep; hold?: true; data?: Record<string, unknown> };
 export type StepRunner = (step: SaasStep, job: SaasJob) => Promise<StepResult>;
 
 export function newJob(id: string, now: number, data: Record<string, unknown> = {}): SaasJob {
@@ -30,6 +30,7 @@ export function nextStep(s: SaasStep): SaasStep {
 
 /** Executa etapas enquanto houver orçamento; nunca começa etapa com menos de `minLeft` ms. */
 export async function advanceJob(job: SaasJob, run: StepRunner, now: () => number, budget = STEP_BUDGET_MS, minLeft = 8_000, heavy: SaasStep[] = []): Promise<SaasJob> {
+  if (job.data.planningHold) return job;
   const t0 = now();
   let j = { ...job };
   let first = true;
@@ -37,6 +38,7 @@ export async function advanceJob(job: SaasJob, run: StepRunner, now: () => numbe
     if (!first && heavy.includes(j.step)) break; // IA só roda no início da chamada: orçamento inteiro para ela
     first = false;
     const r = await run(j.step, j);
+    if (!r.ok && r.hold) return { ...j, issues: r.issues, data: { ...j.data, ...r.data }, updatedAt: now() };
     if (r.ok) j = { ...j, step: nextStep(j.step), data: { ...j.data, ...(r.data ?? {}) }, issues: [] };
     else if (j.repairs < MAX_REPAIRS) j = { ...j, step: r.repairTo ?? j.step, repairs: j.repairs + 1, issues: r.issues };
     else j = { ...j, step: "failed", issues: r.issues };

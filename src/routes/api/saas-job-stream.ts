@@ -35,7 +35,7 @@ export const Route = createFileRoute("/api/saas-job-stream")({
               send(`data: ${JSON.stringify(view(job))}\n\n`);
               job.data = { ...job.data, _lock: { at: Date.now() } };
               await sb.from("nx_saas_jobs").update({ data: job.data as never }).eq("id", job.id);
-              while (job.step !== "done" && job.step !== "failed" && Date.now() - t0 < 300_000) {
+              while (job.step !== "done" && job.step !== "failed" && !job.data.planningHold && Date.now() - t0 < 300_000) {
                 // Uma etapa por vez (todas marcadas como pesadas), salva e avisa o navegador.
                 job = await advanceJob(job, saasStepRunner, () => Date.now(), 1e9, 0, STEP_ORDER);
                 job.data = { ...job.data, _lock: { at: Date.now() } };

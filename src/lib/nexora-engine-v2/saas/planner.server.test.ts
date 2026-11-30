@@ -7,9 +7,15 @@ vi.mock("@lovable.dev/ai-gateway", () => ({ streamChatCompletion: stream }));
 import { planSaasContractWithAi } from "./planner.server";
 import { saasStepRunner } from "./jobs.functions";
 import { newJob } from "./jobs";
+import { compileSemanticApp } from "./visual-compiler";
 
 const prompt = "Pacientes (Nome, E-mail).";
 const plan = () => ({ ...nativeSemanticPlan(parseRequirements(prompt)).semantic,
+  business: { version: "nexora.business.v1", requirements: [{ id: "pacientes", evidence: prompt, status: "specified", screens: ["ent_pacientes"], fields: [], capabilities: [], question: null }], relations: [], checklists: [], attachments: [], rules: [] },
+  screens: nativeSemanticPlan(parseRequirements(prompt)).semantic.screens.map((s) => ({ ...s, composition: s.entity || s.kind === "dashboard" ? { version: "nexora.composition.v1", topology: "Operação de pacientes", density: "comfortable", zones: [
+    { id: "root", parent: null, layout: "flow", columns: 1, span: 1, content: "container" },
+    ...(s.entity ? [{ id: "dados", parent: "root", layout: "flow", columns: 1, span: 1, content: "records" }] : []),
+  ], metrics: [], facets: [], inspector: null } : null })),
   entities: [{ label: "Pacientes", singular: "Paciente", view: "table", fields: [
     { label: "Nome", type: "text", required: true, options: null },
     { label: "E-mail", type: "email", required: false, options: null },
@@ -43,10 +49,13 @@ describe("planejador semântico integrado", () => {
     expect(result.data?.["planner"]).toBe("ai");
     expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
     expect(result.data?.["req"]).toMatchObject({ entities: [{ slug: "pacientes" }] });
-    const html = '<div data-app="saas"></div><script type="application/json" id="nx-data">{"views":[["painel","Painel"]]}</script>';
-    const screens = await saasStepRunner("screens", newJob("test", 0, { prompt, ...result.data, html }));
-    if (!screens.ok) throw new Error("Contrato não chegou às telas");
-    const output = String(screens.data?.["html"] ?? "").match(/id="nx-data">([\s\S]*?)<\/script>/);
+    expect(stream).toHaveBeenCalledTimes(1);
+    const screens = await saasStepRunner("screens", newJob("test", 0, { prompt, ...result.data }));
+    expect(screens).toMatchObject({ ok: false, hold: true });
+    const normalized = (await import("./semantic-contract")).normalizeSemanticPlan(plan(), prompt);
+    if (!normalized.ok) throw new Error(normalized.issues.join("; "));
+    const html = compileSemanticApp({ brand: "Teste", prompt, plan: normalized.plan });
+    const output = String(html ?? "").match(/id="nx-data">([\s\S]*?)<\/script>/);
     if (!output?.[1]) throw new Error("Dados ausentes");
     expect(JSON.parse(output[1]).semantic).toEqual(result.data?.["semantic"]);
   });
@@ -55,10 +64,10 @@ describe("planejador semântico integrado", () => {
     const result = await saasStepRunner("screens", newJob("test", 0, { prompt, req: parseRequirements(prompt), semantic: { css: "unsafe" }, html }));
     expect(result).toMatchObject({ ok: false, repairTo: "plan" });
   });
-  it("falha não repete inferência e preserva o leitor nativo", async () => {
+  it("falha preserva rascunho nativo, mas não o entrega como leitura completa", async () => {
     stream.mockReset(); stream.mockRejectedValueOnce(new Error("indisponível"));
     const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
-    if (!result.ok) throw new Error("Fallback ausente");
+    expect(result).toMatchObject({ ok: false, hold: true });
     expect(result.data?.["planner"]).toBe("native");
     expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
     expect(stream).toHaveBeenCalledTimes(1);

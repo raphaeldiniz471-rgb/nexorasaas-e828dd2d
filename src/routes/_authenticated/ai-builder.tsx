@@ -2941,6 +2941,7 @@ export function BuilderPage() {
       {saasJobId && (
         <SaasJobProgress
           id={saasJobId}
+          onDismiss={() => setSaasJobId(null)}
           onDone={async () => {
             await Promise.all([
               qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),

@@ -1,40 +1,60 @@
 /** One existing planner call now returns semantic intent, never visual code. */
 import { streamChatCompletion } from "@lovable.dev/ai-gateway";
 import { zodSchema } from "ai";
-import { semanticPlanSchema, normalizeSemanticPlan, type SemanticPlan } from "./semantic-contract";
+import { z } from "zod";
+import { semanticPlanSchema, normalizeSemanticPlan, repairSemanticDraft, type SemanticPlan } from "./semantic-contract";
 import type { Requirements } from "../structure";
+import { sourceClauses } from "./business-contract";
 
 const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIRO e devolva JSON conforme o schema, com version="nexora.semantic.v1", intent="saas".
 - Use primeiro as entidades e campos escritos pelo usuário, com os nomes dele.
 - Complete com as entidades essenciais que o fluxo pedido exige (ex.: CRM com pipeline → Leads, Negócios, Atividades), no máximo 8.
 - 3 a 10 campos por entidade; o primeiro é o título. Dinheiro = money, quantidades = number, etapas/situação = status com opções (ex.: Lead, Em negociação, Fechado).
 - view de cada entidade: respeite a escolha explícita; "timeline" para data + narrativa, "master_detail" para fichas descritivas extensas, "kanban" para etapas, "cards" para catálogos e "table" para análise numérica. Não determine posições nem HTML.
-- dashboard: 2 a 4 análises que o dono precisa ver (entity = label da entidade): by_status (barras por etapa), funnel (funil de conversão) ou sum_money (total em R$).
+- dashboard: somente análises solicitadas ou essenciais (entity = label da entidade): by_status (barras por etapa), funnel (funil de conversão) ou sum_money (total em R$). Não force 2 a 4 análises; [] é válido.
 - Só use by_status/funnel se a entidade tiver campo status com options não vazio; sum_money exige campo money. Não repita entity+kind. Sem análise compatível, dashboard=[]. Média de horímetro pertence a composition.metrics, nunca a sum_money.
 - Nunca crie campos id, user_id, created_at ou entidades de usuários/login (já existem). Nunca invente dados de exemplo, preços, métricas ou pessoas.
-- screens: todas as telas necessárias, públicas e autenticadas, com id único snake_case e path único /slug. kind: presentation, dashboard, list, form, detail, settings ou auth. Liste propósito, entidade (label exato ou null), campos (labels exatos), blocos e ações.
+- screens: uma tela list para CADA entidade, inclusive entidades auxiliares como clientes e itens de checklist. Uma auth e, se apropriado, uma presentation e um dashboard. NÃO multiplique telas form/detail não pedidas: o núcleo deriva os formulários. id único snake_case e path único /slug. kind: presentation, dashboard, list, form, detail, settings ou auth. Liste propósito, entidade (label exato ou null), campos (labels exatos), blocos e ações.
 - Toda entidade tem pelo menos uma tela. Telas list/form/detail e dashboard são authenticated; dados de cadastros nunca são públicos.
 - blocks são heading/paragraph/list_item com texto puro. Conteúdo público só literal do PEDIDO ORIGINAL: source=user_prompt e evidence=trecho exato que contém o text. Sem conteúdo real, deixe blocks vazio; nunca use enriquecimento como prova factual. Texto operacional inferido só em tela autenticada com source=inferred, evidence=null.
 - actions: navigate aponta target para id de outra tela; create/update/delete/submit/export só em telas com entidade, target=null. export é CSV dos registros; update abre edição, nunca significa concluir/pagar automaticamente. Não renomeie uma edição como ação de negócio que o núcleo não executa.
 - Em auth o núcleo já fornece os formulários de entrada/cadastro: fields=[], entity=null, composition=null; actions=[] ou somente navigate. Nunca coloque submit/create/update/delete/export em auth, settings ou dashboard sem entidade.
-- composition: null quando não houver necessidade; nas telas operacionais descreva a intenção de composição com version="nexora.composition.v1", topology como nome contextual livre, density e zones. Zonas formam árvore com uma única raiz parent=null; pais são container; layout flow/grid/split, columns e span 1–12, span não excede columns do pai. content é container/records/metrics/facets/inspector. Não escolha uma tela pronta por nicho.
+- composition: obrigatória em TODA tela list/form/detail/dashboard e qualquer tela com entidade. Só presentation/auth/settings sem entidade podem usar null. Descreva intenção contextual própria com version="nexora.composition.v1", topology livre, density e zones. Uma raiz container parent=null; pais são container; layout flow/grid/split, columns e span 1–12, span não excede columns do pai. content é container/records/metrics/facets/inspector. Cada tela com entidade inclui zona records (também representa campos de formulário). Não escolha tela pronta por nicho.
 - composition.metrics: agregações de campos reais da entidade (count com field=null; sum/average/min/max só number/money/calc). denominator opcional via null permite razão entre agregações; não invente fórmula textual, meta, unidade nem multiplicador. facets usa apenas opções existentes de status; inspector lista campos reais da entidade da tela. Zonas metrics/facets/inspector exigem os respectivos dados na composição. Não prometa execução desses recursos: nesta etapa são especificação para o sintetizador.
 - Toda composição inclui metrics:[], facets:[] e inspector:null quando não usados. Referências entity/fields/facets/inspector usam os labels EXATOS declarados. Cada zona tem todas as chaves do schema; parent aponta ao id de um container ou null só na raiz. Não inclua campos auxiliares fora do schema.
-- Confira cada composição antes de responder: a raiz deve ter content="container"; somente container pode ser pai. Se metrics=[], NÃO crie zona metrics; se facets=[], NÃO crie zona facets; se inspector=null, NÃO crie zona inspector. records/facets/inspector só em tela com entity não nulo. Não reutilize a composição da lista em telas auth/presentation/dashboard sem entidade; nelas prefira composition=null. Formulários podem ter composition=null. Concentre a composição operacional na lista de cada entidade, sem multiplicar telas redundantes.
-- Use nomes de entidades/campos com até 40 caracteres e títulos do dashboard até 60. Campos status exigem options não vazio; demais campos usam options=null. Não use nomes reservados select/from/where/table/user/order/group. Fotos, vínculos e alertas automáticos não são tipos de campo suportados: registre em questions as capacidades pendentes, sem apresentar texto como upload, relação validada ou automação implementada.
+- Confira cada composição: raiz container; se metrics=[], não crie zona metrics; se facets=[], não crie zona facets; se inspector=null, não crie zona inspector. Dados não vazios exigem a zona correspondente. records/facets/inspector só com entity. Dashboard sem entidade pode compor metrics de entidades reais. Não multiplique telas redundantes.
+- Use nomes de entidades/campos/opções com até 40 caracteres e títulos do dashboard até 60. Primeiro campo obrigatório. Status exige options não vazio; demais options=null. Não use nomes reservados select/from/where/table/user/order/group.
+- business obrigatório version="nexora.business.v1": requirements cobre TODOS os source_clauses do pedido original, com evidence literal (copie a cláusula inteira; vários requisitos podem compartilhar evidência), ids únicos, screens/fields/capabilities com referências reais. status=specified significa especificado, NUNCA executado. needs_input exige question concreta; unsupported exige explicação em question. specified usa question=null e ao menos uma referência. Design/marca/negações podem referenciar a tela afetada. Não omita requisitos difíceis.
+- business.relations declara ligações many_to_one com from={entity,field} real e to=LABEL EXATO de entidade existente, onDelete=restrict. Declare também o campo from.field em entities[].fields com type=text, required=true e options=null. Só a declaração relacional representa o vínculo; não afirme que já há FK. Não invente entidades de autenticação.
+- business.checklists: entidade de itens DEVE ter ao menos três campos: nome text, referência ao pai text e resultado status com opções. Declare relação desse campo de pai ao cadastro de vistorias, e use o ID EXATO dessa relação em parentRelation. entity é o LABEL EXATO da entidade de itens, itemField/checkedField são os LABELS EXATOS dos campos dela e checkedValue é opção existente de resultado. Crie também tela para essa entidade. Não invente itens da inspeção; o dono poderá cadastrá-los.
+- business.attachments especifica entidade, label e media=image|document. Foto não vira campo text nem pergunta só por faltar upload instalado; especifique a intenção. IDs das capacidades devem aparecer nos requirements.capabilities.
+- business.rules: alertas com entity, when=record_change|scheduled, left=campo real, operator=gte|gt|lte|lt|eq|neq, right={field,literal,evidence}, effect=alert e message. Exatamente um de field/literal não nulo; comparação numérica exige campos numéricos. Literal exige trecho do usuário contendo o valor; sem limiar conhecido, modele campo configurável de limiar ou use needs_input, jamais invente número/prazo. Só igualdade/desigualdade para texto/status. Não gere código ou fórmulas livres.
+- Campos de outras entidades NÃO são uploads nem relações sem business. Capacidades são especificações para próximos blocos; nunca prometa que já executam. Pergunte apenas decisões de negócio realmente ausentes, nunca limitações internas da implementação. Arrays não usados ficam vazios.
+- Auditoria final obrigatória: requirements.screens contém IDs de screens, NÃO labels; requirements.capabilities contém IDs de relations/checklists/attachments/rules, NÃO entidades/telas. Cada capacidade deve ser citada em algum requisito. Cada entidade tem tela. Cada campo começa com required=true somente se for o primeiro ou obrigatório; o PRIMEIRO sempre true. Se incluir inspector/facets/metrics na composição, inclua suas zonas também. NUNCA crie campo para fotos/anexos: use só business.attachments. Nunca use view=timeline sem campo date/datetime nem kanban sem status com opções. Não adicione funil a contratos se não houver fluxo pedido.
+- Exemplo de referência, NÃO conteúdo para copiar: se relations=[{id:"vinculo_a",...}] e attachments=[{id:"foto_a",...}], o requisito desses recursos usa capabilities:["vinculo_a","foto_a"]. Não use "relations", "attachments" ou os nomes de entidades nesse array. Se não houver capacidade especializada, capabilities=[] e aponte screens/fields reais. Se uma tela não tem entidade, suas ações são SOMENTE navigate (ou []). Todos create/update/delete/submit/export devem ter target=null; para abrir outra tela, use navigate.
+- Exemplo ESTRUTURAL de checklist: pai="Inspeções"; entidade FILHA="Itens de inspeção" com campos Item:text obrigatório, Inspeção:text obrigatório, Conferido:status obrigatório options=["Pendente","Sim"]. relation id=item_inspecao from={entity:"Itens de inspeção",field:"Inspeção"} to="Inspeções"; checklist={id:"itens",entity:"Itens de inspeção",parentRelation:"item_inspecao",itemField:"Item",checkedField:"Conferido",checkedValue:"Sim"}. Adapte os nomes ao negócio. Checklist nunca é campo text/longtext do pai. Foto nunca é campo text/longtext; só attachments. A entidade filha também tem tela list e composição. Todos os arrays metrics/facets vazios implicam ausência das respectivas zonas; não crie zonas decorativas sem dados.
+- Alertas NÃO são cadastro extra de alertas: somente business.rules. Fotos NÃO exigem cadastro extra de fotos: attachments aponta à entidade dona da foto (por exemplo Vistorias). Não invente tabelas auxiliares redundantes. Use blocos públicos vazios se não puder copiar literalmente, respeitando maiúsculas/minúsculas e pontuação. Conteúdo da apresentação será derivado do pedido pelo núcleo existente.
 - Não gere HTML, CSS, JavaScript, SQL, classes, estilos, credenciais, URLs externas ou registros. Só descreva composição estrutural; fonte e paleta continuam nativas.
 - Respeite negações do dono; informações ausentes viram questions, não dados inventados. Não descreva uma regra de negócio como implementada.`;
 
 export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt): Promise<SemanticPlan | null> {
   try {
+    if (originalPrompt.length > 8000 || prompt.length > 24000) return null; // reject, never lose the end
     // Inference requires explicit composition:null; saved pre-composition contracts remain optional.
-    const inferenceSchema = semanticPlanSchema.extend({
+    // Emit declarations before references: forward IDs drifted in real model responses.
+    const inferenceSchema = z.object({
+      version: semanticPlanSchema.shape.version,
+      intent: semanticPlanSchema.shape.intent,
+      entities: semanticPlanSchema.shape.entities,
+      dashboard: semanticPlanSchema.shape.dashboard,
       screens: semanticPlanSchema.shape.screens.element.required({ composition: true }).array().min(1).max(24),
-    });
+      business: semanticPlanSchema.shape.business.unwrap(),
+      questions: semanticPlanSchema.shape.questions,
+    }).strict();
     const schema = await zodSchema(inferenceSchema).jsonSchema;
     const result = await streamChatCompletion({
       model: "openai/gpt-5.4-mini",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt.slice(0, 8000), planning_context: prompt.slice(0, 8000) }) }],
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, source_clauses: sourceClauses(originalPrompt), planning_context: prompt }) }],
       response_format: { type: "json_schema", json_schema: { name: "nexora_saas_plan", schema: { ...schema }, strict: true } },
     }, { maxRetries: 0, signal: AbortSignal.timeout(25_000) });
     let output = "";
@@ -45,18 +65,21 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
       }
       if (output.length > 100_000) return null;
     }
-    const validated = normalizeSemanticPlan(JSON.parse(output), originalPrompt);
+    const raw = JSON.parse(output);
+    const inference = inferenceSchema.safeParse(raw);
+    const repaired = inference.success ? repairSemanticDraft(inference.data, originalPrompt) : null;
+    const validated = repaired ? normalizeSemanticPlan(repaired.raw, originalPrompt) : { ok: false as const, issues: inference.success ? ["Contrato inválido"] : inference.error.issues.map((i) => i.path.join(".")).slice(0, 12) };
     if (!validated.ok) {
       // Only fixed validator categories/structural paths; never log prompt, labels or provider output.
       console.warn("[saas-planner] Contrato rejeitado", validated.issues.map((issue) => {
         const category = issue.split(":")[0] ?? "Validação";
         if (/^(?:screens|entities|dashboard|questions|version|intent)(?:\.[a-z_0-9]+)*$/.test(category)) return category;
-        return /^(?:Apresentação proibida|Planos proibidos|Tela\/rota repetida|Entidade inexistente|Tela sem entidade|Dados de cadastro exigem acesso autenticado|Painel exige acesso autenticado|Campos repetidos|Campo inexistente|Árvore de composição inválida|Zona órfã\/cíclica|Zona excede colunas|Zona sem entidade|Zona sem indicadores|Zona sem filtros|Zona sem ficha|Indicadores repetidos|Filtros repetidos|Composição de dados exige autenticação|Indicador sem entidade|Operando inválido|Filtro sem opções reais|Ficha com campos repetidos|Ficha com campo inexistente|Conteúdo sem evidência literal|Conteúdo público não comprovado|Destino inexistente|Ação sem cadastro válido|Cadastro sem tela|Nenhum cadastro válido\.|O planejador SaaS não pode mudar a intenção do projeto\.|Campo explícito ausente\/alterado|Etapas explícitas alteradas|Composição explícita alterada|Indicador solicitado ausente|Entidades, campos ou métricas inválidos\.)$/.test(category)
+        return /^(?:Apresentação proibida|Planos proibidos|Tela\/rota repetida|Entidade inexistente|Tela sem entidade|Dados de cadastro exigem acesso autenticado|Painel exige acesso autenticado|Campos repetidos|Campo inexistente|Árvore de composição inválida|Zona órfã\/cíclica|Zona excede colunas|Zona sem entidade|Zona sem indicadores|Zona sem filtros|Zona sem ficha|Indicadores repetidos|Filtros repetidos|Composição de dados exige autenticação|Indicador sem entidade|Operando inválido|Filtro sem opções reais|Ficha com campos repetidos|Ficha com campo inexistente|Conteúdo sem evidência literal|Conteúdo público não comprovado|Destino inexistente|Ação sem cadastro válido|Cadastro sem tela|Nenhum cadastro válido\.|O planejador SaaS não pode mudar a intenção do projeto\.|Campo explícito ausente\/alterado|Etapas explícitas alteradas|Composição explícita alterada|Indicador solicitado ausente|Entidades, campos ou métricas inválidos\.|Composição operacional ausente|Raiz não é container|Composição sem registros|Dados sem zona|Normalização alteraria o contrato|Capacidade repetida|Requisito repetido|Capacidade sem requisito|Requisito sem evidência literal|Requisito sem especificação|Pendência sem pergunta|Referência de requisito inválida|Trecho do pedido sem cobertura|Relação inválida|Vínculo de campo repetido|Checklist inválido|Anexo sem entidade|Regra inválida|Operandos de regra incompatíveis|Comparação inválida|Limiar sem evidência literal|Limiar incompatível|Etapa de regra inexistente)$/.test(category)
           ? category : "Regra de cadastro inválida";
       }));
       return null;
     }
-    return validated.plan;
+    return { ...validated.plan, ...(repaired?.repairs.length ? { planningRepairs: repaired.repairs } : {}) };
   } catch (e) {
     console.warn("[saas-planner] IA indisponível", e instanceof SyntaxError ? "JSON inválido" : "Falha de comunicação ou execução");
     return null;

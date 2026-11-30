@@ -5,6 +5,7 @@ import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
 import { excludes, productPurpose, requestedDashboard } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
+import { businessSchema, validateBusiness } from "./business-contract";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -38,7 +39,10 @@ const screen = z.object({
   kind: z.enum(["presentation", "dashboard", "list", "form", "detail", "settings", "auth"]),
   access: z.enum(["public", "authenticated"]), entity: label.nullable(),
   fields: z.array(label).max(12), blocks: z.array(block).max(16),
-  actions: z.array(z.object({ kind: z.enum(["navigate", "create", "update", "delete", "submit", "export"]), label, target: id.nullable() }).strict()).max(8),
+  actions: z.array(z.union([
+    z.object({ kind: z.literal("navigate"), label, target: id }).strict(),
+    z.object({ kind: z.enum(["create", "update", "delete", "submit", "export"]), label, target: z.null() }).strict(),
+  ])).max(8),
   composition: screenCompositionSchema.nullable().optional(), // old saved contracts stay valid
 }).strict();
 
@@ -46,18 +50,86 @@ export const SEMANTIC_VERSION = "nexora.semantic.v1" as const;
 export const semanticSchema = z.object({
   version: z.literal(SEMANTIC_VERSION), intent: z.enum(["website", "saas", "application"]),
   screens: z.array(screen).min(1).max(24), questions: z.array(text).max(8),
+  business: businessSchema.optional(), // legacy saved contracts remain readable
 }).strict();
 export const semanticPlanSchema = semanticSchema.extend({
   entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
   dashboard: z.array(z.object({ entity: label, kind: z.enum(["by_status", "sum_money", "funnel"]), title: label }).strict()).max(4),
 }).strict();
 export type SemanticContract = z.infer<typeof semanticSchema>;
-export type SemanticPlan = { requirements: Requirements; semantic: SemanticContract };
+export type SemanticPlan = { requirements: Requirements; semantic: SemanticContract; planningRepairs?: string[] };
 export type SemanticResult = { ok: true; plan: SemanticPlan } | { ok: false; issues: string[] };
+
+/** Structural repairs only: no new entity, business field, threshold, action or formula. */
+export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, prompt: string): { raw: z.infer<typeof semanticPlanSchema>; repairs: string[] } {
+  const draft = structuredClone(raw), repairs: string[] = [];
+  // Existing compiler already derives forms. Materialize only explicit, unambiguous
+  // form_/detail_ references to a declared list; arbitrary missing destinations still fail.
+  const targets = new Set(draft.screens.flatMap((s) => s.actions.filter((a) => a.kind === "navigate").map((a) => a.target)).filter((t): t is string => t !== null));
+  for (const target of targets) {
+    if (draft.screens.some((s) => s.id === target) || draft.screens.length >= 24) continue;
+    const match = /^(form|detail)_(.+)$/.exec(target);
+    if (!match) continue;
+    const list = draft.screens.find((s) => s.id === `list_${match[2]}` && s.kind === "list" && s.entity);
+    const e = draft.entities.find((e) => e.label === list?.entity);
+    if (!list || !e) continue;
+    const kind = match[1] === "form" ? "form" : "detail";
+    const path = `${list.path === "/" ? "" : list.path}/${kind === "form" ? "novo" : "ficha"}`;
+    if (path.length > 160 || draft.screens.some((s) => s.path === path)) continue;
+    draft.screens.push({ id: target, path, label: `${kind === "form" ? "Cadastrar" : "Ficha"} ${e.singular}`.slice(0, 80), purpose: e.label,
+      kind, access: "authenticated", entity: e.label, fields: e.fields.map((f) => f.label), blocks: [], actions: [],
+      composition: { version: "nexora.composition.v1", topology: `${kind === "form" ? "Cadastro" : "Inspeção"} de ${e.label}`, density: "comfortable", zones: [
+        { id: "root", parent: null, layout: "flow", columns: 1, span: 1, content: "container" },
+        { id: "fields", parent: "root", layout: "flow", columns: 1, span: 1, content: "records" },
+      ], metrics: [], facets: [], inspector: null },
+    });
+    repairs.push("referenced_entity_screen");
+  }
+  for (const s of draft.screens) {
+    for (const b of s.blocks) {
+      if (b.source !== "user_prompt") continue;
+      const at = prompt.toLocaleLowerCase("pt-BR").indexOf(b.text.toLocaleLowerCase("pt-BR"));
+      if (at < 0) continue; // unverifiable copy is still rejected, never invented
+      const literal = prompt.slice(at, at + b.text.length);
+      if (b.text !== literal || !b.evidence || !prompt.includes(b.evidence) || !b.evidence.includes(literal)) {
+        b.text = literal; b.evidence = literal; repairs.push("literal_copy_reference");
+      }
+    }
+    const c = s.composition;
+    if (!c) continue;
+    const roots = c.zones.filter((z) => z.parent === null && z.content === "container");
+    const root = roots[0];
+    if (roots.length !== 1 || !root) continue;
+    for (const content of ["metrics", "facets", "inspector"] as const) {
+      const hasData = content === "metrics" ? c.metrics.length > 0 : content === "facets" ? c.facets.length > 0 : c.inspector !== null;
+      if (hasData && !c.zones.some((z) => z.content === content) && c.zones.length < 24) {
+        let id = `bind_${content}`;
+        while (c.zones.some((z) => z.id === id)) id += "_a";
+        if (id.length > 40) continue;
+        c.zones.push({ id, parent: root.id, layout: "flow", columns: 1, span: 1, content });
+        repairs.push("missing_data_zone");
+      }
+      if (!hasData) {
+        const before = c.zones.length;
+        c.zones = c.zones.filter((z) => z.content !== content || c.zones.some((child) => child.parent === z.id));
+        if (before !== c.zones.length) repairs.push("empty_data_zone");
+      }
+    }
+  }
+  if (draft.business) {
+    for (const r of draft.business.requirements) for (const relation of draft.business.relations) {
+      if (r.fields.some((f) => f.entity === relation.from.entity && f.field === relation.from.field) && !r.capabilities.includes(relation.id) && r.capabilities.length < 16) {
+        r.capabilities.push(relation.id); repairs.push("relation_field_reference");
+      }
+    }
+  }
+  return { raw: draft, repairs: [...new Set(repairs)] };
+}
 
 /** Reject broken references, executable payloads and unproven public content before persistence. */
 export function validateSemantic(semantic: SemanticContract, req: Requirements, prompt: string): string[] {
   const issues: string[] = [];
+  if (semantic.business) issues.push(...validateBusiness(semantic.business, req, semantic.screens, prompt));
   const ids = new Set<string>(), paths = new Set<string>();
   const findEntity = (name: string | null) => req.entities.find((e) => e.slug === name || e.label === name);
   for (const s of semantic.screens) {
@@ -73,9 +145,15 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
     if (new Set(s.fields).size !== s.fields.length) issues.push(`Campos repetidos: ${s.id}`);
     for (const f of s.fields) if (!entity?.fields.some((v) => v.name === f || v.label === f)) issues.push(`Campo inexistente: ${s.id}.${f}`);
     const c = s.composition;
+    if (semantic.business && (["list", "form", "detail", "dashboard"].includes(s.kind) || s.entity) && !c) issues.push(`Composição operacional ausente: ${s.id}`);
     if (c) {
       const zones = new Map(c.zones.map((z) => [z.id, z]));
       if (zones.size !== c.zones.length || c.zones.filter((z) => z.parent === null).length !== 1) issues.push(`Árvore de composição inválida: ${s.id}`);
+      if (c.zones.some((z) => z.parent === null && z.content !== "container")) issues.push(`Raiz não é container: ${s.id}`);
+      if (semantic.business) {
+        if (s.entity && !c.zones.some((z) => z.content === "records")) issues.push(`Composição sem registros: ${s.id}`);
+        if (c.metrics.length && !c.zones.some((z) => z.content === "metrics") || c.facets.length && !c.zones.some((z) => z.content === "facets") || c.inspector && !c.zones.some((z) => z.content === "inspector")) issues.push(`Dados sem zona: ${s.id}`);
+      }
       for (const zone of c.zones) {
         const visited = new Set([zone.id]);
         let parent = zone.parent;
@@ -136,6 +214,14 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
   if (!req) return { ok: false, issues: ["Nenhum cadastro válido."] };
   // Normalization must not silently drop a field/entity/metric requested in the manifest.
   const issues = validateSemantic(semantic, req, prompt);
+  // Reject lossy normalization rather than certifying a modified AI response.
+  for (const e of entities) {
+    const actual = req.entities.find((n) => n.label === e.label);
+    if (!actual || actual.singular !== e.singular || actual.view !== e.view || e.fields.some((f) => {
+      const a = actual.fields.find((v) => v.label === f.label);
+      return !a || a.type !== f.type || a.required !== f.required || JSON.stringify(a.options ?? null) !== JSON.stringify(f.options);
+    })) issues.push("Normalização alteraria o contrato");
+  }
   if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");
   for (const expected of declaredEntities(prompt)) {
     const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);

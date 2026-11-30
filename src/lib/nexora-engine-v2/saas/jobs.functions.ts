@@ -6,6 +6,8 @@ import { parseRequirements, compileEntitySchema, type Requirements } from "../st
 import { nativeSemanticPlan } from "./semantic-contract";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
+import { planningHold, type PlanningHold } from "./business-contract";
+import { semanticSchema, validateSemantic } from "./semantic-contract";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
 const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
@@ -41,7 +43,15 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const original = String(job.data.prompt ?? "");
     const ai = job.repairs === 0 ? await planSaasContractWithAi(prompt, original) : null;
     const plan = ai ?? nativeSemanticPlan(parseRequirements(original), original);
-    return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planner: ai ? "ai" : "native" } };
+    if (!ai?.semantic.business) return { ok: false, hold: true, issues: ["A leitura completa do pedido não foi validada. Nenhuma entrega foi autorizada."], data: { req: plan.requirements, semantic: plan.semantic, planner: "native", planningHold: { kind: "invalid", questions: [], reasons: ["O planejador não devolveu uma especificação completa válida; o rascunho nativo não substitui essa validação."] } } };
+    return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: ai ? "ai" : "native" } };
+  }
+  // Every mutation/delivery entry point rechecks the same gate, including resumed jobs.
+  if (["guard", "schema", "migrate", "screens", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {
+    const parsed = semanticSchema.safeParse(job.data.semantic);
+    const invalid = !parsed.success || !req || validateSemantic(parsed.data, req, String(job.data.prompt ?? "")).length > 0;
+    const hold = invalid || !parsed.success ? { kind: "invalid", questions: [], reasons: ["Contrato inválido."] } : planningHold(parsed.data);
+    if (hold) return { ok: false, hold: true, issues: [...hold.questions, ...hold.reasons], data: { planningHold: hold } };
   }
   if (!req && ["guard", "schema", "migrate", "screens"].includes(step)) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
   if (step === "guard" && req) { const g = guardRequirements(req); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
@@ -126,19 +136,42 @@ export const saasStepRunner: StepRunner = async (step, job) => {
   return { ok: true };
 };
 
-export const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [] });
+export const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null });
 
 export const startSaasJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { prompt: string; slug?: string; projectId?: string }) => ({ prompt: String(d.prompt).slice(0, 8000), slug: String(d.slug ?? "app").slice(0, 40), projectId: d.projectId && /^[0-9a-f-]{36}$/i.test(d.projectId) ? d.projectId : undefined }))
+  .inputValidator((d: { prompt: string; slug?: string; projectId?: string }) => {
+    if (!String(d.prompt).trim() || String(d.prompt).length > 8000) throw new Error("O pedido deve conter entre 1 e 8000 caracteres; nada será cortado.");
+    return { prompt: String(d.prompt), slug: String(d.slug ?? "app").slice(0, 40), projectId: d.projectId && /^[0-9a-f-]{36}$/i.test(d.projectId) ? d.projectId : undefined };
+  })
   .handler(async ({ data, context }) => {
     if (data.projectId) {
       const { data: own } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
       if (!own) throw new Error("Projeto não encontrado.");
     }
-    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, step: "enrich", data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId } }).select("id").single();
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, step: "enrich", data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId, planningVersion: 2 } }).select("id").single();
     if (error) throw new Error("Não foi possível iniciar.");
     return { id: row.id };
+  });
+
+/** Only explicit owner answers resume planning; holds never consume automatic repair attempts. */
+export const answerSaasQuestions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; answer: string }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.id) || !d.answer.trim() || d.answer.length > 3000) throw new Error("Resposta inválida.");
+    return { id: d.id, answer: d.answer.trim() };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: row } = await context.supabase.from("nx_saas_jobs").select("data,updated_at,step").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    const current = (row?.data ?? {}) as Record<string, unknown>;
+    const hold = current.planningHold as PlanningHold | undefined;
+    if (!row || hold?.kind !== "needs_input" || row.step === "done" || row.step === "failed") throw new Error("Este pedido não aguarda respostas.");
+    const prompt = `${String(current.prompt ?? "")}\nEsclarecimentos do dono:\n${data.answer}`;
+    if (prompt.length > 8000) throw new Error("O pedido com a resposta excede 8000 caracteres; nenhuma informação foi cortada.");
+    const next = { ...current, prompt, planningHold: null, semantic: null, req: null, _lock: null, planningVersion: 2 };
+    const { data: saved, error } = await context.supabase.from("nx_saas_jobs").update({ step: "plan", repairs: 0, issues: [], data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", row.updated_at).select("id").maybeSingle();
+    if (error || !saved) throw new Error("O pedido mudou; recarregue antes de responder novamente.");
+    return { id: saved.id };
   });
 
 export const advanceSaasJob = createServerFn({ method: "POST" })

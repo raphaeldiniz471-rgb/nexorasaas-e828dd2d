@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { advanceSaasJob, saasJobHtml, polishSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { captureSaasShot } from "./saas-visual-shot";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import type { PlanningHold } from "@/lib/nexora-engine-v2/saas/business-contract";
 
 const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
@@ -17,17 +20,24 @@ const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design
  * Tela de construção do SaaS (falsa terminação): cobre a prévia enquanto o navegador avança a fila em
  * etapas curtas no servidor; some só quando o SaaS completo foi salvo (entrega única).
  */
-export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens: string[]) => void }) {
+export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?: (screens: string[]) => void; onDismiss?: () => void }) {
   const advance = useServerFn(advanceSaasJob);
   const getHtml = useServerFn(saasJobHtml);
   const polish = useServerFn(polishSaasJob);
-  const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string }>({ step: "plan", progress: 3, issues: [] });
+  const answerQuestions = useServerFn(answerSaasQuestions);
+  const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null }>({ step: "plan", progress: 3, issues: [] });
+  const [answer, setAnswer] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [answerError, setAnswerError] = useState("");
+  const [revision, setRevision] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
     let stop = false, fails = 0;
+    const controller = new AbortController();
     type V = Awaited<ReturnType<typeof advance>>;
     const finish = async (r: V) => {
+        if (r.hold) return true;
         if (r.step === "done") {
           // Revisão visual: foto da tela → IA corrige; qualquer falha ou demora entrega como está.
           setS({ ...r, step: "deliver", progress: 96, label: "Conferindo a entrega" });
@@ -41,7 +51,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
           ]);
           if (!stop) done.current?.(r.screens);
         }
-        else if (r.step === "failed") setTimeout(() => !stop && done.current?.([]), 2500); // entrega o que já existe
+        else if (r.step === "failed") return true;
         else return false;
         return true;
     };
@@ -55,7 +65,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
         if (!(await finish(r))) setTimeout(tick, 600);
       } catch {
         if (stop) return;
-        if (++fails >= 5) done.current?.([]); else setTimeout(tick, 3000);
+        if (++fails >= 5) setS((v) => ({ ...v, step: "failed", issues: ["A conexão foi interrompida. A entrega não foi confirmada."] })); else setTimeout(tick, 3000);
       }
     };
     // Principal: resposta contínua até o navegador; a conexão nunca fica muda.
@@ -63,7 +73,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
       let last: V | null = null;
       try {
         const { data: ses } = await supabase.auth.getSession();
-        const res = await fetch("/api/saas-job-stream", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ses.session?.access_token ?? ""}` }, body: JSON.stringify({ id }) });
+        const res = await fetch("/api/saas-job-stream", { method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${ses.session?.access_token ?? ""}` }, body: JSON.stringify({ id }) });
         if (!res.ok || !res.body) throw new Error("stream");
         const rd = res.body.getReader(), dec = new TextDecoder();
         let buf = "";
@@ -83,16 +93,16 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
       if (stop) return;
       if (!last || !(await finish(last))) tick();
     })();
-    return () => { stop = true; };
-  }, [id, advance, getHtml, polish]);
+    return () => { stop = true; controller.abort(); };
+  }, [id, advance, getHtml, polish, revision]);
   const at = ORDER.indexOf(s.step);
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-background/95 p-6 backdrop-blur" role="status" aria-live="polite">
-      <div className="w-full max-w-sm space-y-5 text-left">
+      <div className="max-h-[85dvh] w-full max-w-sm space-y-5 overflow-y-auto text-left">
         <div className="mx-auto h-14 w-14 animate-pulse rounded-2xl border border-primary/40 bg-primary/10" />
         <div className="text-center">
-          <div className="text-lg font-bold text-foreground">Construindo seu SaaS</div>
-          <p className="mt-1 text-sm text-muted-foreground">{s.label ?? "Preparando"}…</p>
+          <div className="text-lg font-bold text-foreground">{s.hold ? "Construção pausada" : "Construindo seu SaaS"}</div>
+          <p className="mt-1 text-sm text-muted-foreground">{s.hold ? "A entrega ainda não foi autorizada." : `${s.label ?? "Preparando"}…`}</p>
         </div>
         <Progress value={Math.max(3, s.progress)} />
         <ul className="space-y-2 text-sm">
@@ -108,7 +118,24 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
             );
           })}
         </ul>
+        {s.hold && <div className="space-y-3 text-sm">
+          <ul className="list-inside list-disc space-y-2 break-words">{[...s.hold.questions, ...s.hold.reasons].map((q) => <li key={q}>{q}</li>)}</ul>
+          {s.hold.kind === "needs_input" && <form className="space-y-3" onSubmit={async (event) => {
+            event.preventDefault(); setSaving(true); setAnswerError("");
+            try {
+              await answerQuestions({ data: { id, answer } });
+              setAnswer(""); setS({ step: "plan", progress: 3, issues: [] }); setRevision((n) => n + 1);
+            } catch (e) { setAnswerError(e instanceof Error ? e.message : "Não foi possível salvar a resposta."); }
+            finally { setSaving(false); }
+          }}>
+            <label htmlFor="saas-answer">Sua resposta</label>
+            <Textarea id="saas-answer" value={answer} onChange={(e) => setAnswer(e.target.value)} maxLength={3000} required disabled={saving} />
+            <Button type="submit" disabled={saving || !answer.trim()}>{saving ? "Salvando…" : "Responder e continuar"}</Button>
+            {answerError && <p role="alert" className="text-destructive">{answerError}</p>}
+          </form>}
+        </div>}
         {s.step === "failed" && <p className="text-center text-sm text-destructive">A criação não foi concluída; confira os detalhes antes de usar o projeto.</p>}
+        {(s.hold || s.step === "failed") && onDismiss && <Button variant="outline" onClick={onDismiss}>Voltar ao projeto</Button>}
       </div>
     </div>
   );

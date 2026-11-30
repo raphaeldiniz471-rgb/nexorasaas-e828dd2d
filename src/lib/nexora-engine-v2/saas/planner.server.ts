@@ -24,7 +24,7 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
   try {
     const schema = await zodSchema(semanticPlanSchema).jsonSchema;
     const result = await streamChatCompletion({
-      model: "google/gemini-3.8-flash",
+      model: "openai/gpt-5.4-mini",
       messages: [{ role: "system", content: `${SYSTEM}\nContrato JSON obrigatório: ${JSON.stringify(schema)}` }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt.slice(0, 8000), planning_context: prompt.slice(0, 8000) }) }],
       response_format: { type: "json_object" }, // saída JSON; a validação estrita nativa continua sendo obrigatória
     }, { maxRetries: 0, signal: AbortSignal.timeout(25_000) });

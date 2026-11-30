@@ -49,10 +49,19 @@ export function guessType(label: string): FieldType {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Prose examples/operational explanations are not literal column declarations. */
+function parentheticalDeclaration(prefix: string, body: string): boolean {
+  const context = prefix.split(/\b(?:para|por)\b/i);
+  if (context.length > 1 && !/\b(?:com|cadastros?|gest[aã]o|controle|m[oó]dulos?|campos)\b/i.test(context.at(-1) ?? "")) return false;
+  return !/(?:^|[,;])[^,;]*\/[^,;]*\b(?:com|sem)\s+/i.test(body);
+}
+
 /** Campos explícitos: "Clientes (nome, e-mail, telefone)" ou "cadastro de clientes com nome, e-mail e telefone". */
 function explicitFields(prompt: string, word: string): Field[] | null {
   const w = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const m = prompt.match(new RegExp(`${w}\\s*\\(([^)]{2,200})\\)`, "i")) ?? prompt.match(new RegExp(`${w}\\s+com\\s+(?:os\\s+campos\\s+)?([^.;\\n]{2,200})`, "i"));
+  const parenthetical = prompt.match(new RegExp(`${w}\\s*\\(([^)]{2,200})\\)`, "i"));
+  const m = parenthetical && parentheticalDeclaration(prompt.slice(0, parenthetical.index).split(/[.;\n]/).at(-1) ?? "", parenthetical[1] ?? "")
+    ? parenthetical : prompt.match(new RegExp(`${w}\\s+com\\s+(?:os\\s+campos\\s+)?([^.;\\n]{2,200})`, "i"));
   if (!m) return null;
   const parts = m[1].split(/,|\s+e\s+/).map((p) => p.trim().replace(/^(o|a|os|as|seu|sua)\s+/i, "")).filter((p) => p && p.length <= 40);
   if (parts.length < 2) return null;
@@ -78,6 +87,7 @@ function readFields(source: string): Field[] {
 export function declaredEntities(prompt: string): Entity[] {
   const out: Entity[] = [];
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
+    if (!parentheticalDeclaration(m[1] ?? "", m[2] ?? "")) continue;
     const words = (m[1]?.split(/[:,;.]/).pop() ?? "").trim().replace(/^[^\n]*?\b(?:e|com|de|da|do|os|as|m[oó]dulos?(?:\s+de)?|cadastros?(?:\s+de)?|gest[aã]o\s+de|controle\s+de)\s+/i, "").trim().replace(/^(?:cadastro|gest[aã]o|controle|m[oó]dulo)\s+de\s+/i, "");
     if (!words || words.split(/\s+/).length > 3) continue;
     // Requisito técnico/visual não é cadastro: "Totalmente responsivo (desktop, mobile)" nunca vira tela.

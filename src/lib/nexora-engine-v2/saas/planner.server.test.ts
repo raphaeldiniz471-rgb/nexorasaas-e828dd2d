@@ -30,7 +30,9 @@ describe("planejador semântico integrado", () => {
     expect(result?.semantic.version).toBe(SEMANTIC_VERSION);
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream.mock.calls[0]?.[0].model).toBe("openai/gpt-5.4-mini");
-    expect(stream.mock.calls[0]?.[0].response_format).toEqual({ type: "json_object" });
+    const format = stream.mock.calls[0]?.[0].response_format;
+    expect(format).toMatchObject({ type: "json_schema", json_schema: { name: "nexora_saas_plan", strict: true } });
+    expect(format.json_schema.schema.properties.screens.items.required).toContain("composition");
     expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
     expect(timeout).toHaveBeenCalledWith(25_000);
   });
@@ -62,10 +64,30 @@ describe("planejador semântico integrado", () => {
     expect(stream).toHaveBeenCalledTimes(1);
   });
   it("conteúdo recebido com cadastro sem tela é rejeitado antes da compilação", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     stream.mockReset();
     const raw = plan();
     stream.mockResolvedValueOnce(chunks({ ...raw, screens: raw.screens.filter((s) => !s.entity) }));
     expect(await planSaasContractWithAi(prompt)).toBeNull();
+    expect(warn).toHaveBeenCalledWith("[saas-planner] Contrato rejeitado", expect.arrayContaining(["Cadastro sem tela"]));
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("diagnóstico estrutural aponta o caminho sem registrar o conteúdo rejeitado", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stream.mockReset();
+    const raw = plan();
+    stream.mockResolvedValueOnce(chunks({ ...raw, screens: raw.screens.map((s, i) => i ? s : { ...s, kind: "DADO_PRIVADO" }) }));
+    expect(await planSaasContractWithAi(prompt)).toBeNull();
+    expect(warn).toHaveBeenCalledWith("[saas-planner] Contrato rejeitado", ["screens.0.kind"]);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("DADO_PRIVADO");
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("falha de comunicação não expõe mensagem do provedor nem repete a chamada", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stream.mockReset(); stream.mockRejectedValueOnce(new Error("CREDENCIAL_PRIVADA"));
+    expect(await planSaasContractWithAi(prompt)).toBeNull();
+    expect(warn).toHaveBeenCalledWith("[saas-planner] IA indisponível", "Falha de comunicação ou execução");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("CREDENCIAL_PRIVADA");
     expect(stream).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { JSDOM } from "jsdom";
-import { parseRequirements } from "../structure";
+import { declaredEntities, parseRequirements } from "../structure";
 import { inferAnatomy } from "./composition";
 import { excludes, productPurpose } from "./prompt-rules";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
@@ -57,6 +57,15 @@ describe("leitor nativo fiel ao pedido", () => {
   it("uma declaração explícita não é substituída por campos do léxico", () => {
     const r = parseRequirements("SaaS. Pacientes (nome, queixa, data)");
     expect(r.entities[0]?.fields.map((f) => f.name)).toEqual(["nome", "queixa", "data"]);
+  });
+  it("exemplos de máquinas e explicação de vistoria não viram campos explícitos", () => {
+    const p = "SaaS para locadora de máquinas pesadas (escavadeiras, pás carregadeiras, caminhões). Preciso de controle de frota por horímetro e status (disponível, em obra, em manutenção), checklists de vistoria (saída/devolução com fotos e itens checados).";
+    expect(declaredEntities(p)).toEqual([]);
+  });
+  it("listas literais de campos e opções sobrevivem ao filtro de prosa", () => {
+    const r = declaredEntities("SaaS para locadoras com Equipamentos (Nome, Horímetro, Status: Disponível/Em obra/Em manutenção). Vistorias (Máquina, Tipo: Saída/Devolução, Itens checados).");
+    expect(r.map((e) => e.fields.map((f) => f.label))).toEqual([["Nome", "Horímetro", "Status"], ["Máquina", "Tipo", "Itens checados"]]);
+    expect(r[1]?.fields[1]?.options).toEqual(["Saída", "Devolução"]);
   });
   it("status sem opções não inventa etapas", () => {
     expect(parseRequirements("SaaS. Tíquetes (assunto, status)").entities[0]?.fields.find((f) => f.name === "status")?.options).toBeUndefined();

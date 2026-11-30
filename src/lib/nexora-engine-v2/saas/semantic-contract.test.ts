@@ -66,6 +66,14 @@ describe("contrato semântico v1", () => {
     const m = manifest(); m.screens[1].access = "public";
     expect(normalizeSemanticPlan(m, prompt).ok).toBe(false);
   });
+  it("formulário de autenticação nativo não autoriza submit genérico sem entidade", () => {
+    const login = { id: "login", path: "/login", label: "Conta", purpose: "Acesso", kind: "auth", access: "public", entity: null, fields: [], blocks: [], actions: [{ kind: "submit", label: "Entrar", target: null }] };
+    const m = { ...manifest(), screens: [...manifest().screens, login] };
+    const rejected = normalizeSemanticPlan(m, prompt);
+    expect(rejected).toEqual({ ok: false, issues: ["Ação sem cadastro válido: login"] });
+    login.actions = [];
+    expect(normalizeSemanticPlan(m, prompt).ok).toBe(true);
+  });
   it("persistência preserva contrato no #nx-data sem alterar a execução existente", () => {
     const r = normalizeSemanticPlan(manifest(), prompt);
     if (!r.ok) throw new Error(r.issues.join("; "));

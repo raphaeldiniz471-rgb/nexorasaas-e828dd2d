@@ -13,7 +13,7 @@ import { semanticSchema, validateSemantic, type SemanticContract, type SemanticP
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
 import { presentationModel } from "./presentation";
-import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS } from "./screen-synthesis";
+import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS } from "./screen-synthesis";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -178,7 +178,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-public-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--sp-5);padding-block:var(--sp-7);border-top:1px solid var(--nx-border);font-size:var(--fs-m1);color:var(--nx-text-muted)}.nx-public-footer nav{display:flex;flex-wrap:wrap;gap:var(--sp-5)}
 @media(max-width:860px){.nx-commercial .nx-hero{padding-block:var(--sp-7)}.nx-commercial .nx-hero h1{font-size:var(--fs-4)}.nx-commercial .nx-cover{padding:var(--sp-5);min-height:380px}.nx-commercial .nx-top{gap:var(--sp-3)}.nx-commercial .nx-top .nx-btn{padding-inline:var(--sp-3)}.nx-commercial .nx-frame-in{grid-template-columns:minmax(0,1fr)}.nx-commercial .nx-frame-side{display:none}.nx-commercial .nx-frame-main{padding:var(--sp-4)}.nx-preview-head{flex-wrap:wrap}.nx-commercial .nx-product-section{padding-block:var(--sp-7)}.nx-commercial .nx-product-section h2,.nx-public-close h2{font-size:var(--fs-3)}.nx-public-close{display:block;padding-block:var(--sp-7)}.nx-public-close .nx-cta{max-width:100%;margin-top:var(--sp-5)}.nx-commercial .nx-cta .nx-btn{flex:1 1 150px}.nx-public-preview>header{flex-wrap:wrap}.nx-commercial .nx-feat{padding:var(--sp-5)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  return { palette: paletteToCss(pal), css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+  return { palette: paletteToCss(pal), css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);

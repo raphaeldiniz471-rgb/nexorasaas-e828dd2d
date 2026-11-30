@@ -60,7 +60,7 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
   for (const c of b.checklists) {
     const rel = b.relations.find((r) => r.id === c.parentRelation);
     const checked = field({ entity: c.entity, field: c.checkedField });
-    if (!entity(c.entity) || !rel || entity(rel.from.entity) !== entity(c.entity) || field({ entity: c.entity, field: c.itemField })?.type !== "text" || checked?.type !== "status" || !checked.options?.includes(c.checkedValue)) issues.push("Checklist inválido");
+    if (!entity(c.entity) || !rel || entity(rel.from.entity) !== entity(c.entity) || field({ entity: c.entity, field: c.itemField })?.type !== "text" || checked?.type !== "status" || checked.options?.length !== 2 || !checked.options.includes(c.checkedValue)) issues.push("Checklist inválido");
   }
   for (const a of b.attachments) if (!entity(a.entity)) issues.push("Anexo sem entidade");
   for (const r of b.rules) {
@@ -80,17 +80,14 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
   return [...new Set(issues)];
 }
 
-/** Installed execution support only. Blocks 2–3 must explicitly implement each new capability. */
+/** Installed execution support only; scheduled checks need an explicit scheduler and remain blocked. */
 export function planningHold(semantic: { business?: BusinessContract; questions: string[]; screens?: Array<{ composition?: unknown }> }): PlanningHold | null {
   const b = semantic.business;
   if (!b) return { kind: "invalid", questions: [], reasons: ["A leitura não comprovou cobertura do pedido."] };
   const questions = [...new Set([...semantic.questions, ...b.requirements.filter((r) => r.status === "needs_input").flatMap((r) => r.question ? [r.question] : [])])];
   if (questions.length) return { kind: "needs_input", questions, reasons: [] };
   const reasons = [
-    ...(b.relations.length ? ["Vínculos especificados; execução relacional depende dos próximos blocos."] : []),
-    ...(b.checklists.length ? ["Checklists especificados; execução depende dos próximos blocos."] : []),
-    ...(b.attachments.length ? ["Anexos especificados; envio seguro ainda não instalado neste fluxo."] : []),
-    ...(b.rules.length ? ["Alertas especificados; execução ainda não instalada neste fluxo."] : []),
+    ...(b.rules.some((r) => r.when === "scheduled") ? ["Alertas agendados exigem frequência e executor dedicados; ainda não instalados."] : []),
     ...b.requirements.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []),
   ];
   return reasons.length ? { kind: "unsupported", questions: [], reasons } : null;

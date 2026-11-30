@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/app-attachments")({ server: { 
     const d = parsed.data;
     const { appBusinessSession } = await import("@/lib/app-business.server");
     const session = await appBusinessSession(request, d.p);
-    if (!session) return reply({ error: "Entre novamente ou tente em instantes" }, 401);
+    if ("error" in session) return reply({ error: session.error }, session.status);
     const { db, userId, bindings, tables } = session;
     const table = tables[d.e];
     if (!table) return reply({ error: "Cadastro indisponível" }, 404);
@@ -53,10 +53,11 @@ export const Route = createFileRoute("/api/public/app-attachments")({ server: { 
     const { data: file } = await scope().eq("id", d.id).maybeSingle();
     if (!file) return reply({ error: "Anexo indisponível" }, 404);
     if (d.a === "remove") {
-      const { error } = await bucket.remove([file.path]);
-      if (error) return reply({ error: "Não foi possível remover o arquivo" }, 503);
       const removed = await files().delete().eq("id", file.id).eq("user_id", userId);
-      return removed.error ? reply({ error: "Não foi possível confirmar a remoção" }, 503) : reply({ ok: true });
+      if (removed.error) return reply({ error: "Não foi possível confirmar a remoção" }, 503);
+      const { error } = await bucket.remove([file.path]);
+      if (error) console.error("[app-attachments:orphan]", error.name);
+      return reply({ ok: true });
     }
     if (!file.ready) return reply({ error: "Anexo ainda não confirmado" }, 409);
     const { data, error } = await bucket.download(file.path);

@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
+import { attachmentMime } from "@/lib/app-attachments";
+import { planningHold } from "./business-contract";
+import { businessBindings, ruleMatches } from "./business-execution";
+import { manifest, prompt } from "./business-execution.fixture";
+import { normalizeSemanticPlan } from "./semantic-contract";
+import { compileSemanticApp } from "./visual-compiler";
+
+function plan() {
+  const r = normalizeSemanticPlan(manifest(), prompt);
+  if (!r.ok) throw new Error(r.issues.join("; "));
+  return r.plan;
+}
+function open() {
+  const p = plan(), html = compileSemanticApp({ brand: "LocaMaq", prompt, plan: p });
+  if (!html) throw new Error("Contrato inválido");
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://locamaq.test/#s-contratos", beforeParse(w) { w.scrollTo = () => {}; w.confirm = () => true; w.matchMedia = () => ({ matches: false }) as MediaQueryList; } });
+  const w = dom.window, d = w.document, slug = (label: string) => p.requirements.entities.find((e) => e.label === label)?.slug ?? "";
+  const store = (w as unknown as { nxStore: { put: (s: string, r: Record<string, unknown>) => boolean; del: (s: string, id: string) => boolean; list: (s: string) => Array<Record<string, unknown>> } }).nxStore;
+  return { p, w, d, store, slug, b: businessBindings(p.semantic.business, p.requirements) };
+}
+
+describe("execução das capacidades de negócio", () => {
+  it("vínculo vira seletor real e recusa registro inexistente", () => {
+    const x = open(), relation = x.b.relations.find((r) => r.id === "contrato_maquina");
+    if (!relation) throw new Error("Vínculo ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" });
+    x.d.querySelector<HTMLButtonElement>(`[data-nx-new="${relation.from}"]`)?.click();
+    const select = x.d.querySelector<HTMLSelectElement>(`dialog form [name="${relation.field}"]`);
+    expect(select?.tagName).toBe("SELECT");
+    expect([...(select?.options ?? [])].map((o) => o.textContent)).toContain("Escavadeira");
+    expect(x.store.put(relation.from, { id: "c1", titulo: "Contrato", [relation.field]: "inexistente" })).toBe(false);
+    expect(x.store.put(relation.from, { id: "c1", titulo: "Contrato", [relation.field]: "m1" })).toBe(true);
+    expect(x.d.querySelector("#s-contratos")?.textContent).toContain("Escavadeira");
+    x.w.close();
+  });
+  it("não exclui registro principal que ainda possui vínculos", () => {
+    const x = open(), relation = x.b.relations[0];
+    if (!relation) throw new Error("Vínculo ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" });
+    x.store.put(relation.from, { id: "c1", titulo: "Contrato", [relation.field]: "m1" });
+    expect(x.store.del(relation.to, "m1")).toBe(false);
+    expect(x.store.del(relation.from, "c1")).toBe(true);
+    expect(x.store.del(relation.to, "m1")).toBe(true);
+    x.w.close();
+  });
+  it("checklist salva o item marcado e desmarcado na vistoria correta", () => {
+    const x = open(), c = x.b.checklists[0], relation = x.b.relations.find((r) => r.to === c?.parent);
+    if (!c || !relation) throw new Error("Checklist ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" });
+    x.store.put(c.parent, { id: "v1", titulo: "Entrega", [relation.field]: "m1" });
+    x.store.put(c.entity, { id: "i1", [c.item]: "Pneus", [c.parentField]: "v1", [c.checked]: c.unchecked });
+    x.d.querySelector<HTMLButtonElement>(`[data-nx-checklist="${c.id}"][data-parent="v1"]`)?.click();
+    const box = x.d.querySelector<HTMLInputElement>('[data-business-check][data-record="i1"]');
+    if (!box) throw new Error("Item ausente");
+    box.checked = true; box.dispatchEvent(new x.w.Event("change", { bubbles: true }));
+    expect(x.store.list(c.entity)[0]?.[c.checked]).toBe(c.value);
+    const again = x.d.querySelector<HTMLInputElement>('[data-business-check][data-record="i1"]');
+    if (!again?.checked) throw new Error("Item marcado não redesenhado");
+    again.checked = false; again.dispatchEvent(new x.w.Event("change", { bubbles: true }));
+    expect(x.store.list(c.entity)[0]?.[c.checked]).toBe(c.unchecked);
+    x.w.close();
+  });
+  it("item do checklist com campo chamado Item é cadastrado pela própria vistoria", () => {
+    const x = open(), c = x.b.checklists[0], relation = x.b.relations.find((r) => r.to === c?.parent);
+    if (!c || !relation) throw new Error("Checklist ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" }); x.store.put(c.parent, { id: "v1", titulo: "Entrega", [relation.field]: "m1" });
+    x.d.querySelector<HTMLButtonElement>(`[data-nx-checklist="${c.id}"][data-parent="v1"]`)?.click();
+    x.d.querySelector<HTMLButtonElement>("[data-business-add]")?.click();
+    const form = [...x.d.querySelectorAll<HTMLFormElement>("dialog form")].pop(), item = form?.elements.namedItem(c.item);
+    if (!form || !(item instanceof x.w.HTMLInputElement)) throw new Error("Formulário ausente");
+    item.value = "Pneus"; form.dispatchEvent(new x.w.Event("submit", { bubbles: true, cancelable: true }));
+    expect(x.store.list(c.entity)[0]).toMatchObject({ [c.item]: "Pneus", [c.parentField]: "v1", [c.checked]: c.unchecked });
+    x.w.close();
+  });
+  it("alerta aparece só quando horímetro atinge a próxima revisão escrita no registro", () => {
+    const x = open(), rule = x.b.rules[0];
+    if (!rule?.field) throw new Error("Regra ausente");
+    x.store.put(rule.entity, { id: "m1", nome: "Escavadeira", [rule.left]: 499, [rule.field]: 500 });
+    expect(x.d.querySelector(".nx-business-alert")).toBeNull();
+    x.store.put(rule.entity, { id: "m1", nome: "Escavadeira", [rule.left]: 500, [rule.field]: 500 });
+    expect(x.d.querySelector(".nx-business-alert")?.textContent).toBe("Revisão necessária");
+    expect(ruleMatches(rule, { [rule.left]: null, [rule.field]: 500 })).toBe(false);
+    x.w.close();
+  });
+  it("fila mantém o cadastro principal antes do vinculado mesmo após edição", () => {
+    const x = open(), relation = x.b.relations[0];
+    if (!relation) throw new Error("Vínculo ausente");
+    const html = compileSemanticApp({ brand: "LocaMaq", prompt, plan: { ...x.p, requirements: { ...x.p.requirements, tables: Object.fromEntries(x.p.requirements.entities.map((e) => [e.slug, `sx_v2abc_${e.slug}`])) } } });
+    if (!html) throw new Error("Contrato inválido");
+    const project = "11111111-1111-4111-8111-111111111111", token = Buffer.from(JSON.stringify({ p: project, k: "s", u: "u1", x: 9999999999 })).toString("base64url") + ".sig";
+    const dom = new JSDOM(html.replace("</head>", `<meta name="nx-app" content="${project}" data-api="https://api.test"></head>`), { runScripts: "dangerously", url: "https://locamaq.test/#s-contratos", beforeParse(w) { w.scrollTo = () => {}; w.localStorage.setItem(`nx-sess:${project}`, JSON.stringify({ s: token })); w.fetch = (() => new Promise(() => {})) as unknown as typeof fetch; } });
+    const s = (dom.window as unknown as { nxStore: typeof x.store }).nxStore;
+    s.put(relation.to, { id: "parent", nome: "A" }); s.put(relation.to, { id: "other", nome: "B" }); s.put(relation.from, { id: "child", titulo: "C", [relation.field]: "other" }); s.put(relation.to, { id: "other", nome: "B2" });
+    const queue = JSON.parse(Object.entries(dom.window.localStorage).find(([k]) => k.endsWith("~q"))?.[1] ?? "[]") as Array<{ id: string }>;
+    expect(queue.map((q) => q.id)).toEqual(["parent", "other", "child"]);
+    dom.window.close(); x.w.close();
+  });
+  it("aceita somente bytes reais de imagem/PDF e libera capacidades instaladas", () => {
+    expect(attachmentMime(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]))).toBe("application/pdf");
+    expect(attachmentMime(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+    const p = plan();
+    expect(planningHold(p.semantic)).toBeNull();
+    p.semantic.business?.rules.forEach((r) => { r.when = "scheduled"; });
+    expect(planningHold(p.semantic)?.kind).toBe("unsupported");
+  });
+});

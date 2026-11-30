@@ -28,7 +28,8 @@ export function entityContext(prompt: string, label: string): string {
     // Inline "Label (campos)" declaration: its own paragraph plus sentences elsewhere naming it,
     // never the following entities' declarations.
     if (rest[heading[0].length] === "(") {
-      const stop = /\n\s*\n|\n(?=\s*[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}\s*\()/.exec(rest);
+      // Numbered/bulleted siblings ("3. Viagens (") end this entity too: their instructions never leak.
+      const stop = /\n\s*\n|\n(?=\s*(?:#{1,6}\s*|\d{1,3}[.)]\s*|[-*•]\s*)?[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}\s*\()/.exec(rest);
       if (!stop) return rest;
       const mentions = `${prompt.slice(0, heading.index)}\n${rest.slice(stop.index)}`.split(/[\n.]+/).filter((line) => new RegExp(`\\b${word}\\b`, "i").test(line));
       return [rest.slice(0, stop.index), ...mentions].join("\n");
@@ -70,7 +71,7 @@ export function requestedDashboard(prompt: string, entities: Entity[]): DashWidg
   for (const line of lines) {
     if (!/faturamento|soma|total (?:financeiro|dos? valores|de valores)/i.test(line) || /sem\s+(?:faturamento|soma)|n[aã]o\s+(?:calcule|somar)/i.test(line)) continue;
     const monetary = entities.filter((e) => e.fields.some((f) => f.type === "money"));
-    const named = monetary.filter((e) => plain(line).includes(plain(e.label)));
+    const named = monetary.filter((e) => [e.label, e.singular].some((n) => n && plain(line).includes(plain(n))));
     const targets = named.length ? named : monetary.length === 1 ? monetary : [];
     for (const e of targets) if (!dash.some((d) => d.entity === e.slug)) dash.push({ entity: e.slug, kind: "sum_money", title: `Total · ${e.label}` });
   }

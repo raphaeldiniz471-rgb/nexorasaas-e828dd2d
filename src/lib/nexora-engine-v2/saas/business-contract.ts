@@ -30,8 +30,15 @@ export type PlanningHold = { kind: "needs_input" | "unsupported" | "invalid"; qu
 
 /** Preserve every source paragraph/sentence, including the end; never silently truncate a prompt. */
 export function sourceClauses(prompt: string): string[] {
-  return prompt.split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ú])/u).map((s) => s.trim()).filter((s) => s && s !== "Esclarecimentos do dono:"); // marker added by the answer flow, not owner text
+  const clauses = prompt.split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Ú])/u)
+    // List markers ("1.", "-") are layout, not requirements: the clause is the text after them.
+    .map((s) => s.trim().replace(/^(?:\d{1,3}[.)]|[-*•])\s+/u, "").trim())
+    .filter((s) => s && !/^(?:\d{1,3}[.)]|[-*•])$/u.test(s) && s !== "Esclarecimentos do dono:"); // marker added by the answer flow, not owner text
+  // A short heading ending in ":" only introduces the lines below it; the last clause always stays.
+  return clauses.filter((s, i) => i === clauses.length - 1 || !/^[^.!?:]{1,60}:$/u.test(s));
 }
+/** Same text ignoring letter case and spacing: evidence copied with another capitalisation still proves it. */
+const loose = (v: string) => v.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
 
 export function validateBusiness(b: BusinessContract, req: Requirements, screens: Array<{ id: string; entity: string | null }>, prompt: string): string[] {
   const issues: string[] = [];
@@ -50,7 +57,8 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
     if (r.screens.some((id) => !screens.some((s) => s.id === id)) || r.fields.some((f) => !field(f)) || r.capabilities.some((id) => !caps.some((c) => c.id === id))) issues.push("Referência de requisito inválida");
   }
   for (const clause of sourceClauses(prompt)) {
-    if (!b.requirements.some((r) => r.evidence.includes(clause)) && !clause.split(/(?<=[,;:])\s+/).every((part) => b.requirements.some((r) => r.evidence.includes(part)))) issues.push("Trecho do pedido sem cobertura");
+    const covered = (part: string) => b.requirements.some((r) => loose(r.evidence).includes(loose(part)));
+    if (!covered(clause) && !clause.split(/(?<=[,;:])\s+/).every(covered)) issues.push("Trecho do pedido sem cobertura");
   }
   for (const r of b.relations) {
     const f = field(r.from);
@@ -82,9 +90,10 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
 
 /** Numbers as written in Brazilian prompts: "5.000" and "1.250,50" are 5000 and 1250.5. */
 export function writtenNumbers(text: string): number[] {
-  return [...text.matchAll(/\d[\d.,]*\d|\d/g)].map((m) => {
-    const t = m[0];
-    return Number(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t) || /,\d+$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t);
+  return [...text.matchAll(/(\d[\d.,]*\d|\d)(\s*mil\b)?/gi)].map((m) => {
+    const t = m[1] ?? "";
+    const n = Number(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t) || /,\d+$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t);
+    return m[2] ? n * 1000 : n; // "3 mil" / "2,5 mil"
   }).filter((n) => Number.isFinite(n));
 }
 

@@ -57,7 +57,7 @@ function requireAll<T>(node: T): T {
   return node;
 }
 
-export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt, previousRejection: string[] = [], report?: { issues: string[] }): Promise<SemanticPlan | null> {
+export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt, previousRejection: string[] = [], report?: { issues: string[]; detail?: string[] }): Promise<SemanticPlan | null> {
   try {
     if (originalPrompt.length > 8000 || prompt.length > 24000) return null; // reject, never lose the end
     // Inference requires explicit composition:null; saved pre-composition contracts remain optional.
@@ -98,7 +98,7 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
           ? category : "Regra de cadastro inválida";
       });
       console.warn("[saas-planner] Contrato rejeitado", categories);
-      if (report) report.issues = [...new Set(categories)];
+      if (report) { report.issues = [...new Set(categories)]; report.detail = validated.issues; } // detail stays in server memory, never logged
       return null;
     }
     return { ...validated.plan, ...(repaired?.repairs.length ? { planningRepairs: repaired.repairs } : {}) };

@@ -70,7 +70,17 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 
 /** Explicit fields only; options are literals, never invented stages. */
 function readFields(source: string): Field[] {
-  const parts = source.split(/,|\s+e\s+(?!hora\b)/i).map((s) => s.trim()).filter(Boolean);
+  const split = source.split(/,|\s+e\s+(?!hora\b)/i).map((s) => s.trim()).filter(Boolean);
+  // "Status: A, B, C": comma-separated options stay with their field until the next "Label:" part.
+  const parts: string[] = [];
+  let open = false;
+  for (const part of split) {
+    const last = parts.length - 1;
+    if (open && last >= 0 && !part.includes(":") && !part.includes("=")) { parts[last] = `${parts[last]} / ${part}`; continue; }
+    const opt = part.match(/^([^:]{2,40}):\s*(.+)$/);
+    open = !!opt && /^(?:status|etapas?|situa[cç][aã]o|fase|est[aá]gio|prioridade)\b/i.test(opt[1]?.trim() ?? "") && statusOptions(opt[2] ?? "").length < 2;
+    parts.push(part);
+  }
   return parts.flatMap((part, i) => {
     if (part.includes("=")) return [];
     const opt = part.match(/^([^:]{2,40}):\s*(.+)$/);

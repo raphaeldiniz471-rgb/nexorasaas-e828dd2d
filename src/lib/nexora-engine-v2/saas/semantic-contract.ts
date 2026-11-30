@@ -101,8 +101,23 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     const proven = s.blocks.filter((b) => b.source === "user_prompt" ? !!b.evidence && prompt.includes(b.evidence) && b.evidence.includes(b.text) : s.access !== "public");
     if (proven.length !== s.blocks.length) { s.blocks = proven; repairs.push("unproven_copy_removed"); }
     for (const b of s.blocks) if (b.source === "inferred" && b.evidence !== null) { b.evidence = null; repairs.push("unproven_copy_removed"); }
+    if (new Set(s.fields).size !== s.fields.length) { s.fields = [...new Set(s.fields)]; repairs.push("duplicate_reference"); }
     const c = s.composition;
     if (!c) continue;
+    // Repeated references are the same intent written twice, never two features.
+    const facets = c.facets.filter((f, i) => c.facets.findIndex((x) => x.field === f.field) === i).map((f) => ({ ...f, values: [...new Set(f.values)] }));
+    const metrics = c.metrics.filter((m, i) => c.metrics.findIndex((x) => x.id === m.id) === i);
+    if (JSON.stringify(facets) !== JSON.stringify(c.facets) || metrics.length !== c.metrics.length) { c.facets = facets; c.metrics = metrics; repairs.push("duplicate_reference"); }
+    if (c.inspector && new Set(c.inspector.fields).size !== c.inspector.fields.length) { c.inspector.fields = [...new Set(c.inspector.fields)]; repairs.push("duplicate_reference"); }
+    // count(*) has no operand: a field named next to "count" adds nothing to the aggregate.
+    for (const m of c.metrics) for (const op of [m.numerator, m.denominator]) if (op?.operation === "count" && op.field !== null) { op.field = null; repairs.push("count_without_field"); }
+    // A screen without its own records (a global dashboard) keeps only metrics: lists, filters and records
+    // sheets need one entity, so they are dropped here instead of rejecting the whole reading.
+    if (!s.entity) {
+      const before = c.zones.length;
+      c.zones = c.zones.filter((z) => !["records", "facets", "inspector"].includes(z.content));
+      if (c.facets.length || c.inspector || before !== c.zones.length) { c.facets = []; c.inspector = null; repairs.push("global_screen_without_records"); }
+    }
     // A title naming exactly one real status option ("assinantes ativos") cannot total every record.
     for (const m of c.metrics) {
       const source = draft.entities.find((e) => e.label === m.entity);
@@ -130,7 +145,59 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
       }
     }
   }
+  // A view the owner wrote for one entity ("em lista com ficha", "em formato de quadro") is applied, not debated.
+  for (const expected of declaredEntities(prompt)) {
+    const e = draft.entities.find((x) => x.label === expected.label || plainWords(x.label).join("_") === expected.slug);
+    if (e && expected.view && e.view !== expected.view) { e.view = expected.view; repairs.push("explicit_view"); }
+  }
+  // Totals the owner literally asked for ("Soma do valor dos fretes") are part of the reading, not a choice.
+  const draftReq = normalizeAiEntities(draft.entities, prompt, draft.dashboard);
+  for (const d of draftReq ? requestedDashboard(prompt, draftReq.entities) : []) {
+    const e = draftReq?.entities.find((x) => x.slug === d.entity);
+    if (!e || draft.dashboard.length >= 4 || draftReq?.dash?.some((x) => x.entity === d.entity && x.kind === d.kind)) continue;
+    draft.dashboard.push({ entity: e.label, kind: d.kind, title: d.title }); repairs.push("requested_total");
+  }
   if (draft.business) {
+    const b = draft.business;
+    // Evidence copied with other capitalisation is re-anchored to the owner's exact text.
+    const literal = (v: string | null) => {
+      if (!v || prompt.includes(v)) return v;
+      const at = prompt.toLocaleLowerCase("pt-BR").indexOf(v.toLocaleLowerCase("pt-BR"));
+      if (at < 0) return v;
+      repairs.push("evidence_case"); return prompt.slice(at, at + v.length);
+    };
+    for (const r of b.requirements) r.evidence = literal(r.evidence) ?? r.evidence;
+    for (const r of b.rules) r.right.evidence = literal(r.right.evidence);
+    // References written as labels/paths or another spelling point to the real IDs; unknown ones are dropped.
+    const key = (v: string) => plainWords(v).join("_");
+    const screenIds = new Set(draft.screens.map((x) => x.id));
+    const capIds = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules].map((x) => x.id));
+    const entityOf = (name: string) => draft.entities.find((e) => [e.label, e.singular].some((n) => key(n) === key(name)));
+    for (const r of b.requirements) {
+      const screens = r.screens.map((id) => screenIds.has(id) ? id : draft.screens.find((x) => [x.id, x.path.slice(1), x.label, ...(x.entity ? [x.entity] : [])].some((n) => n && key(n) === key(id)))?.id ?? null);
+      const fields = r.fields.map((f) => {
+        const e = draft.entities.find((x) => x.label === f.entity) ?? entityOf(f.entity);
+        const field = e?.fields.find((x) => x.label === f.field) ?? e?.fields.find((x) => key(x.label) === key(f.field));
+        return e && field ? { entity: e.label, field: field.label } : null;
+      });
+      const next = { screens: [...new Set(screens.filter((x): x is string => !!x))], fields: fields.filter((x): x is { entity: string; field: string } => !!x), capabilities: r.capabilities.filter((id) => capIds.has(id)) };
+      if (JSON.stringify(next) !== JSON.stringify({ screens: r.screens, fields: r.fields, capabilities: r.capabilities })) { Object.assign(r, next); repairs.push("requirement_reference"); }
+      // A specified requirement left without references keeps the screen of the entity its own text names.
+      if (r.status === "specified" && !r.screens.length && !r.fields.length && !r.capabilities.length) {
+        const words = plainWords(r.evidence);
+        const named = draft.entities.filter((e) => [e.label, e.singular].some((n) => { const w = plainWords(n); return w.length > 0 && w.every((x) => words.includes(x)); }));
+        const target = named.length === 1 ? draft.screens.find((x) => x.entity === named[0]?.label && x.kind === "list") : undefined;
+        if (target) { r.screens = [target.id]; repairs.push("requirement_reference"); }
+      }
+    }
+    // A checklist naming its parent instead of the link ID uses the only link from its items.
+    for (const c of b.checklists) {
+      if (b.relations.some((r) => r.id === c.parentRelation)) continue;
+      const own = b.relations.filter((r) => r.from.entity === c.entity);
+      const parent = entityOf(c.parentRelation);
+      const match = own.filter((r) => !parent || r.to === parent.label);
+      if (match.length === 1 && match[0]) { c.parentRelation = match[0].id; repairs.push("checklist_parent_relation"); }
+    }
     // A checklist must hang from its own items→parent link. When the items entity names exactly one
     // other entity in a text field, declare that link instead of rejecting the whole reading.
     const plainName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -173,6 +240,28 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
       if (r.fields.some((f) => f.entity === relation.from.entity && f.field === relation.from.field) && !r.capabilities.includes(relation.id) && r.capabilities.length < 16) {
         r.capabilities.push(relation.id); repairs.push("relation_field_reference");
       }
+    }
+    // A free question with every requirement specified contradicts the reading itself (often about a link
+    // the repairs above already resolved); real missing information is a needs_input requirement.
+    const anchored = new Set(b.requirements.filter((r) => r.status !== "specified").flatMap((r) => r.question ? [r.question] : []));
+    if (draft.questions.some((q) => !anchored.has(q))) { draft.questions = draft.questions.filter((q) => anchored.has(q)); repairs.push("unanchored_question"); }
+    // A declared capability nobody cited belongs to the requirement about its own entity.
+    const used = new Set(b.requirements.flatMap((r) => r.capabilities));
+    for (const c of b.checklists) if (used.has(c.id)) used.add(c.parentRelation);
+    const owners: Array<{ id: string; entity: string }> = [
+      ...b.relations.map((r) => ({ id: r.id, entity: r.from.entity })), ...b.checklists.map((c) => ({ id: c.id, entity: c.entity })),
+      ...b.attachments.map((a) => ({ id: a.id, entity: a.entity })), ...b.rules.map((r) => ({ id: r.id, entity: r.entity })),
+    ];
+    for (const cap of owners) {
+      if (used.has(cap.id)) continue;
+      const e = draft.entities.find((x) => x.label === cap.entity);
+      const screen = e ? draft.screens.find((x) => x.entity === e.label)?.id : undefined;
+      const names = e ? [e.label, e.singular].map(plainWords).filter((w) => w.length) : [];
+      const open = b.requirements.filter((r) => r.status === "specified" && r.capabilities.length < 16);
+      const target = open.find((r) => r.fields.some((f) => f.entity === cap.entity)) ?? open.find((r) => !!screen && r.screens.includes(screen))
+        ?? open.find((r) => { const w = plainWords(r.evidence); return names.some((n) => n.every((x) => w.includes(x))); });
+      if (!target) continue;
+      target.capabilities.push(cap.id); used.add(cap.id); repairs.push("capability_requirement");
     }
   }
   return { raw: draft, repairs: [...new Set(repairs)] };
@@ -279,8 +368,16 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
   if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");
   for (const expected of declaredEntities(prompt)) {
     const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);
-    for (const f of expected.fields) if (!actual?.fields.some((a) => a.name === f.name && (f.type === "text" || a.type === f.type))) issues.push(`Campo explícito ausente/alterado: ${expected.label}.${f.label}`);
-    for (const f of expected.fields.filter((f) => f.options?.length)) if (JSON.stringify(actual?.fields.find((a) => a.name === f.name)?.options) !== JSON.stringify(f.options)) issues.push(`Etapas explícitas alteradas: ${expected.label}.${f.label}`);
+    // Same storage family (short/long text, date/date-time) is one field written two ways, not a change.
+    const family = (t: string) => t === "longtext" ? "text" : t === "datetime" ? "date" : t;
+    for (const f of expected.fields) if (!actual?.fields.some((a) => a.name === f.name && (f.type === "text" || family(a.type) === family(f.type)))) issues.push(`Campo explícito ausente/alterado: ${expected.label}.${f.label}`);
+    for (const f of expected.fields.filter((f) => f.options?.length)) {
+      const got = actual?.fields.find((a) => a.name === f.name)?.options ?? [];
+      // "Status: A, B, Valor": a trailing option that the AI kept as a real field of the entity is a field, not a stage.
+      const tail = (f.options ?? []).slice(got.length);
+      const same = JSON.stringify(got) === JSON.stringify((f.options ?? []).slice(0, got.length)) && got.length >= 2 && tail.every((o) => actual?.fields.some((a) => plainWords(a.label).join(" ") === plainWords(o).join(" ")));
+      if (!same) issues.push(`Etapas explícitas alteradas: ${expected.label}.${f.label}`);
+    }
     if (expected.view && actual?.view !== expected.view) issues.push(`Composição explícita alterada: ${expected.label}`);
   }
   for (const d of requestedDashboard(prompt, req.entities)) if (!req.dash?.some((x) => x.entity === d.entity && x.kind === d.kind)) issues.push(`Indicador solicitado ausente: ${d.entity}`);

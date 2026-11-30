@@ -16,12 +16,30 @@ const block = z.object({
   kind: z.enum(["heading", "paragraph", "list_item"]), text,
   source: z.enum(["user_prompt", "inferred"]), evidence: text.nullable(),
 }).strict();
+// Additive construction grammar, not a catalog of complete screens. No executable expressions.
+const aggregate = z.object({ operation: z.enum(["count", "sum", "average", "min", "max"]), field: label.nullable() }).strict();
+export const screenCompositionSchema = z.object({
+  version: z.literal("nexora.composition.v1"),
+  topology: label, density: z.enum(["compact", "comfortable"]),
+  zones: z.array(z.object({
+    id, parent: id.nullable(), layout: z.enum(["flow", "grid", "split"]),
+    columns: z.number().int().min(1).max(12), span: z.number().int().min(1).max(12),
+    content: z.enum(["container", "records", "metrics", "facets", "inspector"]),
+  }).strict()).min(1).max(24),
+  metrics: z.array(z.object({
+    id, entity: label, title: label, unit: label.nullable(),
+    numerator: aggregate, denominator: aggregate.nullable(),
+  }).strict()).max(8),
+  facets: z.array(z.object({ field: label, values: z.array(label).min(1).max(8) }).strict()).max(8),
+  inspector: z.object({ fields: z.array(label).min(1).max(12) }).strict().nullable(),
+}).strict();
 const screen = z.object({
   id, path, label, purpose: text,
   kind: z.enum(["presentation", "dashboard", "list", "form", "detail", "settings", "auth"]),
   access: z.enum(["public", "authenticated"]), entity: label.nullable(),
   fields: z.array(label).max(12), blocks: z.array(block).max(16),
   actions: z.array(z.object({ kind: z.enum(["navigate", "create", "update", "delete", "submit", "export"]), label, target: id.nullable() }).strict()).max(8),
+  composition: screenCompositionSchema.nullable().optional(), // old saved contracts stay valid
 }).strict();
 
 export const SEMANTIC_VERSION = "nexora.semantic.v1" as const;
@@ -54,6 +72,45 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
     if (s.kind === "dashboard" && s.access !== "authenticated") issues.push(`Painel exige acesso autenticado: ${s.id}`);
     if (new Set(s.fields).size !== s.fields.length) issues.push(`Campos repetidos: ${s.id}`);
     for (const f of s.fields) if (!entity?.fields.some((v) => v.name === f || v.label === f)) issues.push(`Campo inexistente: ${s.id}.${f}`);
+    const c = s.composition;
+    if (c) {
+      const zones = new Map(c.zones.map((z) => [z.id, z]));
+      if (zones.size !== c.zones.length || c.zones.filter((z) => z.parent === null).length !== 1) issues.push(`Árvore de composição inválida: ${s.id}`);
+      for (const zone of c.zones) {
+        const visited = new Set([zone.id]);
+        let parent = zone.parent;
+        while (parent !== null) {
+          const node = zones.get(parent);
+          if (!node || visited.has(parent) || node.content !== "container") { issues.push(`Zona órfã/cíclica: ${s.id}.${zone.id}`); break; }
+          visited.add(parent); parent = node.parent;
+        }
+        const container = zone.parent ? zones.get(zone.parent) : null;
+        if (container && zone.span > container.columns) issues.push(`Zona excede colunas: ${s.id}.${zone.id}`);
+        if (["records", "facets", "inspector"].includes(zone.content) && !entity) issues.push(`Zona sem entidade: ${s.id}.${zone.id}`);
+        if (zone.content === "metrics" && !c.metrics.length) issues.push(`Zona sem indicadores: ${s.id}.${zone.id}`);
+        if (zone.content === "facets" && !c.facets.length) issues.push(`Zona sem filtros: ${s.id}.${zone.id}`);
+        if (zone.content === "inspector" && !c.inspector) issues.push(`Zona sem ficha: ${s.id}.${zone.id}`);
+      }
+      if (new Set(c.metrics.map((m) => m.id)).size !== c.metrics.length) issues.push(`Indicadores repetidos: ${s.id}`);
+      if (new Set(c.facets.map((f) => f.field)).size !== c.facets.length) issues.push(`Filtros repetidos: ${s.id}`);
+      if (s.access !== "authenticated" && (c.metrics.length || c.facets.length || c.inspector || c.zones.some((z) => z.content !== "container"))) issues.push(`Composição de dados exige autenticação: ${s.id}`);
+      for (const metric of c.metrics) {
+        const source = findEntity(metric.entity);
+        if (!source) issues.push(`Indicador sem entidade: ${s.id}.${metric.id}`);
+        for (const operand of [metric.numerator, ...(metric.denominator ? [metric.denominator] : [])]) {
+          const value = source?.fields.find((f) => f.name === operand.field || f.label === operand.field);
+          if (operand.operation === "count" ? operand.field !== null : !value || !["number", "money", "calc"].includes(value.type)) issues.push(`Operando inválido: ${s.id}.${metric.id}`);
+        }
+      }
+      for (const facet of c.facets) {
+        const f = entity?.fields.find((f) => f.name === facet.field || f.label === facet.field);
+        if (!f?.options?.length || new Set(facet.values).size !== facet.values.length || facet.values.some((v) => !f.options?.includes(v))) issues.push(`Filtro sem opções reais: ${s.id}.${facet.field}`);
+      }
+      if (c.inspector) {
+        if (new Set(c.inspector.fields).size !== c.inspector.fields.length) issues.push(`Ficha com campos repetidos: ${s.id}`);
+        for (const f of c.inspector.fields) if (!entity?.fields.some((v) => v.name === f || v.label === f)) issues.push(`Ficha com campo inexistente: ${s.id}.${f}`);
+      }
+    }
     for (const b of s.blocks) {
       if (b.source === "user_prompt" && (!b.evidence || !prompt.includes(b.evidence) || !b.evidence.includes(b.text))) issues.push(`Conteúdo sem evidência literal: ${s.id}`);
       // Inferred labels/purpose may guide the compiler; invented public copy must not become a fact.

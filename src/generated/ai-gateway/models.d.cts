@@ -252,6 +252,7 @@ export interface components {
             type: "function";
         };
         ChatEvent: components["schemas"]["Output_CreateChatCompletionStreamResponse"] | components["schemas"]["GatewayErrorResponse"];
+        ChatReasoningEffort: ("low" | "medium" | "high" | "xhigh") | null;
         ChatRequest: {
             audio?: never;
             frequency_penalty?: number | null;
@@ -261,7 +262,6 @@ export interface components {
             logit_bias?: {
                 [key: string]: number;
             } | null;
-            logprobs?: boolean | null;
             max_completion_tokens?: number | null;
             max_tokens?: never;
             messages: components["schemas"]["ChatCompletionRequestMessage"][];
@@ -276,7 +276,7 @@ export interface components {
             presence_penalty?: number | null;
             prompt_cache_key?: string | null;
             prompt_cache_options?: components["schemas"]["PromptCacheOptionsParam"];
-            reasoning_effort?: components["schemas"]["ReasoningEffort"];
+            reasoning_effort?: components["schemas"]["ChatReasoningEffort"];
             response_format?: components["schemas"]["ResponseFormatText"] | components["schemas"]["ResponseFormatJsonSchema"] | components["schemas"]["ResponseFormatJsonObject"];
             safety_identifier?: string | null;
             seed?: number | null;
@@ -284,12 +284,10 @@ export interface components {
             stop?: components["schemas"]["StopConfiguration"];
             stream?: boolean | null;
             stream_options?: components["schemas"]["ChatCompletionStreamOptions"];
-            temperature?: number | null;
+            temperature?: 1 | null;
             
             tool_choice?: "none";
             tools?: (components["schemas"]["ChatCompletionTool"] | components["schemas"]["CustomToolChatCompletions"])[];
-            top_logprobs?: number | null;
-            top_p?: number | null;
             
             user?: string | null;
             verbosity?: components["schemas"]["Verbosity"];
@@ -835,7 +833,7 @@ export interface components {
         
         ImageOutputFormat: "png" | "webp" | "jpeg";
         
-        IncludeEnum: "file_search_call.results" | "web_search_call.results" | "web_search_call.action.sources" | "message.input_image.image_url" | "computer_call_output.output.image_url" | "code_interpreter_call.outputs" | "reasoning.encrypted_content" | "message.output_text.logprobs";
+        IncludeEnum: "file_search_call.results" | "web_search_call.results" | "web_search_call.action.sources" | "message.input_image.image_url" | "computer_call_output.output.image_url" | "code_interpreter_call.outputs" | "reasoning.encrypted_content";
         InlineSkillParam: {
             name: string;
             source: components["schemas"]["InlineSkillSourceParam"];
@@ -3551,12 +3549,9 @@ export interface components {
             store?: never;
             stream?: boolean | null;
             stream_options?: components["schemas"]["ResponseStreamOptions"];
-            temperature?: number | null;
             text?: components["schemas"]["ResponseTextParam"];
             tool_choice?: components["schemas"]["ToolChoiceParam"];
             tools?: components["schemas"]["ToolsArray"];
-            top_logprobs?: number;
-            top_p?: number | null;
             
             truncation?: ("auto" | "disabled") | null;
             

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { nativeSemanticPlan, SEMANTIC_VERSION } from "./semantic-contract";
 import { parseRequirements } from "../structure";
 
@@ -22,14 +22,17 @@ const chunks = (value: object) => (async function* () {
 })();
 
 describe("planejador semântico integrado", () => {
+  afterEach(() => vi.restoreAllMocks());
   it("uma chamada do modelo existente produz contrato validado", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
     stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
     const result = await planSaasContractWithAi(prompt);
     expect(result?.semantic.version).toBe(SEMANTIC_VERSION);
     expect(stream).toHaveBeenCalledTimes(1);
-    expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3-flash-preview");
+    expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3.8-flash");
     expect(stream.mock.calls[0]?.[0].response_format).toEqual({ type: "json_object" });
     expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
+    expect(timeout).toHaveBeenCalledWith(25_000);
   });
   it("fila persiste semântica junto dos requisitos na etapa plan", async () => {
     stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));

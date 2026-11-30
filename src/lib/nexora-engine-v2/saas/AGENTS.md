@@ -1,0 +1,3 @@
+- `screen-synthesis.ts` compiles validated zone trees rather than switching on topology names; legacy screens alone use inferred anatomy — preserves prompt geometry without a second generator.
+- Composition metrics share one pure numerical function embedded in the canonical runtime; facets and selection are screen-scoped, while cloud records and forms reuse the existing store/executors — avoids invented values and cross-screen selection leakage.
+- Business delivery gates only release implemented composition support; relationships, checklists, attachments and operational rules remain unsupported until explicitly connected — prevents visual completion from being confused with business completion.

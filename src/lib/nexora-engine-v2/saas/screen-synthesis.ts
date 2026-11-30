@@ -1,0 +1,95 @@
+/** Bounded native geometry, not a registry of complete screen templates. */
+import type { SemanticContract } from "./semantic-contract";
+import type { Entity, Requirements } from "../structure";
+
+export type Composition = NonNullable<SemanticContract["screens"][number]["composition"]>;
+export type Zone = Composition["zones"][number];
+export type ZoneNode = Zone & { children: ZoneNode[] };
+export type Metric = Composition["metrics"][number];
+
+/** References are resolved once; labels never become executable expressions. */
+export function resolveComposition(c: Composition, req: Requirements, entity?: Entity): Composition {
+  const field = (e: Entity | undefined, name: string | null) => e?.fields.find((f) => f.name === name || f.label === name)?.name ?? name;
+  return {
+    ...c,
+    metrics: c.metrics.map((m) => {
+      const e = req.entities.find((e) => e.label === m.entity || e.slug === m.entity);
+      return { ...m, entity: e?.slug ?? m.entity,
+        numerator: { ...m.numerator, field: field(e, m.numerator.field) },
+        denominator: m.denominator ? { ...m.denominator, field: field(e, m.denominator.field) } : null };
+    }),
+    facets: c.facets.map((f) => ({ ...f, field: field(entity, f.field) ?? f.field })),
+    inspector: c.inspector ? { fields: c.inspector.fields.map((f) => field(entity, f) ?? f) } : null,
+  };
+}
+
+/** Legacy additive contracts may have bindings without zones; materialize their slots, not new data. */
+export function compositionTree(c: Composition): ZoneNode | null {
+  const zones = c.zones.map((z) => ({ ...z }));
+  const root = zones.find((z) => z.parent === null);
+  if (!root || zones.filter((z) => z.parent === null).length !== 1 || new Set(zones.map((z) => z.id)).size !== zones.length) return null;
+  // Earlier structural repairs used one-column bindings in a 12-column root.
+  // Widen only those reserved repair slots; owner/AI-declared spans stay intact.
+  for (const z of zones) if (/^bind_(metrics|facets|inspector)(?:_a)*$/.test(z.id) && z.parent === root.id && z.span === 1) z.span = root.columns;
+  for (const content of ["metrics", "facets", "inspector"] as const) {
+    const needed = content === "metrics" ? c.metrics.length > 0 : content === "facets" ? c.facets.length > 0 : c.inspector !== null;
+    if (needed && !zones.some((z) => z.content === content)) {
+      let id = `native_${content}`;
+      while (zones.some((z) => z.id === id)) id += "_a";
+      zones.push({ id, parent: root.id, layout: "flow", columns: 1, span: root.columns, content });
+    }
+  }
+  const visited = new Set<string>();
+  const walk = (z: Zone): ZoneNode | null => {
+    if (visited.has(z.id)) return null;
+    visited.add(z.id);
+    const children: ZoneNode[] = [];
+    for (const child of zones.filter((x) => x.parent === z.id)) {
+      if (z.content !== "container" || child.span > z.columns) return null;
+      const node = walk(child);
+      if (!node) return null;
+      children.push(node);
+    }
+    return { ...z, children };
+  };
+  const tree = walk(root);
+  return tree && visited.size === zones.length ? tree : null;
+}
+
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+
+/** Only native callbacks can supply content; topology is descriptive, never a template switch. */
+export function renderComposition(c: Composition, content: (zone: Zone) => string): string | null {
+  const tree = compositionTree(c);
+  if (!tree) return null;
+  const draw = (z: ZoneNode): string => `<section class="nx-zone" data-nx-zone="${esc(z.id)}" data-layout="${z.layout}" data-columns="${z.columns}" data-span="${z.span}" data-content="${z.content}">${z.content === "container" ? z.children.map(draw).join("") : content(z)}</section>`;
+  return `<div class="nx-composition" data-topology="${esc(c.topology)}" data-density="${c.density}">${draw(tree)}</div>`;
+}
+
+/** Numerical grammar used verbatim in the canonical runtime; no eval, constants or fake rows. */
+export function compositionMetric(metric: Metric, rows: Record<string, unknown>[]): number | null {
+  const aggregate = (op: Metric["numerator"]): number | null => {
+    if (op.operation === "count") return rows.length;
+    const values = rows.flatMap((r) => {
+      const v = op.field ? r[op.field] : null;
+      return typeof v === "number" && Number.isFinite(v) ? [v] : [];
+    });
+    if (!values.length) return op.operation === "sum" ? 0 : null;
+    if (op.operation === "min") return Math.min(...values);
+    if (op.operation === "max") return Math.max(...values);
+    const sum = values.reduce((a, b) => a + b, 0);
+    return op.operation === "average" ? sum / values.length : sum;
+  };
+  const n = aggregate(metric.numerator), d = metric.denominator ? aggregate(metric.denominator) : 1;
+  if (n === null || d === null || d === 0) return null;
+  const result = n / d;
+  return Number.isFinite(result) ? result : null;
+}
+
+/** Token-driven geometry: generated numeric selectors are bounded by the schema. */
+export const SYNTHESIS_CSS = `.nx-composition{display:grid;gap:var(--sp-5);min-width:0}.nx-composition[data-density="compact"]{--nx-row-pad:10px;--nx-zone-gap:var(--sp-3)}.nx-composition[data-density="comfortable"]{--nx-row-pad:16px;--nx-zone-gap:var(--sp-5)}.nx-zone{min-width:0;display:grid;align-content:start;gap:var(--nx-zone-gap)}.nx-zone[data-layout="flow"]{grid-template-columns:minmax(0,1fr)}.nx-zone[data-layout="grid"],.nx-zone[data-layout="split"]{grid-template-columns:repeat(var(--nx-zone-columns),minmax(0,1fr))}.nx-zone[data-span]{grid-column:span var(--nx-zone-span)}.nx-zone[data-content="container"]{border:0;background:none}.nx-zone[data-content="records"]>[data-nx-compose-records]{display:grid;grid-template-columns:repeat(var(--nx-zone-columns),minmax(0,1fr));gap:var(--nx-zone-gap)}.nx-composition .nx-form{grid-template-columns:repeat(var(--nx-zone-columns),minmax(0,1fr));border:0;box-shadow:none;background:none;padding:0}.nx-synth-record{display:grid;align-content:start;gap:var(--sp-4);padding:var(--nx-row-pad);border:1px solid var(--nx-border);border-radius:var(--r-in);background:var(--nx-surface-card);min-width:0}.nx-synth-record[aria-current="true"]{border-color:var(--nx-primary)}.nx-synth-record .nx-dl{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}.nx-synth-record .nx-dl div{padding:var(--sp-2) 0}.nx-synth-record dd,.nx-synth-record strong{overflow-wrap:anywhere;white-space:pre-wrap}.nx-synth-record .nx-racts{flex-wrap:wrap}.nx-inspect-trigger{text-align:left;justify-content:flex-start;white-space:normal;line-height:1.4}.nx-synth-inspector{min-width:0;border-top:2px solid var(--nx-primary);padding-top:var(--sp-5)}.nx-synth-inspector h2{font-size:var(--fs-2);overflow-wrap:anywhere}.nx-synth-inspector dd{overflow-wrap:anywhere;white-space:pre-wrap}.nx-facet{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}.nx-facet legend{font-size:var(--fs-m2);color:var(--nx-text-muted);margin-bottom:var(--sp-2)}fieldset.nx-facet{border:0;margin:0;padding:0}.nx-facet [aria-pressed="true"]{background:var(--nx-primary);color:var(--nx-primary-foreground);border-color:var(--nx-primary)}.nx-composition .nx-kpi{min-width:0;border-radius:var(--r-in)}.nx-composition .nx-kpi b{font-size:var(--fs-3);overflow-wrap:anywhere}.nx-composition .nx-racts .nx-btn{white-space:normal;line-height:1.4}.nx-composition [data-nx-list]{min-width:0}.nx-composition [data-nx-list]>.nx-tools{padding-top:0}.nx-composition .nx-zone[data-content="records"]{display:block}.nx-composition .nx-zone[data-content="records"]>.nx-form{display:grid}` + Array.from({ length: 12 }, (_, n) => {
+  const i = n + 1;
+  return `.nx-zone[data-columns="${i}"]{--nx-zone-columns:${i}}.nx-zone[data-span="${i}"]{--nx-zone-span:${i}}`;
+}).join("") + `.nx-zone[data-layout="flow"][data-columns]{--nx-zone-columns:1}.nx-zone[data-layout="flow"]>.nx-zone[data-span]{grid-column:1/-1}@media(max-width:860px){.nx-zone[data-layout],.nx-zone[data-content="records"]>[data-nx-compose-records],.nx-composition .nx-form{grid-template-columns:minmax(0,1fr)}.nx-zone[data-span]{grid-column:1/-1}.nx-composition .nx-kpi b{font-size:var(--fs-2)}.nx-composition .nx-btn{white-space:normal;overflow-wrap:anywhere}}`;
+/** Legible data surfaces cap columns by available width, not by a whole-screen template. */
+export const SYNTHESIS_READABILITY_CSS = `.nx-zone[data-content="records"] .nx-workspace>[data-nx-compose-records]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,calc(100% / var(--nx-zone-columns) - var(--nx-zone-gap)))),1fr));gap:var(--nx-zone-gap)}.nx-zone[data-content="metrics"][data-layout="grid"],.nx-zone[data-content="metrics"][data-layout="split"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(180px,calc(100% / var(--nx-zone-columns) - var(--nx-zone-gap)))),1fr))}.nx-zone[data-content="inspector"]>.nx-synth-inspector,.nx-zone[data-content="facets"]>.nx-facet{grid-column:1/-1}.nx-composition .nx-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,calc(100% / var(--nx-zone-columns) - var(--nx-zone-gap)))),1fr))}@media(max-width:860px){.nx-zone[data-content="records"] .nx-workspace>[data-nx-compose-records],.nx-composition .nx-form{grid-template-columns:minmax(0,1fr)}}`;

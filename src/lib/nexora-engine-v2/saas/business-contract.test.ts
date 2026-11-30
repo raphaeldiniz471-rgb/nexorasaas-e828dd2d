@@ -117,6 +117,15 @@ describe("Bloco 1: especificação fiel sem confundir plano e execução", () =>
     expect(hold?.kind).toBe("unsupported");
     expect(hold?.reasons).toEqual(expect.arrayContaining(["Anexos especificados; envio seguro ainda não instalado neste fluxo.", "Vínculos especificados; execução relacional depende dos próximos blocos."]));
   });
+  it("composição já sintetizada não bloqueia sozinha; fotos e regras continuam bloqueadas", () => {
+    const m = manifest();
+    m.business = { ...m.business, relations: [], checklists: [], attachments: [], rules: [], requirements: m.business.requirements.map((r) => ({ ...r, capabilities: [] })) };
+    expect(planningHold(m)).toBeNull();
+    m.business.attachments = manifest().business.attachments;
+    expect(planningHold(m)?.reasons).toEqual(["Anexos especificados; envio seguro ainda não instalado neste fluxo."]);
+    m.business.attachments = []; m.business.rules = manifest().business.rules;
+    expect(planningHold(m)?.reasons).toEqual(["Alertas especificados; execução ainda não instalada neste fluxo."]);
+  });
   it("pendências reais têm pergunta obrigatória e pausam antes de migrar", async () => {
     const m = manifest(); const r = m.business.requirements[0]; if (!r) throw new Error("Fixture inválida");
     r.status = "needs_input"; r.question = "Qual o critério de revisão?";

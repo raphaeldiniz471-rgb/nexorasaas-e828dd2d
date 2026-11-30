@@ -51,7 +51,7 @@ describe("planejador semântico integrado", () => {
     expect(result.data?.["req"]).toMatchObject({ entities: [{ slug: "pacientes" }] });
     expect(stream).toHaveBeenCalledTimes(1);
     const screens = await saasStepRunner("screens", newJob("test", 0, { prompt, ...result.data }));
-    expect(screens).toMatchObject({ ok: false, hold: true });
+    expect(screens).toMatchObject({ ok: true });
     const normalized = (await import("./semantic-contract")).normalizeSemanticPlan(plan(), prompt);
     if (!normalized.ok) throw new Error(normalized.issues.join("; "));
     const html = compileSemanticApp({ brand: "Teste", prompt, plan: normalized.plan });

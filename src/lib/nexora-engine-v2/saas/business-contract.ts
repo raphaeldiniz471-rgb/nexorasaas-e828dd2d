@@ -87,7 +87,6 @@ export function planningHold(semantic: { business?: BusinessContract; questions:
   const questions = [...new Set([...semantic.questions, ...b.requirements.filter((r) => r.status === "needs_input").flatMap((r) => r.question ? [r.question] : [])])];
   if (questions.length) return { kind: "needs_input", questions, reasons: [] };
   const reasons = [
-    ...(semantic.screens?.some((s) => s.composition) ? ["Composição especificada; o sintetizador dos próximos blocos ainda precisa desenhá-la e conectá-la."] : []),
     ...(b.relations.length ? ["Vínculos especificados; execução relacional depende dos próximos blocos."] : []),
     ...(b.checklists.length ? ["Checklists especificados; execução depende dos próximos blocos."] : []),
     ...(b.attachments.length ? ["Anexos especificados; envio seguro ainda não instalado neste fluxo."] : []),

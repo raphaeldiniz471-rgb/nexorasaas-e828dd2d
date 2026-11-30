@@ -13,6 +13,7 @@ import { semanticSchema, validateSemantic, type SemanticContract, type SemanticP
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
 import { presentationModel } from "./presentation";
+import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS } from "./screen-synthesis";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -177,7 +178,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-public-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--sp-5);padding-block:var(--sp-7);border-top:1px solid var(--nx-border);font-size:var(--fs-m1);color:var(--nx-text-muted)}.nx-public-footer nav{display:flex;flex-wrap:wrap;gap:var(--sp-5)}
 @media(max-width:860px){.nx-commercial .nx-hero{padding-block:var(--sp-7)}.nx-commercial .nx-hero h1{font-size:var(--fs-4)}.nx-commercial .nx-cover{padding:var(--sp-5);min-height:380px}.nx-commercial .nx-top{gap:var(--sp-3)}.nx-commercial .nx-top .nx-btn{padding-inline:var(--sp-3)}.nx-commercial .nx-frame-in{grid-template-columns:minmax(0,1fr)}.nx-commercial .nx-frame-side{display:none}.nx-commercial .nx-frame-main{padding:var(--sp-4)}.nx-preview-head{flex-wrap:wrap}.nx-commercial .nx-product-section{padding-block:var(--sp-7)}.nx-commercial .nx-product-section h2,.nx-public-close h2{font-size:var(--fs-3)}.nx-public-close{display:block;padding-block:var(--sp-7)}.nx-public-close .nx-cta{max-width:100%;margin-top:var(--sp-5)}.nx-commercial .nx-cta .nx-btn{flex:1 1 150px}.nx-public-preview>header{flex-wrap:wrap}.nx-commercial .nx-feat{padding:var(--sp-5)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  return { palette: paletteToCss(pal), css, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+  return { palette: paletteToCss(pal), css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
@@ -198,7 +199,28 @@ function control(f: Field, id: string): string {
   return `<input id="${id}" name="${esc(f.name)}" type="${INPUT[f.type] ?? "text"}"${req}>`;
 }
 
-function body(s: Screen, req: Requirements, all: Screen[]): string {
+function composedBody(s: Screen, req: Requirements, all: Screen[]): string | null {
+  if (!s.composition) return null;
+  const e = entityOf(req, s), c = resolveComposition(s.composition, req, e);
+  const fieldNames = e ? fieldsOf(e, s).map((f) => f.name) : [];
+  const inspector = (fields: string[]) => e ? `<div class="nx-synth-inspector" data-nx-inspector="${esc(e.slug)}" data-fields="${esc(JSON.stringify(fields))}" aria-live="polite"><p class="nx-sub">Nenhum registro selecionado</p></div>` : "";
+  return renderComposition(c, (zone) => {
+    if (zone.content === "metrics") return c.metrics.map((m) => `<article class="nx-kpi"><header><span>${esc(m.title)}</span>${ico(m.title)}</header><b data-nx-metric="${esc(JSON.stringify(m))}">—</b>${m.unit ? `<small>${esc(m.unit)}</small>` : ""}</article>`).join("");
+    if (zone.content === "facets" && e) return c.facets.map((f) => `<fieldset class="nx-facet"><legend>${esc(e.fields.find((v) => v.name === f.field)?.label ?? f.field)}</legend>${["", ...f.values].map((value) => `<button class="nx-btn nx-btn-sm" type="button" data-nx-facet="${esc(e.slug)}" data-field="${esc(f.field)}" data-value="${esc(value)}" aria-pressed="${value === ""}">${esc(value || "Todos")}</button>`).join("")}</fieldset>`).join("");
+    if (zone.content === "inspector") return inspector(c.inspector?.fields ?? fieldNames);
+    if (zone.content === "records" && e) {
+      if (s.kind === "form") return body({ ...s, id: `${s.id}-${zone.id}` }, req, all, true);
+      if (s.kind === "detail") return inspector(fieldNames);
+      const add = s.actions.find((a) => a.kind === "create")?.label ?? `Adicionar ${e.singular.toLowerCase()}`;
+      const exp = s.actions.find((a) => a.kind === "export");
+      return `<div class="nx-workspace" data-nx-list="${esc(e.slug)}" data-nx-scope="${esc(s.id)}"><div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"><button class="nx-btn nx-btn-ghost" type="button" data-nx-export="${esc(e.slug)}" aria-label="${esc(exp?.label ?? "Exportar CSV")}" title="${esc(exp?.label ?? "Exportar CSV")}">↓</button></div><p class="nx-none" data-nx-none hidden></p><div data-nx-compose-records data-fields="${esc(JSON.stringify(fieldNames))}" hidden></div><div class="nx-empty" role="status" data-nx-empty>${ico(e.label)}<strong>${esc(e.label)}</strong><span>Nenhum registro ainda</span><button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div></div>`;
+    }
+    return "";
+  });
+}
+
+function body(s: Screen, req: Requirements, all: Screen[], legacy = false): string {
+  if (s.composition && !legacy) return composedBody(s, req, all) ?? "";
   const e = entityOf(req, s);
   const listOf = (en: Entity) => all.find((x) => x.kind === "list" && entityOf(req, x) === en);
   if (s.kind === "dashboard") {
@@ -301,7 +323,10 @@ export function compileSemanticApp(input: CompileInput): string | null {
   for (const list of parsed.data.screens.filter((s) => s.kind === "list")) {
     const e = entityOf(req, list);
     if (!e || screens.some((s) => s.kind === "form" && entityOf(req, s) === e)) continue;
-    screens.push({ id: `${list.id.slice(0, 33)}-novo`, path: `${list.path === "/" ? "" : list.path}/novo`, label: `Cadastrar ${e.singular.toLowerCase()}`, purpose: e.label, kind: "form", access: "authenticated", entity: e.slug, fields: [], blocks: [], actions: [] });
+    screens.push({ id: `${list.id.slice(0, 33)}-novo`, path: `${list.path === "/" ? "" : list.path}/novo`, label: `Cadastrar ${e.singular.toLowerCase()}`, purpose: e.label, kind: "form", access: "authenticated", entity: e.slug, fields: [], blocks: [], actions: [], ...(list.composition ? { composition: { version: "nexora.composition.v1" as const, topology: `Cadastro de ${e.label}`, density: list.composition.density, zones: [
+      { id: "root", parent: null, layout: "flow" as const, columns: 1, span: 1, content: "container" as const },
+      { id: "fields", parent: "root", layout: "grid" as const, columns: 2, span: 1, content: "records" as const },
+    ], metrics: [], facets: [], inspector: null } } : {}) });
   }
   // Toda área privada precisa de uma entrada real quando a ponte de banco estiver ativa.
   if (screens.some((s) => s.access === "authenticated") && !screens.some((s) => s.kind === "auth")) {
@@ -322,6 +347,14 @@ export function compileSemanticApp(input: CompileInput): string | null {
 export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: string, tokens?: CompileInput["tokens"]): string[] {
   const issues: string[] = [];
   for (const s of plan.semantic.screens) if (!html.includes(`id="s-${s.id}"`)) issues.push(`Tela ausente: ${s.id}`);
+  for (const s of plan.semantic.screens) if (s.composition && s.access === "authenticated" && s.kind !== "auth") {
+    const at = html.indexOf(`id="s-${s.id}"`), next = html.indexOf('<section id="s-', at + 1);
+    const screenHtml = html.slice(at, next < 0 ? html.indexOf('<script type="application/json"', at) : next);
+    for (const z of s.composition.zones) if (!screenHtml.includes(`data-nx-zone="${z.id}"`)) issues.push(`Zona ausente: ${s.id}.${z.id}`);
+    if (s.composition.metrics.length && !screenHtml.includes("data-nx-metric=")) issues.push(`Indicador não conectado: ${s.id}`);
+    if (s.composition.facets.length && !screenHtml.includes("data-nx-facet=")) issues.push(`Filtro não conectado: ${s.id}`);
+    if (s.composition.inspector && !screenHtml.includes("data-nx-inspector=")) issues.push(`Ficha não conectada: ${s.id}`);
+  }
   for (const [, id] of html.matchAll(/href="#s-([^"]+)"/g)) if (!html.includes(`id="s-${id}"`)) issues.push(`Link quebrado: ${id}`);
   if (/\sstyle="|\son[a-z]+="|javascript:/i.test(html)) issues.push("Estilo inline ou script em atributo.");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];

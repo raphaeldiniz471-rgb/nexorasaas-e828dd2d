@@ -113,6 +113,7 @@ import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
 import { Route as ApiPublicAppAiRouteImport } from './routes/api/public/app-ai'
+import { Route as ApiPublicAppAttachmentsRouteImport } from './routes/api/public/app-attachments'
 import { Route as ApiPublicAppAuthRouteImport } from './routes/api/public/app-auth'
 import { Route as ApiPublicAppBookingsRouteImport } from './routes/api/public/app-bookings'
 import { Route as ApiPublicAppOrdersRouteImport } from './routes/api/public/app-orders'
@@ -725,6 +726,11 @@ const ApiPublicAppAiRoute = ApiPublicAppAiRouteImport.update({
   path: '/api/public/app-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppAttachmentsRoute = ApiPublicAppAttachmentsRouteImport.update({
+  id: '/api/public/app-attachments',
+  path: '/api/public/app-attachments',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAppAuthRoute = ApiPublicAppAuthRouteImport.update({
   id: '/api/public/app-auth',
   path: '/api/public/app-auth',
@@ -1194,6 +1200,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-ai': typeof ApiPublicAppAiRoute
+  '/api/public/app-attachments': typeof ApiPublicAppAttachmentsRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
@@ -1362,6 +1369,7 @@ export interface FileRoutesByTo {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-ai': typeof ApiPublicAppAiRoute
+  '/api/public/app-attachments': typeof ApiPublicAppAttachmentsRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
@@ -1534,6 +1542,7 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-ai': typeof ApiPublicAppAiRoute
+  '/api/public/app-attachments': typeof ApiPublicAppAttachmentsRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
@@ -1706,6 +1715,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-ai'
+    | '/api/public/app-attachments'
     | '/api/public/app-auth'
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
@@ -1874,6 +1884,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-ai'
+    | '/api/public/app-attachments'
     | '/api/public/app-auth'
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
@@ -2045,6 +2056,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/templates'
     | '/_authenticated/workspace_/convite'
     | '/api/public/app-ai'
+    | '/api/public/app-attachments'
     | '/api/public/app-auth'
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
@@ -2157,6 +2169,7 @@ export interface RootRouteChildren {
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicAppAiRoute: typeof ApiPublicAppAiRoute
+  ApiPublicAppAttachmentsRoute: typeof ApiPublicAppAttachmentsRoute
   ApiPublicAppAuthRoute: typeof ApiPublicAppAuthRoute
   ApiPublicAppBookingsRoute: typeof ApiPublicAppBookingsRoute
   ApiPublicAppOrdersRoute: typeof ApiPublicAppOrdersRoute
@@ -2951,6 +2964,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppAiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app-attachments': {
+      id: '/api/public/app-attachments'
+      path: '/api/public/app-attachments'
+      fullPath: '/api/public/app-attachments'
+      preLoaderRoute: typeof ApiPublicAppAttachmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/app-auth': {
       id: '/api/public/app-auth'
       path: '/api/public/app-auth'
@@ -3647,6 +3667,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicAppAiRoute: ApiPublicAppAiRoute,
+  ApiPublicAppAttachmentsRoute: ApiPublicAppAttachmentsRoute,
   ApiPublicAppAuthRoute: ApiPublicAppAuthRoute,
   ApiPublicAppBookingsRoute: ApiPublicAppBookingsRoute,
   ApiPublicAppOrdersRoute: ApiPublicAppOrdersRoute,

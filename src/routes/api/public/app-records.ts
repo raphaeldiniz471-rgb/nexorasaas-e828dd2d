@@ -49,11 +49,13 @@ export const Route = createFileRoute("/api/public/app-records")({
           if (error) { console.error("[app-records:list]", error.code); return reply({ error: "Não foi possível carregar" }, 500); }
           rows[s] = ((data ?? []) as Array<Record<string, unknown>>).map(({ user_id: _u, ...r }) => r);
         }
-        return reply({ ok: true, rows });
+        const { data: alerts, error: alertError } = await db.from("nx_saas_alerts").select("entity,record_id,rule_id,message").eq("project_id", d.p).eq("user_id", account.id).eq("active", true).order("updated_at", { ascending: false }).limit(1000);
+        if (alertError) return reply({ error: "Não foi possível carregar alertas" }, 500);
+        return reply({ ok: true, rows, alerts: alerts ?? [] });
       }
       if (d.a === "del") {
         const { error } = await t(d.e).delete().eq("id", d.id).eq("user_id", account.id);
-        return error ? reply({ error: "Não foi possível excluir" }, 500) : reply({ ok: true });
+        return error ? reply({ error: error.code === "23503" ? "Remova os vínculos e anexos antes de excluir este registro." : "Não foi possível excluir" }, error.code === "23503" ? 409 : 500) : reply({ ok: true });
       }
       // put idempotente: atualiza a linha da própria conta; se não existir, cria com o dono forçado.
       const row = cleanRow(d.row);

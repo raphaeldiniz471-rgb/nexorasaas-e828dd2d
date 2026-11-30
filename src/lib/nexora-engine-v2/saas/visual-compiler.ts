@@ -14,6 +14,7 @@ import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
 import { presentationModel } from "./presentation";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS } from "./screen-synthesis";
+import { businessBindings } from "./business-execution";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -339,7 +340,7 @@ export function compileSemanticApp(input: CompileInput): string | null {
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
   const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");
-  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access }) => ({ id, kind, access })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], business: businessBindings(parsed.data.business, req), views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access }) => ({ id, kind, access })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(brand)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${cover?.startsWith("https://") ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:image" content="${esc(cover)}">` : ""}${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
 }
 

@@ -15257,6 +15257,129 @@ export type Database = {
           },
         ]
       }
+      nx_saas_alerts: {
+        Row: {
+          active: boolean
+          entity: string
+          message: string
+          project_id: string
+          record_id: string
+          rule_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active: boolean
+          entity: string
+          message: string
+          project_id: string
+          record_id: string
+          rule_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          entity?: string
+          message?: string
+          project_id?: string
+          record_id?: string
+          rule_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_saas_alerts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_saas_attachments: {
+        Row: {
+          capability: string
+          created_at: string
+          entity: string
+          id: string
+          mime: string
+          name: string
+          path: string
+          project_id: string
+          ready: boolean
+          record_id: string
+          size: number
+          user_id: string
+        }
+        Insert: {
+          capability: string
+          created_at?: string
+          entity: string
+          id: string
+          mime: string
+          name: string
+          path: string
+          project_id: string
+          ready?: boolean
+          record_id: string
+          size: number
+          user_id: string
+        }
+        Update: {
+          capability?: string
+          created_at?: string
+          entity?: string
+          id?: string
+          mime?: string
+          name?: string
+          path?: string
+          project_id?: string
+          ready?: boolean
+          record_id?: string
+          size?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_saas_attachments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_saas_business: {
+        Row: {
+          bindings: Json
+          project_id: string
+          tables: Json
+          updated_at: string
+        }
+        Insert: {
+          bindings: Json
+          project_id: string
+          tables: Json
+          updated_at?: string
+        }
+        Update: {
+          bindings?: Json
+          project_id?: string
+          tables?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_saas_business_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_saas_jobs: {
         Row: {
           created_at: string
@@ -21160,6 +21283,210 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v205d1536eef_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          responsavel: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          responsavel?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          responsavel?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_chamados: {
+        Row: {
+          assunto: string
+          created_at: string
+          descricao: string | null
+          id: string
+          prioridade: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          assunto: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prioridade: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          assunto?: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prioridade?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_clientes: {
+        Row: {
+          created_at: string
+          e_mail: string | null
+          id: string
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_equipe: {
+        Row: {
+          cargo: string | null
+          created_at: string
+          e_mail: string | null
+          id: string
+          nome: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          cargo?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          cargo?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_prontuarios: {
+        Row: {
+          anotacao: string
+          created_at: string
+          data: string
+          id: string
+          paciente: string
+          user_id: string
+        }
+        Insert: {
+          anotacao: string
+          created_at?: string
+          data: string
+          id?: string
+          paciente: string
+          user_id?: string
+        }
+        Update: {
+          anotacao?: string
+          created_at?: string
+          data?: string
+          id?: string
+          paciente?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_status: {
+        Row: {
+          agendado: string
+          concluido: string | null
+          created_at: string
+          em_atendimento: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          agendado: string
+          concluido?: string | null
+          created_at?: string
+          em_atendimento?: string | null
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          agendado?: string
+          concluido?: string | null
+          created_at?: string
+          em_atendimento?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v205d1536eef_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v20d737523df_atividades: {
         Row: {
           assunto: string
@@ -22212,6 +22539,177 @@ export type Database = {
           endereco?: string
           id?: string
           nome_da_unidade?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_chamados: {
+        Row: {
+          assunto: string
+          created_at: string
+          descricao: string | null
+          id: string
+          prioridade: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          assunto: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prioridade: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          assunto?: string
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prioridade?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_despesas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          nome: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_manutencoes: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          nome: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_pedidos: {
+        Row: {
+          cliente: string
+          created_at: string
+          data: string | null
+          id: string
+          status: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          cliente: string
+          created_at?: string
+          data?: string | null
+          id?: string
+          status: string
+          user_id?: string
+          valor: number
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data?: string | null
+          id?: string
+          status?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_status: {
+        Row: {
+          aberta: string
+          concluida: string | null
+          created_at: string
+          em_oficina: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          aberta: string
+          concluida?: string | null
+          created_at?: string
+          em_oficina?: string | null
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          aberta?: string
+          concluida?: string | null
+          created_at?: string
+          em_oficina?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26fefbf24b3_tarefas: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status: string
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
           user_id?: string
         }
         Relationships: []
@@ -23620,6 +24118,117 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2f63f703211_categoria: {
+        Row: {
+          created_at: string
+          escavadeira: string
+          id: string
+          pa_carregadeira: string | null
+          retroescavadeira: string | null
+          rolo_compactador: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          escavadeira: string
+          id?: string
+          pa_carregadeira?: string | null
+          retroescavadeira?: string | null
+          rolo_compactador?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          escavadeira?: string
+          id?: string
+          pa_carregadeira?: string | null
+          retroescavadeira?: string | null
+          rolo_compactador?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f63f703211_mes: {
+        Row: {
+          ate_15_maquinas_ativas: string
+          checklist_diario: string | null
+          controle_de_contratos: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          ate_15_maquinas_ativas: string
+          checklist_diario?: string | null
+          controle_de_contratos?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          ate_15_maquinas_ativas?: string
+          checklist_diario?: string | null
+          controle_de_contratos?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f63f703211_situacao: {
+        Row: {
+          ativo: string
+          cancelado: string | null
+          created_at: string
+          finalizado: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          ativo: string
+          cancelado?: string | null
+          created_at?: string
+          finalizado?: string | null
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          ativo?: string
+          cancelado?: string | null
+          created_at?: string
+          finalizado?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2f63f703211_status_operacional: {
+        Row: {
+          alugada: string | null
+          created_at: string
+          disponivel: string
+          em_manutencao: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          alugada?: string | null
+          created_at?: string
+          disponivel: string
+          em_manutencao?: string | null
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          alugada?: string | null
+          created_at?: string
+          disponivel?: string
+          em_manutencao?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2f6931cd629_atendimentos: {
         Row: {
           created_at: string
@@ -23656,6 +24265,36 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2f6931cd629_fornecedores: {
+        Row: {
+          categoria: string | null
+          cnpj: string | null
+          created_at: string
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          categoria?: string | null
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          categoria?: string | null
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2f6931cd629_pacientes: {
         Row: {
           convenio: string | null
@@ -23666,6 +24305,7 @@ export type Database = {
           id: string
           nascimento: string | null
           nome: string
+          plano_de_saude: string | null
           telefone: string | null
           user_id: string
         }
@@ -23678,6 +24318,7 @@ export type Database = {
           id?: string
           nascimento?: string | null
           nome: string
+          plano_de_saude?: string | null
           telefone?: string | null
           user_id?: string
         }
@@ -23690,6 +24331,7 @@ export type Database = {
           id?: string
           nascimento?: string | null
           nome?: string
+          plano_de_saude?: string | null
           telefone?: string | null
           user_id?: string
         }
@@ -25493,6 +26135,10 @@ export type Database = {
       nx_rollback_saas_migration: {
         Args: { _project_id: string; _version: number }
         Returns: Json
+      }
+      nx_saas_install_business: {
+        Args: { _bindings: Json; _project: string; _tables: Json }
+        Returns: undefined
       }
       nx_ws_can_admin: {
         Args: { _user_id: string; _workspace_id: string }

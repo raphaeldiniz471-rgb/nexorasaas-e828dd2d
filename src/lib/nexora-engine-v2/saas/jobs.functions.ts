@@ -64,6 +64,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const { materializeEntityTables } = await import("../orchestrator.server");
     if (!req) return { ok: false, issues: ["Planta ausente."], repairTo: "plan" };
     const m = await materializeEntityTables(pid, req.entities);
+    if (m.ok && (job.data.semantic as { business?: unknown } | undefined)?.business) {
+      const semantic = semanticSchema.parse(job.data.semantic);
+      if (semantic.business) {
+        const { installBusiness } = await import("./business-install.server");
+        const installed = await installBusiness(pid, req, semantic.business, m.tables);
+        if (!installed.ok) return { ok: false, hold: true, issues: [installed.error], data: { planningHold: { kind: "invalid", questions: [], reasons: [installed.error] } } };
+      }
+    }
     return m.ok ? { ok: true, data: { tables: m.tables } } : { ok: false, issues: [`banco: ${m.error}`], repairTo: "schema" };
   }
   if (step === "screens") {

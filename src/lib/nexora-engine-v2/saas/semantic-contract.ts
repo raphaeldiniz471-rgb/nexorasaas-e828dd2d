@@ -362,7 +362,7 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
     const actual = req.entities.find((n) => n.label === e.label);
     if (!actual || actual.singular !== e.singular || actual.view !== e.view || e.fields.some((f) => {
       const a = actual.fields.find((v) => v.label === f.label);
-      return !a || a.type !== f.type || a.required !== f.required || JSON.stringify(a.options ?? null) !== JSON.stringify(f.options);
+      return !a || a.type !== f.type || a.required !== f.required || JSON.stringify(a.options ?? null) !== JSON.stringify(f.options ?? null);
     })) issues.push("Normalização alteraria o contrato");
   }
   if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");

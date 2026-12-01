@@ -48,6 +48,13 @@ export function guessType(label: string): FieldType {
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const samePlain = (a: string, b: string) => slugify(a) === slugify(b);
+/** Owner names stay whole; only a product introduction before the first list connector is removed. */
+function declaredName(source: string): string {
+  return source.trim()
+    .replace(/^.*?\b(?:saas|sistema|plataforma|software|aplicativo|app|crie|criar)\b.*?\b(?:com|e|incluindo|contendo)\s+/i, "")
+    .replace(/^(?:(?:e|com|os|as)\s+)?(?:(?:cadastros?|gest[aã]o|controle|m[oó]dulos?)\s+(?:de\s+)?)?/i, "").trim();
+}
 
 /** Prose examples/operational explanations are not literal column declarations. */
 function parentheticalDeclaration(prefix: string, body: string): boolean {
@@ -96,23 +103,23 @@ function readFields(source: string): Field[] {
 /** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
 export function declaredEntities(prompt: string): Entity[] {
   const out: Entity[] = [];
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}?)\s*\(([^()]{2,2000})\)/g)) {
     if (!parentheticalDeclaration(m[1] ?? "", m[2] ?? "")) continue;
-    const words = (m[1]?.split(/[:,;.]/).pop() ?? "").trim().replace(/^[^\n]*?\b(?:e|com|de|da|do|os|as|m[oó]dulos?(?:\s+de)?|cadastros?(?:\s+de)?|gest[aã]o\s+de|controle\s+de)\s+/i, "").trim().replace(/^(?:cadastro|gest[aã]o|controle|m[oó]dulo)\s+de\s+/i, "");
-    if (!words || words.split(/\s+/).length > 3) continue;
+    const words = declaredName(m[1]?.split(/[:,;.]/).pop() ?? "");
+    if (!words || words.split(/\s+/).length > 6) continue;
     // Requisito técnico/visual não é cadastro: "Totalmente responsivo (desktop, mobile)" nunca vira tela.
     if (/responsiv|mobile|desktop|dark|tema|layout|visual|interface|navega|design|cores?\b|fonte|tipografia|suporte|performance|seguran|identidade/i.test(words)) continue;
     const fields = readFields(m[2] ?? "");
     if (fields.length < 2) continue;
-    const lx = LEXICON.find((l) => l.re.test(words));
-    const label = lx && lx.re.exec(words)?.[0].length === words.length ? lx.label : cap(words.toLowerCase());
+    const lx = LEXICON.find((l) => samePlain(l.label, words));
+    const label = lx ? lx.label : cap(words.toLowerCase());
     const slug = lx && label === lx.label ? lx.slug : slugify(words);
     if (out.some((e) => e.slug === slug)) continue;
     const flow = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) >= 3 && /etapa|fase|est[aá]gio|pipeline|andamento|fluxo/i.test(f.label)); // categoria (plano, tipo) não é fluxo
     out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, ""), fields: dedupeFields(fields), ...(flow ? { view: "kanban" as const } : {}) });
   }
   // Numbered or plain entity headings with literal field lists; prose is not a field.
-  for (const m of prompt.matchAll(/^(?:\s*(?:#{1,6}\s*|\d+[.)]\s*))?([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,50})\s*:\s*(?:\n|campos\s*:)/gim)) {
+  for (const m of prompt.matchAll(/^(?:\s*(?:#{1,6}\s*|\d+[.)]\s*))?([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,50})\s*:\s*(?:\n|campos\s*:)/gim)) {
     const rawLabel = m[1]?.trim();
     if (!rawLabel || /objetivo|identidade|regras|estrutura|telas|campos|dashboard|painel|colunas|etapas|recursos|apresenta/i.test(rawLabel)) continue;
     const context = entityContext(prompt, rawLabel);
@@ -120,8 +127,8 @@ export function declaredEntities(prompt: string): Entity[] {
     const bullet = [...context.matchAll(/^\s*[-*]\s+([^\n:]{2,40})\s*$/gm)].map((x) => x[1] ?? "").join(", ");
     const fields = readFields(inline ?? bullet);
     if (fields.length < 2) continue;
-    const lx = LEXICON.find((l) => l.re.test(rawLabel));
-    const label = lx && lx.re.exec(rawLabel)?.[0].length === rawLabel.length ? lx.label : cap(rawLabel.toLowerCase());
+    const lx = LEXICON.find((l) => samePlain(l.label, rawLabel));
+    const label = lx ? lx.label : cap(rawLabel.toLowerCase());
     const slug = lx && label === lx.label ? lx.slug : slugify(rawLabel);
     if (!out.some((e) => e.slug === slug)) out.push({ slug, label, singular: lx?.singular ?? label.replace(/s$/i, ""), fields: dedupeFields(fields) });
   }

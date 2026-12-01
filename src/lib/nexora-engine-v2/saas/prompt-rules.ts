@@ -29,7 +29,7 @@ export function entityContext(prompt: string, label: string): string {
     // never the following entities' declarations.
     if (rest[heading[0].length] === "(") {
       // Numbered/bulleted siblings ("3. Viagens (") end this entity too: their instructions never leak.
-      const stop = /\n\s*\n|\n(?=\s*(?:#{1,6}\s*|\d{1,3}[.)]\s*|[-*•]\s*)?[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}\s*\()/.exec(rest);
+      const stop = /\n\s*\n|\n(?=\s*(?:#{1,6}\s*|\d{1,3}[.)]\s*|[-*•]\s*)?[A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}\s*\()/.exec(rest);
       if (!stop) return rest;
       const mentions = `${prompt.slice(0, heading.index)}\n${rest.slice(stop.index)}`.split(/[\n.]+/).filter((line) => new RegExp(`\\b${word}\\b`, "i").test(line));
       return [rest.slice(0, stop.index), ...mentions].join("\n");
@@ -37,7 +37,7 @@ export function entityContext(prompt: string, label: string): string {
     const next = /\n\s*(?:#{1,6}\s*|\d+[.)]\s*)[^\n]+/.exec(rest.slice(rest.indexOf("\n") + 1));
     if (next) return rest.slice(0, rest.indexOf("\n") + 1 + next.index);
     // Unnumbered headings terminate the current entity section too.
-    const end = /\n\s*[A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}:\s*(?:\n|campos\b)/i.exec(rest);
+    const end = /\n\s*[A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}:\s*(?:\n|campos\b)/i.exec(rest);
     return end ? rest.slice(0, end.index) : rest;
   }
   return prompt.split(/[\n.]+/).filter((s) => new RegExp(`\\b${word}\\b`, "i").test(s)).join("\n");

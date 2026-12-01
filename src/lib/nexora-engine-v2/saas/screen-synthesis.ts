@@ -138,3 +138,29 @@ export const SYNTHESIS_FINISH_CSS = `
 @media(max-width:860px){.nx-composition .nx-kpi{padding:var(--sp-4)}.nx-composition .nx-synth-inspector .nx-dl{grid-template-columns:minmax(0,1fr)}.nx-composition .nx-facet .nx-btn{padding-inline:var(--sp-3)}}
 @media(prefers-reduced-motion:reduce){.nx-composition .nx-synth-record{transition:none}}
 `;
+
+/** Studio zones (Bloco 2): parameters, stage, queue and gallery reuse the compiled palette tokens only. */
+export const SYNTHESIS_STUDIO_CSS = `
+.nx-zone[data-content="controls"]>.nx-form{position:sticky;top:var(--sp-5);align-content:start;gap:var(--sp-5);padding:var(--sp-5);border:1px solid var(--nx-edge);border-radius:var(--nx-synth-radius);background:var(--nx-depth);box-shadow:var(--sh-1)}
+.nx-zone[data-content="controls"] .nx-end{grid-column:1/-1}.nx-zone[data-content="controls"] .nx-end .nx-btn-primary{width:100%;min-height:48px;font-weight:600}
+.nx-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);min-width:0}
+.nx-chip{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;max-width:100%;padding:var(--sp-2) var(--sp-4);border:1px solid var(--nx-border);border-radius:999px;background:var(--nx-surface-card);color:var(--nx-text);font:500 var(--fs-m1)/1.3 var(--f-body);cursor:pointer;overflow-wrap:anywhere;transition:border-color .15s,background .15s,box-shadow .15s}
+.nx-chip[aria-pressed="true"]{border-color:var(--nx-primary);background:var(--nx-synth-tint);box-shadow:0 0 0 3px var(--nx-synth-ring);font-weight:600}
+.nx-chip:focus-visible{outline:2px solid var(--nx-primary);outline-offset:2px}
+.nx-chip i{display:block;flex:none;height:16px;max-width:30px;border:1.5px solid currentColor;border-radius:2px;opacity:.85}
+.nx-stage{display:grid;gap:var(--sp-5);min-width:0}
+.nx-stage-screen{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:var(--nx-stage-ratio,16/9);margin-inline:auto;border:1px solid var(--nx-edge);border-radius:calc(var(--nx-synth-radius) + 4px);background:radial-gradient(120% 90% at 50% 0%,color-mix(in oklab,var(--nx-primary) 16%,transparent),transparent 62%),var(--nx-surface-elevated);box-shadow:var(--sh-2);overflow:hidden;transition:width .25s ease}
+.nx-stage[data-orient="tall"] .nx-stage-screen{width:min(100%,340px)}.nx-stage[data-orient="square"] .nx-stage-screen{width:min(100%,520px)}
+.nx-stage-screen::before{content:"";position:absolute;inset:var(--sp-4);border:1px dashed color-mix(in oklab,var(--nx-text) 16%,transparent);border-radius:var(--nx-synth-radius);pointer-events:none}
+.nx-stage-in{position:relative;display:grid;justify-items:center;gap:var(--sp-3);padding:var(--sp-6);text-align:center;max-width:44ch;min-width:0}
+.nx-stage-in .nx-ico{width:56px;height:56px;border-radius:50%;background:var(--nx-synth-tint);border:1px solid var(--nx-edge);color:var(--nx-primary)}
+.nx-stage-in strong{font:600 var(--fs-2)/1.3 var(--f-head);overflow-wrap:anywhere}.nx-stage[data-state="empty"] .nx-stage-in strong{font-size:var(--fs-1);color:var(--nx-text-muted)}
+.nx-stage-screen [data-nx-stage-status]{position:absolute;top:var(--sp-4);right:var(--sp-4);max-width:calc(100% - 2 * var(--sp-4))}
+.nx-stage .nx-synth-inspector{border-top:0;padding-top:0}
+.nx-zone[data-content="queue"] .nx-synth-col{border-top:2px solid var(--nx-primary)}
+.nx-zone[data-content="gallery"] .nx-workspace>[data-nx-compose-records].nx-synth-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));align-items:start}
+.nx-synth-gallery .nx-synth-record{padding:0;gap:0;overflow:hidden}.nx-synth-gallery .nx-synth-record>:not(.nx-synth-thumb){padding-inline:var(--nx-row-pad)}.nx-synth-gallery .nx-synth-record>header{padding-top:var(--sp-4)}.nx-synth-gallery .nx-synth-record>footer{padding-bottom:var(--nx-row-pad)}
+.nx-synth-thumb{position:relative;display:grid;place-items:center;aspect-ratio:16/10;background:radial-gradient(90% 90% at 30% 20%,color-mix(in oklab,var(--nx-primary) 22%,transparent),transparent 70%),var(--nx-surface-elevated);border-bottom:1px solid var(--nx-border);color:var(--nx-primary)}
+.nx-synth-thumb .nx-ico{width:44px;height:44px}.nx-synth-thumb .nx-badge{position:absolute;left:var(--sp-3);bottom:var(--sp-3)}
+@media(max-width:860px){.nx-zone[data-content="controls"]>.nx-form{position:static}.nx-stage[data-orient="tall"] .nx-stage-screen{width:min(100%,280px)}}
+@media(prefers-reduced-motion:reduce){.nx-stage-screen,.nx-chip{transition:none}}`;

@@ -1394,3 +1394,68 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
   .nx-mobile-project-cover { width: 30px; height: 34px; }
 }
 @media (prefers-reduced-motion: reduce) { .nx-mobile-executive *, .nx-mobile-executive *::before { transition: none; animation: none; } }
+
+/* Auth reference: one continuous landscape, live controls over the scene. */
+.nx-auth {
+  --background: oklch(0.16 0.035 210);
+  --foreground: oklch(0.98 0.002 210);
+  --muted-foreground: oklch(0.8 0.018 220);
+  --primary: oklch(0.8 0.13 190);
+  --primary-foreground: oklch(0.16 0.035 210);
+  --border: oklch(1 0 0 / 30%);
+  --input: oklch(1 0 0 / 32%);
+  --ring: var(--primary);
+  --auth-provider-surface: #ffffff;
+  --auth-provider-ink: #1f1f1f;
+  --auth-provider-border: #747775;
+  --auth-shadow: 0 8px 30px oklch(0 0 0 / 16%);
+  position: relative; isolation: isolate; min-height: 100svh;
+  overflow: hidden; background: var(--background); color: var(--foreground);
+  letter-spacing: 0;
+}
+.nx-auth-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.nx-auth-content { width: min(71%, 460px); margin-inline: auto; padding-top: max(240px, 45.5svh); padding-bottom: max(48px, 13svh); }
+.nx-auth-brand { display: flex; flex-direction: column; align-items: center; color: var(--foreground); text-decoration: none; }
+.nx-auth-brand img { width: 27%; aspect-ratio: 2 / 1; object-fit: contain; }
+.nx-auth-brand h1 { display: flex; justify-content: space-between; width: 74%; margin: 14px 0 0; font: 400 32px/1.2 var(--font-sans); letter-spacing: 0; }
+.nx-auth-providers { display: grid; gap: 14px; margin-top: 30px; }
+.nx-auth button.nx-auth-provider { position: relative; width: 100%; height: 48px; padding: 0 12px; gap: 10px; border-radius: 999px; color: var(--auth-provider-ink); background: var(--auth-provider-surface); border: 1px solid var(--auth-provider-border); font: 500 14px/20px var(--font-sans); box-shadow: var(--auth-shadow); }
+.nx-auth-provider:hover { opacity: .94; }
+.nx-auth-provider svg { width: 18px; height: 18px; flex-shrink: 0; }
+.nx-auth-provider img { width: 34px; height: 48px; flex-shrink: 0; object-fit: contain; }
+.nx-auth button.nx-auth-apple { border-color: var(--auth-provider-surface); font: 500 20px/1.2 system-ui, sans-serif; }
+.nx-auth-email-choice { display: flex; align-items: center; gap: 18px; margin-top: 24px; }
+.nx-auth-email-choice::before,.nx-auth-email-choice::after { content: ""; height: 1px; background: var(--border); flex: 1; }
+.nx-auth button.nx-auth-text { padding: 0; height: auto; min-height: 36px; color: var(--muted-foreground); background: transparent; font-size: 14px; border-radius: 0; box-shadow: none; }
+.nx-auth button.nx-auth-text:hover { color: var(--foreground); background: transparent; }
+.nx-auth-footer { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 36px; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; text-align: center; }
+.nx-auth-footer a:hover { color: var(--foreground); text-decoration: underline; }
+.nx-auth[data-email="true"] .nx-auth-content { padding-top: max(90px, 22svh); padding-bottom: 48px; }
+.nx-auth-form { margin-top: 24px; }
+.nx-auth-form h2 { font-size: 21px; font-weight: 600; margin-bottom: 7px; }
+.nx-auth-form p { font-size: 13px; line-height: 1.6; color: var(--muted-foreground); }
+.nx-auth-form form { display: grid; gap: 16px; margin-top: 20px; }
+.nx-auth-form input { height: 46px; border-radius: 8px; background: color-mix(in oklab, var(--background) 72%, transparent); color: var(--foreground); }
+.nx-auth-form input::placeholder { color: var(--muted-foreground); }
+.nx-auth-form label { color: var(--foreground); }
+.nx-auth-password { position: relative; }
+.nx-auth button.nx-auth-eye { position: absolute; right: 4px; top: 4px; width: 38px; height: 38px; color: var(--muted-foreground); background: transparent; }
+.nx-auth button.nx-auth-submit { height: 46px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); }
+.nx-auth-form-options { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.nx-auth-confirmation { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+@media (min-width: 768px) {
+  .nx-auth-scene { object-position: center 38%; }
+  .nx-auth-content { padding-top: max(270px, 45.5svh); }
+  .nx-auth-brand h1 { font-size: 40px; margin-top: 18px; }
+  .nx-auth-providers { margin-top: 34px; }
+  .nx-auth button.nx-auth-provider { height: 56px; }
+  .nx-auth-provider img { height: 56px; width: 40px; }
+  .nx-auth button.nx-auth-apple { font-size: 24px; }
+  .nx-auth-email-choice { margin-top: 30px; }
+  .nx-auth-footer { margin-top: 46px; font-size: 13px; }
+}
+@media (max-width: 359px) {
+  .nx-auth-content { width: 83%; }
+  .nx-auth-brand h1 { font-size: 28px; }
+  .nx-auth button.nx-auth-apple { font-size: 18px; }
+}

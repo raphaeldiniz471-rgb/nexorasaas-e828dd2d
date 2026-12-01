@@ -12,10 +12,11 @@ import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowRight, Loader2, Eye, EyeOff, ShieldCheck, Sparkles, Check, Wand2, Bot, Zap, FileText } from "lucide-react";
+import { ArrowRight, ArrowLeft, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
-import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
-import heroImg from "@/assets/nexora-hero-cinematic.jpg";
+import authMark from "@/assets/nexora-auth-symbol.png.asset.json";
+import authLandscape from "@/assets/nexora-auth-landscape.png.asset.json";
+import appleLogo from "@/assets/apple-sign-in-logo.svg.asset.json";
 
 
 export const Route = createFileRoute("/auth")({
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -234,200 +236,110 @@ function AuthPage() {
   };
 
 
-  const title = mode === "login" ? "Bem-vindo de volta" : mode === "signup" ? "Crie sua conta Nexora" : "Recuperar acesso";
-  const subtitle =
-    mode === "login"
-      ? "Entre para continuar seus projetos, conversas e automações."
-      : mode === "signup"
-      ? "Sites, aplicativos, documentos e automações com IA em um só lugar."
-      : "Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.";
+  const handleApple = async () => {
+    setLoading(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("apple", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) {
+        toast.error("Falha ao entrar com Apple");
+        return;
+      }
+      if (result.redirected) return;
+      navigate({ to: "/dashboard", replace: true });
+    } catch {
+      toast.error("Falha ao entrar com Apple");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const title = mode === "login" ? "Entrar com e-mail" : mode === "signup" ? "Crie sua conta Nexora" : "Recuperar acesso";
 
   return (
-    <main className="relative grid min-h-dvh content-start overflow-hidden lg:content-stretch bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      {/* Ambiente: luz da marca e textura fina */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid-fine opacity-60 [mask-image:radial-gradient(ellipse_at_30%_40%,#000,transparent_70%)]" />
-      <div aria-hidden className="pointer-events-none absolute -left-40 top-[-10%] h-[520px] w-[520px] rounded-full bg-primary/20 blur-[140px]" />
-      <div aria-hidden className="pointer-events-none absolute bottom-[-20%] left-[20%] h-[420px] w-[420px] rounded-full bg-[color:var(--primary-glow)]/15 blur-[140px]" />
-
-      {/* Coluna do formulário */}
-      <section className="relative z-10 flex flex-col px-5 pb-8 pt-5 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-6">
-        <Link to="/" className="inline-flex w-fit items-center gap-2.5 rounded-lg text-lg font-semibold tracking-tight">
-          <img src={nexoraLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain ring-1 ring-border" />
-          <span className="font-display tracking-[0.14em]">NEXORA</span>
+    <main className="nx-auth" data-email={emailOpen}>
+      <img className="nx-auth-scene" src={authLandscape.url} alt="" fetchPriority="high" decoding="async" />
+      <section className="nx-auth-content" aria-label="Acesso à Nexora">
+        <Link to="/" className="nx-auth-brand" aria-label="Nexora — início">
+          <img src={authMark.url} alt="" />
+          <h1 aria-label="Nexora">{"NEXORA".split("").map((letter, index) => <span key={index} aria-hidden="true">{letter}</span>)}</h1>
         </Link>
 
-        <div className="mx-auto flex w-full max-w-[400px] flex-col pt-6 sm:pt-8 lg:flex-1 lg:justify-center lg:py-8">
-          <div className="motion-safe:animate-float-up">
-            <h1 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.35rem]">{title}</h1>
-            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{subtitle}</p>
-          </div>
-
-          <div className="glass-panel border-glow mt-5 rounded-3xl p-5 sm:p-6 motion-safe:animate-float-up [animation-delay:80ms]">
-            {mode !== "forgot" && (
-              <>
-                <div role="tablist" aria-label="Acesso" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background/60 p-1">
-                  {(["login", "signup"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === m}
-                      onClick={() => setMode(m)}
-                      className={`h-9 rounded-lg text-sm font-medium transition-[color,background-color,box-shadow] duration-150 ${
-                        mode === m
-                          ? "bg-secondary text-foreground shadow-(--shadow-surface)"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {m === "login" ? "Entrar" : "Criar conta"}
-                    </button>
-                  ))}
-                </div>
-
-                <Button type="button" variant="outline" onClick={handleGoogle} disabled={loading} className="mt-5 h-11 w-full rounded-xl text-[14px]">
-                  <GoogleIcon /> Continuar com Google
-                </Button>
-
-                <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-muted-foreground/80">
-                  <div className="h-px flex-1 bg-linear-to-r from-transparent to-border" /> ou com e-mail <div className="h-px flex-1 bg-linear-to-l from-transparent to-border" />
-                </div>
-              </>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
+        {!emailOpen ? (
+          <>
+            <div className="nx-auth-providers">
+              <Button type="button" variant="outline" onClick={handleGoogle} disabled={loading} className="nx-auth-provider">
+                <GoogleIcon /> Continuar com Google
+              </Button>
+              <Button type="button" variant="outline" onClick={handleApple} disabled={loading} className="nx-auth-provider nx-auth-apple">
+                <img src={appleLogo.url} alt="" /> Continuar com Apple
+              </Button>
+            </div>
+            <div className="nx-auth-email-choice">
+              <Button type="button" variant="ghost" className="nx-auth-text" onClick={() => setEmailOpen(true)}>Continuar com e-mail</Button>
+            </div>
+          </>
+        ) : (
+          <div className="nx-auth-form">
+            <Button type="button" variant="ghost" className="nx-auth-text" onClick={() => setEmailOpen(false)}><ArrowLeft className="h-4 w-4" /> Voltar</Button>
+            <h2>{title}</h2>
+            {mode === "forgot" && <p>Informe seu e-mail para receber o link de redefinição da senha.</p>}
+            <form onSubmit={handleSubmit}>
               {mode === "signup" && (
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-[13px] text-foreground/90">Nome completo</Label>
-                  <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={100} placeholder="Seu nome" autoComplete="name" className="h-11 rounded-xl" />
+                  <Label htmlFor="name">Nome completo</Label>
+                  <Input id="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={100} placeholder="Seu nome" autoComplete="name" />
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-[13px] text-foreground/90">E-mail</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={255} placeholder="voce@empresa.com" autoComplete="email" className="h-11 rounded-xl" />
+                <Label htmlFor="email">E-mail</Label>
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={255} placeholder="voce@empresa.com" autoComplete="email" />
               </div>
               {mode !== "forgot" && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password" className="text-[13px] text-foreground/90">Senha</Label>
-                    {mode === "login" && (
-                      <button type="button" onClick={() => setMode("forgot")} className="text-xs text-muted-foreground transition hover:text-foreground">
-                        Esqueci minha senha
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={72} placeholder="Mínimo 6 caracteres" autoComplete={mode === "login" ? "current-password" : "new-password"} className="h-11 rounded-xl pr-11" />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                      className="absolute inset-y-0 right-0 flex items-center px-3.5 text-muted-foreground transition hover:text-foreground"
-                    >
+                  <Label htmlFor="password">Senha</Label>
+                  <div className="nx-auth-password">
+                    <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={72} placeholder="Mínimo 6 caracteres" autoComplete={mode === "login" ? "current-password" : "new-password"} className="pr-12" />
+                    <Button type="button" variant="ghost" size="icon" className="nx-auth-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
-              <Button type="submit" variant="premium" disabled={loading} className="group mt-2 h-11 w-full rounded-xl text-[14px] font-semibold">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Enviar link"} <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" /></>}
+              <Button type="submit" disabled={loading} className="nx-auth-submit">
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{mode === "login" ? "Entrar" : mode === "signup" ? "Criar minha conta" : "Enviar link"} <ArrowRight className="h-4 w-4" /></>}
               </Button>
             </form>
-
+            <div className="nx-auth-form-options">
+              <Button type="button" variant="ghost" className="nx-auth-text" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
+                {mode === "login" ? "Criar conta" : "Voltar para entrar"}
+              </Button>
+              {mode === "login" && <Button type="button" variant="ghost" className="nx-auth-text" onClick={() => setMode("forgot")}>Esqueci minha senha</Button>}
+            </div>
             {awaitingConfirmation && mode !== "forgot" && (
-              <div className="mt-5 rounded-2xl border border-primary/25 bg-primary/[0.06] p-4 text-sm">
-                <p className="text-muted-foreground">
-                  Confirmação pendente para <span className="font-medium text-foreground">{email || "seu e-mail"}</span>. Não recebeu?
-                </p>
-                <Button type="button" variant="outline" disabled={loading} onClick={handleResendConfirmation} className="mt-3 h-10 w-full rounded-xl">
-                  Reenviar e-mail de confirmação
-                </Button>
+              <div className="nx-auth-confirmation">
+                <p>Confirmação pendente para {email || "seu e-mail"}.</p>
+                <Button type="button" variant="ghost" className="nx-auth-text" disabled={loading} onClick={handleResendConfirmation}>Reenviar e-mail de confirmação</Button>
               </div>
             )}
-
-            {mode === "forgot" && (
-              <p className="mt-5 text-center text-sm text-muted-foreground">
-                <button type="button" onClick={() => setMode("login")} className="font-medium text-foreground underline-offset-4 hover:underline">
-                  Voltar para entrar
-                </button>
-              </p>
-            )}
           </div>
-
-        </div>
+        )}
+        <footer className="nx-auth-footer">
+          <Link to="/privacy">Política de privacidade</Link><span aria-hidden="true">·</span><Link to="/terms">Termos de uso</Link>
+        </footer>
       </section>
-
-      {/* Vitrine cinematográfica (computador) */}
-      <aside aria-hidden className="relative hidden overflow-hidden lg:block">
-        <div className="absolute inset-3 overflow-hidden rounded-[28px] border border-border shadow-(--shadow-elevated)">
-          <picture>
-            <source media="(min-width: 1024px)" srcSet={heroImg} />
-            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-          </picture>
-          <div className="absolute inset-0 bg-linear-to-t from-background via-background/55 to-background/10" />
-          <div className="absolute inset-0 bg-linear-to-r from-background/70 via-transparent to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_20%,color-mix(in_oklab,var(--primary)_22%,transparent),transparent_60%)]" />
-
-          {/* Cartão: criação ao vivo */}
-          <div className="glass-panel absolute right-10 top-12 w-[340px] rounded-2xl p-4 motion-safe:animate-float-up [animation-delay:200ms]">
-            <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-primary" /> Criador de Projetos
-            </div>
-            <div className="mt-3 rounded-xl border border-border bg-background/60 px-3 py-2.5 text-[13px] text-foreground/90">
-              "Crie um app de agendamento para minha barbearia"
-            </div>
-            <ul className="mt-3 space-y-2 text-[12.5px]">
-              {["Entendendo o pedido", "Desenhando as telas", "Ligando login e banco de dados"].map((step, i) => (
-                <li key={step} className="flex items-center gap-2.5">
-                  <span className={`grid h-5 w-5 place-items-center rounded-full ${i < 2 ? "bg-primary/20 text-primary" : "border border-primary/40"}`}>
-                    {i < 2 ? <Check className="h-3 w-3" /> : <span className="h-1.5 w-1.5 rounded-full bg-primary motion-safe:animate-pulse" />}
-                  </span>
-                  <span className={i < 2 ? "text-foreground/90" : "text-muted-foreground"}>{step}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Cartão: módulos */}
-          <div className="glass-panel absolute left-10 top-[42%] w-[360px] rounded-2xl p-4 motion-safe:animate-float-up [animation-delay:320ms]">
-            <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Seu espaço de trabalho</div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {[
-                { Icon: Wand2, label: "Sites e apps" },
-                { Icon: Bot, label: "Assistente IA" },
-                { Icon: Zap, label: "Automações" },
-                { Icon: FileText, label: "Documentos" },
-              ].map(({ Icon, label }) => (
-                <div key={label} className="flex items-center gap-2 rounded-xl border border-border bg-background/50 px-2.5 py-2 text-[12.5px] text-foreground/90">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[image:var(--gradient-primary)] text-primary-foreground shadow-(--shadow-elegant)">
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="truncate">{label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="absolute inset-x-12 bottom-12">
-            <h2 className="font-display max-w-[560px] text-[2.4rem] font-semibold leading-[1.08] tracking-tight xl:text-[2.75rem]">
-              Do pedido ao produto <span className="whitespace-nowrap text-gradient-brand">no ar.</span>
-            </h2>
-            <p className="mt-4 max-w-[460px] text-[15px] leading-relaxed text-muted-foreground">
-              Descreva o que você precisa e a Nexora cria, organiza e automatiza com você, todos os dias.
-            </p>
-          </div>
-        </div>
-      </aside>
     </main>
   );
 }
 
 function GoogleIcon() {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24">
-      <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3-3C17.2 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.7 7.4l3.5 2.7C6 7.2 8.7 5 12 5z"/>
-      <path fill="#4285F4" d="M23 12c0-.8-.1-1.6-.2-2.3H12v4.5h6.2c-.3 1.4-1.1 2.6-2.3 3.4l3.6 2.8c2.1-1.9 3.5-4.8 3.5-8.4z"/>
-      <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3L1.7 6.9C.9 8.5.5 10.2.5 12s.4 3.5 1.2 5.1l3.5-2.8z"/>
-      <path fill="#34A853" d="M12 23c3.1 0 5.7-1 7.6-2.8l-3.6-2.8c-1 .7-2.3 1.1-4 1.1-3.3 0-6-2.2-7-5.2L1.7 16c1.8 3.8 5.7 7 10.3 7z"/>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
     </svg>
   );
 }

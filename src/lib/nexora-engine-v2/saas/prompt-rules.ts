@@ -87,3 +87,35 @@ export function nativeRoutes(prompt: string, entities: Entity[]): Requirements["
     ...(!excludes(prompt, "plans") && /(?:p[aá]gina|tela|se[cç][aã]o)\s+(?:de\s+)?planos|planos\s*(?:de assinatura)?\s*:/i.test(prompt) ? [{ path: "/planos", view: "planos", label: "Planos", auth: false }] : []),
   ];
 }
+/** Screens the owner listed ("Telas: A, B e C" or a "Telas:" heading followed by items). Only start-of-line
+ * declarations count, so prose that merely mentions "telas" never becomes a menu. */
+export function declaredScreens(prompt: string): string[] {
+  const HEAD = /^\s*(?:#{1,6}\s*|>\s*|[-*•]\s*|\d{1,2}[.)]\s*)?(?:\*\*)?\s*(?:as\s+)?(?:telas|p[aá]ginas|menu(?:\s+principal)?)(?:\s+do\s+(?:sistema|app|saas))?(?:\s*\([^)\n]{0,40}\))?\s*(?:s[aã]o)?\s*(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$/i;
+  const tidy = (v: string) => v.replace(/\*\*/g, "").replace(/^[\s\-–•*>#\d.)]+/, "").split(/\s*(?:[:(]|\s[—–-]\s)/)[0]?.trim().replace(/[.;,]+$/, "") ?? "";
+  const out: string[] = [];
+  const add = (v: string) => { const t = tidy(v); if (t.length >= 2 && t.length <= 60 && /[a-zà-ú]/i.test(t) && !out.some((o) => plain(o) === plain(t))) out.push(t); };
+  const lines = prompt.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = HEAD.exec(lines[i] ?? "");
+    if (!m) continue;
+    const inline = (m[1] ?? "").trim();
+    if (inline) { for (const name of inline.replace(/[.]\s*$/, "").split(/\s*(?:,|;|\s+e\s+)\s*/i)) add(name); continue; }
+    for (const raw of lines.slice(i + 1)) {
+      const t = raw.trim();
+      if (!t) { if (out.length) break; continue; }
+      if (!/^(?:[-*•]|\d{1,2}[.)])\s+/.test(t)) break; // prose ends the list
+      add(t);
+    }
+  }
+  return out.slice(0, 24);
+}
+
+/** A declared system screen is satisfied by the native one of that kind, whatever its label. */
+export function systemScreenKind(name: string): "auth" | "plans" | "dashboard" | "presentation" | null {
+  const p = plain(name).trim();
+  if (/^(?:login|entrar|acesso|acessar|conta|minha conta|cadastro|cadastre-se|autenticacao)$/.test(p)) return "auth";
+  if (/^(?:planos?|precos?|assinaturas?|planos e precos)$/.test(p)) return "plans";
+  if (/^(?:painel|dashboard|visao geral|painel geral|painel inicial)$/.test(p)) return "dashboard";
+  if (/^(?:inicio|home|apresentacao|landing(?: page)?|pagina inicial)$/.test(p)) return "presentation";
+  return null;
+}

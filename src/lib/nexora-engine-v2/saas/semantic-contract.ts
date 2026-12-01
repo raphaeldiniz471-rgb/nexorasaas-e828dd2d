@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isPlansLabel, normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
-import { excludes, productPurpose, requestedDashboard } from "./prompt-rules";
+import { declaredScreens, excludes, plain, productPurpose, requestedDashboard, systemScreenKind } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
 import { businessSchema, sourceClauses, validateBusiness } from "./business-contract";
 
@@ -26,7 +26,8 @@ export const screenCompositionSchema = z.object({
   zones: z.array(z.object({
     id, parent: id.nullable(), layout: z.enum(["flow", "grid", "split"]),
     columns: z.number().int().min(1).max(12), span: z.number().int().min(1).max(12),
-    content: z.enum(["container", "records", "metrics", "facets", "inspector"]),
+    // controls = inline parameters/form, stage = selected record on stage, queue = records by status, gallery = produced records.
+    content: z.enum(["container", "records", "metrics", "facets", "inspector", "controls", "stage", "queue", "gallery"]),
   }).strict()).min(1).max(24),
   metrics: z.array(z.object({
     id, entity: label, title: label, unit: label.nullable(),
@@ -42,12 +43,26 @@ const screen = z.object({
   fields: z.array(label).max(12), blocks: z.array(block).max(16),
   actions: z.array(z.union([
     z.object({ kind: z.literal("navigate"), label, target: id }).strict(),
-    z.object({ kind: z.enum(["create", "update", "delete", "submit", "export"]), label, target: z.null() }).strict(),
+    // execute = dispatch to an owner-connected provider (specification until the provider is wired), never a claim of output.
+    z.object({ kind: z.enum(["create", "update", "delete", "submit", "export", "execute", "download", "copy"]), label, target: z.null() }).strict(),
   ])).max(8),
   composition: screenCompositionSchema.nullable().optional(), // old saved contracts stay valid
 }).strict();
 
 export const SEMANTIC_VERSION = "nexora.semantic.v1" as const;
+/** Zones that carry an entity's records (any one satisfies "screen with records"); the rest still need the entity. */
+export const RECORD_ZONES: readonly string[] = ["records", "controls", "queue", "gallery"];
+const ENTITY_ZONES: readonly string[] = [...RECORD_ZONES, "facets", "inspector", "stage"];
+/** "Perguntas e Respostas" satisfies both halves an inline list may have split; otherwise names must match. */
+const screenNameMatches = (label: string, name: string) => { const l = stemName(label), n = stemName(name); return l === n || plain(label).split(/\s+e\s+/).some((part) => stemName(part) === n); };
+/** Owner-declared screens with no screen of that name (or of that native system kind). */
+export function missingDeclaredScreens(screens: SemanticContract["screens"], prompt: string): string[] {
+  return declaredScreens(prompt).filter((name) => {
+    const sys = systemScreenKind(name);
+    if (sys && screens.some((s) => sys === "plans" ? s.id === "planos" || s.path === "/planos" : s.kind === sys)) return false;
+    return !screens.some((s) => screenNameMatches(s.label, name));
+  });
+}
 export const semanticSchema = z.object({
   version: z.literal(SEMANTIC_VERSION), intent: z.enum(["website", "saas", "application"]),
   screens: z.array(screen).min(1).max(24), questions: z.array(text).max(8),
@@ -153,7 +168,7 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     // sheets need one entity, so they are dropped here instead of rejecting the whole reading.
     if (!s.entity) {
       const before = c.zones.length;
-      c.zones = c.zones.filter((z) => !["records", "facets", "inspector"].includes(z.content));
+      c.zones = c.zones.filter((z) => !ENTITY_ZONES.includes(z.content));
       if (c.facets.length || c.inspector || before !== c.zones.length) { c.facets = []; c.inspector = null; repairs.push("global_screen_without_records"); }
     }
     // A title naming exactly one real status option ("assinantes ativos") cannot total every record.
@@ -182,6 +197,25 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
         if (before !== c.zones.length) repairs.push("empty_data_zone");
       }
     }
+  }
+  // A queue groups by stage: without a status field with options it is the same records, shown as records.
+  for (const s of draft.screens) {
+    const e = draft.entities.find((x) => x.label === s.entity);
+    if (!s.composition || e?.fields.some((f) => f.type === "status" && f.options?.length)) continue;
+    for (const z of s.composition.zones) if (z.content === "queue") { z.content = "records"; repairs.push("queue_without_stages"); }
+  }
+  // Prompt sovereignty: a declared screen the reading named another way keeps the owner's exact name
+  // when exactly one non-system screen is that name with or without extra words (label only; id/path stay).
+  const sem = draft.screens as SemanticContract["screens"];
+  for (const name of missingDeclaredScreens(sem, prompt)) {
+    const words = plainWords(stemName(name));
+    const taken = (s: SemanticContract["screens"][number]) => declaredScreens(prompt).some((d) => screenNameMatches(s.label, d));
+    const candidates = draft.screens.filter((s) => !["auth", "presentation"].includes(s.kind) && !taken(s) && (() => {
+      const l = plainWords(stemName(s.label));
+      return words.length > 0 && l.length > 0 && (words.every((w) => l.includes(w)) || l.every((w) => words.includes(w)));
+    })());
+    const only = candidates[0];
+    if (candidates.length === 1 && only && name.length <= 80) { only.label = name; repairs.push("declared_screen_label"); }
   }
   // A view the owner wrote for one entity ("em lista com ficha", "em formato de quadro") is applied, not debated.
   for (const expected of declaredEntities(prompt)) {
@@ -362,7 +396,7 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
       if (zones.size !== c.zones.length || c.zones.filter((z) => z.parent === null).length !== 1) issues.push(`Árvore de composição inválida: ${s.id}`);
       if (c.zones.some((z) => z.parent === null && z.content !== "container")) issues.push(`Raiz não é container: ${s.id}`);
       if (semantic.business) {
-        if (s.entity && !c.zones.some((z) => z.content === "records")) issues.push(`Composição sem registros: ${s.id}`);
+        if (s.entity && !c.zones.some((z) => RECORD_ZONES.includes(z.content))) issues.push(`Composição sem registros: ${s.id}`);
         if (c.metrics.length && !c.zones.some((z) => z.content === "metrics") || c.facets.length && !c.zones.some((z) => z.content === "facets") || c.inspector && !c.zones.some((z) => z.content === "inspector")) issues.push(`Dados sem zona: ${s.id}`);
       }
       for (const zone of c.zones) {
@@ -375,7 +409,8 @@ export function validateSemantic(semantic: SemanticContract, req: Requirements, 
         }
         const container = zone.parent ? zones.get(zone.parent) : null;
         if (container && zone.span > container.columns) issues.push(`Zona excede colunas: ${s.id}.${zone.id}`);
-        if (["records", "facets", "inspector"].includes(zone.content) && !entity) issues.push(`Zona sem entidade: ${s.id}.${zone.id}`);
+        if (ENTITY_ZONES.includes(zone.content) && !entity) issues.push(`Zona sem entidade: ${s.id}.${zone.id}`);
+        if (zone.content === "queue" && entity && !entity.fields.some((f) => f.type === "status" && f.options?.length)) issues.push(`Fila sem etapas: ${s.id}.${zone.id}`);
         if (zone.content === "metrics" && !c.metrics.length) issues.push(`Zona sem indicadores: ${s.id}.${zone.id}`);
         if (zone.content === "facets" && !c.facets.length) issues.push(`Zona sem filtros: ${s.id}.${zone.id}`);
         if (zone.content === "inspector" && !c.inspector) issues.push(`Zona sem ficha: ${s.id}.${zone.id}`);
@@ -436,6 +471,7 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
     })) issues.push("Normalização alteraria o contrato");
   }
   if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");
+  for (const name of missingDeclaredScreens(semantic.screens, prompt)) issues.push(`Tela declarada ausente: ${name}`);
   for (const expected of declaredEntities(prompt)) {
     const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);
     // Same storage family (short/long text, date/date-time, number/money) is one field written two ways, not a change.

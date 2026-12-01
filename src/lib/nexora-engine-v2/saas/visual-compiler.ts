@@ -213,9 +213,12 @@ function composedBody(s: Screen, req: Requirements, all: Screen[]): string | nul
     if (zone.content === "metrics") return c.metrics.map((m) => `<article class="nx-kpi"><header><span>${esc(m.title)}</span>${ico(m.title)}</header><b data-nx-metric="${esc(JSON.stringify(m))}"${m.unit === "R$" ? " data-nx-money" : ""}>—</b>${m.unit && m.unit !== "R$" ? `<small>${esc(m.unit)}</small>` : ""}</article>`).join("");
     if (zone.content === "facets" && e) return c.facets.map((f) => `<fieldset class="nx-facet"><legend>${esc(e.fields.find((v) => v.name === f.field)?.label ?? f.field)}</legend>${["", ...f.values].map((value) => `<button class="nx-btn nx-btn-sm" type="button" data-nx-facet="${esc(e.slug)}" data-field="${esc(f.field)}" data-value="${esc(value)}" aria-pressed="${value === ""}">${esc(value || "Todos")}</button>`).join("")}</fieldset>`).join("");
     if (zone.content === "inspector") return inspector(c.inspector?.fields ?? fieldNames);
-    if (zone.content === "records" && e) {
-      if (s.kind === "form") return body({ ...s, id: `${s.id}-${zone.id}` }, req, all, true);
-      if (s.kind === "detail") return inspector(fieldNames);
+    // Native fallback for studio zones until their dedicated renderers: same executors, no new behavior.
+    if (zone.content === "stage") return inspector(c.inspector?.fields ?? fieldNames);
+    if (zone.content === "controls" && e) return body({ ...s, kind: "form", id: `${s.id}-${zone.id}` }, req, all, true);
+    if ((zone.content === "records" || zone.content === "queue" || zone.content === "gallery") && e) {
+      if (zone.content === "records" && s.kind === "form") return body({ ...s, id: `${s.id}-${zone.id}` }, req, all, true);
+      if (zone.content === "records" && s.kind === "detail") return inspector(fieldNames);
       const add = s.actions.find((a) => a.kind === "create")?.label ?? `Adicionar ${e.singular.toLowerCase()}`;
       const exp = s.actions.find((a) => a.kind === "export");
       return `<div class="nx-workspace" data-nx-list="${esc(e.slug)}" data-nx-scope="${esc(s.id)}"><div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"><button class="nx-btn nx-btn-ghost" type="button" data-nx-export="${esc(e.slug)}" aria-label="${esc(exp?.label ?? "Exportar CSV")}" title="${esc(exp?.label ?? "Exportar CSV")}">↓</button></div><p class="nx-none" data-nx-none hidden></p><div data-nx-compose-records data-fields="${esc(JSON.stringify(fieldNames))}" hidden></div><div class="nx-empty" role="status" data-nx-empty>${ico(e.label)}<strong>${esc(e.label)}</strong><span>Nenhum registro ainda</span><button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div></div>`;

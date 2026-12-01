@@ -281,7 +281,7 @@ const PALETTE: Array<[RegExp, string, string]> = [
   [/azul[- ]piscina|[aá]gua[- ]marinha|\baqua\b/, "#67e8f9", "#06b6d4"], [/\bcoral\b|salm[aã]o/, "#ffa69e", "#ff6f61"],
   [/dourad|ouro|gold/, "#d4af37", "#b8962e"], [/azul|blue/, "#60a5fa", "#3b82f6"], [/roxo|violeta|lil[aá]s/, "#a78bfa", "#8b5cf6"],
   [/vermelh|\bred\b/, "#f87171", "#ef4444"], [/laranja/, "#fb923c", "#f97316"], [/rosa|pink/, "#f472b6", "#ec4899"],
-  [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom|bege/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
+  [/[aâ]mbar|\bamber\b/, "#fbbf24", "#f59e0b"], [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom|bege/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
 ];
 // Neutras: valem quando citadas junto de "botão" (ex.: "botão preto"), ou se nenhuma cor viva for citada.
 const NEUTRAL: Array<[RegExp, string, string]> = [

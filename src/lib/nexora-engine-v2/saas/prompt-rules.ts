@@ -98,7 +98,7 @@ export function declaredScreens(prompt: string): string[] {
   for (let i = 0; i < lines.length; i++) {
     const m = HEAD.exec(lines[i] ?? "");
     if (!m) continue;
-    const inline = (m[1] ?? "").trim();
+    const inline = ((m[1] ?? "").split(/\.\s+(?=\p{Lu})/u)[0] ?? "").trim(); // a following sentence is not a screen
     if (inline) { for (const name of inline.replace(/[.]\s*$/, "").split(/\s*(?:,|;|\s+e\s+)\s*/i)) add(name); continue; }
     for (const raw of lines.slice(i + 1)) {
       const t = raw.trim();

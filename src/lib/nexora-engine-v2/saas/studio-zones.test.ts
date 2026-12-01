@@ -69,3 +69,60 @@ describe("zonas de estúdio (Bloco 2)", () => {
     expect(x.get('#s-galeria .nx-synth-gallery .nx-synth-thumb .nx-badge').textContent).toBe("Na Fila");
   });
 });
+
+describe("estúdio de alto nível (Bloco 3 unificado)", () => {
+  const P2 = `${PROMPT}\nBotão Gerar vídeo no estúdio.`;
+  const m2 = structuredClone(manifest);
+  m2.entities[0]!.fields.push({ label: "Duração", type: "number", required: false, options: null });
+  m2.screens[1]!.fields = [...fields, "Duração"];
+  (m2.screens[1]!.actions as unknown[]) = [{ kind: "execute", label: "Gerar vídeo", target: null }];
+  function open2() {
+    const r = normalizeSemanticPlan(m2, P2);
+    if (!r.ok) throw new Error(r.issues.join("; "));
+    const html = compileSemanticApp({ brand: "Cinematix Studio", prompt: P2, plan: r.plan });
+    if (!html) throw new Error("Contrato inválido");
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://cine.test/#s-estudio", beforeParse(w) { w.scrollTo = () => {}; w.matchMedia = () => ({ matches: false }) as MediaQueryList; } });
+    return { r, html, d: dom.window.document, w: dom.window };
+  }
+  it("botão principal usa a ação do dono e avisa que não há provedor; etapas e especificações vêm dos campos", () => {
+    const x = open2();
+    expect(auditCompiledApp(x.html, x.r.plan, P2)).toEqual([]);
+    const cta = x.d.querySelector("#s-estudio [data-nx-run]");
+    expect(cta?.textContent).toBe("Gerar vídeo");
+    expect(x.d.querySelector("#s-estudio .nx-console-note")?.textContent).toContain("Nenhum provedor conectado");
+    expect([...x.d.querySelectorAll("#s-estudio [data-nx-steps] li span")].map((n) => n.textContent)).toEqual(["Rascunho", "Na Fila", "Concluído"]);
+    expect([...x.d.querySelectorAll("#s-estudio [data-nx-spec]")].map((n) => n.getAttribute("data-nx-spec"))).toEqual(["duracao"]);
+  });
+  it("salvar no console abre o item no palco, acende a etapa real e preenche a especificação", () => {
+    const x = open2();
+    const form = x.d.querySelector<HTMLFormElement>("#s-estudio form[data-entity]");
+    if (!form) throw new Error("form");
+    const t = form.elements.namedItem("titulo"), dur = form.elements.namedItem("duracao");
+    if (!(t instanceof x.w.HTMLInputElement) || !(dur instanceof x.w.HTMLInputElement)) throw new Error("campos");
+    t.value = "Teaser"; dur.value = "45";
+    x.d.querySelector<HTMLElement>('#s-estudio [data-nx-chip][data-value="Na Fila"]')?.click();
+    form.dispatchEvent(new x.w.Event("submit", { bubbles: true, cancelable: true }));
+    expect(x.d.querySelector("#s-estudio [data-nx-stage-title]")?.textContent).toBe("Teaser");
+    expect(x.d.querySelector('#s-estudio [data-nx-steps] li[data-step="0"]')?.getAttribute("data-state")).toBe("done");
+    expect(x.d.querySelector('#s-estudio [data-nx-steps] li[data-step="1"]')?.getAttribute("data-state")).toBe("current");
+    expect(x.d.querySelector('#s-estudio [data-nx-steps] li[data-step="2"]')?.getAttribute("data-state")).toBe("");
+    expect(x.d.querySelector('#s-estudio [data-nx-spec="duracao"]')?.textContent).toBe("45");
+    expect(x.w.location.hash).toBe("#s-estudio");
+  });
+});
+
+describe("leitura do pedido para estúdio", () => {
+  it("frase depois da lista de telas não vira tela", async () => {
+    const { declaredScreens } = await import("./prompt-rules");
+    expect(declaredScreens("Telas: Estúdio de Criação e Galeria de Vídeos. Botão Gerar vídeo no estúdio.")).toEqual(["Estúdio de Criação", "Galeria de Vídeos"]);
+  });
+  it("formato 16:9/9:16 nunca é tratado como etapa de fluxo", async () => {
+    const { inferAnatomy } = await import("./composition");
+    const f = (label: string, options: string[]) => ({ name: label.toLowerCase(), label, type: "status" as const, required: false, options });
+    expect(inferAnatomy({ slug: "v", label: "V", singular: "V", fields: [{ name: "t", label: "Título", type: "text", required: true }, f("Formato", ["16:9", "9:16"]), f("Status", ["Rascunho", "Concluído"])] }).status).toBe("status");
+  });
+  it("cor âmbar citada no pedido vira a cor de destaque", async () => {
+    const { citedAccents } = await import("../apps");
+    expect(citedAccents("tema escuro com âmbar")).toEqual(["#f59e0b"]);
+  });
+});

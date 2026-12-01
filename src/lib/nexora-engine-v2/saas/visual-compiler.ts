@@ -218,6 +218,17 @@ function chipControl(f: Field, id: string): string {
   return `<select id="${id}" name="${esc(f.name)}" hidden tabindex="-1"${req}>${(f.options ?? []).map((o) => `<option>${esc(o)}</option>`).join("")}</select><div class="nx-chips" role="group" aria-labelledby="${id}-l">${(f.options ?? []).map((o) => `<button class="nx-chip" type="button" data-nx-chip="${id}" data-value="${esc(o)}" aria-pressed="false">${RATIO.test(o.trim()) ? `<i data-nx-ratio="${esc(o.trim())}" aria-hidden="true"></i>` : ""}<span>${esc(o)}</span></button>`).join("")}</div>`;
 }
 
+/** Dock specs: the entity's own short fields beyond title/format/flow — never invented metrics. */
+function stageSpecs(e: Entity, skip: (string | undefined)[]): Field[] {
+  return e.fields.filter((f) => !skip.includes(f.name) && f.type !== "longtext" && f.type !== "calc").slice(0, 4);
+}
+/** Studio console end: the owner's execute label leads; without a connected provider it only records the request. */
+function consoleEnd(s: Screen, e: Entity): string {
+  const run = s.actions.find((a) => a.kind === "execute"), save = s.actions.find((a) => a.kind === "submit" || a.kind === "create");
+  const label = run?.label ?? save?.label ?? `Salvar ${e.singular.toLowerCase()}`;
+  return `<div class="nx-end nx-console-end"><button class="nx-btn nx-btn-primary nx-cta" type="submit"${run ? " data-nx-run" : ""}>${svgIcon(iconForLabel(label))}<span>${esc(label)}</span></button><button class="nx-btn nx-btn-ghost" type="reset">Limpar</button>${run ? `<p class="nx-console-note">Nenhum provedor conectado: o pedido fica registrado e acompanhado pelas etapas.</p>` : ""}</div>`;
+}
+
 function composedBody(s: Screen, req: Requirements, all: Screen[]): string | null {
   if (!s.composition) return null;
   const e = entityOf(req, s), c = resolveComposition(s.composition, req, e);
@@ -229,8 +240,11 @@ function composedBody(s: Screen, req: Requirements, all: Screen[]): string | nul
     if (zone.content === "inspector") return inspector(c.inspector?.fields ?? fieldNames);
     // Native fallback for studio zones until their dedicated renderers: same executors, no new behavior.
     if (zone.content === "stage" && e) {
-      const ratio = e.fields.find(isRatio), status = stageField(e);
-      return `<div class="nx-stage" data-nx-stage="${esc(e.slug)}" data-state="empty"${ratio ? ` data-ratio-field="${esc(ratio.name)}"` : ""}${status && status !== ratio ? ` data-status-field="${esc(status.name)}"` : ""}><div class="nx-stage-screen"><div class="nx-stage-in">${ico(e.label)}<strong data-nx-stage-title>Nenhum registro selecionado</strong></div><span class="nx-badge" data-nx-stage-status hidden></span></div>${inspector(c.inspector?.fields ?? fieldNames)}</div>`;
+      const ratio = e.fields.find(isRatio), status = stageField(e), flow = status && status !== ratio ? status : undefined;
+      const title = inferAnatomy(e).title, specs = stageSpecs(e, [title, ratio?.name, flow?.name]);
+      const steps = flow ? `<ol class="nx-stepper" data-nx-steps aria-label="${esc(flow.label)}">${(flow.options ?? []).map((o, i) => `<li data-step="${i}"><i aria-hidden="true"></i><span>${esc(o)}</span></li>`).join("")}</ol>` : "";
+      const dock = steps || specs.length ? `<div class="nx-stage-dock">${steps}${specs.length ? `<dl class="nx-specs">${specs.map((f) => `<div><dt>${esc(f.label)}</dt><dd data-nx-spec="${esc(f.name)}">—</dd></div>`).join("")}</dl>` : ""}</div>` : "";
+      return `<div class="nx-stage" data-nx-stage="${esc(e.slug)}" data-state="empty"${ratio ? ` data-ratio-field="${esc(ratio.name)}"` : ""}${flow ? ` data-status-field="${esc(flow.name)}"` : ""}><header class="nx-stage-top"><strong data-nx-stage-title>Nenhum registro selecionado</strong>${ratio ? `<span class="nx-badge" data-nx-stage-ratio hidden></span>` : ""}<span class="nx-badge nx-stage-pill" data-nx-stage-status hidden></span></header><div class="nx-stage-screen"${ratio ? " data-media" : ""}><div class="nx-stage-in"><span class="nx-stage-disc">${svgIcon(iconForLabel(e.label))}</span><small data-nx-stage-hint>Salve ${esc(e.singular.toLowerCase())} para ver aqui</small></div><p class="nx-stage-meta" data-nx-stage-meta hidden></p></div>${dock}${inspector(c.inspector?.fields ?? fieldNames)}</div>`;
     }
     if (zone.content === "controls" && e) return body({ ...s, kind: "form", id: `${s.id}-${zone.id}` }, req, all, true, true);
     if ((zone.content === "records" || zone.content === "queue" || zone.content === "gallery") && e) {
@@ -240,7 +254,7 @@ function composedBody(s: Screen, req: Requirements, all: Screen[]): string | nul
       const exp = s.actions.find((a) => a.kind === "export");
       const flow = zone.content === "records" ? undefined : stageField(e);
       const view = zone.content === "records" ? "" : ` data-nx-view="${zone.content}"${flow ? ` data-nx-${zone.content === "queue" ? "group" : "badge"}="${esc(flow.name)}"` : ""}`;
-      return `<div class="nx-workspace" data-nx-list="${esc(e.slug)}" data-nx-scope="${esc(s.id)}"${view}>${zone.content === "gallery" ? `<template data-nx-thumb>${ico(e.label)}</template>` : ""}<div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}"><button class="nx-btn nx-btn-ghost" type="button" data-nx-export="${esc(e.slug)}" aria-label="${esc(exp?.label ?? "Exportar CSV")}" title="${esc(exp?.label ?? "Exportar CSV")}">↓</button></div><p class="nx-none" data-nx-none hidden></p><div data-nx-compose-records data-fields="${esc(JSON.stringify(fieldNames))}" hidden></div><div class="nx-empty" role="status" data-nx-empty>${ico(e.label)}<strong>${esc(e.label)}</strong><span>Nenhum registro ainda</span><button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div></div>`;
+      return `<div class="nx-workspace" data-nx-list="${esc(e.slug)}" data-nx-scope="${esc(s.id)}"${view}>${zone.content === "queue" ? `<h2 class="nx-tray-h">${esc(e.label)}</h2>` : ""}${zone.content === "gallery" ? `<template data-nx-thumb>${ico(e.label)}</template>` : ""}<div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}">${zone.content === "records" ? `<button class="nx-btn nx-btn-ghost" type="button" data-nx-export="${esc(e.slug)}" aria-label="${esc(exp?.label ?? "Exportar CSV")}" title="${esc(exp?.label ?? "Exportar CSV")}">↓</button>` : ""}</div><p class="nx-none" data-nx-none hidden></p><div data-nx-compose-records data-fields="${esc(JSON.stringify(fieldNames))}" hidden></div><div class="nx-empty" role="status" data-nx-empty>${ico(e.label)}<strong>${esc(e.label)}</strong><span>Nenhum registro ainda</span><button class="nx-btn nx-btn-primary" type="button" data-nx-new="${esc(e.slug)}">+ ${esc(add)}</button></div></div>`;
     }
     return "";
   });
@@ -270,7 +284,7 @@ function body(s: Screen, req: Requirements, all: Screen[], legacy = false, studi
     return `<section class="nx-workspace" data-nx-list="${esc(e.slug)}"><div class="nx-tools"><input type="search" data-nx-q="${esc(e.slug)}" aria-label="Buscar em ${esc(e.label)}" placeholder="Buscar em ${esc(e.label.toLowerCase())}">${filter}<button class="nx-btn nx-btn-ghost" type="button" data-nx-export="${esc(e.slug)}" aria-label="${esc(exp?.label ?? "Exportar CSV")}" title="${esc(exp?.label ?? "Exportar CSV")}">↓</button></div>${view}${empty}</section>`;
   }
   if (e && s.kind === "form") {
-    return `<form class="nx-panel nx-form" data-entity="${esc(e.slug)}" novalidate>${fieldsOf(e, s).filter((f) => f.type !== "calc").map((f, i) => { const chips = studio && f.type === "status" && (f.options?.length ?? 0) >= 2 && (f.options?.length ?? 0) <= 6 && (f.options ?? []).every((o) => o.length <= 24); return `<div class="nx-f${f.type === "longtext" ? " nx-wide" : ""}"><label for="f-${s.id}-${i}"${chips ? ` id="f-${s.id}-${i}-l"` : ""}>${esc(f.label)}${f.required ? " <em>*</em>" : ""}</label>${chips ? chipControl(f, `f-${s.id}-${i}`) : control(f, `f-${s.id}-${i}`)}<small class="nx-err" id="f-${s.id}-${i}-e" role="alert" hidden></small></div>`; }).join("")}<div class="nx-end"><button class="nx-btn nx-btn-primary" type="submit">${esc(s.actions.find((a) => a.kind === "submit" || a.kind === "create")?.label ?? "Salvar")}</button></div></form>`;
+    return `<form class="nx-panel nx-form" data-entity="${esc(e.slug)}" novalidate>${studio ? `<header class="nx-console-h"><p class="nx-eyebrow">${esc(e.label)}</p><h2>Novo ${esc(e.singular.toLowerCase())}</h2></header>` : ""}${fieldsOf(e, s).filter((f) => f.type !== "calc").map((f, i) => { const chips = studio && f.type === "status" && (f.options?.length ?? 0) >= 2 && (f.options?.length ?? 0) <= 6 && (f.options ?? []).every((o) => o.length <= 24); return `<div class="nx-f${f.type === "longtext" ? " nx-wide" : ""}"><label for="f-${s.id}-${i}"${chips ? ` id="f-${s.id}-${i}-l"` : ""}>${esc(f.label)}${f.required ? " <em>*</em>" : ""}</label>${chips ? chipControl(f, `f-${s.id}-${i}`) : control(f, `f-${s.id}-${i}`)}<small class="nx-err" id="f-${s.id}-${i}-e" role="alert" hidden></small></div>`; }).join("")}${studio ? consoleEnd(s, e) : `<div class="nx-end"><button class="nx-btn nx-btn-primary" type="submit">${esc(s.actions.find((a) => a.kind === "submit" || a.kind === "create")?.label ?? "Salvar")}</button></div>`}</form>`;
   }
   if (e && s.kind === "detail") return `<section class="nx-panel"><dl class="nx-dl">${fieldsOf(e, s).map((f) => `<div><dt>${esc(f.label)}</dt><dd>—</dd></div>`).join("")}</dl></section>`;
   const prose = s.blocks.map((b) => b.kind === "heading" ? `<h2>${esc(b.text)}</h2>` : b.kind === "list_item" ? `<li>${esc(b.text)}</li>` : `<p>${esc(b.text)}</p>`).join("");

@@ -5,7 +5,8 @@ export type Anatomy = { view: EntityView; title: string; secondary: string[]; da
 export function inferAnatomy(entity: Entity): Anatomy {
   const fs = entity.fields.filter((f) => f.type !== "calc");
   const date = fs.find((f) => f.type === "datetime" || f.type === "date");
-  const status = fs.find((f) => f.type === "status" && (f.options?.length ?? 0) > 1);
+  // Format options such as 16:9/9:16 are not a workflow: stages never advance an aspect ratio.
+  const status = fs.find((f) => f.type === "status" && (f.options?.length ?? 0) > 1 && !(f.options ?? []).every((o) => /^\d{1,2}:\d{1,2}$/.test(o.trim())));
   const narrative = fs.some((f) => f.type === "longtext");
   const numeric = fs.filter((f) => f.type === "money" || f.type === "number").length >= Math.ceil(fs.length / 2);
   const flow = status && (status.options?.length ?? 0) >= 3;

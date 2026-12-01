@@ -73,3 +73,5 @@
 - [ ] Fase 2 — Login Google e perfis
 - [ ] Fase 3 — Assinaturas recorrentes e DRE
 - [x] Referências tecnológicas — Dashboard e Planos: topo ilustrado, indicadores integrados, três planos reais, sem garantia de sete dias; conferido autenticado em 351/768/1024/1280px, metas e abertura de checkout sem cobrança; 13 testes passaram.
+
+- [x] Reparo curativo de planos/identidade visual/checklist singular-plural/métricas sem fonte/número×dinheiro (781 testes; Cinematix 3/3 no planejador real). Pendente: criação completa via chat e outros nichos.

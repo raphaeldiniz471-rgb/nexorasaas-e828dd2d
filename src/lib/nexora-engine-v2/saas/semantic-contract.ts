@@ -1,11 +1,11 @@
 /** Presentation intent only. Entity/SQL authority remains in structure.ts. */
 import { z } from "zod";
-import { normalizeAiEntities } from "./planner";
+import { isPlansLabel, normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
 import { excludes, productPurpose, requestedDashboard } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
-import { businessSchema, validateBusiness } from "./business-contract";
+import { businessSchema, sourceClauses, validateBusiness } from "./business-contract";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -63,8 +63,46 @@ export type SemanticResult = { ok: true; plan: SemanticPlan } | { ok: false; iss
 
 /** Structural repairs only: no new entity, business field, threshold, action or formula. */
 const plainWords = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** "Projetos de Vídeo" and "Projeto de vídeo" name the same thing: plural endings are spelling, not meaning. */
+const stemName = (v: string) => plainWords(v).map((w) => w.length > 3 ? w.replace(/(?:oes|aes)$/, "ao").replace(/([aeiou])is$/, "$1l").replace(/s$/, "") : w).join(" ");
+const slugOf = (v: string) => plainWords(v).join("_");
 export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, prompt: string): { raw: z.infer<typeof semanticPlanSchema>; repairs: string[] } {
   const draft = structuredClone(raw), repairs: string[] = [];
+  // Plans/prices are the native public pricing page, never a records table (normalizeAiEntities drops them):
+  // screens bound to such an entity become that page and their references follow it, instead of failing.
+  // An undeclared entity made of look-and-feel words ("Marca: Tema, Fundo, Tipografia") is the visual
+  // identity the native palette applies, never a table; its screens fold into the home screen.
+  const declared = new Set(declaredEntities(prompt).map((e) => stemName(e.label)));
+  const VISUAL = new Set(["tema", "fundo", "cor", "cores", "paleta", "tipografia", "fonte", "fontes", "cards", "botoes", "destaques", "bordas", "identidade", "visual", "estilo"]);
+  const visualNames = new Set(draft.entities.filter((e) => declared.size > 0 && !declared.has(stemName(e.label)) && e.fields.filter((f) => plainWords(f.label).some((w) => VISUAL.has(w))).length * 2 >= e.fields.length).map((e) => e.label));
+  const planNames = new Set(draft.entities.filter((e) => isPlansLabel(e.label) && !excludes(prompt, "plans")).map((e) => e.label));
+  const gone = new Set([...planNames, ...visualNames]);
+  if (gone.size && draft.entities.length > gone.size) {
+    const bound = draft.screens.filter((s) => !!s.entity && planNames.has(s.entity));
+    const looks = draft.screens.filter((s) => !!s.entity && visualNames.has(s.entity));
+    const page = draft.screens.find((s) => !bound.includes(s) && (s.id === "planos" || s.path === "/planos")) ?? bound[0];
+    const home = draft.screens.find((s) => !s.entity && s.kind === "presentation") ?? draft.screens.find((s) => s.kind === "auth") ?? draft.screens.find((s) => !s.entity || !gone.has(s.entity));
+    const remap = new Map([...bound.filter((s) => s !== page).map((s) => [s.id, page?.id ?? ""] as const), ...looks.map((s) => [s.id, home?.id ?? ""] as const)]);
+    draft.entities = draft.entities.filter((e) => !gone.has(e.label));
+    draft.dashboard = draft.dashboard.filter((d) => !gone.has(d.entity));
+    draft.screens = draft.screens.filter((s) => !remap.has(s.id));
+    if (page && bound.includes(page)) Object.assign(page, { path: "/planos", kind: "presentation", access: "public", entity: null, fields: [], actions: [], composition: null });
+    for (const s of draft.screens) for (const a of s.actions) if (a.kind === "navigate" && remap.has(a.target)) a.target = remap.get(a.target) ?? a.target;
+    if (draft.business) {
+      const b = draft.business;
+      b.relations = b.relations.filter((r) => !gone.has(r.from.entity) && !gone.has(r.to));
+      b.checklists = b.checklists.filter((c) => !gone.has(c.entity));
+      b.attachments = b.attachments.filter((a) => !gone.has(a.entity));
+      b.rules = b.rules.filter((r) => !gone.has(r.entity));
+      const caps = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules].map((x) => x.id));
+      for (const r of b.requirements) {
+        r.fields = r.fields.filter((f) => !gone.has(f.entity));
+        r.screens = [...new Set(r.screens.map((id) => remap.get(id) ?? id))];
+        r.capabilities = r.capabilities.filter((id) => caps.has(id));
+      }
+    }
+    repairs.push(visualNames.size ? "visual_identity_native" : "plans_native_page");
+  }
   // Existing compiler already derives forms. Materialize only explicit, unambiguous
   // form_/detail_ references to a declared list; arbitrary missing destinations still fail.
   const targets = new Set(draft.screens.flatMap((s) => s.actions.filter((a) => a.kind === "navigate").map((a) => a.target)).filter((t): t is string => t !== null));
@@ -150,6 +188,19 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     const e = draft.entities.find((x) => x.label === expected.label || plainWords(x.label).join("_") === expected.slug);
     if (e && expected.view && e.view !== expected.view) { e.view = expected.view; repairs.push("explicit_view"); }
   }
+  // A metric with no source the core can compute (status counts without a status field, repeats) is
+  // dropped before comparison; totals the owner literally asked for are re-added right below.
+  const computable = normalizeAiEntities(draft.entities, prompt, draft.dashboard);
+  if (computable) {
+    const taken = new Set<string>();
+    const dash = draft.dashboard.filter((d) => {
+      const en = computable.entities.find((e) => e.label === d.entity || e.slug === slugOf(d.entity));
+      const key = `${en?.slug}:${d.kind}`;
+      if (!en || taken.has(key) || !computable.dash?.some((x) => x.entity === en.slug && x.kind === d.kind)) return false;
+      taken.add(key); return true;
+    });
+    if (dash.length !== draft.dashboard.length) { draft.dashboard = dash; repairs.push("metric_without_source"); }
+  }
   // Totals the owner literally asked for ("Soma do valor dos fretes") are part of the reading, not a choice.
   const draftReq = normalizeAiEntities(draft.entities, prompt, draft.dashboard);
   for (const d of draftReq ? requestedDashboard(prompt, draftReq.entities) : []) {
@@ -162,6 +213,9 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     // Evidence copied with other capitalisation is re-anchored to the owner's exact text.
     const literal = (v: string | null) => {
       if (!v || prompt.includes(v)) return v;
+      // Line breaks the reader turned into spaces ("Identidade Visual: Tema…") are the same literal text.
+      const spaced = new RegExp(v.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"), "i").exec(prompt);
+      if (spaced) { repairs.push("evidence_case"); return spaced[0]; }
       const at = prompt.toLocaleLowerCase("pt-BR").indexOf(v.toLocaleLowerCase("pt-BR"));
       if (at < 0) return v;
       repairs.push("evidence_case"); return prompt.slice(at, at + v.length);
@@ -202,12 +256,15 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     // other entity in a text field, declare that link instead of rejecting the whole reading.
     const plainName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     for (const c of draft.business.checklists) {
+      const state = draft.entities.find((e) => e.label === c.entity)?.fields.find((f) => f.label === c.checkedField);
+      const same = (state?.options ?? []).filter((o) => o.toLocaleLowerCase("pt-BR") === c.checkedValue.toLocaleLowerCase("pt-BR"));
+      if (same.length === 1 && same[0] && same[0] !== c.checkedValue) { c.checkedValue = same[0]; repairs.push("checklist_value_case"); }
       const current = draft.business.relations.find((r) => r.id === c.parentRelation);
       const items = draft.entities.find((e) => e.label === c.entity);
       if (!items || current?.from.entity === c.entity) continue;
       const texts = items.fields.filter((f) => f.type === "text" && f.label !== c.itemField);
       const named = texts.flatMap((f) => {
-        const parent = draft.entities.find((e) => e !== items && [e.label, e.singular].some((n) => plainName(n) === plainName(f.label)));
+        const parent = draft.entities.find((e) => e !== items && [e.label, e.singular].some((n) => plainName(n) === plainName(f.label) || stemName(n) === stemName(f.label)));
         return parent ? [{ field: f.label, to: parent.label }] : [];
       });
       // Otherwise the mistaken link still names the owner: its origin entity, through the only free text field.
@@ -223,6 +280,19 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
         draft.business.relations.push({ id: relationId, from: { entity: c.entity, field: only.field }, to: only.to, cardinality: "many_to_one", onDelete: "restrict" });
       }
       c.parentRelation = relationId; repairs.push("checklist_parent_relation");
+    }
+    // Priced plan lines ("Creator por R$ 97/mês: …") are read by the native pricing page itself: an
+    // uncited one is cited by that page, never dropped and never turned into a table.
+    const pricing = draft.screens.find((x) => x.id === "planos" || x.path === "/planos");
+    if (pricing && !excludes(prompt, "plans")) {
+      const cited = (v: string) => b.requirements.some((r) => r.evidence.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").includes(v.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ")));
+      for (const line of sourceClauses(prompt)) {
+        if (!/R\$\s*\d[^\n]*?(?:\/\s*(?:m[eê]s|ano)|por m[eê]s|mensal|anual)/i.test(line) || !prompt.includes(line) || cited(line) || b.requirements.length >= 48) continue;
+        let rid = `plano_${b.requirements.length}`;
+        while (b.requirements.some((r) => r.id === rid)) rid += "_a";
+        b.requirements.push({ id: rid.slice(0, 40), evidence: line, status: "specified", screens: [pricing.id], fields: [], capabilities: [], question: null });
+        repairs.push("pricing_line_native");
+      }
     }
     // Colours/theme are applied by the native palette: never a question or an unsupported item.
     for (const r of draft.business.requirements) {
@@ -368,8 +438,8 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
   if (semantic.intent !== "saas") issues.push("O planejador SaaS não pode mudar a intenção do projeto.");
   for (const expected of declaredEntities(prompt)) {
     const actual = req.entities.find((e) => e.label === expected.label || e.slug === expected.slug);
-    // Same storage family (short/long text, date/date-time) is one field written two ways, not a change.
-    const family = (t: string) => t === "longtext" ? "text" : t === "datetime" ? "date" : t;
+    // Same storage family (short/long text, date/date-time, number/money) is one field written two ways, not a change.
+    const family = (t: string) => t === "longtext" ? "text" : t === "datetime" ? "date" : t === "money" ? "number" : t;
     for (const f of expected.fields) if (!actual?.fields.some((a) => a.name === f.name && (f.type === "text" || family(a.type) === family(f.type)))) issues.push(`Campo explícito ausente/alterado: ${expected.label}.${f.label}`);
     for (const f of expected.fields.filter((f) => f.options?.length)) {
       const got = actual?.fields.find((a) => a.name === f.name)?.options ?? [];

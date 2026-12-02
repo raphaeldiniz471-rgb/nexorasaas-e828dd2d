@@ -8,6 +8,7 @@ import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { supabase } from "@/integrations/supabase/client";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
+import authLandscape from "@/assets/nexora-auth-landscape.webp.asset.json";
 import {
   ArrowDown, ArrowRight, Blocks, Check, ChevronRight, CircleUserRound, Clock3,
   FileText, FolderKanban, Globe2, History, KeyRound, Layers3, LayoutDashboard,
@@ -29,7 +30,10 @@ export const Route = createFileRoute("/")({
       { name: "twitter:title", content: "Nexora — Uma inteligência para tudo o que você quer realizar" },
       { name: "twitter:description", content: "Você pensa. A Nexora ajuda a transformar em ação." },
     ],
-    links: [{ rel: "canonical", href: "https://mynexora.org/" }],
+    links: [
+      { rel: "canonical", href: "https://mynexora.org/" },
+      { rel: "preload", as: "image", href: authLandscape.url, fetchpriority: "low" },
+    ],
   }),
 });
 

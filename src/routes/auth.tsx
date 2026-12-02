@@ -15,13 +15,14 @@ import { Label } from "@/components/ui/label";
 import { ArrowRight, ArrowLeft, Loader2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import authMark from "@/assets/nexora-auth-symbol.png.asset.json";
-import authLandscape from "@/assets/nexora-auth-landscape.png.asset.json";
+import authLandscape from "@/assets/nexora-auth-landscape.webp.asset.json";
 import appleLogo from "@/assets/apple-sign-in-logo.svg.asset.json";
 
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
   head: () => ({
+    links: [{ rel: "preload", as: "image", href: authLandscape.url, fetchpriority: "high" }],
     meta: [
       { title: "Entrar · Nexora" },
       { name: "description", content: "Acesse sua conta na Nexora — plataforma de gestão, finanças e IA para negócios." },
@@ -44,6 +45,7 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const passwordLoginPending = useRef(false);
+  const googleLoginPending = useRef(false);
 
   useEffect(() => {
     let navigated = false;
@@ -72,7 +74,7 @@ function AuthPage() {
     };
     supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && !passwordLoginPending.current) void go(session);
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && !passwordLoginPending.current && !googleLoginPending.current) void go(session);
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -215,11 +217,12 @@ function AuthPage() {
   };
 
   const handleGoogle = async () => {
+    googleLoginPending.current = true;
     setLoading(true);
     try {
       // Sempre pelo login Google gerenciado: o fluxo direto causa redirect_uri_mismatch.
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/auth/callback`,
         extraParams: { prompt: "select_account" },
       });
       if (result.error) {
@@ -228,9 +231,11 @@ function AuthPage() {
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/dashboard", replace: true });
+      navigate({ to: "/auth/callback", replace: true });
     } catch {
       toast.error("Falha ao entrar com Google");
+    } finally {
+      googleLoginPending.current = false;
       setLoading(false);
     }
   };

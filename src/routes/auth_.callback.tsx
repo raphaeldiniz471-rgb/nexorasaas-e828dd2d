@@ -19,6 +19,10 @@ export const Route = createFileRoute("/auth_/callback")({
     meta: [
       { title: "Entrando · Nexora" },
       { name: "description", content: "Finalizando o login na Nexora." },
+      { property: "og:title", content: "Entrando · Nexora" },
+      { property: "og:description", content: "Finalizando seu acesso seguro à Nexora." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

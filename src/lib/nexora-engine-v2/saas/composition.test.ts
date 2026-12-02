@@ -26,6 +26,9 @@ describe("Etapa 1 · gramática contextual", () => {
     expect(inferAnatomy(entity([f("nome", "text")], "timeline")).view).toBe("table");
     expect(inferAnatomy(entity([f("nome", "text")], "kanban")).view).toBe("table");
   });
+  it("campo de etapa nomeado vence campo de opções anterior", () => {
+    expect(inferAnatomy(entity([f("Título", "text"), { ...f("Resolução", "status"), options: ["1080p", "4K"] }, { ...f("Status", "status"), options: ["Rascunho", "Na Fila", "Concluído"] }])).status).toBe("Status");
+  });
   it("máscaras só nos campos correspondentes", () => {
     expect(maskOf(f("CPF", "text"))).toBe("cpf");
     expect(maskOf(f("Telefone", "phone"))).toBe("phone");

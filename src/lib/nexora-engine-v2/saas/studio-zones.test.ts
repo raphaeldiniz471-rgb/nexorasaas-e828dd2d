@@ -115,6 +115,80 @@ describe("estúdio de alto nível (Bloco 3 unificado)", () => {
   });
 });
 
+describe("monitor vivo e galeria de mídia (Bloco 2 · palco)", () => {
+  const P3 = `${PROMPT.replace("Status:", "Resolução: 1080p/4K, Duração, Status:")}\nBotão Gerar vídeo no estúdio.`;
+  const m3 = structuredClone(manifest);
+  m3.entities[0]!.fields.splice(2, 0, { label: "Resolução", type: "status", required: false, options: ["1080p", "4K"] }, { label: "Duração", type: "text", required: false, options: null });
+  for (const i of [1, 2]) m3.screens[i]!.fields = ["Título", "Formato", "Resolução", "Duração", "Status"];
+  (m3.screens[1]!.actions as unknown[]) = [{ kind: "execute", label: "Gerar vídeo", target: null }];
+  function open3() {
+    const r = normalizeSemanticPlan(m3, P3);
+    if (!r.ok) throw new Error(r.issues.join("; "));
+    const html = compileSemanticApp({ brand: "Cinematix Studio", prompt: P3, plan: r.plan });
+    if (!html) throw new Error("Contrato inválido");
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://cine.test/#s-estudio", beforeParse(w) { w.scrollTo = () => {}; w.matchMedia = () => ({ matches: false }) as MediaQueryList; } });
+    const d = dom.window.document, w = dom.window;
+    const form = d.querySelector<HTMLFormElement>("#s-estudio form[data-entity]");
+    if (!form) throw new Error("form");
+    const input = (n: string) => { const el = form.elements.namedItem(n); if (!(el instanceof w.HTMLInputElement)) throw new Error(n); return el; };
+    const type = (n: string, v: string) => { const el = input(n); el.value = v; el.dispatchEvent(new w.Event("input", { bubbles: true })); };
+    const q = (sel: string) => d.querySelector<HTMLElement>(sel);
+    return { r, html, d, w, form, type, q };
+  }
+  it("palco vazio não repete aviso, não inventa registro e o botão do console não herda a classe da página pública", () => {
+    const x = open3();
+    expect(auditCompiledApp(x.html, x.r.plan, P3)).toEqual([]);
+    expect(x.q("#s-estudio [data-nx-stage]")?.dataset["state"]).toBe("empty");
+    expect(x.q("#s-estudio [data-nx-stage]")?.textContent).not.toContain("Nenhum registro selecionado");
+    expect(x.q("#s-estudio [data-nx-stage-title]")?.textContent).toBe("Pré-visualização");
+    expect(x.d.querySelectorAll("#s-estudio .nx-synth-record")).toHaveLength(0);
+    expect(x.q("#s-estudio [data-nx-run]")?.classList.contains("nx-cta")).toBe(false);
+    // edit/delete live inside the framed dock, never loose under it
+    expect(x.q("#s-estudio .nx-stage-dock [data-nx-inspector]")).not.toBeNull();
+  });
+  it("prévia ao vivo mostra só o que a pessoa digitou e some ao limpar", () => {
+    const x = open3();
+    x.type("titulo", "Teaser Neon");
+    x.q('#s-estudio [data-nx-chip][data-value="9:16"]')?.click();
+    const st = x.q("#s-estudio [data-nx-stage]");
+    expect(st?.dataset["state"]).toBe("draft");
+    expect(st?.dataset["orient"]).toBe("tall");
+    expect(x.q("#s-estudio [data-nx-stage-title]")?.textContent).toBe("Teaser Neon");
+    expect(x.q("#s-estudio [data-nx-stage-live]")?.hidden).toBe(false);
+    expect(x.q('#s-estudio [data-nx-hud="ratio"]')?.textContent).toBe("9:16");
+    expect(x.d.querySelectorAll("#s-estudio .nx-synth-record")).toHaveLength(0);
+    x.form.reset();
+    return new Promise<void>((done) => setTimeout(() => {
+      expect(st?.dataset["state"]).toBe("empty");
+      expect(x.q("#s-estudio [data-nx-stage-title]")?.textContent).toBe("Pré-visualização");
+      done();
+    }, 5));
+  });
+  it("painel técnico e miniatura usam formato, resolução, duração e etapa reais; atividade só em etapa intermediária", () => {
+    const x = open3();
+    x.type("titulo", "Teaser Neon"); x.type("duracao", "00:45");
+    x.q('#s-estudio [data-nx-chip][data-value="4K"]')?.click();
+    x.q('#s-estudio [data-nx-chip][data-value="Na Fila"]')?.click();
+    x.form.dispatchEvent(new x.w.Event("submit", { bubbles: true, cancelable: true }));
+    const st = x.q("#s-estudio [data-nx-stage]");
+    expect(st?.dataset["state"]).toBe("ready");
+    expect(x.q('#s-estudio [data-nx-hud="res"]')?.textContent).toBe("4K");
+    expect(x.q('#s-estudio [data-nx-hud="state"]')?.textContent).toBe("Na Fila");
+    expect(x.q('#s-estudio [data-nx-hud="dur"]')?.textContent).toBe("00:00:45");
+    expect(st?.dataset["active"]).toBe("1");
+    const thumb = x.q("#s-galeria .nx-media-thumb");
+    expect(thumb?.querySelector(".nx-thumb-tc")?.textContent).toBe("00:00:45");
+    expect([...(thumb?.querySelectorAll(".nx-thumb-hud b") ?? [])].map((b) => b.textContent)).toEqual(["16:9", "4K"]);
+    // title is the card heading, never repeated as a field row
+    expect(x.d.querySelectorAll("#s-galeria .nx-synth-record dt")).toHaveLength(0);
+    // the card moves the workflow (Status), not Resolução
+    expect(x.q('#s-galeria [data-nx-move$=":2"]')).not.toBeNull();
+    x.q('#s-galeria [data-nx-move$=":2"]')?.click();
+    expect(x.q('#s-estudio [data-nx-hud="state"]')?.textContent).toBe("Concluído");
+    expect(st?.dataset["active"]).toBeUndefined();
+  });
+});
+
 describe("leitura do pedido para estúdio", () => {
   it("frase depois da lista de telas não vira tela", async () => {
     const { declaredScreens } = await import("./prompt-rules");

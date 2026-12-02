@@ -5,6 +5,7 @@
 
 /** Ícones de traço 24×24 (caminhos SVG). Nomes são o único vocabulário aceito da IA. */
 export const SAAS_ICONS: Record<string, string> = {
+  play: "M8 5.5v13l11-6.5z",
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   users: "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8",

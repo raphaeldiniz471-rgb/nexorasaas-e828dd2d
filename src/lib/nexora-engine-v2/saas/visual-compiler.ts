@@ -15,6 +15,7 @@ import { inferAnatomy, maskOf } from "./composition";
 import { presentationModel } from "./presentation";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS, SYNTHESIS_STUDIO_CSS } from "./screen-synthesis";
 import { businessBindings } from "./business-execution";
+import { completeWorkspaceScreens, hasInlineCreation } from "./workspace-policy";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -338,10 +339,11 @@ function authScreen(s: Screen, brand: string, all: Screen[], def: boolean, cover
 function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean): string {
   const ws = all.filter((x) => x.access === "authenticated" && x.kind !== "auth" && x.kind !== "form" && x.kind !== "detail");
   const e = entityOf(req, s), form = e && s.kind === "list" ? all.find((x) => x.kind === "form" && entityOf(req, x) === e) : undefined;
-  const acts = s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
+  const inline = hasInlineCreation(s);
+  const acts = inline ? "" : s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
     || (form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(form.label)}</a>` : "");
-  return `<section id="s-${s.id}" class="nx-screen nx-ws"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x) => `<a class="nx-nav" href="#s-${x.id}"${x.id === s.id || (e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(iconForLabel(x.label))}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
-<div class="nx-main"><div class="nx-command"><a href="#s-${all.find((x) => x.kind === "dashboard")?.id ?? s.id}">${svgIcon(iconForLabel("Painel"))}${esc(brand)}</a><span aria-hidden="true">/</span><span>${esc(s.label)}</span><div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><span data-nx-who hidden></span><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></div><header class="nx-bar"><div><p class="nx-eyebrow">${esc(brand)}</p><h1>${esc(s.label)}</h1>${s.purpose !== s.label ? `<p class="nx-sub">${esc(s.purpose)}</p>` : ""}${e && s.kind === "list" ? `<p class="nx-count" data-nx-count>0 registros</p>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}</header>${body(s, req, all)}</div></section>`;
+  return `<section id="s-${s.id}" class="nx-screen nx-ws nx-enterprise${ws.length <= 4 ? " nx-compact-nav" : ""}"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand" title="${esc(brand)}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x) => `<a class="nx-nav" href="#s-${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"${x.id === s.id || (["form", "detail"].includes(s.kind) && e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(iconForLabel(x.label))}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
+<div class="nx-main"><header class="nx-topbar"><div class="nx-topbar-title"><h1>${esc(s.label)}</h1>${e && s.kind === "list" ? `<small class="nx-count" data-nx-count>0 registros</small>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}<div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><span data-nx-who hidden></span><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></header><div class="nx-workarea">${body(s, req, all)}</div></div></section>`;
 }
 
 /** Compila o app inteiro a partir do contrato. Contrato inválido → null (nunca desenha referência quebrada). */
@@ -362,7 +364,7 @@ export function compileSemanticApp(input: CompileInput): string | null {
   const parsed = semanticSchema.safeParse(input.plan.semantic);
   const req = { ...input.plan.requirements, entities: input.plan.requirements.entities.map((e) => ({ ...e, view: inferAnatomy(e).view })) };
   if (!parsed.success || validateSemantic(parsed.data, req, input.prompt).length) return null;
-  const brand = input.brand.trim().slice(0, 60) || "App", screens = [...parsed.data.screens];
+  const brand = input.brand.trim().slice(0, 60) || "App", screens = completeWorkspaceScreens(parsed.data.screens, req, input.prompt);
   // Todo cadastro ganha tela de inclusão derivada dos próprios campos quando o contrato não declarou uma.
   for (const list of parsed.data.screens.filter((s) => s.kind === "list")) {
     const e = entityOf(req, list);

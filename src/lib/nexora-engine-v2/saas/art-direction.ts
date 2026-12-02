@@ -47,11 +47,12 @@ const KW: Array<[RegExp, string]> = [
   [/oportunidade|neg[oó]cio|pipeline|funil|venda|deal/i, "target"],
   [/fatura|cobran|pagamento|recebimento|boleto/i, "receipt"], [/assinatura|plano/i, "card"],
   [/financ|receita|despesa|caixa|faturamento|or[cç]amento/i, "money"],
-  [/projeto|tarefa|demanda|ticket|chamado|kanban/i, "kanban"], [/contrato|documento|proposta|nota/i, "file"],
+  [/etapa|fila|projeto|tarefa|demanda|ticket|chamado|kanban/i, "kanban"], [/contrato|documento|proposta|nota/i, "file"],
   [/produto|estoque|invent[aá]rio|item|pe[cç]a/i, "box"], [/entrega|frete|log[ií]stica|rota|pedido/i, "truck"],
   [/curso|aula|turma|disciplina/i, "cap"], [/processo|jur[ií]dic|advoga/i, "scale"],
   [/categoria|tag|etiqueta/i, "tag"], [/avalia|feedback|review/i, "star"], [/mensagem|suporte|atendimento/i, "message"],
   [/conta|perfil|login/i, "user"], [/config|ajuste|prefer/i, "settings"], [/seguran|acesso|permiss/i, "shield"],
+  [/galeria|vitrine|acervo|portf[oó]lio|biblioteca|m[ií]dia/i, "grid"], [/est[uú]dio|cria[cç][aã]o|editor|produ[cç][aã]o/i, "target"],
 ];
 export function iconForLabel(label: string): string {
   for (const [re, n] of KW) if (re.test(label)) return n;

@@ -42,6 +42,25 @@ describe("compilador visual nativo (etapa 2)", () => {
     expect(html).toContain('href="#s-novo">Novo paciente');
     expect(html).toContain(">Salvar paciente</button>");
   });
+  it("sem menu declarado, expõe etapas reais de um cadastro sem criar dados ou campos", () => {
+    const p = "Pedidos (Cliente, Valor, Quantidade, Status: Aberto/Pago/Entregue).";
+    const plan = nativeSemanticPlan(parseRequirements(p), p);
+    const html = compileSemanticApp({ brand: "Central", prompt: p, plan })!;
+    expect(auditCompiledApp(html, plan, p)).toEqual([]);
+    expect(html).toContain("Etapas · Pedidos");
+    expect(html).toContain('data-nx-view="queue"');
+    expect(html).not.toMatch(/"seeds"|Exemplo 1/);
+  });
+  it("cadastro que já nasce em quadro de etapas não ganha tela duplicada", () => {
+    const p = "Chamados (Assunto, Status: Aberto/Em atendimento/Resolvido).";
+    const html = compileSemanticApp({ brand: "Central", prompt: p, plan: nativeSemanticPlan(parseRequirements(p), p) })!;
+    expect(html).not.toContain("Etapas · Chamados");
+  });
+  it("menu declarado pelo dono não recebe telas extras", () => {
+    const p = "Pedidos (Cliente, Valor, Quantidade, Status: Aberto/Pago/Entregue).\nTelas: Pedidos";
+    const html = compileSemanticApp({ brand: "Central", prompt: p, plan: nativeSemanticPlan(parseRequirements(p), p) })!;
+    expect(html).not.toContain("Etapas · Pedidos");
+  });
   it("cor e tema citados no pedido prevalecem sobre o padrão do nicho", () => {
     expect(visualTokens("clínica de pacientes").primary).toBe("#0f766e");
     expect(visualTokens("clínica de pacientes com botões azul").primary).not.toBe("#0f766e");

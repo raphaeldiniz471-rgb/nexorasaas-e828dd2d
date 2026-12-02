@@ -141,7 +141,6 @@ export const SYNTHESIS_FINISH_CSS = `
 
 /** Studio zones: console, three-layer stage, step dock and tray reuse the compiled palette tokens only. */
 export const SYNTHESIS_STUDIO_CSS = `
-.nx-screen:has([data-content="stage"]) .nx-bar{padding-bottom:var(--sp-4);margin-bottom:var(--sp-5)}.nx-screen:has([data-content="stage"]) .nx-bar h1{font-size:var(--fs-3)}
 .nx-zone[data-content="controls"]>.nx-form{position:sticky;top:var(--sp-5);align-content:start;gap:var(--sp-5);padding:var(--sp-5);border:1px solid var(--nx-edge);border-radius:calc(var(--nx-synth-radius) + 4px);background:var(--nx-depth);box-shadow:var(--sh-2)}
 .nx-console-h{grid-column:1/-1;display:grid;gap:var(--sp-2);padding-bottom:var(--sp-4);border-bottom:1px solid var(--nx-border)}.nx-console-h h2{font-size:var(--fs-1);overflow-wrap:anywhere}
 .nx-zone[data-content="controls"] .nx-f>label{font-size:var(--fs-m2);font-weight:600;letter-spacing:.02em;color:var(--nx-text-muted)}

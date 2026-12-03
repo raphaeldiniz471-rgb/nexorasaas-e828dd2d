@@ -1,5 +1,5 @@
 import { applyEntityInstructions, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
-import { naturalEntities } from "./saas/natural-structure";
+import { isActor, naturalEntities } from "./saas/natural-structure";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
 export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
@@ -17,7 +17,7 @@ const LEXICON: Array<{ re: RegExp; slug: string; label: string; singular: string
   { re: /\b(clientes?|contatos?)\b/i, slug: "clientes", label: "Clientes", singular: "Cliente", fields: [F("Nome", "text", true), F("E-mail", "email"), F("Telefone", "phone"), ST("Ativo", "Inativo")] },
   { re: /\b(leads?|prospec\w*|oportunidades?)\b/i, slug: "leads", label: "Leads", singular: "Lead", fields: [F("Empresa", "text", true), F("Contato"), F("Telefone", "phone"), F("Valor estimado", "money"), ST("Novo", "Em contato", "Proposta", "Ganho", "Perdido")] },
   { re: /\b(agendamentos?|agenda|consultas?|sess[oõ]es|reservas?|hor[aá]rios marcados)\b/i, slug: "agendamentos", label: "Agendamentos", singular: "Agendamento", fields: [F("Título", "text", true), F("Data e hora", "datetime", true), F("Responsável"), ST("Agendado", "Confirmado", "Concluído", "Cancelado")] },
-  { re: /\b(tarefas?|to-?dos?|atividades?|kanban)\b/i, slug: "tarefas", label: "Tarefas", singular: "Tarefa", fields: [F("Título", "text", true), F("Prazo", "date"), F("Descrição", "longtext"), ST("A fazer", "Fazendo", "Feito")] },
+  { re: /\b(tarefas?|to-dos?|todo list|atividades?|kanban)\b/i, slug: "tarefas", label: "Tarefas", singular: "Tarefa", fields: [F("Título", "text", true), F("Prazo", "date"), F("Descrição", "longtext"), ST("A fazer", "Fazendo", "Feito")] },
   { re: /\b(projetos?)\b/i, slug: "projetos", label: "Projetos", singular: "Projeto", fields: [F("Nome", "text", true), F("Prazo", "date"), F("Orçamento", "money"), ST("Planejado", "Em andamento", "Concluído")] },
   { re: /\b(produtos?|estoque|invent[aá]rio)\b/i, slug: "produtos", label: "Produtos", singular: "Produto", fields: [F("Nome", "text", true), F("Preço", "money", true), F("Estoque", "number"), ST("Ativo", "Inativo")] },
   { re: /\b(pedidos?|vendas?|ordens? de servi[cç]o)\b/i, slug: "pedidos", label: "Pedidos", singular: "Pedido", fields: [F("Cliente", "text", true), F("Valor", "money", true), F("Data", "date"), ST("Aberto", "Pago", "Entregue", "Cancelado")] },
@@ -141,18 +141,21 @@ export function parseRequirements(prompt: string): Requirements {
   // "SaaS chamado X" é nome, não entidade "Chamados".
   const text = prompt.replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
   const declared = declaredEntities(text);
-  const prose = naturalEntities(text, readFields, slugify).filter((e) => !declared.some((d) => slugify(d.singular) === slugify(e.singular)));
+  const spans: Array<[number, number]> = [];
+  const prose = naturalEntities(text, readFields, slugify, spans).filter((e) => !declared.some((d) => slugify(d.singular) === slugify(e.singular)));
+  // A word already read as part of a prose record, or naming who acts, is never a second cadastro.
+  const free = (re: RegExp) => !prose.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !spans.some(([a, b]) => at >= a && at < b) && !isActor(text, at + m[0].length); });
   const entities: Entity[] = [...declared, ...prose];
-  if (!prose.length && declared.length < 2) for (const lx of LEXICON) {
+  if (declared.length < 2) for (const lx of LEXICON) {
     const m = text.match(lx.re);
-    if (!m || entities.some((e) => e.slug === lx.slug)) continue;
+    if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular)) || !free(lx.re)) continue;
     const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
-  if (!prose.length && declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+  if (declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
     const slug = slugify(m[1]);
-    if (entities.some((e) => e.slug === slug) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
+    if (entities.some((e) => e.slug === slug) || spans.some(([a, b]) => (m.index ?? 0) >= a && (m.index ?? 0) < b) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());
     const fields = explicitFields(text, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
     entities.push({ slug, label, singular: label.replace(/(?:ões)$/i, "ão").replace(/s$/i, ""), fields: dedupeFields(fields) });

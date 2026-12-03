@@ -34,10 +34,26 @@ describe("Bloco 2: texto leigo com evidência literal", () => {
   it("declaração explícita prevalece sobre sugestões em texto", () => {
     expect(parseRequirements("SaaS com Clientes (Nome, CPF). Cadastro clientes com nome e telefone.").entities.find((e) => e.label === "Clientes")?.fields.map((f) => f.label)).toEqual(["Nome", "CPF"]);
   });
-  it("não aceita decoração como entidade nem relação com pai ausente", () => {
-    const p = read("SaaS. Cada tela tem cor e fonte. Registro visitas com data e horário. Visitas escolhendo o imóvel.");
+  it("não aceita decoração como entidade nem cria vínculo sem pai", () => {
+    const p = read("SaaS. Cada tela tem cor e fonte. Registro visitas com data e horário.");
     expect(p.requirements.entities.map((e) => e.label)).toEqual(["Visitas"]);
     expect(p.semantic.business?.relations).toEqual([]);
+  });
+  it("quem age não vira cadastro; módulo citado fora da frase lida continua", () => {
+    expect(parseRequirements("SaaS com agenda e financeiro. Cadastro pacientes com nome e telefone.").entities.map((e) => e.label)).toEqual(["Pacientes", "Agendamentos", "Financeiro"]);
+    expect(parseRequirements("SaaS pra barbearia. Os clientes agendam horários escolhendo o barbeiro e o serviço.").entities.map((e) => e.label)).toEqual(["Horários"]);
+  });
+  it("duas ações na mesma frase viram dois cadastros, sem misturar campos nem destinatário", () => {
+    const e = parseRequirements("SaaS B2B: tenho produtos com nome, preço e estoque, e faço orçamentos pros clientes com o produto, a quantidade e o valor.").entities;
+    expect(e.map((x) => [x.label, x.fields.map((f) => f.label)])).toEqual([["Produtos", ["Nome", "Preço", "Estoque"]], ["Orçamentos", ["Produto", "Quantidade", "Valor"]]]);
+  });
+  it("'todo dia' não cria Tarefas e 'se foi X ou Y' vira opções literais", () => {
+    const e = parseRequirements("SaaS pra clínica. Registro consultas com data e horário e se foi realizada ou cancelada. Me avise todo dia.").entities;
+    expect(e.map((x) => x.label)).toEqual(["Consultas"]);
+    expect(e[0]?.fields.find((f) => f.label === "Status")?.options).toEqual(["Realizada", "Cancelada"]);
+  });
+  it("intenção no fim da lista não vira campo", () => {
+    expect(parseRequirements("SaaS de vídeos. Quero gerar vídeos escolhendo formato e resolução e ver os vídeos criados.").entities.map((x) => [x.label, x.fields.map((f) => f.label)])).toEqual([["Vídeos", ["Formato", "Resolução"]]]);
   });
   it.each([
     realty,

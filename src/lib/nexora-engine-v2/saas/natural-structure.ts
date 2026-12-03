@@ -6,19 +6,27 @@ const singular = (s: string) => s.replace(/ões$/i, "ão").replace(/ais$/i, "al"
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NO_ENTITY = /^(?:sistema|saas|app|aplicativo|plataforma|tela|botão|menu|cor|layout|tema|fonte|dados|informações|conta|usuário)\b/i;
 
-export function naturalEntities(prompt: string, read: (text: string) => Field[], slug: (text: string) => string): Entity[] {
+const VERB = "(?:cadastr|registr|armazen|agend|marc|cri|ger|lanç|anot|control)(?:o|a|ar|am)|faço|faz|fazem|tenho|temos";
+const END = `(?=,?\\s+e\\s+(?:${VERB})\\b|[.;\\n]|$)`;
+/** "Os clientes marcam visitas": the word right before an action is who acts, not a record. */
+export const isActor = (text: string, end: number) => new RegExp(`^\\s+(?:${VERB})\\b`, "i").test(text.slice(end));
+
+/** `spans` receives the source ranges already read, so lexical fallbacks do not re-read words inside them. */
+export function naturalEntities(prompt: string, read: (text: string) => Field[], slug: (text: string) => string, spans: Array<[number, number]> = []): Entity[] {
   const out: Entity[] = [];
   const patterns = [
-    /\b(?:agend(?:o|a|ar|am)|marc(?:o|a|ar|am)|registr(?:o|a|ar|am))\s+(?:(?:os?|as?|meus?|minhas?)\s+)?([a-zà-ú][a-zà-ú -]{1,55}?)\s+(?:escolhendo|selecionando)\s+([^.;\n]+)/gi,
-    /\b(?:cadastr(?:o|a|ar|am)|registr(?:o|a|ar|am)|armazen(?:o|a|ar)|agend(?:o|a|ar|am)|marc(?:o|a|ar|am)|cri(?:o|a|ar|am))\s+(?:(?:os?|as?|meus?|minhas?)\s+)?([a-zà-ú][a-zà-ú -]{1,55}?)\s+(?:com|contendo|incluindo)\s+([^.;\n]+)/gi,
-    /\b(?:cada|um|uma)\s+([a-zà-ú][a-zà-ú -]{1,55}?)\s+(?:tem|terá|deve ter|possui)\s+([^.;\n]+)/gi,
-    /\b(?:cadastro|registro|gestão|controle)\s+de\s+([a-zà-ú][a-zà-ú -]{1,55}?)\s+com\s+([^.;\n]+)/gi,
+    new RegExp(`\\b(?:${VERB})\\s+(?:(?:os?|as?|meus?|minhas?)\\s+)?([a-zà-ú][a-zà-ú -]{1,55}?)\\s+(?:escolhendo|selecionando)\\s+([^.;\\n]+?)${END}`, "gi"),
+    new RegExp(`\\b(?:${VERB})\\s+(?:(?:os?|as?|meus?|minhas?)\\s+)?([a-zà-ú][a-zà-ú -]{1,55}?)\\s+(?:com|contendo|incluindo)\\s+([^.;\\n]+?)${END}`, "gi"),
+    new RegExp(`\\b(?:cada|um|uma)\\s+([a-zà-ú][a-zà-ú -]{1,55}?)\\s+(?:tem|terá|deve ter|possui)\\s+([^.;\\n]+?)${END}`, "gi"),
+    new RegExp(`\\b(?:cadastro|registro|gestão|controle)\\s+de\\s+([a-zà-ú][a-zà-ú -]{1,55}?)\\s+com\\s+([^.;\\n]+?)${END}`, "gi"),
   ];
   for (const re of patterns) for (const m of prompt.matchAll(re)) {
-    const name = (m[1] ?? "").trim().replace(/^(?:de|do|da)\s+/i, "");
-    if (!name || name.split(/\s+/).length > 5 || NO_ENTITY.test(name) || /\b(?:não|sem)\s+(?:quero\s+)?$/i.test(prompt.slice(Math.max(0, (m.index ?? 0) - 20), m.index))) continue;
+    // "agenda de consultas e financeiro" is a noun list, not an action over one record.
+    const name = (m[1] ?? "").trim().replace(/\s+(?:pr[oa]s?|para\s+(?:os?|as?))\s+.*$/i, ""); // "orçamentos pros clientes": the recipient is not the record
+    if (!name || name.split(/\s+/).length > 5 || /^(?:de|do|da)\s|\se\s/i.test(name) || NO_ENTITY.test(name) || /\b(?:não|sem)\s+(?:quero\s+)?$/i.test(prompt.slice(Math.max(0, (m.index ?? 0) - 20), m.index))) continue;
     const fields = naturalFields(m[2] ?? "", read, slug);
     if (!fields.length) continue;
+    spans.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
     const label = cap(name.toLowerCase()), one = singular(label);
     const existing = out.find((e) => slug(e.singular) === slug(one));
     if (existing) { for (const f of fields) if (!existing.fields.some((x) => x.name === f.name)) existing.fields.push(f); }
@@ -39,10 +47,10 @@ export function naturalEntities(prompt: string, read: (text: string) => Field[],
 
 function naturalFields(text: string, read: (text: string) => Field[], slug: (text: string) => string): Field[] {
   // Keep comma-separated workflow alternatives together, rather than interpreting them as columns.
-  const status = text.match(/\bse\s+(?:(?:já|ele|ela)\s+)*(?:está|esta|tá|ta|estão|é|e)\s+([^.;]+)$/i);
+  const status = text.match(/\bse\s+(?:(?:já|ele|ela)\s+)*(?:está|esta|tá|ta|estão|é|foi|foram|fica|ficou)\s+([^.;]+)$/i);
   const base = (status ? text.slice(0, status.index) : text).replace(/\s*(?:,|\be)\s*$/i, "");
   const normalized = base.replace(/\bdata\s+e\s+horário\b/gi, "Data e hora").replace(/\b(?:escolhendo|selecionando)\s+(?:o|a)\s+/gi, "").replace(/^(?:os\s+campos|campos)\s+/i, "").replace(/(^|,\s*|\s+e\s+)(?:com\s+)?(?:o|a|os|as)\s+/gi, "$1").replace(/,\s*com\s+/gi, ", ");
-  const fields = read(normalized);
+  const fields = read(normalized).filter((f) => !/^(?:ver|quero|queria|poder|para|pra|que|quando|onde)\b/i.test(f.label)); // an intention is not a column
   if (status) {
     const options = [...new Set((status[1] ?? "").split(/\s+ou\s+|,|\s+e\s+/i).map((s) => cap(s.trim())).filter((s) => s && s.length <= 80))].slice(0, 8);
     if (options.length >= 2) fields.push({ name: slug("Status"), label: "Status", type: "status", required: false, options });

@@ -21,6 +21,9 @@ describe("Bloco 3: telas do leitor nativo", () => {
     expect(plan.semantic.screens.some((s) => s.label.toLowerCase() === "projetos de vídeo")).toBe(false);
     expect(plan.requirements.entities.map((e) => e.label)).toEqual(["Projetos de vídeo"]); // "Projetos" dentro do nome não vira segundo cadastro
     expect(planningWarnings(plan.semantic)).toEqual([]);
+    const e = plan.requirements.entities[0];
+    expect(e?.singular).toBe("Projeto de vídeo");
+    expect(e?.fields.map((f) => [f.label, f.options ?? null])).toEqual([["Título", null], ["Formato", ["16:9", "9:16"]], ["Status", ["Rascunho", "Na Fila", "Concluído"]]]);
   });
   it("liga cada nome ao cadastro que ele cita, em outro nicho", () => {
     const p = "SaaS de clínica.\nPacientes (Nome, Telefone).\nConsultas (Paciente, Data, Status: Agendada, Confirmada, Realizada).\nTelas: Meus Pacientes, Agenda de Consultas, Fila de Consultas";

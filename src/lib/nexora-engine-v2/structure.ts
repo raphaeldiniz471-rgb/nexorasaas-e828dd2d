@@ -76,6 +76,12 @@ function explicitFields(prompt: string, word: string): Field[] | null {
   return readFields(parts.join(", "));
 }
 
+/** Compound names singularize their head word: "Projetos de vídeo" → "Projeto de vídeo". */
+function singularOf(label: string): string {
+  const one = (w: string) => w.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, "");
+  const at = label.search(/\s+(?:de|da|do|das|dos|para|por|em)\s/i);
+  return at > 0 ? one(label.slice(0, at)) + label.slice(at) : one(label);
+}
 /** Explicit fields only; options are literals, never invented stages. */
 function readFields(source: string): Field[] {
   const split = source.split(/,|\s+e\s+(?!hora\b)/i).map((s) => s.trim()).filter(Boolean);
@@ -84,6 +90,8 @@ function readFields(source: string): Field[] {
   let open = false;
   for (const part of split) {
     const last = parts.length - 1;
+    // "Formato: 16:9, 9:16": a bare ratio after a ratio option is another option, never a field named "9:16".
+    if (last >= 0 && /^\d{1,2}:\d{1,2}$/.test(part) && /(?::\s*|\/\s*)\d{1,2}:\d{1,2}$/.test(parts[last] ?? "")) { parts[last] = `${parts[last]} / ${part}`; continue; }
     if (open && last >= 0 && !part.includes(":") && !part.includes("=")) { parts[last] = `${parts[last]} / ${part}`; continue; }
     const opt = part.match(/^([^:]{2,40}):\s*(.+)$/);
     open = !!opt && /^(?:status|etapas?|situa[cç][aã]o|fase|est[aá]gio|prioridade)\b/i.test(opt[1]?.trim() ?? "") && statusOptions(opt[2] ?? "").length < 2;
@@ -117,7 +125,7 @@ export function declaredEntities(prompt: string): Entity[] {
     const slug = lx && label === lx.label ? lx.slug : slugify(words);
     if (out.some((e) => e.slug === slug)) continue;
     const flow = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) >= 3 && /etapa|fase|est[aá]gio|pipeline|andamento|fluxo/i.test(f.label)); // categoria (plano, tipo) não é fluxo
-    out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, ""), fields: dedupeFields(fields), ...(flow ? { view: "kanban" as const } : {}) });
+    out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : singularOf(label), fields: dedupeFields(fields), ...(flow ? { view: "kanban" as const } : {}) });
   }
   // Numbered or plain entity headings with literal field lists; prose is not a field.
   for (const m of prompt.matchAll(/^(?:\s*(?:#{1,6}\s*|\d+[.)]\s*))?([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,50})\s*:\s*(?:\n|campos\s*:)/gim)) {

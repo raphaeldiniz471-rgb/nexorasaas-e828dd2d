@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRequirements } from "../structure";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
-import { planningHold } from "./business-contract";
+import { planningHold, planningWarnings } from "./business-contract";
 import { withNativeBusiness } from "./native-business";
 
 const read = (p: string) => withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
@@ -24,6 +24,10 @@ describe("Bloco 1: leitor nativo de negócio sem IA", () => {
   });
   it("envio automático não instalado é declarado como não suportado, nunca como entregue", () => {
     const p = "SaaS com Pacientes (Nome, Telefone). Envie lembrete por WhatsApp todo dia.";
-    expect(planningHold(read(p).semantic)).toMatchObject({ kind: "unsupported" });
+    const plan = read(p);
+    expect(planningHold(plan.semantic)).toBeNull();
+    expect(plan.semantic.business?.requirements.filter((r) => r.status === "unsupported")).toHaveLength(1);
+    expect(planningWarnings(plan.semantic)).toHaveLength(1);
+    expect(plan.semantic.business?.rules).toEqual([]);
   });
 });

@@ -10,6 +10,7 @@ import { appAccent, citedAccents } from "../apps";
 import { wantsLightTheme } from "../intent";
 import type { Entity, Field, Requirements } from "../structure";
 import { semanticSchema, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
+import { planningWarnings } from "./business-contract";
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
 import { presentationModel } from "./presentation";
@@ -347,7 +348,7 @@ function authScreen(s: Screen, brand: string, all: Screen[], def: boolean, cover
   return `<section id="s-${s.id}" class="nx-screen"${def ? " data-default" : ""}><div class="nx-auth${cover ? " nx-auth-split" : ""}">${cover ? `<aside class="nx-auth-scene"><img src="${esc(cover)}" alt=""><h2>${esc(brand)}</h2><ul>${all.filter((x) => x.kind === "list").map((x) => `<li>${esc(x.label)}</li>`).join("")}</ul></aside>` : ""}<form class="nx-panel" data-nx-auth novalidate><a class="nx-brand" href="#s-${all.find((x) => x.access === "public")?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a><h1>${esc(head)}</h1>${sub ? `<p class="nx-sub">${esc(sub)}</p>` : ""}<div class="nx-auth-tabs" role="group" aria-label="Acesso"><button class="nx-btn" type="button" data-nx-mode="signup" aria-pressed="true">Criar conta</button><button class="nx-btn" type="button" data-nx-mode="login" aria-pressed="false">Entrar</button></div><div class="nx-f" data-nx-up><label for="a-${s.id}-n">Nome</label><input id="a-${s.id}-n" name="n" autocomplete="name" aria-describedby="a-${s.id}-n-e"><small class="nx-err" id="a-${s.id}-n-e" role="alert" hidden></small></div><div class="nx-f"><label for="a-${s.id}-e">E-mail</label><input id="a-${s.id}-e" name="e" type="email" autocomplete="email" required aria-describedby="a-${s.id}-e-e"><small class="nx-err" id="a-${s.id}-e-e" role="alert" hidden></small></div><div class="nx-f"><label for="a-${s.id}-p">Senha</label><input id="a-${s.id}-p" name="pw" type="password" autocomplete="new-password" required aria-describedby="a-${s.id}-p-e"><small class="nx-err" id="a-${s.id}-p-e" role="alert" hidden></small></div>${next ? `<a class="nx-btn nx-btn-primary" href="#s-${next.id}" data-nx-login>Criar conta e entrar</a>` : `<button class="nx-btn nx-btn-primary" type="button" data-nx-login>Criar conta e entrar</button>`}<p class="nx-amsg" data-nx-amsg role="status" aria-live="polite" hidden></p></form></div></section>`;
 }
 
-function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean): string {
+function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, warnings: string[] = []): string {
   const ws = all.filter((x) => x.access === "authenticated" && x.kind !== "auth" && x.kind !== "form" && x.kind !== "detail");
   // An icon-only rail must never show two identical icons for different screens.
   const used = new Set<string>(), icons = ws.map((x) => { const first = iconForLabel(x.label), n = used.has(first) ? ["grid", "layers", "file", "tag", "star", "box", "book", "clock"].find((v) => !used.has(v)) ?? first : first; used.add(n); return n; });
@@ -356,7 +357,7 @@ function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Scree
   const acts = inline ? "" : s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
     || (form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(form.label)}</a>` : "");
   return `<section id="s-${s.id}" class="nx-screen nx-ws nx-enterprise${ws.length <= 4 ? " nx-compact-nav" : ""}"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand" title="${esc(brand)}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x, i) => `<a class="nx-nav" href="#s-${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"${x.id === s.id || (["form", "detail"].includes(s.kind) && e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(icons[i] ?? "layers")}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
-<div class="nx-main"><header class="nx-topbar"><div class="nx-topbar-title"><h1>${esc(s.label)}</h1>${e && s.kind === "list" ? `<small class="nx-count" data-nx-count>0 registros</small>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}<div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><span data-nx-who hidden></span><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></header><div class="nx-workarea">${body(s, req, all)}</div></div></section>`;
+<div class="nx-main"><header class="nx-topbar"><div class="nx-topbar-title"><h1>${esc(s.label)}</h1>${e && s.kind === "list" ? `<small class="nx-count" data-nx-count>0 registros</small>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}<div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><span data-nx-who hidden></span><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></header>${warnings.length ? `<details class="nx-sub" data-nx-limitations><summary>Recursos não ativados (${warnings.length})</summary><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details>` : ""}<div class="nx-workarea">${body(s, req, all)}</div></div></section>`;
 }
 
 /** Compila o app inteiro a partir do contrato. Contrato inválido → null (nunca desenha referência quebrada). */
@@ -397,7 +398,8 @@ export function compileSemanticApp(input: CompileInput): string | null {
   const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation" && s.id !== "planos") ?? screens.find((s) => s.kind === "auth") ?? screens[0];
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
-  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover) : workspaceScreen(s, brand, req, screens, s.id === def)).join("\n");
+  const warnings = planningWarnings(parsed.data);
+  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover) : workspaceScreen(s, brand, req, screens, s.id === def, warnings)).join("\n");
   // A contract whose business references cannot be resolved is never drawn.
   let business: ReturnType<typeof businessBindings>;
   try { business = businessBindings(parsed.data.business, req); } catch { return null; }

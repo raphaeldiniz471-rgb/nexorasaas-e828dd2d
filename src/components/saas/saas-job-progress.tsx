@@ -26,7 +26,7 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
   const polish = useServerFn(polishSaasJob);
   const answerQuestions = useServerFn(answerSaasQuestions);
   const retryPlanning = useServerFn(retrySaasPlanning);
-  const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null }>({ step: "plan", progress: 3, issues: [] });
+  const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null; warnings?: string[]; screens?: string[] }>({ step: "plan", progress: 3, issues: [] });
   const [answer, setAnswer] = useState("");
   const [saving, setSaving] = useState(false);
   const [answerError, setAnswerError] = useState("");
@@ -50,7 +50,10 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
             })().catch(() => null),
             new Promise((ok) => setTimeout(ok, 22_000)),
           ]);
-          if (!stop) done.current?.(r.screens);
+          if (!stop) {
+            if (r.warnings.length) setS(r);
+            else done.current?.(r.screens);
+          }
         }
         else if (r.step === "failed") return true;
         else return false;
@@ -102,8 +105,8 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
       <div className="max-h-[85dvh] w-full max-w-sm space-y-5 overflow-y-auto text-left">
         <div className="mx-auto h-14 w-14 animate-pulse rounded-2xl border border-primary/40 bg-primary/10" />
         <div className="text-center">
-          <div className="text-lg font-bold text-foreground">{s.hold ? "Construção pausada" : "Construindo seu SaaS"}</div>
-          <p className="mt-1 text-sm text-muted-foreground">{s.hold ? "A entrega ainda não foi autorizada." : `${s.label ?? "Preparando"}…`}</p>
+          <div className="text-lg font-bold text-foreground">{s.hold ? "Construção pausada" : s.step === "done" ? "Seu SaaS está pronto com ressalvas" : "Construindo seu SaaS"}</div>
+          <p className="mt-1 text-sm text-muted-foreground">{s.hold ? "A entrega ainda não foi autorizada." : s.step === "done" ? "Os recursos abaixo não foram ativados. O restante está disponível." : `${s.label ?? "Preparando"}…`}</p>
         </div>
         <Progress value={Math.max(3, s.progress)} />
         <ul className="space-y-2 text-sm">
@@ -119,6 +122,11 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
             );
           })}
         </ul>
+        {!!s.warnings?.length && <div role="alert" className="space-y-2 text-sm text-warning">
+          <p className="font-semibold">Recursos não ativados</p>
+          <ul className="list-inside list-disc space-y-2 break-words">{s.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        </div>}
+        {s.step === "done" && <Button onClick={() => done.current?.(s.screens ?? [])}>Abrir meu SaaS</Button>}
         {s.hold && <div className="space-y-3 text-sm">
           <ul className="list-inside list-disc space-y-2 break-words">{[...s.hold.questions, ...s.hold.reasons].map((q) => <li key={q}>{q}</li>)}</ul>
           {s.hold.kind === "needs_input" && <form className="space-y-3" onSubmit={async (event) => {

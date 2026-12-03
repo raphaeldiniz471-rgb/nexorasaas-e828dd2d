@@ -7,7 +7,7 @@ import { nativeSemanticPlan } from "./semantic-contract";
 import { withNativeBusiness } from "./native-business";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
-import { planningHold, type PlanningHold } from "./business-contract";
+import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
 import { semanticSchema, validateSemantic } from "./semantic-contract";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
@@ -153,7 +153,10 @@ export const saasStepRunner: StepRunner = async (step, job) => {
   return { ok: true };
 };
 
-export const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null });
+export const view = (j: SaasJob) => {
+  const parsed = semanticSchema.safeParse(j.data.semantic);
+  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: parsed.success ? planningWarnings(parsed.data) : [] };
+};
 
 export const startSaasJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

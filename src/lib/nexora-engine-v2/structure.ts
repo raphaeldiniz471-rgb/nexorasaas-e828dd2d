@@ -1,4 +1,5 @@
 import { applyEntityInstructions, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
+import { naturalEntities } from "./saas/natural-structure";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
 export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
@@ -140,15 +141,16 @@ export function parseRequirements(prompt: string): Requirements {
   // "SaaS chamado X" é nome, não entidade "Chamados".
   const text = prompt.replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
   const declared = declaredEntities(text);
-  const entities: Entity[] = declared.length ? [...declared] : [];
-  if (declared.length < 2) for (const lx of LEXICON) {
+  const prose = naturalEntities(text, readFields, slugify).filter((e) => !declared.some((d) => slugify(d.singular) === slugify(e.singular)));
+  const entities: Entity[] = [...declared, ...prose];
+  if (!prose.length && declared.length < 2) for (const lx of LEXICON) {
     const m = text.match(lx.re);
     if (!m || entities.some((e) => e.slug === lx.slug)) continue;
     const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
-  if (declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+  if (!prose.length && declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
     const slug = slugify(m[1]);
     if (entities.some((e) => e.slug === slug) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());

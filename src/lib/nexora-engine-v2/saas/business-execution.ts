@@ -24,13 +24,14 @@ export function businessBindings(b: BusinessContract | undefined, req: Requireme
       return { id: c.id, entity: entity(c.entity).slug, parent: r.to, parentField: r.field, item: field(c.entity, c.itemField).name, checked: f.name, value: c.checkedValue, unchecked: unchecked[0] };
     }),
     attachments: (b?.attachments ?? []).map((a) => ({ id: a.id, entity: entity(a.entity).slug, label: a.label, media: a.media })),
-    rules: (b?.rules ?? []).map((r) => ({ id: r.id, entity: entity(r.entity).slug, when: r.when, left: field(r.entity, r.left).name, type: field(r.entity, r.left).type, operator: r.operator, field: r.right.field ? field(r.entity, r.right.field).name : null, literal: r.right.literal, message: r.message })),
+    rules: (b?.rules ?? []).filter((r) => r.when === "record_change" && !b?.requirements.some((q) => q.status === "unsupported" && q.capabilities.includes(r.id))).map((r) => ({ id: r.id, entity: entity(r.entity).slug, when: r.when, left: field(r.entity, r.left).name, type: field(r.entity, r.left).type, operator: r.operator, field: r.right.field ? field(r.entity, r.right.field).name : null, literal: r.right.literal, message: r.message })),
   };
 }
 export type BusinessBindings = ReturnType<typeof businessBindings>;
 
 /** Null is unknown, never zero; only declared typed comparisons may produce an alert. */
 export function ruleMatches(rule: BusinessBindings["rules"][number], row: Record<string, unknown>): boolean {
+  if (rule.when !== "record_change") return false;
   let left = row[rule.left], right = rule.field ? row[rule.field] : rule.literal;
   if (left === null || left === undefined || left === "" || right === null || right === undefined || right === "") return false;
   if (["number", "money", "calc"].includes(rule.type)) {

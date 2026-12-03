@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { businessSchema, planningHold, sourceClauses, validateBusiness, writtenNumbers, type BusinessContract } from "./business-contract";
+import { businessSchema, planningHold, planningWarnings, sourceClauses, validateBusiness, writtenNumbers, type BusinessContract } from "./business-contract";
 import { normalizeSemanticPlan, repairSemanticDraft, semanticPlanSchema, SEMANTIC_VERSION } from "./semantic-contract";
 import { advanceJob, newJob } from "./jobs";
 import { saasStepRunner } from "./jobs.functions";
 import { normalizeAiEntities } from "./planner";
+import { compileEntitySchema } from "../structure";
 
 import { prompt, entities, manifest } from "./business-execution.fixture";
 function issues(b: BusinessContract) {
@@ -86,12 +87,23 @@ describe("Bloco 1: especificação fiel sem confundir plano e execução", () =>
     r.question = null;
     expect(issues(m.business)).toContain("Pendência sem pergunta");
   });
-  it.each(["guard", "schema", "migrate", "screens", "deliver"] as const)("%s não contorna pendências nem capacidades não instaladas", async (step) => {
+  it.each(["guard", "schema", "migrate", "screens", "deliver"] as const)("%s aceita parte suportada sem executar agendamento indisponível", async (step) => {
     const normalized = normalizeSemanticPlan(manifest(), prompt);
     if (!normalized.ok) throw new Error(normalized.issues.join("; "));
     normalized.plan.semantic.business?.rules.forEach((r) => { r.when = "scheduled"; });
-    const result = await saasStepRunner(step, newJob("hold", 0, { prompt, req: normalized.plan.requirements, semantic: normalized.plan.semantic, planningVersion: 2 }));
-    expect(result).toMatchObject({ ok: false, hold: true, data: { planningHold: { kind: "unsupported" } } });
+    const result = await saasStepRunner(step, newJob("hold", 0, { prompt, req: normalized.plan.requirements, semantic: normalized.plan.semantic, sql: compileEntitySchema("hold", normalized.plan.requirements.entities), planningVersion: 2 }));
+    expect(result.ok).toBe(true);
+    expect(planningWarnings(normalized.plan.semantic)).toHaveLength(1);
+  });
+  it("explicação de indisponibilidade não vira pergunta; falta real ainda pausa", () => {
+    const m = { ...manifest(), questions: [] as string[] }, r = m.business.requirements[0];
+    if (!r) throw new Error("Fixture inválida");
+    r.status = "unsupported"; r.question = "Lembrete automático não disponível";
+    m.questions = [r.question];
+    expect(planningHold(m)).toBeNull();
+    expect(planningWarnings(m)).toEqual([r.question]);
+    m.questions.push("Qual o critério de revisão?");
+    expect(planningHold(m)).toEqual({ kind: "needs_input", questions: ["Qual o critério de revisão?"], reasons: [] });
   });
   it("uma pausa não gasta reparos nem repete etapas no polling", async () => {
     const run = vi.fn(async () => ({ ok: false as const, hold: true as const, issues: ["Pendente"], data: { planningHold: { kind: "needs_input", questions: ["Qual regra?"], reasons: [] } } }));

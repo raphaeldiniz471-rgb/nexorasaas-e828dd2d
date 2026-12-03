@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import { attachmentMime } from "@/lib/app-attachments";
-import { planningHold } from "./business-contract";
+import { planningHold, planningWarnings } from "./business-contract";
 import { businessBindings, ruleMatches } from "./business-execution";
 import { manifest, prompt } from "./business-execution.fixture";
 import { normalizeSemanticPlan } from "./semantic-contract";
@@ -120,6 +120,13 @@ describe("execução das capacidades de negócio", () => {
     const p = plan();
     expect(planningHold(p.semantic)).toBeNull();
     p.semantic.business?.rules.forEach((r) => { r.when = "scheduled"; });
-    expect(planningHold(p.semantic)?.kind).toBe("unsupported");
+    expect(planningHold(p.semantic)).toBeNull();
+    expect(planningWarnings(p.semantic)).toHaveLength(1);
+    expect(businessBindings(p.semantic.business, p.requirements).rules).toEqual([]);
+    const r = manifest().business.rules[0];
+    if (!r) throw new Error("Regra ausente");
+    const binding = businessBindings(manifest().business, p.requirements).rules[0];
+    if (!binding) throw new Error("Vínculo de regra ausente");
+    expect(ruleMatches({ ...binding, when: "scheduled" }, { [binding.left]: 1000, ...(binding.field ? { [binding.field]: 500 } : {}) })).toBe(false);
   });
 });

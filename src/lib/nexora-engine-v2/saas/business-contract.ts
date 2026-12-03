@@ -97,15 +97,22 @@ export function writtenNumbers(text: string): number[] {
   }).filter((n) => Number.isFinite(n));
 }
 
-/** Installed execution support only; scheduled checks need an explicit scheduler and remain blocked. */
+/** Unavailable capabilities remain explicit in the saved contract, but do not block the supported app. */
+export function planningWarnings(semantic: { business?: BusinessContract }): string[] {
+  const b = semantic.business;
+  return [...new Set([
+    ...(b?.requirements.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []) ?? []),
+    ...(b?.rules.filter((r) => r.when === "scheduled").map((r) => `Alerta agendado não ativado: ${r.message}. O agendamento automático ainda não está disponível.`) ?? []),
+  ])];
+}
+
+/** Missing input and invalid contracts still block delivery. Unsupported execution is filtered in businessBindings. */
 export function planningHold(semantic: { business?: BusinessContract; questions: string[]; screens?: Array<{ composition?: unknown }> }): PlanningHold | null {
   const b = semantic.business;
   if (!b) return { kind: "invalid", questions: [], reasons: ["A leitura não comprovou cobertura do pedido."] };
-  const questions = [...new Set([...semantic.questions, ...b.requirements.filter((r) => r.status === "needs_input").flatMap((r) => r.question ? [r.question] : [])])];
+  const missing = b.requirements.filter((r) => r.status === "needs_input").flatMap((r) => r.question ? [r.question] : []);
+  const unavailable = new Set(b.requirements.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []));
+  const questions = [...new Set([...semantic.questions.filter((q) => !unavailable.has(q) || missing.includes(q)), ...missing])];
   if (questions.length) return { kind: "needs_input", questions, reasons: [] };
-  const reasons = [
-    ...(b.rules.some((r) => r.when === "scheduled") ? ["Alertas agendados exigem frequência e executor dedicados; ainda não instalados."] : []),
-    ...b.requirements.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []),
-  ];
-  return reasons.length ? { kind: "unsupported", questions: [], reasons } : null;
+  return null;
 }

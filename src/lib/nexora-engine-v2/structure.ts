@@ -1,4 +1,4 @@
-import { applyEntityInstructions, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
+import { applyEntityInstructions, declaredScreens, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
 import { isActor, naturalEntities } from "./saas/natural-structure";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
@@ -146,9 +146,12 @@ export function parseRequirements(prompt: string): Requirements {
   // A word already read as part of a prose record, or naming who acts, is never a second cadastro.
   const free = (re: RegExp) => !prose.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !spans.some(([a, b]) => at >= a && at < b) && !isActor(text, at + m[0].length); });
   const entities: Entity[] = [...declared, ...prose];
+  // A lexicon word that only appears inside a declared record's own name ("Projetos" in "Projetos de Vídeo") or a listed screen is not a second cadastro.
+  const named = [...declared.flatMap((d) => [d.label, d.singular]), ...declaredScreens(text)].filter((n) => n.length > 2).flatMap((n) => { const out: Array<[number, number]> = []; const low = text.toLowerCase(), k = n.toLowerCase(); for (let at = low.indexOf(k); at >= 0; at = low.indexOf(k, at + 1)) out.push([at, at + k.length]); return out; });
+  const outside = (re: RegExp) => !named.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !named.some(([a, b]) => at >= a && at < b); });
   if (declared.length < 2) for (const lx of LEXICON) {
     const m = text.match(lx.re);
-    if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular)) || !free(lx.re)) continue;
+    if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular)) || !free(lx.re) || !outside(lx.re)) continue;
     const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }

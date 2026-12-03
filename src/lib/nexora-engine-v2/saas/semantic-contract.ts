@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isPlansLabel, normalizeAiEntities } from "./planner";
 import { guardRequirements } from "./contract-guard";
 import { declaredEntities, type Requirements } from "../structure";
+import { nativeScreens } from "./native-screens";
 import { declaredScreens, excludes, plain, productPurpose, requestedDashboard, systemScreenKind } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
 import { businessSchema, sourceClauses, validateBusiness } from "./business-contract";
@@ -496,7 +497,7 @@ export function normalizeSemanticPlan(raw: unknown, prompt: string): SemanticRes
 export function nativeSemanticPlan(req: Requirements, prompt = ""): SemanticPlan {
   return { requirements: req, semantic: {
     version: SEMANTIC_VERSION, intent: "saas", questions: [],
-    screens: req.routes.map((r) => {
+    screens: nativeScreens(req.routes.map((r): SemanticContract["screens"][number] => {
       const entity = req.entities.find((e) => r.view === `ent_${e.slug}`);
       return { id: r.view, path: r.path, label: r.label, purpose: r.label,
         kind: entity ? "list" : r.view === "painel" ? "dashboard" : r.view === "conta" ? "auth" : "presentation",
@@ -507,6 +508,6 @@ export function nativeSemanticPlan(req: Requirements, prompt = ""): SemanticPlan
           return [...copy, ...(text && !copy.some((b) => b.kind === "paragraph") ? [{ kind: "paragraph" as const, text, source: "user_prompt" as const, evidence: text }] : [])];
         })() : [], actions: [],
       };
-    }),
+    }), req, prompt),
   } };
 }

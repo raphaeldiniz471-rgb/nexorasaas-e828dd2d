@@ -1,7 +1,7 @@
 /** Native business reading: deterministic, literal evidence only, no AI. Invented thresholds/checklists are never produced. */
 import type { Entity, Requirements } from "../structure";
 import { sourceClauses, type BusinessContract } from "./business-contract";
-import type { SemanticContract, SemanticPlan } from "./semantic-contract";
+import { missingDeclaredScreens, type SemanticContract, type SemanticPlan } from "./semantic-contract";
 
 type Screen = SemanticContract["screens"][number];
 type Composition = NonNullable<Screen["composition"]>;
@@ -92,6 +92,8 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
     const target = requirements.find((r) => r.status === "specified" && r.capabilities.length < 16);
     if (target) { target.capabilities.push(c.id); used.add(c.id); }
   }
+  // A listed screen no record of the request can fill is reported, never silently dropped or faked.
+  for (const name of missingDeclaredScreens(screens, prompt)) if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence: name, status: "unsupported", screens: [], fields: [], capabilities: [], question: `A tela "${name}" não foi criada: o pedido não diz qual cadastro ela mostra.` });
   return { version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] };
 }
 
@@ -100,7 +102,7 @@ export function withNativeBusiness(plan: SemanticPlan, prompt: string): Semantic
   const req = plan.requirements;
   const screens = plan.semantic.screens.map((s) => {
     const e = req.entities.find((x) => x.slug === s.entity || x.label === s.entity);
-    return { ...s, ...(e ? { composition: nativeComposition(e) } : s.kind === "dashboard" ? { composition: dashboardComposition(req) } : { composition: null }) };
+    return { ...s, composition: e ? s.composition ?? nativeComposition(e) : s.kind === "dashboard" ? dashboardComposition(req) : null };
   });
   return { ...plan, semantic: { ...plan.semantic, screens, business: nativeBusinessContract(req, screens, prompt) } };
 }

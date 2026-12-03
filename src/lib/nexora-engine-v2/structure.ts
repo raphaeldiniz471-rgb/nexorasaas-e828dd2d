@@ -41,8 +41,8 @@ export function guessType(label: string): FieldType {
   if (/telefone|celular|whats/.test(l)) return "phone";
   if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total|custo|di[aá]ria|honor[aá]rio|saldo|mensalidade/.test(l)) return "money";
   if (/data e hora|hor[aá]rio/.test(l)) return "datetime";
-  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim|emiss[aã]o/.test(l)) return "date";
-  if (/quantidade|estoque|\bidade\b|^n[uú]mero$|\bdias\b|\bhoras\b|\bkm\b|quartos|s[eé]ries|repeti|parcelas|meses|percentual|^ano$|^nota$|progresso|carga/.test(l)) return "number";
+  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim|emiss[aã]o|^dia d[aeo]\b|^retirada$|^devolu[cç][aã]o$/.test(l)) return "date";
+  if (/quantidade|estoque|\bidade\b|\bdias\b|\bhoras\b|\bkm\b|quartos|s[eé]ries|repeti|parcelas|meses|percentual|^ano$|^nota$|progresso|carga/.test(l)) return "number";
   if (/status|situa[cç][aã]o/.test(l)) return "status";
   if (/descri|observa|anota|notas?|queixa|conduta|laudo|evolu[cç][aã]o|diagn[oó]stico/.test(l)) return "longtext";
   return "text";
@@ -54,6 +54,7 @@ const samePlain = (a: string, b: string) => slugify(a) === slugify(b);
 function declaredName(source: string): string {
   return source.trim()
     .replace(/^.*?\b(?:saas|sistema|plataforma|software|aplicativo|app|crie|criar)\b.*?\b(?:com|e|incluindo|contendo)\s+/i, "")
+    .replace(/^.*?\b(?:cadastrar|guardar|registrar|anotar|controlar|gerenciar|salvar|acompanhar)\s+(?:(?:todos\s+|todas\s+)?(?:os|as|o|a|meus|minhas|meu|minha|nossos|nossas)\s+)?/i, "")
     .replace(/^(?:(?:e|com|os|as)\s+)?(?:(?:cadastros?|gest[aã]o|controle|m[oó]dulos?)\s+(?:de\s+)?)?/i, "").trim();
 }
 
@@ -78,7 +79,7 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 
 /** Compound names singularize their head word: "Projetos de vídeo" → "Projeto de vídeo". */
 function singularOf(label: string): string {
-  const one = (w: string) => w.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, "");
+  const one = (w: string) => w.replace(/(?:ões)$/i, "ão").replace(/(?:ens)$/i, "em").replace(/(?:is)$/i, "l").replace(/([rz])es$/i, "$1").replace(/s$/i, "");
   const at = label.search(/\s+(?:de|da|do|das|dos|para|por|em)\s/i);
   return at > 0 ? one(label.slice(0, at)) + label.slice(at) : one(label);
 }
@@ -87,14 +88,17 @@ function readFields(source: string): Field[] {
   const split = source.split(/,|\s+e\s+(?!hora\b)/i).map((s) => s.trim()).filter(Boolean);
   // "Status: A, B, C": comma-separated options stay with their field until the next "Label:" part.
   const parts: string[] = [];
-  let open = false;
+  let open = false, strict = false;
+  const fieldish = (v: string) => guessType(v) !== "text" || /^(?:nome|t[ií]tulo|descri[cç][aã]o|observa[cç]|endere[cç]o|cpf|cnpj|cliente|respons[aá]vel|c[oó]digo|fotos?|anexos?)\b/i.test(v);
   for (const part of split) {
     const last = parts.length - 1;
     // "Formato: 16:9, 9:16": a bare ratio after a ratio option is another option, never a field named "9:16".
     if (last >= 0 && /^\d{1,2}:\d{1,2}$/.test(part) && /(?::\s*|\/\s*)\d{1,2}:\d{1,2}$/.test(parts[last] ?? "")) { parts[last] = `${parts[last]} / ${part}`; continue; }
-    if (open && last >= 0 && !part.includes(":") && !part.includes("=")) { parts[last] = `${parts[last]} / ${part}`; continue; }
+    if (open && last >= 0 && !part.includes(":") && !part.includes("=") && (strict || !fieldish(part))) { parts[last] = `${parts[last]} / ${part}`; continue; }
     const opt = part.match(/^([^:]{2,40}):\s*(.+)$/);
-    open = !!opt && /^(?:status|etapas?|situa[cç][aã]o|fase|est[aá]gio|prioridade)\b/i.test(opt[1]?.trim() ?? "") && statusOptions(opt[2] ?? "").length < 2;
+    // Workflow labels keep every following item; other text labels ("Tipo: Casa, Apartamento") stop at the next field-looking word.
+    strict = !!opt && /^(?:status|etapas?|situa[cç][aã]o|fase|est[aá]gio|prioridade)\b/i.test(opt[1]?.trim() ?? "");
+    open = !!opt && statusOptions(opt[2] ?? "").length < 2 && (strict || guessType(opt[1]?.trim() ?? "") === "text");
     parts.push(part);
   }
   return parts.flatMap((part, i) => {
@@ -115,7 +119,7 @@ export function declaredEntities(prompt: string): Entity[] {
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}?)\s*\(([^()]{2,2000})\)/g)) {
     if (!parentheticalDeclaration(m[1] ?? "", m[2] ?? "")) continue;
     const words = declaredName(m[1]?.split(/[:,;.]/).pop() ?? "");
-    if (!words || words.split(/\s+/).length > 6) continue;
+    if (!words || words.split(/\s+/).length > 6 || /(?:^|\s)(?:status|situa[cç][aã]o|etapas?|fase|tipo|prioridade|est[aá]gio)$/i.test(words)) continue;
     // Requisito técnico/visual não é cadastro: "Totalmente responsivo (desktop, mobile)" nunca vira tela.
     if (/responsiv|mobile|desktop|dark|tema|layout|visual|interface|navega|design|cores?\b|fonte|tipografia|suporte|performance|seguran|identidade/i.test(words)) continue;
     const fields = readFields(m[2] ?? "");
@@ -139,7 +143,7 @@ export function declaredEntities(prompt: string): Entity[] {
     const lx = LEXICON.find((l) => samePlain(l.label, rawLabel));
     const label = lx ? lx.label : cap(rawLabel.toLowerCase());
     const slug = lx && label === lx.label ? lx.slug : slugify(rawLabel);
-    if (!out.some((e) => e.slug === slug)) out.push({ slug, label, singular: lx?.singular ?? label.replace(/s$/i, ""), fields: dedupeFields(fields) });
+    if (!out.some((e) => e.slug === slug)) out.push({ slug, label, singular: lx?.singular ?? singularOf(label), fields: dedupeFields(fields) });
   }
   return out.map((e) => applyEntityInstructions(prompt, e));
 }
@@ -155,16 +159,23 @@ export function parseRequirements(prompt: string): Requirements {
   const free = (re: RegExp) => !prose.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !spans.some(([a, b]) => at >= a && at < b) && !isActor(text, at + m[0].length); });
   const entities: Entity[] = [...declared, ...prose];
   // A lexicon word that only appears inside a declared record's own name ("Projetos" in "Projetos de Vídeo") or a listed screen is not a second cadastro.
-  const named = [...declared.flatMap((d) => [d.label, d.singular]), ...declaredScreens(text)].filter((n) => n.length > 2).flatMap((n) => { const out: Array<[number, number]> = []; const low = text.toLowerCase(), k = n.toLowerCase(); for (let at = low.indexOf(k); at >= 0; at = low.indexOf(k, at + 1)) out.push([at, at + k.length]); return out; });
+  const named = [...declared.flatMap((d) => [d.label, d.singular]), ...declaredScreens(text)].filter((n) => n.length > 2).flatMap((n) => { const out: Array<[number, number]> = []; const low = text.toLowerCase(), k = n.toLowerCase(); for (let at = low.indexOf(k); at >= 0; at = low.indexOf(k, at + 1)) { const open = /^\s*\(/.exec(low.slice(at + k.length)), close = open ? low.indexOf(")", at + k.length) : -1; out.push([at, close > 0 ? close + 1 : at + k.length]); } return out; });
+  // Bulleted fields under a declared heading ("- Cliente") are that record's columns, not another cadastro.
+  for (const m of text.matchAll(/^[ \t]*[-*•][ \t]+([^\n:]{2,40})[ \t]*$/gm)) if (declared.some((d) => d.fields.some((f) => samePlain(f.label, (m[1] ?? "").trim())))) named.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
   const outside = (re: RegExp) => !named.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !named.some(([a, b]) => at >= a && at < b); });
   if (declared.length < 2) for (const lx of LEXICON) {
     const m = text.match(lx.re);
     if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular)) || !free(lx.re) || !outside(lx.re)) continue;
     const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
-    entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
+    // The owner's own plural word is the visible name; the lexicon only lends default fields.
+    const own = /s$/i.test(m[1] ?? "") && !samePlain(m[1] ?? "", lx.label) ? cap((m[1] ?? "").toLowerCase()) : null;
+    entities.push({ slug: lx.slug, label: own ?? lx.label, singular: own ? singularOf(own) : lx.singular, fields: dedupeFields(fields) });
   }
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
-  if (declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+  // "gestão de motoristas, veículos e entregas": every plural noun of the list is a cadastro the owner named.
+  const listed: Array<{ 1: string; index: number }> = [];
+  for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s(?:\s*,\s*[a-zà-ú]{3,30}s)*(?:\s+e\s+[a-zà-ú]{3,30}s)?)\b/gi)) for (const w of (m[1] ?? "").split(/\s*,\s*|\s+e\s+/)) if (w) listed.push({ 1: w, index: m.index ?? 0 });
+  if (declared.length < 2) for (const m of listed) {
     const slug = slugify(m[1]);
     if (entities.some((e) => e.slug === slug) || spans.some(([a, b]) => (m.index ?? 0) >= a && (m.index ?? 0) < b) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());

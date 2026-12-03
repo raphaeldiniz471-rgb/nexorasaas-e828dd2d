@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileEntitySchema, parseRequirements } from "../structure";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
 import { planningHold } from "./business-contract";
-import { withNativeBusiness } from "./native-business";
+import { nativeHold, withNativeBusiness } from "./native-business";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 
 /** Bloco 4: o leitor nativo (sem IA) atravessa a mesma trava em nichos diferentes, em pedido estruturado e em texto leigo. */
@@ -18,11 +18,70 @@ const NICHES: Array<{ name: string; prompt: string; entities: string[] }> = [
   { name: "escola", prompt: "SaaS escolar.\nTurmas (Nome, Turno: Manhã, Tarde, Noite).\nEstudantes (Nome, Turma, Responsável, Telefone).", entities: ["Turmas", "Estudantes"] },
   { name: "restaurante", prompt: "SaaS para restaurante.\nMesas (Número, Lugares).\nComandas (Mesa, Total, Status: Aberta, Fechada, Paga).\nTelas: Salão, Comandas", entities: ["Mesas", "Comandas"] },
   { name: "agência criativa", prompt: "SaaS de agência.\nPeças de Arte (Título, Formato: 1:1, 9:16, Status: Briefing, Em criação, Aprovada).\nCampanhas (Nome, Cliente, Início).", entities: ["Peças de arte", "Campanhas"] },
+  { name: "assistência com telas", prompt: "SaaS de assistência técnica de celular. Aparelhos (Modelo, Defeito, Cliente, Valor, Status: Recebido, Em conserto, Pronto, Entregue).\nTelas: Bancada, Fila de Aparelhos, Histórico de Aparelhos, Relatórios, Planos", entities: ["Aparelhos"] },
+  { name: "leigo: padaria", prompt: "Quero um sistema SaaS pra minha padaria. Eu vendo pães e bolos e quero anotar as encomendas: nome do cliente, o que pediu, dia da entrega e quanto custou. Também quero saber quanto faturei no mês.", entities: ["Encomendas"] },
+  { name: "leigo: dentista", prompt: "Sou dentista e preciso de um SaaS simples. Quero guardar meus pacientes (nome, telefone, convênio) e os orçamentos de cada paciente com valor e situação: enviado, aprovado, recusado. Me avise por WhatsApp todo dia.", entities: ["Pacientes", "Orçamentos"] },
+  { name: "leigo: RH", prompt: "Plataforma SaaS de RH para pequenas empresas. Colaboradores com nome, cargo, salário e data de admissão. Férias de cada colaborador com início, fim e status (solicitada, aprovada, negada).", entities: ["Férias", "Colaboradores"] },
   { name: "construtora", prompt: "SaaS de obras.\nObras (Nome, Endereço, Orçamento, Fase: Fundação, Estrutura, Acabamento).\nMedições (Obra, Data, Valor).", entities: ["Obras", "Medições"] },
   { name: "eventos", prompt: "SaaS de eventos.\nEventos (Nome, Data, Local, Status: Planejado, Confirmado, Realizado).\nConvidados (Nome, Evento, E-mail).\nTelas: Agenda de Eventos, Lista de Convidados", entities: ["Eventos", "Convidados"] },
-  { name: "leigo: salão", prompt: "Quero um SaaS para o meu salão de beleza. Preciso cadastrar clientes com nome e telefone. Cada atendimento tem cliente, data, valor e se está marcado, feito ou cancelado.", entities: [] },
-  { name: "leigo: fretes", prompt: "Preciso de um SaaS para controlar meus fretes. Cada frete tem origem, destino, valor e se está aguardando, em rota ou entregue. Quero registrar motoristas com nome e telefone.", entities: [] },
+  { name: "leigo: salão", prompt: "Quero um SaaS para o meu salão de beleza. Preciso cadastrar clientes com nome e telefone. Cada atendimento tem cliente, data, valor e se está marcado, feito ou cancelado.", entities: ["Clientes", "Atendimentos"] },
+  { name: "leigo: fretes", prompt: "Preciso de um SaaS para controlar meus fretes. Cada frete tem origem, destino, valor e se está aguardando, em rota ou entregue. Quero registrar motoristas com nome e telefone.", entities: ["Motoristas", "Fretes"] },
 ];
+
+const shape = (p: string) => parseRequirements(p).entities.map((e) => `${e.label}[${e.fields.map((f) => f.label + (f.options ? "=" + f.options.join("|") : "")).join(", ")}]`);
+
+describe("Bloco 4: defeitos de leitura achados no estresse", () => {
+  it("opções de qualquer campo ficam no campo e param no próximo campo real", () => {
+    expect(shape("SaaS com Imóveis (Endereço, Valor, Tipo: Casa, Apartamento, Terreno, Status: Disponível, Vendido).")).toEqual(["Imóveis[Endereço, Valor, Tipo=Casa|Apartamento|Terreno, Status=Disponível|Vendido]"]);
+    expect(shape("SaaS com Clientes (Nome, Tipo: PF, PJ, Telefone, E-mail).")).toEqual(["Clientes[Nome, Tipo=PF|PJ, Telefone, E-mail]"]);
+  });
+  it("campo citado dentro de um cadastro não cria outro cadastro com campos inventados", () => {
+    expect(shape("SaaS de assistência. Aparelhos (Modelo, Defeito, Cliente, Valor, Status: Recebido, Pronto).")).toEqual(["Aparelhos[Modelo, Defeito, Cliente, Valor, Status=Recebido|Pronto]"]);
+  });
+  it("frase leiga antes dos parênteses não vira nome do cadastro; 'de cada X' liga ao dono", () => {
+    const p = "Sou dentista e preciso de um SaaS simples. Quero guardar meus pacientes (nome, telefone, convênio) e os orçamentos de cada paciente com valor e situação: enviado, aprovado, recusado.";
+    expect(shape(p)).toEqual(["Pacientes[Nome, Telefone, Convênio]", "Orçamentos[Paciente, Valor, Situação=enviado|aprovado|recusado]"]);
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
+    expect(plan.semantic.business?.relations.map((r) => [r.from.entity, r.to])).toEqual([["Orçamentos", "Pacientes"]]);
+  });
+  it("'status (a, b, c)' é campo com opções, nunca um cadastro; a palavra do dono é o nome", () => {
+    const p = "Plataforma SaaS de RH. Colaboradores com nome, cargo, salário e data de admissão. Férias de cada colaborador com início, fim e status (solicitada, aprovada, negada).";
+    expect(shape(p).sort()).toEqual(["Colaboradores[Nome, Cargo, Salário, Data de admissão]", "Férias[Colaborador, Início, Fim, Status=solicitada|aprovada|negada]"]);
+    expect(parseRequirements(p).entities.find((e) => e.label === "Colaboradores")?.singular).toBe("Colaborador");
+    expect(shape("SaaS de hotel com reservas e funcionários.").map((x) => x.split("[")[0])).toEqual(["Reservas", "Funcionários"]);
+  });
+  it("lista depois de dois-pontos vira cadastro e 'quanto faturei' vira total do valor real", () => {
+    const req = parseRequirements("Quero um sistema SaaS pra minha padaria. Eu vendo pães e bolos e quero anotar as encomendas: nome do cliente, o que pediu, dia da entrega e quanto custou. Também quero saber quanto faturei no mês.");
+    expect(req.entities.map((e) => [e.label, e.fields.map((f) => `${f.label}:${f.type}`)])).toEqual([["Encomendas", ["Nome do cliente:text", "O que pediu:text", "Dia da entrega:date", "Quanto custou:money"]]]);
+    expect(req.dash).toEqual([{ entity: "encomendas", kind: "sum_money", title: "Total · Encomendas" }]);
+  });
+  it("ação de outra pessoa não vira campo; 'cada animal' vira Animais; título com lista usa singular correto", () => {
+    expect(shape("Plataforma SaaS de cursos online onde eu cadastro cursos com título, preço e carga horária, e os alunos se matriculam.")).toEqual(["Cursos[Título, Preço, Carga horária]"]);
+    expect(shape("SaaS de gestão de fazenda. Cada animal tem brinco, raça e peso.").map((x) => x.split("[")[0])).toEqual(["Animais"]);
+    expect(parseRequirements("SaaS de locação.\n\nLocações:\n- Equipamento\n- Cliente\n- Retirada\n- Devolução\n").entities.map((e) => [e.singular, e.fields.map((f) => f.type)])).toEqual([["Locação", ["text", "text", "date", "date"]]]);
+  });
+  it("lista de telas na mesma linha, depois de uma frase, é respeitada", () => {
+    const p = "SaaS contábil. Empresas (Razão social, CNPJ). Obrigações de cada empresa com tipo, vencimento e status (pendente, entregue, atrasada). Telas: Carteira de Empresas, Quadro de Obrigações.";
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
+    expect(plan.semantic.screens.filter((s) => s.entity).map((s) => s.label)).toEqual(["Carteira de Empresas", "Quadro de Obrigações"]);
+  });
+  it("pedido que não diz o que registrar vira uma pergunta simples, nunca um sistema vazio", () => {
+    const p = "Quero um SaaS bem bonito e moderno para o meu negócio crescer.";
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
+    expect(nativeHold(plan, [])?.kind).toBe("needs_input");
+  });
+  it("lista depois de 'gestão de' vira um cadastro por nome; formato pedido em prosa vira tela sobre cadastro real", () => {
+    expect(shape("SaaS para transportadora com gestão de motoristas, veículos e entregas.").map((x) => x.split("[")[0])).toEqual(["Motoristas", "Veículos", "Entregas"]);
+    const p = "SaaS para fotógrafos. Ensaios (Cliente, Data, Status: Agendado, Editando, Entregue). Quero uma galeria de ensaios e uma fila de edição.";
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
+    expect(plan.semantic.screens.filter((s) => s.entity).map((s) => [s.label, s.composition?.zones.at(-1)?.content])).toEqual([["Ensaios", "records"], ["Galeria de ensaios", "gallery"], ["Fila de edição", "queue"]]);
+    expect(validateSemantic(plan.semantic, plan.requirements, p)).toEqual([]);
+  });
+  it("número de processo é identificador em texto, não quantidade", () => {
+    const sql = compileEntitySchema("v2abcdef0123", parseRequirements("SaaS jurídico com Processos (Número, Cliente, Vara).").entities);
+    expect(sql).toContain("numero text");
+  });
+});
 
 describe("Bloco 4: estresse do leitor nativo por nicho", () => {
   for (const n of NICHES) it(`${n.name}: lê, valida, compila e gera tabelas protegidas`, () => {

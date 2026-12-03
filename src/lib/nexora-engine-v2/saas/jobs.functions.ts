@@ -4,7 +4,7 @@ import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type St
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
-import { withNativeBusiness } from "./native-business";
+import { nativeHold, withNativeBusiness } from "./native-business";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
@@ -50,7 +50,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const plan = ai?.semantic.business ? ai : withNativeBusiness(nativeSemanticPlan(parseRequirements(original), original), original);
     if (plan !== ai) {
       const issues = validateSemantic(plan.semantic, plan.requirements, original);
-      const hold: PlanningHold | null = issues.length ? { kind: "invalid", questions: [], reasons: issues } : planningHold(plan.semantic);
+      const hold: PlanningHold | null = nativeHold(plan, issues);
       if (hold) return { ok: false, hold: true, issues: [...hold.questions, ...hold.reasons], data: { req: plan.requirements, semantic: plan.semantic, planner: "native", planningHold: hold } };
     }
     return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: plan === ai ? "ai" : "native" } };

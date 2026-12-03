@@ -27,9 +27,9 @@ describe("Bloco 2: texto leigo com evidência literal", () => {
   });
   it("cada ordem tem cliente: remove artigos, conserva nome composto e etapas", () => {
     const p = read("SaaS de oficina. Cadastro os clientes com nome e telefone. Cada ordem de serviço tem o cliente, o carro, a placa, o valor e se está aberta, em andamento ou entregue.");
-    expect(p.requirements.entities.map((e) => e.label)).toEqual(["Clientes", "Ordem de serviço"]);
+    expect(p.requirements.entities.map((e) => e.label)).toEqual(["Clientes", "Ordens de serviço"]);
     expect(p.semantic.business?.relations.map((r) => [r.from.field, r.to])).toEqual([["Cliente", "Clientes"]]);
-    expect(p.requirements.entities.find((e) => e.label === "Ordem de serviço")?.fields.find((f) => f.label === "Status")?.options).toEqual(["Aberta", "Em andamento", "Entregue"]);
+    expect(p.requirements.entities.find((e) => e.label === "Ordens de serviço")?.fields.find((f) => f.label === "Status")?.options).toEqual(["Aberta", "Em andamento", "Entregue"]);
   });
   it("declaração explícita prevalece sobre sugestões em texto", () => {
     expect(parseRequirements("SaaS com Clientes (Nome, CPF). Cadastro clientes com nome e telefone.").entities.find((e) => e.label === "Clientes")?.fields.map((f) => f.label)).toEqual(["Nome", "CPF"]);

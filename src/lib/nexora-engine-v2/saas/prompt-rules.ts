@@ -66,10 +66,10 @@ export function applyEntityInstructions(prompt: string, entity: Entity): Entity 
 }
 
 export function requestedDashboard(prompt: string, entities: Entity[]): DashWidget[] {
-  const lines = prompt.split(/[\n.!?]+/).filter((s) => /painel|dashboard|faturamento|soma|total financeiro/i.test(s));
+  const lines = prompt.split(/[\n.!?]+/).filter((s) => /painel|dashboard|faturamento|fatur(?:ei|ou|amos)|soma|total financeiro/i.test(s));
   const dash: DashWidget[] = [];
   for (const line of lines) {
-    if (!/faturamento|soma|total (?:financeiro|dos? valores|de valores)/i.test(line) || /sem\s+(?:faturamento|soma)|n[aã]o\s+(?:calcule|somar)/i.test(line)) continue;
+    if (!/faturamento|fatur(?:ei|ou|amos)|soma|total (?:financeiro|dos? valores|de valores)/i.test(line) || /sem\s+(?:faturamento|soma)|n[aã]o\s+(?:calcule|somar)/i.test(line)) continue;
     const monetary = entities.filter((e) => e.fields.some((f) => f.type === "money"));
     const named = monetary.filter((e) => [e.label, e.singular].some((n) => n && plain(line).includes(plain(n))));
     const targets = named.length ? named : monetary.length === 1 ? monetary : [];
@@ -94,7 +94,8 @@ export function declaredScreens(prompt: string): string[] {
   const tidy = (v: string) => v.replace(/\*\*/g, "").replace(/^[\s\-–•*>#\d.)]+/, "").split(/\s*(?:[:(]|\s[—–-]\s)/)[0]?.trim().replace(/[.;,]+$/, "") ?? "";
   const out: string[] = [];
   const add = (v: string) => { const t = tidy(v); if (t.length >= 2 && t.length <= 60 && /[a-zà-ú]/i.test(t) && !out.some((o) => plain(o) === plain(t))) out.push(t); };
-  const lines = prompt.split(/\r?\n/);
+  // "…status (a, b). Telas: X, Y." — a list that opens after a sentence on the same line still counts.
+  const lines = prompt.split(/\r?\n|(?<=[.!?])\s+(?=(?:telas|p[aá]ginas|menu)\s*:)/i);
   for (let i = 0; i < lines.length; i++) {
     const m = HEAD.exec(lines[i] ?? "");
     if (!m) continue;

@@ -64,6 +64,14 @@ export function nativeScreens(base: Screen[], req: Requirements, prompt: string)
       def.composition = compositionFor(e, "studio", e.label);
       if (out.length < 24) { const id = unique(`galeria-${e.slug}`, out); out.push({ ...def, id, path: `/${id}`, label: `Galeria · ${e.label}`.slice(0, 80), actions: [], composition: compositionFor(e, "gallery", e.label) }); }
     }
+    // "Quero uma galeria de ensaios e uma fila de edição": a format asked in prose becomes an extra screen over a real record.
+    for (const m of prompt.matchAll(/\b(?:uma?|a|o)\s+((?:galeria|fila|quadro|funil|acervo|vitrine|hist[oó]rico)\s+d[aeo]s?\s+[a-zà-ú]{3,30})/gi)) {
+      const name = (m[1] ?? "").charAt(0).toUpperCase() + (m[1] ?? "").slice(1).toLowerCase(), format = screenFormat(name), e = bind(name, req.entities, format);
+      const def = e ? out.find((s) => s.id === `ent_${e.slug}`) : undefined, composition = e ? compositionFor(e, format, name) : null;
+      if (!e || !def || !composition || out.length >= 24 || out.some((s) => s.label === name)) continue;
+      const id = unique(name, out);
+      out.push({ ...def, id, path: `/${id}`, label: name, purpose: name, actions: [], composition });
+    }
     return out;
   }
   const taken = new Set<string>();
@@ -73,6 +81,11 @@ export function nativeScreens(base: Screen[], req: Requirements, prompt: string)
       const t = out.find((s) => sys === "plans" ? s.id === "planos" : sys === "presentation" ? s.kind === "presentation" && s.id !== "planos" : s.kind === sys);
       if (t) t.label = name;
       continue;
+    }
+    // "Relatórios"/"Indicadores": the owner's name for the summary of real records, when no other listed name took it.
+    if (/\b(?:relatorios?|indicadores|metricas|resumo|estatisticas|numeros)\b/.test(plain(name))) {
+      const d = out.find((x) => x.kind === "dashboard" && !names.includes(x.label));
+      if (d) { d.label = name; continue; }
     }
     const format = screenFormat(name), e = bind(name, req.entities, format);
     const def = e ? out.find((s) => s.id === `ent_${e.slug}`) : undefined;

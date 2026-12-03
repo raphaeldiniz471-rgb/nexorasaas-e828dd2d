@@ -1,12 +1,13 @@
 /** Native business reading: deterministic, literal evidence only, no AI. Invented thresholds/checklists are never produced. */
 import type { Entity, Requirements } from "../structure";
-import { sourceClauses, type BusinessContract } from "./business-contract";
+import { systemScreenKind } from "./prompt-rules";
+import { planningHold, sourceClauses, type BusinessContract, type PlanningHold } from "./business-contract";
 import { missingDeclaredScreens, type SemanticContract, type SemanticPlan } from "./semantic-contract";
 
 type Screen = SemanticContract["screens"][number];
 type Composition = NonNullable<Screen["composition"]>;
 const words = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const stem = (w: string) => w.length > 3 ? w.replace(/(?:oes|aes)$/, "ao").replace(/([aeiou])is$/, "$1l").replace(/s$/, "") : w;
+const stem = (w: string) => w.length > 3 ? w.replace(/(?:oes|aes)$/, "ao").replace(/([aeiou])is$/, "$1l").replace(/([rz])es$/, "$1").replace(/s$/, "") : w;
 const stems = (v: string) => words(v).map(stem);
 const STOP = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "em", "para", "com"]);
 const core = (v: string) => stems(v).filter((w) => !STOP.has(w));
@@ -93,8 +94,14 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
     if (target) { target.capabilities.push(c.id); used.add(c.id); }
   }
   // A listed screen no record of the request can fill is reported, never silently dropped or faked.
-  for (const name of missingDeclaredScreens(screens, prompt)) if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence: name, status: "unsupported", screens: [], fields: [], capabilities: [], question: `A tela "${name}" não foi criada: o pedido não diz qual cadastro ela mostra.` });
+  for (const name of missingDeclaredScreens(screens, prompt)) if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence: name, status: "unsupported", screens: [], fields: [], capabilities: [], question: systemScreenKind(name) === "plans" ? `A tela "${name}" não foi criada: o pedido não lista os planos com seus preços.` : `A tela "${name}" não foi criada: o pedido não diz qual cadastro ela mostra.` });
   return { version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] };
+}
+
+/** Native gate: a request that names nothing to register asks one plain question instead of delivering an empty system. */
+export function nativeHold(plan: SemanticPlan, issues: string[]): PlanningHold | null {
+  if (!plan.requirements.entities.length) return { kind: "needs_input", questions: ["O que você quer registrar no sistema? Conte com suas palavras o que precisa guardar e o que cada registro deve ter."], reasons: [] };
+  return issues.length ? { kind: "invalid", questions: [], reasons: issues } : planningHold(plan.semantic);
 }
 
 /** Native plan ready for the zero-trust gate: compositions + business contract, still checked by validateSemantic/planningHold. */

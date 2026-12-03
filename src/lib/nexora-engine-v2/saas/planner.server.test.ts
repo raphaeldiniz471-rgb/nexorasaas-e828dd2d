@@ -64,12 +64,12 @@ describe("planejador semântico integrado", () => {
     const result = await saasStepRunner("screens", newJob("test", 0, { prompt, req: parseRequirements(prompt), semantic: { css: "unsafe" }, html }));
     expect(result).toMatchObject({ ok: false, repairTo: "plan" });
   });
-  it("falha preserva rascunho nativo, mas não o entrega como leitura completa", async () => {
+  it("falha da IA não aborta: o leitor nativo entrega contrato de negócio validado", async () => {
     stream.mockReset(); stream.mockRejectedValueOnce(new Error("indisponível"));
     const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
-    expect(result).toMatchObject({ ok: false, hold: true });
+    expect(result).toMatchObject({ ok: true });
     expect(result.data?.["planner"]).toBe("native");
-    expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION });
+    expect(result.data?.["semantic"]).toMatchObject({ version: SEMANTIC_VERSION, business: { version: "nexora.business.v1" } });
     expect(stream).toHaveBeenCalledTimes(1);
   });
   it("conteúdo recebido com cadastro sem tela é rejeitado antes da compilação", async () => {

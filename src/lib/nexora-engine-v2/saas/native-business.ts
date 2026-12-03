@@ -1,0 +1,106 @@
+/** Native business reading: deterministic, literal evidence only, no AI. Invented thresholds/checklists are never produced. */
+import type { Entity, Requirements } from "../structure";
+import { sourceClauses, type BusinessContract } from "./business-contract";
+import type { SemanticContract, SemanticPlan } from "./semantic-contract";
+
+type Screen = SemanticContract["screens"][number];
+type Composition = NonNullable<Screen["composition"]>;
+const words = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const stem = (w: string) => w.length > 3 ? w.replace(/(?:oes|aes)$/, "ao").replace(/([aeiou])is$/, "$1l").replace(/s$/, "") : w;
+const stems = (v: string) => words(v).map(stem);
+const STOP = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "em", "para", "com"]);
+const core = (v: string) => stems(v).filter((w) => !STOP.has(w));
+const key = (v: string) => (`k_${words(v).join("_")}`).slice(0, 40).replace(/_+$/, "");
+/** "Envie e-mail", "todo dia": automatic sending/scheduling is not installed, so it is reported, never claimed. */
+const AUTOMATION = /\b(?:envi(?:e|ar|a)|dispar(?:e|ar|a)|mand(?:e|ar|a))\b[^.]{0,60}\b(?:e-?mail|whats ?app|sms)\b|\b(?:todo|toda|a cada)\s+(?:dia|semana|m[eê]s|hora|manh[aã]|noite)\b/i;
+
+/** Real zones from the entity's own fields: records always; facets only from literal status options. */
+export function nativeComposition(e: Entity): Composition {
+  const status = e.fields.find((f) => f.type === "status" && (f.options?.length ?? 0) >= 2);
+  return { version: "nexora.composition.v1", topology: e.label.slice(0, 80), density: "comfortable",
+    zones: [
+      { id: "root", parent: null, layout: "flow", columns: 1, span: 1, content: "container" },
+      ...(status ? [{ id: "filtros", parent: "root", layout: "flow" as const, columns: 1, span: 1, content: "facets" as const }] : []),
+      { id: "registros", parent: "root", layout: "flow", columns: 1, span: 1, content: "records" },
+    ],
+    metrics: [], facets: status ? [{ field: status.label, values: (status.options ?? []).slice(0, 8) }] : [], inspector: null };
+}
+function dashboardComposition(req: Requirements): Composition {
+  const metrics = req.entities.slice(0, 8).map((e, i) => ({ id: `m${i + 1}`, entity: e.label, title: e.label.slice(0, 80), unit: null, numerator: { operation: "count" as const, field: null }, denominator: null }));
+  return { version: "nexora.composition.v1", topology: "Painel", density: "comfortable",
+    zones: [{ id: "root", parent: null, layout: "flow", columns: 1, span: 1, content: "container" }, ...(metrics.length ? [{ id: "indicadores", parent: "root", layout: "flow" as const, columns: 1, span: 1, content: "metrics" as const }] : [])],
+    metrics, facets: [], inspector: null };
+}
+
+/** Text field naming another entity ("Projeto" → "Projetos de Vídeo") becomes a restricted many-to-one link. */
+function nativeRelations(req: Requirements): BusinessContract["relations"] {
+  const out: BusinessContract["relations"] = [];
+  for (const e of req.entities) for (const f of e.fields) {
+    if (f.type !== "text") continue;
+    const fs = core(f.label).join(" ");
+    const hits = req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => { const c = core(n); return c.join(" ") === fs || c[0] === fs; }));
+    const to = hits.length === 1 ? hits[0] : undefined;
+    if (!to || out.length >= 24) continue;
+    out.push({ id: key(`rel ${e.slug} ${f.name}`), from: { entity: e.label, field: f.label }, to: to.label, cardinality: "many_to_one", onDelete: "restrict" });
+  }
+  return out;
+}
+function nativeAttachments(req: Requirements): BusinessContract["attachments"] {
+  return req.entities.flatMap((e) => e.fields.filter((f) => /^(?:fotos?|imagens?|anexos?|arquivos?|documentos?|pdf)\b/i.test(f.label)).slice(0, 1)
+    .map((f) => ({ id: key(`anexo ${e.slug}`), entity: e.label, label: f.label, media: /foto|imagem/i.test(f.label) ? "image" as const : "document" as const }))).slice(0, 12);
+}
+
+/** Literal source spans: every clause is covered; >48 clauses merge into contiguous literal spans (≤1200 chars). */
+function evidenceSpans(prompt: string): string[] {
+  const spans: Array<[number, number]> = [];
+  let cursor = 0;
+  for (const c of sourceClauses(prompt)) {
+    const at = prompt.indexOf(c, cursor);
+    if (at < 0) continue;
+    if (c.length > 1200) { for (const part of c.split(/(?<=[,;:])\s+/)) { const p = prompt.indexOf(part, at); if (p >= 0) spans.push([p, p + Math.min(part.length, 1200)]); } }
+    else spans.push([at, at + c.length]);
+    cursor = at + c.length;
+  }
+  const merged: Array<[number, number]> = [];
+  const size = Math.ceil(spans.length / 48);
+  for (let i = 0; i < spans.length; i += size) {
+    const group = spans.slice(i, i + size);
+    const first = group[0], last = group[group.length - 1];
+    if (!first || !last) continue;
+    if (last[1] - first[0] <= 1200) merged.push([first[0], last[1]]); else merged.push(...group);
+  }
+  return merged.map(([a, b]) => prompt.slice(a, b).trim()).filter(Boolean);
+}
+
+export function nativeBusinessContract(req: Requirements, screens: Screen[], prompt: string): BusinessContract {
+  const relations = nativeRelations(req), attachments = nativeAttachments(req);
+  const caps = [...relations.map((r) => ({ id: r.id, entity: r.from.entity })), ...attachments.map((a) => ({ id: a.id, entity: a.entity }))];
+  const fallback = screens.find((s) => s.id === "sobre") ?? screens.find((s) => s.kind === "presentation") ?? screens[0];
+  const requirements: BusinessContract["requirements"] = evidenceSpans(prompt).slice(0, 48).map((evidence, i) => {
+    const ev = new Set(stems(evidence));
+    const has = (n: string) => { const c = core(n); return c.length > 0 && c.every((w) => ev.has(w)); };
+    const ents = req.entities.filter((e) => has(e.label) || has(e.singular));
+    const fields = req.entities.flatMap((e) => e.fields.filter((f) => f.type !== "calc" && (ents.includes(e) || req.entities.length === 1) && has(f.label)).map((f) => ({ entity: e.label, field: f.label }))).slice(0, 24);
+    const sc = [...new Set([...ents, ...req.entities.filter((e) => fields.some((f) => f.entity === e.label))].flatMap((e) => screens.filter((s) => s.entity === e.slug || s.entity === e.label).map((s) => s.id)))].slice(0, 24);
+    const capabilities = caps.filter((c) => ents.some((e) => e.label === c.entity)).map((c) => c.id).slice(0, 16);
+    if (AUTOMATION.test(evidence)) return { id: `r${i + 1}`, evidence, status: "unsupported" as const, screens: [], fields: [], capabilities: [], question: `Envio ou agendamento automático ainda não é executado pela Nexora: "${evidence.slice(0, 400)}"` };
+    return { id: `r${i + 1}`, evidence, status: "specified" as const, screens: sc.length || fields.length || capabilities.length ? sc : fallback ? [fallback.id] : [], fields, capabilities, question: null };
+  });
+  // Every capability must belong to a requirement that cites its entity's screen (or the first specified one).
+  const used = new Set(requirements.flatMap((r) => r.capabilities));
+  for (const c of caps) if (!used.has(c.id)) {
+    const target = requirements.find((r) => r.status === "specified" && r.capabilities.length < 16);
+    if (target) { target.capabilities.push(c.id); used.add(c.id); }
+  }
+  return { version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] };
+}
+
+/** Native plan ready for the zero-trust gate: compositions + business contract, still checked by validateSemantic/planningHold. */
+export function withNativeBusiness(plan: SemanticPlan, prompt: string): SemanticPlan {
+  const req = plan.requirements;
+  const screens = plan.semantic.screens.map((s) => {
+    const e = req.entities.find((x) => x.slug === s.entity || x.label === s.entity);
+    return { ...s, ...(e ? { composition: nativeComposition(e) } : s.kind === "dashboard" ? { composition: dashboardComposition(req) } : { composition: null }) };
+  });
+  return { ...plan, semantic: { ...plan.semantic, screens, business: nativeBusinessContract(req, screens, prompt) } };
+}

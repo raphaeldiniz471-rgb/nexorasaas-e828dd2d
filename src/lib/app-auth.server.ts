@@ -51,11 +51,18 @@ async function assertIpQuota(projectId: string, ip: string) {
   return h;
 }
 
-const session = async (u: { id: string; project_id: string; name: string; email: string }) => ({
-  s: await signToken({ u: u.id, p: u.project_id, k: "s" }, secret(), SESSION_TTL),
-  n: u.name,
-  e: u.email,
-});
+export type AppRole = "owner" | "admin" | "client";
+/** Papel vem sempre da tabela separada (só o servidor grava); sem linha ou em erro = cliente. */
+export async function appRole(projectId: string, endUserId: string): Promise<AppRole> {
+  const { data } = await (await admin()).from("app_end_user_roles").select("role").eq("project_id", projectId).eq("end_user_id", endUserId);
+  const roles = (data ?? []).map((r) => r.role);
+  return roles.includes("owner") ? "owner" : roles.includes("admin") ? "admin" : "client";
+}
+
+const session = async (u: { id: string; project_id: string; name: string; email: string }, role?: AppRole) => {
+  const r = role ?? (await appRole(u.project_id, u.id));
+  return { s: await signToken({ u: u.id, p: u.project_id, k: "s", r }, secret(), SESSION_TTL), n: u.name, e: u.email, r };
+};
 
 export async function appSignup(projectId: string, name: string, email: string, password: string, ip: string) {
   await assertProject(projectId);
@@ -67,7 +74,7 @@ export async function appSignup(projectId: string, name: string, email: string, 
     .single();
   if (error?.code === "23505") throw new AppAuthError(409, "E-mail já cadastrado. Entre com sua senha.");
   if (error || !data) throw new AppAuthError(500, "Não foi possível criar a conta");
-  return session(data);
+  return session(data, "client"); // cadastro público nunca nasce com papel
 }
 
 export async function appLogin(projectId: string, email: string, password: string) {
@@ -104,7 +111,46 @@ export async function appMe(token: string) {
     .eq("project_id", p.p)
     .maybeSingle();
   if (!u) throw new AppAuthError(401, "Sessão expirada");
-  return { n: u.name, e: u.email };
+  return { n: u.name, e: u.email, r: await appRole(u.project_id, u.id) };
+}
+
+/**
+ * Dono do app = criador do projeto, comprovado pela sessão da Nexora (nunca pelo cadastro público).
+ * Conta com senha e o mesmo e-mail só é promovida se o dono também estiver com ela aberta (`presented`),
+ * porque o cadastro público não confirma e-mail. `same` diz se a sessão apresentada já é a do dono.
+ */
+export async function appOwnerSession(projectId: string, nexoraUserId: string, presented: string | null) {
+  const db = await admin();
+  const { data: project } = await db.from("ai_builder_projects").select("id,user_id,deleted_at").eq("id", projectId).maybeSingle();
+  if (!project || project.deleted_at || project.user_id !== nexoraUserId) throw new AppAuthError(404, "App não encontrado");
+  const claims = presented ? await verifyToken<{ u: string; p: string; k: string }>(presented, secret()) : null;
+  const open = claims && claims.k === "s" && claims.p === projectId ? claims.u : null;
+  const cols = "id,project_id,name,email,password_hash";
+  const ownerRow = () => db.from("app_end_user_roles").select("end_user_id").eq("project_id", projectId).eq("role", "owner").maybeSingle();
+  const done = async (id: string) => {
+    const { data: u } = await db.from("app_end_users").select(cols).eq("id", id).eq("project_id", projectId).maybeSingle();
+    if (!u) throw new AppAuthError(500, "Não foi possível abrir a conta do dono");
+    return { pending: false as const, same: open === u.id, session: await session(u, "owner") };
+  };
+  const { data: held } = await ownerRow();
+  if (held) return done(held.end_user_id);
+  const { data: nx } = await db.auth.admin.getUserById(nexoraUserId);
+  const email = nx?.user?.email?.toLowerCase();
+  if (!email || !nx?.user?.email_confirmed_at) throw new AppAuthError(403, "Confirme o e-mail da sua conta Nexora para entrar como dono.");
+  let { data: u } = await db.from("app_end_users").select(cols).eq("project_id", projectId).eq("email", email).maybeSingle();
+  if (u?.password_hash && open !== u.id) return { pending: true as const, same: false, session: null };
+  if (!u) {
+    const meta = (nx.user.user_metadata ?? {}) as Record<string, unknown>;
+    const name = String(meta["full_name"] ?? meta["name"] ?? email.split("@")[0]).trim().slice(0, 80) || "Dono";
+    const ins = await db.from("app_end_users").insert({ project_id: projectId, email, name, last_login_at: new Date().toISOString() }).select(cols).single();
+    if (ins.error || !ins.data) throw new AppAuthError(409, "Não foi possível criar a conta do dono. Tente de novo.");
+    u = ins.data;
+  }
+  const grant = await db.from("app_end_user_roles").insert({ project_id: projectId, end_user_id: u.id, role: "owner" });
+  if (grant.error && grant.error.code !== "23505") throw new AppAuthError(500, "Não foi possível definir o dono");
+  const { data: now } = await ownerRow(); // índice único: só existe um dono por app, mesmo em chamadas simultâneas
+  if (!now) throw new AppAuthError(500, "Não foi possível definir o dono");
+  return done(now.end_user_id);
 }
 
 /** Só volta para a própria Nexora ou para domínios publicados deste app (evita redirecionamento aberto). */

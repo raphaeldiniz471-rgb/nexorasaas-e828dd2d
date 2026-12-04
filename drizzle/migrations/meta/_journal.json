@@ -603,6 +603,20 @@
       "when": 1796050614354,
       "tag": "0085_saas_business_guard_unconfirmed_files",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796421885972,
+      "tag": "0086_app_end_user_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796421994497,
+      "tag": "0087_app_end_user_roles_fk_index",
+      "breakpoints": true
     }
   ]
 }

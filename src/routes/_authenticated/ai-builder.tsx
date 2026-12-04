@@ -148,7 +148,8 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { renderCanonicalSiteHtml } from "@/lib/site-canonical-render";
-import { injectAppAuthMeta } from "@/lib/app-auth";
+import { injectAppAuthMeta, sessionHint } from "@/lib/app-auth";
+import { ownerAppSession } from "@/lib/app-owner.functions";
 
 import { describeEditIntent } from "@/lib/site-edit-intent";
 
@@ -1428,6 +1429,31 @@ export function BuilderPage() {
   // Apps da V2: o visualizador abre o endereço real do projeto (mesmo do publicado).
   const isV2Html = !!html && /data-app="/.test(html);
   const v2FrameSrc = isV2Html && externalPreviewUrl ? externalPreviewUrl : "";
+  // SaaS compilado: o criador entra como dono na prévia (mesma origem); sessão de cliente aberta para teste nunca é trocada.
+  const ownerSessionFn = useServerFn(ownerAppSession);
+  const isCompiledSaas = !!v2FrameSrc && !!html && html.includes('data-compiler="nexora.visual.v1"');
+  useEffect(() => {
+    if (!activeId || !isCompiledSaas) return;
+    const key = `nx-sess:${activeId}`;
+    let off = false;
+    const claim = () => {
+      let cur: string | null = null;
+      try { cur = (JSON.parse(localStorage.getItem(key) ?? "null") as { s?: string } | null)?.s ?? null; } catch { cur = null; }
+      const hint = sessionHint(cur);
+      if (hint?.r === "owner") return;
+      ownerSessionFn({ data: { projectId: activeId, s: hint ? cur : null } })
+        .then((r) => {
+          if (off || !r.session || (hint && !r.same)) return;
+          localStorage.setItem(key, JSON.stringify(r.session)); // a prévia reage sozinha a esta chave
+        })
+        .catch(() => undefined);
+    };
+    claim();
+    const onStorage = (e: StorageEvent) => { if (e.key === key && e.newValue) claim(); };
+    window.addEventListener("storage", onStorage);
+    return () => { off = true; window.removeEventListener("storage", onStorage); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, isCompiledSaas]);
   const openInlinePreview = () => {
     const isMobileViewport = typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
     setPreviewDevice(isMobileViewport ? "mobile" : "desktop");

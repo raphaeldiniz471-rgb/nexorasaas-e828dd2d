@@ -31,6 +31,16 @@ export async function verifyToken<T = Record<string, unknown>>(token: string, se
   }
 }
 
+/** Leitura SEM verificação da sessão guardada no navegador (só para decidir a interface); o servidor sempre confere a assinatura e o papel no banco. */
+export function sessionHint(token: string | null | undefined): { u: string; p: string; r: string } | null {
+  try {
+    const c = JSON.parse(new TextDecoder().decode(unb64u(String(token ?? "").split(".")[0] ?? ""))) as { u?: string; p?: string; k?: string; r?: string; x?: number };
+    return c.k === "s" && c.u && c.p && c.x && c.x * 1000 > Date.now() ? { u: c.u, p: c.p, r: c.r === "owner" || c.r === "admin" ? c.r : "client" } : null;
+  } catch {
+    return null;
+  }
+}
+
 const ITER = 100_000;
 async function derive(pw: string, salt: Uint8Array, iter: number) {
   const k = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);

@@ -1,0 +1,1 @@
+- Generated-app roles live in `app_end_user_roles` (service_role only, one owner per project); the owner is the project creator proven by a Nexora session through `ownerAppSession`, public sign-up is always client, and servers read the role from the table, never from the token or browser storage — prevents privilege escalation through sign-up or edited sessions.

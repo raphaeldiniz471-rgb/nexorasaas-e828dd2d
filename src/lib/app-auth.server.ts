@@ -3,6 +3,7 @@ import {
   APP_LOCK_MINUTES,
   APP_MAX_ACCOUNTS_PER_IP,
   APP_MAX_FAILED_LOGINS,
+  avatarMime,
   hashPassword,
   signToken,
   verifyPassword,
@@ -101,17 +102,54 @@ export async function appLogin(projectId: string, email: string, password: strin
   return session(u);
 }
 
-export async function appMe(token: string) {
+const PROFILE_COLS = "id,project_id,name,email,avatar_path,theme,locale";
+const AVATARS = "saas-attachments";
+type ProfileRow = { id: string; project_id: string; name: string; email: string; avatar_path: string | null; theme: string; locale: string };
+/** Foto sai por endereço temporário (7 dias) do armazenamento privado; nunca o caminho interno. */
+async function profileOf(u: ProfileRow) {
+  const signed = u.avatar_path ? await (await admin()).storage.from(AVATARS).createSignedUrl(u.avatar_path, 60 * 60 * 24 * 7) : null;
+  return { n: u.name, e: u.email, r: await appRole(u.project_id, u.id), t: u.theme ?? "app", l: u.locale ?? "pt-BR", ph: signed?.data?.signedUrl ?? null };
+}
+async function sessionAccount(token: string) {
   const p = await verifyToken<{ u: string; p: string; k: string }>(token, secret());
   if (!p || p.k !== "s") throw new AppAuthError(401, "Sessão expirada");
-  const { data: u } = await (await admin())
-    .from("app_end_users")
-    .select("id,project_id,name,email")
-    .eq("id", p.u)
-    .eq("project_id", p.p)
-    .maybeSingle();
+  const { data: u } = await (await admin()).from("app_end_users").select(PROFILE_COLS).eq("id", p.u).eq("project_id", p.p).maybeSingle();
   if (!u) throw new AppAuthError(401, "Sessão expirada");
-  return { n: u.name, e: u.email, r: await appRole(u.project_id, u.id) };
+  return u as ProfileRow;
+}
+
+export async function appMe(token: string) {
+  return profileOf(await sessionAccount(token));
+}
+
+/** A própria conta altera só nome, foto, tema e idioma; papel e e-mail nunca passam por aqui. `ph: null` remove a foto. */
+export async function appProfile(token: string, patch: { n?: string | undefined; t?: string | undefined; l?: string | undefined; ph?: string | null | undefined }) {
+  const u = await sessionAccount(token), db = await admin();
+  const { consumeRateLimit } = await import("@/lib/security/rate-limit.server");
+  if (!(await consumeRateLimit("api:public", `app-profile:${u.id}`, { max: 20, windowSeconds: 60 })).allowed) throw new AppAuthError(429, "Muitas alterações seguidas. Tente em instantes.");
+  const next: { name?: string; theme?: string; locale?: string; avatar_path?: string | null } = {};
+  if (patch.n) next.name = patch.n;
+  if (patch.t) next.theme = patch.t;
+  if (patch.l) next.locale = patch.l;
+  if (typeof patch.ph === "string") {
+    let bytes: Uint8Array;
+    try { bytes = Uint8Array.from(atob(patch.ph), (c) => c.charCodeAt(0)); } catch { throw new AppAuthError(400, "Foto inválida"); }
+    const mime = avatarMime(bytes);
+    if (!mime) throw new AppAuthError(400, "Use uma foto PNG, JPG ou WebP de até 2 MB.");
+    const path = `${u.project_id}/${u.id}/avatar-${crypto.randomUUID()}`;
+    const up = await db.storage.from(AVATARS).upload(path, bytes, { contentType: mime, upsert: false });
+    if (up.error) throw new AppAuthError(503, "Não foi possível enviar a foto");
+    next.avatar_path = path;
+  } else if (patch.ph === null) next.avatar_path = null;
+  if (!Object.keys(next).length) return profileOf(u);
+  const { data: saved, error } = await db.from("app_end_users").update(next).eq("id", u.id).eq("project_id", u.project_id).select(PROFILE_COLS).single();
+  if (error || !saved) {
+    if (next.avatar_path) await db.storage.from(AVATARS).remove([next.avatar_path]);
+    throw new AppAuthError(500, "Não foi possível salvar");
+  }
+  // A foto anterior só sai depois que a nova ficou gravada na conta.
+  if ("avatar_path" in next && u.avatar_path) await db.storage.from(AVATARS).remove([u.avatar_path]);
+  return profileOf(saved as ProfileRow);
 }
 
 /**

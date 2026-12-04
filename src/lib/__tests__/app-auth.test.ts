@@ -62,3 +62,22 @@ describe("origem pública da API dos apps", () => {
     expect(publicApiOrigin(req("http://localhost:8080/api/public/preview/p"))).toBe("http://localhost:8080");
   });
 });
+
+describe("perfil da conta do app", () => {
+  it("tema: padrão do app, claro ou escuro; idioma: pt-BR, en-US ou es-ES", async () => {
+    const { APP_THEMES, APP_LOCALES } = await import("@/lib/app-auth");
+    expect([...APP_THEMES]).toEqual(["app", "light", "dark"]);
+    expect([...APP_LOCALES]).toEqual(["pt-BR", "en-US", "es-ES"]);
+  });
+
+  it("foto: só PNG, JPG ou WebP reais de até 2 MB", async () => {
+    const { avatarMime, APP_AVATAR_LIMIT } = await import("@/lib/app-auth");
+    expect(APP_AVATAR_LIMIT).toBe(2 * 1024 * 1024);
+    expect(avatarMime(Uint8Array.from([255, 216, 255, 224, 0]))).toBe("image/jpeg");
+    expect(avatarMime(Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]))).toBe("image/png");
+    expect(avatarMime(new TextEncoder().encode("%PDF-1.7"))).toBeNull();
+    expect(avatarMime(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+    const big = new Uint8Array(APP_AVATAR_LIMIT + 1); big.set([255, 216, 255]);
+    expect(avatarMime(big)).toBeNull();
+  });
+});

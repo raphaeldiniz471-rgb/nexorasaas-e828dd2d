@@ -93,3 +93,16 @@ export const APP_MAX_ACCOUNTS_PER_IP = 5;
 /** Tentativas de senha erradas antes do bloqueio temporário. */
 export const APP_MAX_FAILED_LOGINS = 5;
 export const APP_LOCK_MINUTES = 15;
+
+/** Perfil da conta do app: tema "app" = o visual que o dono escolheu; idioma muda só datas e números. */
+export const APP_THEMES = ["app", "light", "dark"] as const;
+export const APP_LOCALES = ["pt-BR", "en-US", "es-ES"] as const;
+export const APP_AVATAR_LIMIT = 2 * 1024 * 1024;
+/** Foto de perfil: só PNG/JPG/WebP reais (bytes conferidos), até 2 MB. */
+export function avatarMime(bytes: Uint8Array): string | null {
+  if (!bytes.length || bytes.length > APP_AVATAR_LIMIT) return null;
+  if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
+  if ([137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)) return "image/png";
+  const ascii = (a: number, b: number) => String.fromCharCode(...bytes.slice(a, b));
+  return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP" ? "image/webp" : null;
+}

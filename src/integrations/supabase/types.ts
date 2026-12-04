@@ -620,6 +620,7 @@ export type Database = {
       }
       app_end_users: {
         Row: {
+          avatar_path: string | null
           created_at: string
           email: string
           failed_logins: number
@@ -627,13 +628,16 @@ export type Database = {
           id: string
           ip_hash: string | null
           last_login_at: string | null
+          locale: string
           locked_until: string | null
           name: string
           password_hash: string | null
           project_id: string
+          theme: string
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
           created_at?: string
           email: string
           failed_logins?: number
@@ -641,12 +645,15 @@ export type Database = {
           id?: string
           ip_hash?: string | null
           last_login_at?: string | null
+          locale?: string
           locked_until?: string | null
           name: string
           password_hash?: string | null
           project_id: string
+          theme?: string
         }
         Update: {
+          avatar_path?: string | null
           created_at?: string
           email?: string
           failed_logins?: number
@@ -654,10 +661,12 @@ export type Database = {
           id?: string
           ip_hash?: string | null
           last_login_at?: string | null
+          locale?: string
           locked_until?: string | null
           name?: string
           password_hash?: string | null
           project_id?: string
+          theme?: string
         }
         Relationships: [
           {

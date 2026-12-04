@@ -31,9 +31,9 @@ function ent(s){return EN.filter(function(e){return e.slug===s})[0]}
 const FORMAT = String.raw`
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function money(v){var s=String(v==null?"":v).trim().replace(/[R$\s]/g,"");if(!s)return NaN;if(s.indexOf(",")>=0)s=s.replace(/\./g,"").replace(",",".");return/^-?\d+(\.\d+)?$/.test(s)?+s:NaN}
-var BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
-function show(f,v){if(v==null||v==="")return"—";var en=EN.filter(function(e){return e.fields.indexOf(f)>=0})[0],rel=en&&relationFor(en,f);if(rel){var parent=idx(rel.to)[v];return parent?labelOf(ent(rel.to),parent):"Registro indisponível"}if(f.type==="money"||(f.type==="calc"&&typeof v==="number"))return f.type==="money"?BRL.format(+v):String(v).replace(".",",");
- if(f.type==="date"){var p=String(v).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:v}if(f.type==="datetime")return String(v).replace("T"," ");return String(v)}
+var LOC="pt-BR",BRL=new Intl.NumberFormat(LOC,{style:"currency",currency:"BRL"});
+function show(f,v){if(v==null||v==="")return"—";var en=EN.filter(function(e){return e.fields.indexOf(f)>=0})[0],rel=en&&relationFor(en,f);if(rel){var parent=idx(rel.to)[v];return parent?labelOf(ent(rel.to),parent):"Registro indisponível"}if(f.type==="money"||(f.type==="calc"&&typeof v==="number"))return f.type==="money"?BRL.format(+v):LOC==="en-US"?String(v):String(v).replace(".",",");
+ if(f.type==="date"){var p=String(v).split("-");return p.length===3?(LOC==="en-US"?p[1]+"/"+p[2]:p[2]+"/"+p[1])+"/"+p[0]:v}if(f.type==="datetime")return String(v).replace("T"," ");return String(v)}
 function calc(en,o){en.fields.forEach(function(f){if(f.type!=="calc"||!f.expr||!/^[\w\s.+\-*\/()|]+$/.test(f.expr))return;try{var v=Function("o","return "+f.expr)(o);o[f.name]=isFinite(v)?Math.round(v*100)/100:""}catch(_){}});return o}
 `;
 
@@ -135,7 +135,7 @@ function fromRow(en,r){var o={id:r.id,created_at:r.created_at};en.fields.forEach
  if(f.type==="datetime"){var t=new Date(v);o[f.name]=isNaN(t)?"":t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate())+"T"+pad(t.getHours())+":"+pad(t.getMinutes());return}o[f.name]=String(v)});return o}
 function readSess(){try{var s=JSON.parse(localStorage.getItem(SK)||"null");if(!s||!s.s)return null;var c=JSON.parse(atob(String(s.s).split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return c.p===P&&c.k==="s"&&c.u&&c.x*1000>Date.now()?{s:s.s,n:s.n||"",e:s.e||"",u:c.u}:null}catch(_){return null}}
 var epoch=0,revision=0,inflight=null,loading=null;
-function setWho(s){ALERTS=[];if(bdlg){if(bdlg.close)bdlg.close();else bdlg.removeAttribute("open");bdlg.innerHTML="";BCTX=null;bgen++}epoch++;revision++;busy=false;inflight=null;loading=null;tries=0;lastErr="";clearTimeout(RT);who=s;NS="nx:"+P+":"+APP+":"+(s?s.u+":":"")}
+function setWho(s){ALERTS=[];if(bdlg){if(bdlg.close)bdlg.close();else bdlg.removeAttribute("open");bdlg.innerHTML="";BCTX=null;bgen++}epoch++;revision++;busy=false;inflight=null;loading=null;tries=0;lastErr="";clearTimeout(RT);who=s;NS="nx:"+P+":"+APP+":"+(s?s.u+":":"");if(mdlg){closeMe();mdlg.innerHTML=""}ME=null;if(s)loadMe();else applyMe()}
 function qk(){return NS+"~q"}
 function qGet(){try{var q=JSON.parse(localStorage.getItem(qk())||"[]");return Array.isArray(q)?q:[]}catch(_){return[]}}
 function qSet(q){try{localStorage.setItem(qk(),JSON.stringify(q))}catch(_){lastErr="Sem espaço para guardar alterações neste aparelho";sync();return false}sync();return true}
@@ -156,8 +156,31 @@ function pull(){if(!who)return Promise.resolve();if(loading)return loading;var s
 function failMsg(){if(lastErr)return lastErr;return!CLOUD?"Não foi possível salvar neste aparelho.":!who?"Entre na sua conta para salvar.":"Este cadastro ainda não está ligado ao banco."}
 function sync(){var n=CLOUD&&who?qGet().length:0,t=!CLOUD?"Dados salvos neste aparelho":!who?"":n?n+(n===1?" alteração aguardando envio":" alterações aguardando envio"):lastErr||"Dados salvos na nuvem";
  document.querySelectorAll("[data-nx-sync]").forEach(function(el){el.textContent=t;el.dataset.state=!CLOUD?"local":n||lastErr?"wait":"ok"});
- document.querySelectorAll("[data-nx-who]").forEach(function(el){el.textContent=who?who.n||who.e:"";el.hidden=!who});
+ document.querySelectorAll("[data-nx-who]").forEach(function(el){el.innerHTML=who?(ME&&ME.ph?'<img class="nx-who-ph" alt="" src="'+esc(ME.ph)+'">':"")+"<span>"+esc(who.n||who.e)+"</span>":"";el.hidden=!who});
  document.querySelectorAll("[data-nx-logout]").forEach(function(el){el.hidden=!who})}
+// Perfil da conta: nome, foto, tema (padrão do app, claro, escuro) e idioma de datas e números. Sem conta aberta vale sempre o visual do dono.
+var ME=null,mdlg=null;
+function applyMe(){var r=document.documentElement,t=who&&ME?ME.t:"";if(t==="light"||t==="dark")r.dataset.nxTheme=t;else delete r.dataset.nxTheme;LOC=who&&ME&&/^(pt-BR|en-US|es-ES)$/.test(ME.l)?ME.l:"pt-BR";r.lang=LOC;BRL=new Intl.NumberFormat(LOC,{style:"currency",currency:"BRL"});if(who&&ME&&ME.n)who.n=ME.n}
+function setMe(m){ME=m;try{localStorage.setItem(NS+"~me",JSON.stringify(m))}catch(_){}applyMe();renderAll();sync()}
+function loadMe(){var session=epoch;try{ME=JSON.parse(localStorage.getItem(NS+"~me")||"null")}catch(_){ME=null}applyMe();api("/api/public/app-auth",{a:"me",s:who.s}).then(function(j){if(session!==epoch||!j||typeof j.n!=="string")return;setMe({n:j.n,t:j.t||"app",l:j.l||"pt-BR",ph:j.ph||""})},function(){})}
+function closeMe(){if(!mdlg)return;if(mdlg.close)mdlg.close();else mdlg.removeAttribute("open")}
+function openMe(){if(!CLOUD||!who)return;if(!mdlg){mdlg=document.createElement("dialog");mdlg.className="nx-dlg";document.body.appendChild(mdlg)}var m=ME||{n:who.n,t:"app",l:"pt-BR",ph:""},photo;
+ function opt(v,l,c){return'<option value="'+v+'"'+(v===c?" selected":"")+">"+l+"</option>"}
+ mdlg.innerHTML='<div class="nx-dlg-h"><h2>Minha conta</h2><button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-nx-me-close aria-label="Fechar">✕</button></div><form class="nx-me" novalidate><div class="nx-me-ph"><img alt="Foto atual"'+(m.ph?' src="'+esc(m.ph)+'"':" hidden")+'><button type="button" class="nx-btn nx-btn-sm" data-nx-me-pick>Trocar foto</button><button type="button" class="nx-btn nx-btn-ghost nx-btn-sm" data-nx-me-rm'+(m.ph?"":" hidden")+'>Remover foto</button><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Foto de perfil" hidden></div>'+
+  '<div class="nx-f"><label for="me-n">Nome</label><input id="me-n" name="n" maxlength="80" autocomplete="name" value="'+esc(m.n||who.n)+'"></div><div class="nx-f"><label for="me-t">Tema</label><select id="me-t" name="t">'+opt("app","Padrão do app",m.t)+opt("light","Claro",m.t)+opt("dark","Escuro",m.t)+'</select></div>'+
+  '<div class="nx-f"><label for="me-l">Idioma de datas e números</label><select id="me-l" name="l">'+opt("pt-BR","Português (Brasil)",m.l)+opt("en-US","English (US)",m.l)+opt("es-ES","Español",m.l)+'</select></div><p class="nx-amsg" role="status" aria-live="polite" hidden></p><button type="submit" class="nx-btn nx-btn-primary">Salvar</button></form>';
+ var f=mdlg.querySelector("form"),img=f.querySelector("img"),file=f.querySelector('input[type="file"]'),rm=f.querySelector("[data-nx-me-rm]"),msg=f.querySelector(".nx-amsg");
+ function say(t,bad){msg.textContent=t;msg.hidden=!t;if(bad)msg.dataset.bad="1";else delete msg.dataset.bad}
+ mdlg.querySelector("[data-nx-me-close]").addEventListener("click",closeMe);f.querySelector("[data-nx-me-pick]").addEventListener("click",function(){file.click()});
+ rm.addEventListener("click",function(){photo=null;img.hidden=true;img.removeAttribute("src");rm.hidden=true;file.value=""});
+ // A foto é reduzida no aparelho (até 512px, JPG) antes de sair: envio leve e sem dados de localização da câmera.
+ file.addEventListener("change",function(){var x=file.files&&file.files[0];if(!x)return;var u=URL.createObjectURL(x),im=new Image();
+  im.onload=function(){var k=Math.min(1,512/Math.max(im.width,im.height)),c=document.createElement("canvas"),g;c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));g=c.getContext("2d");URL.revokeObjectURL(u);if(!g){say("Não foi possível preparar a foto.",true);return}g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);var d=c.toDataURL("image/jpeg",.85);photo=d.split(",")[1];img.src=d;img.hidden=false;rm.hidden=false;say("")};
+  im.onerror=function(){URL.revokeObjectURL(u);say("Use uma foto PNG, JPG ou WebP.",true)};im.src=u});
+ f.addEventListener("submit",function(ev){ev.preventDefault();var n=f.elements.namedItem("n").value.trim(),btn=f.querySelector('[type="submit"]'),session=epoch;if(n.length<2){say("Informe seu nome.",true);return}if(btn.disabled)return;
+  var b={a:"profile",s:who.s,n:n,t:f.elements.namedItem("t").value,l:f.elements.namedItem("l").value};if(photo!==undefined)b.ph=photo;btn.disabled=true;say("Salvando...");
+  api("/api/public/app-auth",b).then(function(j){if(session!==epoch)return;setMe({n:j.n,t:j.t||"app",l:j.l||"pt-BR",ph:j.ph||""});closeMe();toast("Conta atualizada")},function(e){if(session!==epoch)return;btn.disabled=false;say(e.message||"Não foi possível salvar.",true)})});
+ if(mdlg.showModal)mdlg.showModal();else mdlg.setAttribute("open","");f.elements.namedItem("n").focus()}
 function authScreen(){return SC.filter(function(s){return s.kind==="auth"})[0]}
 var NEXT=null,UP=false;
 function authMsg(t,bad){document.querySelectorAll("[data-nx-amsg]").forEach(function(el){el.textContent=t;el.hidden=!t;if(bad)el.dataset.bad="1";else delete el.dataset.bad})}
@@ -167,7 +190,8 @@ function setMode(up){UP=up;document.querySelectorAll("[data-nx-up]").forEach(fun
 function signOut(msg,keep){var u=who;try{localStorage.removeItem(SK)}catch(_){}if(u&&!keep){try{Object.keys(localStorage).filter(function(k){return k.indexOf("nx:"+P+":"+APP+":"+u.u+":")===0}).forEach(function(k){localStorage.removeItem(k)})}catch(_){}}
  if(dlg){closeForm();dlg.innerHTML="";back=null}SEL={};FILTER={};Q={};CF={};CS={};setWho(null);setMode(false);clearTimeout(RT);renderAll();sync();var a=authScreen();authMsg(msg||"",!!msg);if(a)location.hash="s-"+a.id;else location.hash=""}
 function fErr(i,msg){i.setAttribute("aria-invalid",msg?"true":"false");var e=i.closest(".nx-f")&&i.closest(".nx-f").querySelector(".nx-err");if(e){e.hidden=!msg;e.textContent=msg}}
-document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout],[data-nx-signup]");if(!t)return;
+document.addEventListener("click",function(ev){var t=ev.target.closest&&ev.target.closest("[data-nx-login],[data-nx-mode],[data-nx-logout],[data-nx-signup],[data-nx-who]");if(!t)return;
+ if(t.hasAttribute("data-nx-who")){openMe();return}
  if(t.hasAttribute("data-nx-signup")){setMode(CLOUD);authMsg("");return}
  if(t.hasAttribute("data-nx-mode")){setMode(t.dataset.nxMode?t.dataset.nxMode==="signup":!UP);authMsg(CLOUD?"":"Prévia local: sem conta real — os dados ficam só neste aparelho.");return}
  if(t.hasAttribute("data-nx-logout")){var n=qGet().length;if(n&&!confirm(n+(n===1?" alteração ainda não chegou":" alterações ainda não chegaram")+" ao servidor e será perdida. Sair mesmo assim?"))return;signOut("",false);return}

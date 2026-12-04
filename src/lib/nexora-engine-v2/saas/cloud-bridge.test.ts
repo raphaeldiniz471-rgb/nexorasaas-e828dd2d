@@ -280,7 +280,7 @@ describe("ponte de banco do SaaS compilado (etapa 5)", () => {
     w.nxStore.put("pacientes", { id: recordId, nome: "Excluir" });
     w.nxStore.del("pacientes", recordId);
     gate.resolve(); await tick(24);
-    expect(srv.calls.filter((c) => c.body.a !== "list").map((c) => c.body.a)).toEqual(["put", "del"]);
+    expect(srv.calls.filter((c) => c.body.a !== "list" && c.body.a !== "me").map((c) => c.body.a)).toEqual(["put", "del"]);
     expect(w.nxStore.list("pacientes")).toEqual([]);
     expect(srv.db["pacientes"]).toEqual([]);
     w.close();

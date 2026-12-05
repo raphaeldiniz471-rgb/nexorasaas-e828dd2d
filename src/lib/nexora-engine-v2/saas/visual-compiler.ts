@@ -17,6 +17,7 @@ import { presentationModel } from "./presentation";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS, SYNTHESIS_STUDIO_CSS } from "./screen-synthesis";
 import { businessBindings } from "./business-execution";
 import { completeWorkspaceScreens, hasInlineCreation } from "./workspace-policy";
+import { ownerOnlyScreens } from "./audience";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
@@ -130,6 +131,8 @@ h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:0;margin:0;fon
 input,select,textarea{width:100%;min-height:44px;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-in);border:1px solid var(--nx-border);background:var(--nx-bg);color:var(--nx-text);font:inherit;font-size:var(--fs-m1)}
 textarea{min-height:120px;resize:vertical}input::placeholder,textarea::placeholder{color:var(--nx-text-muted)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-primary);box-shadow:0 0 0 3px var(--glow)}
+/* Papéis: telas do dono somem do menu de quem não é dono (o servidor é quem decide o papel). */
+:root:not([data-nx-role="owner"]) .nx-nav[data-nx-aud="owner"]{display:none}
 .nx-scroll{position:relative;overflow-x:auto}.nx-table{width:100%;border-collapse:collapse}
 .nx-table th{text-align:left;font:600 var(--fs-m2)/1.2 var(--f-body);letter-spacing:0;text-transform:uppercase;color:var(--nx-text-muted);padding:var(--sp-3) var(--sp-5);border-bottom:1px solid var(--nx-border);white-space:nowrap;background:var(--nx-surface)}.nx-table .nx-num{text-align:right}
 .nx-empty{display:grid;justify-items:center;gap:var(--sp-3);padding:var(--sp-9) var(--sp-5);text-align:center;color:var(--nx-text-muted);font-size:var(--fs-m1)}.nx-empty .nx-ico{width:56px;height:56px;border-radius:50%}
@@ -347,10 +350,15 @@ ${items.length ? `<section class="nx-product-section"><ul class="nx-feats">${ite
 
 function authScreen(s: Screen, brand: string, all: Screen[], def: boolean, cover: string | null, home: string | null = null): string {
   // Tela escolhida pelo dono para abrir após entrar; senão o painel; senão a primeira área privada.
-  const next = all.find((x) => x.id === home && x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind)) ?? all.find((x) => x.kind === "dashboard") ?? all.find((x) => x.access === "authenticated" && x.kind !== "auth");
+  const open = all.filter((x) => !x.audience); // quem entra nunca cai numa tela exclusiva do dono
+  const next = open.find((x) => x.id === home && x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind)) ?? open.find((x) => x.kind === "dashboard") ?? open.find((x) => x.access === "authenticated" && x.kind !== "auth");
   const head = s.blocks.find((b) => b.kind === "heading")?.text ?? s.label, sub = s.blocks.find((b) => b.kind === "paragraph")?.text;
   return `<section id="s-${s.id}" class="nx-screen"${def ? " data-default" : ""}><div class="nx-auth${cover ? " nx-auth-split" : ""}">${cover ? `<aside class="nx-auth-scene"><img src="${esc(cover)}" alt=""><h2>${esc(brand)}</h2><ul>${all.filter((x) => x.kind === "list").map((x) => `<li>${esc(x.label)}</li>`).join("")}</ul></aside>` : ""}<form class="nx-panel" data-nx-auth novalidate><a class="nx-brand" href="#s-${all.find((x) => x.access === "public")?.id ?? s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a><h1>${esc(head)}</h1>${sub ? `<p class="nx-sub">${esc(sub)}</p>` : ""}<div class="nx-auth-tabs" role="group" aria-label="Acesso"><button class="nx-btn" type="button" data-nx-mode="signup" aria-pressed="true">Criar conta</button><button class="nx-btn" type="button" data-nx-mode="login" aria-pressed="false">Entrar</button></div><div class="nx-f" data-nx-up><label for="a-${s.id}-n">Nome</label><input id="a-${s.id}-n" name="n" autocomplete="name" aria-describedby="a-${s.id}-n-e"><small class="nx-err" id="a-${s.id}-n-e" role="alert" hidden></small></div><div class="nx-f"><label for="a-${s.id}-e">E-mail</label><input id="a-${s.id}-e" name="e" type="email" autocomplete="email" required aria-describedby="a-${s.id}-e-e"><small class="nx-err" id="a-${s.id}-e-e" role="alert" hidden></small></div><div class="nx-f"><label for="a-${s.id}-p">Senha</label><input id="a-${s.id}-p" name="pw" type="password" autocomplete="new-password" required aria-describedby="a-${s.id}-p-e"><small class="nx-err" id="a-${s.id}-p-e" role="alert" hidden></small></div>${next ? `<a class="nx-btn nx-btn-primary" href="#s-${next.id}" data-nx-login>Criar conta e entrar</a>` : `<button class="nx-btn nx-btn-primary" type="button" data-nx-login>Criar conta e entrar</button>`}<p class="nx-amsg" data-nx-amsg role="status" aria-live="polite" hidden></p></form></div></section>`;
 }
+
+/** Tela nativa do dono: quem tem conta no app (nome, e-mail, papel, data) — nunca o conteúdo das contas. */
+const isAccounts = (s: Screen) => s.audience === "owner" && s.kind === "settings" && s.id.startsWith("nx-accounts");
+const ACCOUNTS_BODY = `<section class="nx-panel" data-nx-accounts><p class="nx-sub">Quem criou conta neste app. O conteúdo de cada conta é privado e não aparece aqui.</p><div data-nx-accounts-list role="status" aria-live="polite"></div></section>`;
 
 function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, warnings: string[] = []): string {
   const ws = all.filter((x) => x.access === "authenticated" && x.kind !== "auth" && x.kind !== "form" && x.kind !== "detail");
@@ -360,8 +368,8 @@ function workspaceScreen(s: Screen, brand: string, req: Requirements, all: Scree
   const inline = hasInlineCreation(s);
   const acts = inline ? "" : s.actions.map((a, i) => a.kind === "navigate" ? nav(a, i === 0) : a.kind === "create" && form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(a.label)}</a>` : "").join("")
     || (form ? `<a class="nx-btn nx-btn-primary" href="#s-${form.id}">${esc(form.label)}</a>` : "");
-  return `<section id="s-${s.id}" class="nx-screen nx-ws nx-enterprise${ws.length <= 4 ? " nx-compact-nav" : ""}"${def ? " data-default" : ""}><aside class="nx-side"><span class="nx-brand" title="${esc(brand)}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x, i) => `<a class="nx-nav" href="#s-${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"${x.id === s.id || (["form", "detail"].includes(s.kind) && e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(icons[i] ?? "layers")}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
-<div class="nx-main"><header class="nx-topbar"><div class="nx-topbar-title"><h1>${esc(s.label)}</h1>${e && s.kind === "list" ? `<small class="nx-count" data-nx-count>0 registros</small>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}<div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><button class="nx-who" type="button" data-nx-who title="Minha conta" hidden></button><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></header>${warnings.length ? `<details class="nx-sub" data-nx-limitations><summary>Recursos não ativados (${warnings.length})</summary><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details>` : ""}<div class="nx-workarea">${body(s, req, all)}</div></div></section>`;
+  return `<section id="s-${s.id}" class="nx-screen nx-ws nx-enterprise${ws.length <= 4 ? " nx-compact-nav" : ""}"${def ? " data-default" : ""}${s.audience ? ' data-nx-aud="owner"' : ""}><aside class="nx-side"><span class="nx-brand" title="${esc(brand)}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span><span>${esc(brand)}</span></span><nav aria-label="Telas">${ws.map((x, i) => `<a class="nx-nav" href="#s-${x.id}" title="${esc(x.label)}" aria-label="${esc(x.label)}"${x.audience ? ' data-nx-aud="owner"' : ""}${x.id === s.id || (["form", "detail"].includes(s.kind) && e && entityOf(req, x) === e && x.kind === "list") ? ' aria-current="page"' : ""}>${svgIcon(icons[i] ?? "layers")}<span>${esc(x.label)}</span></a>`).join("")}</nav></aside>
+<div class="nx-main"><header class="nx-topbar"><div class="nx-topbar-title"><h1>${esc(s.label)}</h1>${e && s.kind === "list" ? `<small class="nx-count" data-nx-count>0 registros</small>` : ""}</div>${acts ? `<div class="nx-acts">${acts}</div>` : ""}<div class="nx-acct"><small class="nx-sync" data-nx-sync role="status" aria-live="polite"></small><button class="nx-who" type="button" data-nx-who title="Minha conta" hidden></button><button class="nx-btn nx-btn-ghost nx-btn-sm" type="button" data-nx-logout hidden>Sair</button></div></header>${warnings.length ? `<details class="nx-sub" data-nx-limitations><summary>Recursos não ativados (${warnings.length})</summary><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details>` : ""}<div class="nx-workarea">${isAccounts(s) ? ACCOUNTS_BODY : body(s, req, all)}</div></div></section>`;
 }
 
 /** Compila o app inteiro a partir do contrato. Contrato inválido → null (nunca desenha referência quebrada). */
@@ -398,6 +406,18 @@ export function compileSemanticApp(input: CompileInput): string | null {
     while (screens.some((s) => s.id === id || s.path === "/" + id)) id += "-a";
     screens.push({ id, path: "/" + id, label: "Entrar", purpose: "Entrar", kind: "auth", access: "public", entity: null, fields: [], blocks: [], actions: [] });
   }
+  // Papéis: telas que o pedido reserva ao dono (e seus formulários) + a lista de contas, sempre só do dono.
+  const reserved = ownerOnlyScreens(screens, input.prompt);
+  for (const s of screens) {
+    const e = entityOf(req, s);
+    if (reserved.has(s.id) || (e && ["form", "detail"].includes(s.kind) && screens.some((x) => x.kind === "list" && reserved.has(x.id) && entityOf(req, x) === e))) s.audience = "owner";
+  }
+  if (screens.some((s) => s.kind === "auth")) {
+    let id = "nx-accounts";
+    while (screens.some((s) => s.id === id || s.path === "/" + id)) id += "-a";
+    const label = screens.some((s) => s.label.trim().toLowerCase() === "contas") ? "Contas de acesso" : "Contas";
+    screens.push({ id, path: "/" + id, label, purpose: "Contas do app", kind: "settings", access: "authenticated", entity: null, fields: [], blocks: [], actions: [], audience: "owner" });
+  }
   const t = resolveTokens(input.prompt, input.tokens), { palette, css, fonts } = compileVisualCss(t);
   const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation" && s.id !== "planos") ?? screens.find((s) => s.kind === "auth") ?? screens[0];
   if (!defaultScreen) return null;
@@ -407,7 +427,7 @@ export function compileSemanticApp(input: CompileInput): string | null {
   // A contract whose business references cannot be resolved is never drawn.
   let business: ReturnType<typeof businessBindings>;
   try { business = businessBindings(parsed.data.business, req); } catch { return null; }
-  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], business, views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access }) => ({ id, kind, access })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], business, views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access, path, label, audience }) => ({ id, kind, access, path, label, ...(audience ? { aud: audience } : {}) })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(brand)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(brand)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${cover?.startsWith("https://") ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:image" content="${esc(cover)}">` : ""}${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
 }
 

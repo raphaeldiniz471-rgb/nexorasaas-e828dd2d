@@ -13,6 +13,8 @@ function query(table: string) {
   const rows = () => (inserted ? [inserted] : (db[table] ?? []).filter((r) => filters.every(([k, v]) => r[k] === v)));
   const q = {
     select: () => q,
+    order: () => q,
+    limit: () => q,
     eq: (k: string, v: unknown) => { filters.push([k, v]); return q; },
     insert: (row: Row) => {
       const all = (db[table] ??= []);
@@ -94,5 +96,17 @@ describe("papéis das contas dos SaaS gerados", () => {
     await expect(appMe(forged)).rejects.toThrow("Sessão expirada");
     expect(sessionHint(c.s)?.r).toBe("client");
     expect(sessionHint("lixo")).toBeNull();
+  });
+  it("só o dono lista as contas do app; cliente é recusado e senhas nunca saem", async () => {
+    const { appSignup, appOwnerSession, appAccounts } = await load();
+    const client = await appSignup(P, "Cliente", "cli@x.com", "segredo123", "1.1.1.1");
+    await expect(appAccounts(client.s)).rejects.toMatchObject({ status: 403 });
+    const owner = await appOwnerSession(P, "criador", null);
+    const out = await appAccounts(owner.session!.s);
+    expect(out.accounts.map((a) => [a.e, a.r]).sort()).toEqual([["cli@x.com", "client"], ["dono@x.com", "owner"]]);
+    expect(JSON.stringify(out)).not.toMatch(/password|hash|segredo/);
+    // papel forjado no token não abre a lista: o servidor lê do banco
+    const forged = await signToken({ u: (db["app_end_users"] ?? []).find((r) => r["email"] === "cli@x.com")!["id"], p: P, k: "s", r: "owner" }, "segredo-de-teste", 600);
+    await expect(appAccounts(forged)).rejects.toMatchObject({ status: 403 });
   });
 });

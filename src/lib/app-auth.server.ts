@@ -122,6 +122,19 @@ export async function appMe(token: string) {
   return profileOf(await sessionAccount(token));
 }
 
+/** Só o dono (papel lido do banco, nunca do token) lista as contas do app: nome, e-mail, papel e data — nunca o conteúdo delas. */
+export async function appAccounts(token: string) {
+  const u = await sessionAccount(token), db = await admin();
+  if ((await appRole(u.project_id, u.id)) !== "owner") throw new AppAuthError(403, "Área restrita ao dono do app");
+  const { consumeRateLimit } = await import("@/lib/security/rate-limit.server");
+  if (!(await consumeRateLimit("api:public", `app-accounts:${u.id}`, { max: 30, windowSeconds: 60 })).allowed) throw new AppAuthError(429, "Muitas consultas seguidas. Tente em instantes.");
+  const { data: users, error } = await db.from("app_end_users").select("id,name,email,created_at").eq("project_id", u.project_id).order("created_at", { ascending: false }).limit(500);
+  if (error) throw new AppAuthError(500, "Não foi possível carregar as contas");
+  const { data: roles } = await db.from("app_end_user_roles").select("end_user_id,role").eq("project_id", u.project_id);
+  const role = (id: string): AppRole => { const r = (roles ?? []).filter((x) => x.end_user_id === id).map((x) => x.role); return r.includes("owner") ? "owner" : r.includes("admin") ? "admin" : "client"; };
+  return { accounts: (users ?? []).map((x) => ({ n: x.name, e: x.email, r: role(x.id), c: x.created_at, me: x.id === u.id })) };
+}
+
 /** A própria conta altera só nome, foto, tema e idioma; papel e e-mail nunca passam por aqui. `ph: null` remove a foto. */
 export async function appProfile(token: string, patch: { n?: string | undefined; t?: string | undefined; l?: string | undefined; ph?: string | null | undefined }) {
   const u = await sessionAccount(token), db = await admin();

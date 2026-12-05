@@ -133,9 +133,9 @@ function pad(n){return(n<10?"0":"")+n}
 function toRow(en,o){var r={};en.fields.forEach(function(f){var v=o[f.name];if(v===undefined)return;if(v===""||v==null){r[col(f)]=null;return}if(f.type==="datetime"){var t=new Date(v);r[col(f)]=isNaN(t)?null:t.toISOString();return}r[col(f)]=v});return r}
 function fromRow(en,r){var o={id:r.id,created_at:r.created_at};en.fields.forEach(function(f){var v=r[col(f)];if(v==null){o[f.name]="";return}if(f.type==="money"||f.type==="number"||f.type==="calc"){o[f.name]=+v;return}
  if(f.type==="datetime"){var t=new Date(v);o[f.name]=isNaN(t)?"":t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate())+"T"+pad(t.getHours())+":"+pad(t.getMinutes());return}o[f.name]=String(v)});return o}
-function readSess(){try{var s=JSON.parse(localStorage.getItem(SK)||"null");if(!s||!s.s)return null;var c=JSON.parse(atob(String(s.s).split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return c.p===P&&c.k==="s"&&c.u&&c.x*1000>Date.now()?{s:s.s,n:s.n||"",e:s.e||"",u:c.u}:null}catch(_){return null}}
+function readSess(){try{var s=JSON.parse(localStorage.getItem(SK)||"null");if(!s||!s.s)return null;var c=JSON.parse(atob(String(s.s).split(".")[0].replace(/-/g,"+").replace(/_/g,"/")));return c.p===P&&c.k==="s"&&c.u&&c.x*1000>Date.now()?{s:s.s,n:s.n||"",e:s.e||"",u:c.u,r:c.r||"client"}:null}catch(_){return null}}
 var epoch=0,revision=0,inflight=null,loading=null;
-function setWho(s){ALERTS=[];if(bdlg){if(bdlg.close)bdlg.close();else bdlg.removeAttribute("open");bdlg.innerHTML="";BCTX=null;bgen++}epoch++;revision++;busy=false;inflight=null;loading=null;tries=0;lastErr="";clearTimeout(RT);who=s;NS="nx:"+P+":"+APP+":"+(s?s.u+":":"");if(mdlg){closeMe();mdlg.innerHTML=""}ME=null;if(s)loadMe();else applyMe()}
+function setWho(s){ALERTS=[];if(bdlg){if(bdlg.close)bdlg.close();else bdlg.removeAttribute("open");bdlg.innerHTML="";BCTX=null;bgen++}epoch++;revision++;busy=false;inflight=null;loading=null;tries=0;lastErr="";clearTimeout(RT);who=s;setRole();NS="nx:"+P+":"+APP+":"+(s?s.u+":":"");if(mdlg){closeMe();mdlg.innerHTML=""}ME=null;if(s)loadMe();else applyMe()}
 function qk(){return NS+"~q"}
 function qGet(){try{var q=JSON.parse(localStorage.getItem(qk())||"[]");return Array.isArray(q)?q:[]}catch(_){return[]}}
 function qSet(q){try{localStorage.setItem(qk(),JSON.stringify(q))}catch(_){lastErr="Sem espaço para guardar alterações neste aparelho";sync();return false}sync();return true}
@@ -158,6 +158,12 @@ function sync(){var n=CLOUD&&who?qGet().length:0,t=!CLOUD?"Dados salvos neste ap
  document.querySelectorAll("[data-nx-sync]").forEach(function(el){el.textContent=t;el.dataset.state=!CLOUD?"local":n||lastErr?"wait":"ok"});
  document.querySelectorAll("[data-nx-who]").forEach(function(el){el.innerHTML=who?(ME&&ME.ph?'<img class="nx-who-ph" alt="" src="'+esc(ME.ph)+'">':"")+"<span>"+esc(who.n||who.e)+"</span>":"";el.hidden=!who});
  document.querySelectorAll("[data-nx-logout]").forEach(function(el){el.hidden=!who})}
+// Papéis: o papel vem assinado na sessão (lido do banco pelo servidor); aqui decide só o que aparece. Sem nuvem não há contas: tudo fica visível.
+function isOwner(){return!CLOUD||!!(who&&who.r==="owner")}
+function setRole(){var r=document.documentElement;if(isOwner())r.dataset.nxRole="owner";else delete r.dataset.nxRole}
+var ROLE_LABEL={owner:"Dono",admin:"Administrador",client:"Cliente"};
+function loadAccounts(){var box=document.querySelector("[data-nx-accounts-list]"),session=epoch;if(!box)return;if(!CLOUD||!who){box.textContent="A lista de contas aparece na prévia conectada.";return}box.textContent="Carregando...";
+ api("/api/public/app-auth",{a:"accounts",s:who.s}).then(function(j){if(session!==epoch)return;var a=(j&&j.accounts)||[];box.innerHTML='<div class="nx-scroll"><table class="nx-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Criada em</th></tr></thead><tbody>'+a.map(function(x){return"<tr><td>"+esc(x.n)+(x.me?" (você)":"")+"</td><td>"+esc(x.e)+"</td><td>"+esc(ROLE_LABEL[x.r]||"Cliente")+"</td><td>"+esc(x.c?new Date(x.c).toLocaleDateString(LOC):"—")+"</td></tr>"}).join("")+"</tbody></table></div>"},function(err){if(session===epoch)box.textContent=err.message||"Não foi possível carregar as contas."})}
 // Perfil da conta: nome, foto, tema (padrão do app, claro, escuro) e idioma de datas e números. Sem conta aberta vale sempre o visual do dono.
 var ME=null,mdlg=null;
 function applyMe(){var r=document.documentElement,t=who&&ME?ME.t:"";if(t==="light"||t==="dark")r.dataset.nxTheme=t;else delete r.dataset.nxTheme;LOC=who&&ME&&/^(pt-BR|en-US|es-ES)$/.test(ME.l)?ME.l:"pt-BR";r.lang=LOC;BRL=new Intl.NumberFormat(LOC,{style:"currency",currency:"BRL"});if(who&&ME&&ME.n)who.n=ME.n}
@@ -211,11 +217,13 @@ const ROUTER = String.raw`
 // Rotas por hash: título, foco no título da tela e topo da página; na nuvem, telas internas exigem conta.
 function route(){var id=location.hash.slice(1),sc=id&&document.getElementById(id);if(!sc||!sc.classList.contains("nx-screen"))sc=document.querySelector(".nx-screen[data-default]");if(!sc)return;var a=authScreen();
  if(CLOUD&&a){if(!who&&sc.classList.contains("nx-ws")){NEXT=sc.id;location.replace("#s-"+a.id);return}if(who&&sc.id==="s-"+a.id){var l=sc.querySelector("[data-nx-login]");if(l&&l.getAttribute("href")){location.replace(l.getAttribute("href"));return}}}
+ if(sc.dataset.nxAud==="owner"&&!isOwner()){var l=a&&document.querySelector("#s-"+a.id+" [data-nx-login]"),hr=l&&l.getAttribute("href");toast("Área restrita ao dono do app.");location.replace(hr||"#");return}
+ if(sc.querySelector("[data-nx-accounts]"))loadAccounts();
  var h=sc.querySelector("h1");document.title=(h?h.textContent.trim()+" — ":"")+D.brand;if(id&&h){h.tabIndex=-1;h.focus({preventScroll:true})}scrollTo(0,0)}
 addEventListener("hashchange",route);
 addEventListener("storage",function(ev){if(CLOUD&&ev.key===SK){if(dlg){closeForm();dlg.innerHTML="";back=null}SEL={};FILTER={};Q={};CF={};CS={};setWho(readSess());renderAll();sync();route();if(who)pull().then(flush);return}if(ev.key&&ev.key.indexOf(NS)===0){revision++;renderAll();sync();if(CLOUD&&ev.key===qk())flush()}});
 if(CLOUD){setWho(readSess());document.querySelectorAll("[data-nx-mode]").forEach(function(b){b.hidden=false})}else authMsg("Prévia local: sem conta real — os dados ficam só neste aparelho.");
-setMode(CLOUD&&!who);renderAll();sync();route();if(who)pull().then(flush);document.documentElement.dataset.nxRuntime="1";
+setRole();setMode(CLOUD&&!who);renderAll();sync();route();if(who)pull().then(flush);document.documentElement.dataset.nxRuntime="1";
 `;
 
 export const RUNTIME_VERSION = "nexora.runtime.v2" as const;

@@ -19,6 +19,7 @@ const body = z.discriminatedUnion("a", [
   z.object({ a: z.literal("signup"), p: pid, n: z.string().trim().min(2).max(80), e: email, pw }),
   z.object({ a: z.literal("login"), p: pid, e: email, pw }),
   z.object({ a: z.literal("me"), s: z.string().min(10).max(1000) }),
+  z.object({ a: z.literal("accounts"), s: z.string().min(10).max(1000) }).strict(),
   z.object({
     a: z.literal("profile"), s: z.string().min(10).max(1000), n: z.string().trim().min(2).max(80).optional(),
     t: z.enum(APP_THEMES).optional(), l: z.enum(APP_LOCALES).optional(),
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/api/public/app-auth")({
         }
       },
       POST: async ({ request }) => {
-        const { appSignup, appLogin, appMe, appProfile, AppAuthError } = await import("@/lib/app-auth.server");
+        const { appSignup, appLogin, appMe, appProfile, appAccounts, AppAuthError } = await import("@/lib/app-auth.server");
         try {
           const parsed = body.safeParse(await boundedJson(request));
           if (!parsed.success) return Response.json({ error: "Dados inválidos" }, { status: 400, headers: cors });
@@ -66,6 +67,7 @@ export const Route = createFileRoute("/api/public/app-auth")({
             d.a === "signup" ? await appSignup(d.p, d.n, d.e, d.pw, ipOf(request))
             : d.a === "login" ? await appLogin(d.p, d.e, d.pw)
             : d.a === "profile" ? await appProfile(d.s, { n: d.n, t: d.t, l: d.l, ph: d.ph })
+            : d.a === "accounts" ? await appAccounts(d.s)
             : await appMe(d.s);
           return Response.json(out, { headers: { ...cors, "Cache-Control": "no-store" } });
         } catch (e) {

@@ -48,6 +48,7 @@ const screen = z.object({
     z.object({ kind: z.enum(["create", "update", "delete", "submit", "export", "execute", "download", "copy"]), label, target: z.null() }).strict(),
   ])).max(8),
   composition: screenCompositionSchema.nullable().optional(), // old saved contracts stay valid
+  audience: z.literal("owner").optional(), // absent = every signed-in account; see audience.ts
 }).strict();
 
 export const SEMANTIC_VERSION = "nexora.semantic.v1" as const;

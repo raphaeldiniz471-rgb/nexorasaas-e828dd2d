@@ -88,6 +88,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
       const old = esc(d.brand), value = esc(brand);
       const mark = '<span class="nx-mark">';
       next = next.replace(/<title>[\s\S]*?<\/title>/, `<title>${value}</title>`);
+      next = next.replace(/<(h1|h2|span) data-nx-brand>[\s\S]*?<\/\1>/g, (_match, tag) => `<${tag} data-nx-brand>${value}</${tag}>`);
       next = next.split(`<p class="nx-eyebrow">${old}</p>`).join(`<p class="nx-eyebrow">${value}</p>`);
       next = next.split(`${mark}${esc(d.brand.trim().charAt(0).toUpperCase())}</span>`)
         .join(`${mark}${esc(brand.trim().charAt(0).toUpperCase())}</span>`);

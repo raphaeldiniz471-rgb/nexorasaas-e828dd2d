@@ -36,6 +36,31 @@ describe("Apresentação comercial · contrato e regressões", () => {
     const filtered = presentationModel(plan.requirements, plan.semantic.screens.filter((s) => s.entity !== "ordens"));
     expect(filtered.modules.map((x) => x.entity.slug)).not.toContain("ordens");
   });
+  it("demonstra somente campos expostos pela tela real", () => {
+    const { plan } = fixture();
+    const orders = required(plan.semantic.screens.find((s) => s.entity === "ordens"));
+    orders.fields = ["valor_r"];
+    const module = required(presentationModel(plan.requirements, plan.semantic.screens).modules.find((m) => m.entity.slug === "ordens"));
+    expect(module.fields.map((f) => f.name)).toEqual(["valor_r"]);
+    expect(module.stages).toEqual([]);
+  });
+  it("não oferece ao cliente uma área exclusiva do dono", () => {
+    const { plan } = fixture();
+    required(plan.semantic.screens.find((s) => s.entity === "ordens")).audience = "owner";
+    expect(presentationModel(plan.requirements, plan.semantic.screens).modules.map((m) => m.entity.slug)).toEqual(["veiculos"]);
+  });
+  it("a prévia segue as zonas compiladas do produto em vez de assumir tabela", () => {
+    const { plan } = fixture();
+    required(plan.semantic.screens.find((s) => s.entity === "ordens")).composition = {
+      version: "nexora.composition.v1", topology: "Estúdio de ordens", density: "comfortable",
+      zones: [
+        { id: "root", parent: null, layout: "flow", columns: 1, span: 1, content: "container" },
+        { id: "controls", parent: "root", layout: "flow", columns: 1, span: 1, content: "controls" },
+        { id: "stage", parent: "root", layout: "flow", columns: 1, span: 1, content: "stage" },
+      ], metrics: [], facets: [], inspector: null,
+    };
+    expect(required(presentationModel(plan.requirements, plan.semantic.screens).modules.find((m) => m.entity.slug === "ordens")).view).toBe("studio");
+  });
   it("respeita a proibição da página pública", () => {
     const { plan } = fixture(prompt + "\nNão crie apresentação.");
     expect(plan.semantic.screens.some((s) => s.id === "sobre")).toBe(false);

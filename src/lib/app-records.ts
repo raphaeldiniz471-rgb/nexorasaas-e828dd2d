@@ -13,6 +13,7 @@ export const RESERVED_COLUMNS = new Set(["id", "user_id", "created_at"]);
 
 export const recordsRequest = z.discriminatedUnion("a", [
   z.object({ a: z.literal("list"), p: z.string().uuid(), e: z.array(slug).min(1).max(30) }).strict(),
+  z.object({ a: z.literal("inspect"), p: z.string().uuid(), e: z.array(slug).min(1).max(30) }).strict(),
   z.object({
     a: z.literal("put"), p: z.string().uuid(), e: slug, id: z.string().uuid(),
     row: z.record(z.string().regex(column), cell).refine((r) => Object.keys(r).length <= 60, "Campos demais"),
@@ -20,6 +21,15 @@ export const recordsRequest = z.discriminatedUnion("a", [
   z.object({ a: z.literal("del"), p: z.string().uuid(), e: slug, id: z.string().uuid() }).strict(),
 ]);
 export type RecordsRequest = z.infer<typeof recordsRequest>;
+
+/** Explicit owner-wide reading only; ambiguity/negation keeps account records private. */
+export function ownerMayReadClients(prompt: string): boolean {
+  const text = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const clauses = text.split(/[\n.;]+/);
+  const grant = /\b(?:o dono|a dona|o proprietario|a proprietaria)\b[^.;\n]{0,40}\b(?:ver|ve|ler|le|visualizar|visualiza|consultar|consulta|acessar|acessa)\b[^.;\n]{0,40}\b(?:dados|registros|conteudo)\b[^.;\n]{0,30}\b(?:todos os clientes|todas as contas|dos clientes|dos usuarios)\b/;
+  if (clauses.some((c) => grant.test(c) && /\b(?:nao|nunca|jamais|proibid[oa])\b/.test(c))) return false;
+  return clauses.some((c) => grant.test(c) && !/\b(?:se|caso|talvez|exemplo)\b|\?/.test(c));
+}
 
 /** Mesmo nome que `materializeEntityTables` cria: sx_v2<10 hex do projeto>_<cadastro>. */
 export function recordTable(projectId: string, entity: string): string {

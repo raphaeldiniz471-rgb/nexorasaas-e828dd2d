@@ -4,7 +4,7 @@
  * e grava sempre com o dono = conta do cliente. Nunca devolve linhas de outra conta.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { cleanRow, recordsRequest, recordTable } from "@/lib/app-records";
+import { cleanRow, ownerMayReadClients, recordsRequest, recordTable } from "@/lib/app-records";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type, authorization", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { ...cors, "Cache-Control": "no-store" } });
@@ -33,14 +33,30 @@ export const Route = createFileRoute("/api/public/app-records")({
       const { consumeRateLimit } = await import("@/lib/security/rate-limit.server");
       const rl = await consumeRateLimit("api:public", `app-records:${account.id}`, { max: 240, windowSeconds: 60 });
       if (!rl.allowed) return reply({ error: "Muitas alterações seguidas. Tente em instantes." }, 429);
-      const { data: project } = await db.from("ai_builder_projects").select("id").eq("id", d.p).is("deleted_at", null).maybeSingle();
+      const { data: project } = await db.from("ai_builder_projects").select("id,source_prompt").eq("id", d.p).is("deleted_at", null).maybeSingle();
       if (!project) return reply({ error: "App indisponível" }, 404);
+      // Ordinary list/put/del remain account-scoped, including for the owner.
+      // Only this separate read-only path can inspect clients, with explicit saved creator consent.
+      if (d.a === "inspect") {
+        const { appRole } = await import("@/lib/app-auth.server");
+        if ((await appRole(d.p, account.id)) !== "owner" || !ownerMayReadClients(project.source_prompt ?? "")) return reply({ error: "Leitura dos clientes não autorizada neste app" }, 403);
+      }
       // Só tabelas que o executor seguro criou para este projeto.
       const { data: versions } = await db.from("saas_schema_versions").select("created_tables").eq("project_id", d.p).eq("status", "applied");
       const owned = new Set((versions ?? []).flatMap((v) => (v as { created_tables: string[] | null }).created_tables ?? []));
-      const slugs = d.a === "list" ? d.e : [d.e];
+      const slugs = d.a === "list" || d.a === "inspect" ? d.e : [d.e];
       if (slugs.some((s) => !owned.has(recordTable(d.p, s)))) return reply({ error: "Cadastro indisponível neste app" }, 404);
       const t = (s: string) => db.from(recordTable(d.p, s) as never);
+
+      if (d.a === "inspect") {
+        const rows: Record<string, unknown[]> = {};
+        for (const s of d.e) {
+          const { data, error } = await t(s).select("*").neq("user_id", account.id).order("created_at", { ascending: false }).limit(1000);
+          if (error) return reply({ error: "Não foi possível carregar os registros" }, 500);
+          rows[s] = ((data ?? []) as Array<Record<string, unknown>>).map(({ user_id: _u, ...r }) => r);
+        }
+        return reply({ ok: true, rows });
+      }
 
       if (d.a === "list") {
         const rows: Record<string, unknown[]> = {};

@@ -46,7 +46,7 @@ describe("zonas de estúdio (Bloco 2)", () => {
     expect(x.d.querySelectorAll("#s-estudio h1")).toHaveLength(1);
     expect(x.d.querySelector("#s-estudio .nx-topbar .nx-acts")).toBeNull();
     expect(x.d.querySelector("#s-estudio .nx-command, #s-estudio .nx-bar")).toBeNull();
-    expect([...x.d.querySelectorAll("#s-estudio .nx-side .nx-nav")].map((n) => n.getAttribute("aria-label"))).toEqual(["Estúdio de Criação", "Galeria de Vídeos"]);
+    expect([...x.d.querySelectorAll('#s-estudio .nx-side .nx-nav:not([data-nx-aud="owner"])')].map((n) => n.getAttribute("aria-label"))).toEqual(["Estúdio de Criação", "Galeria de Vídeos"]);
     expect(x.d.querySelectorAll('#s-estudio [data-nx-chip]')).toHaveLength(6);
     expect(x.get('#s-estudio [data-nx-stage]').getAttribute("data-ratio-field")).toBe("formato");
     // the queue groups by the workflow field, never by the format field

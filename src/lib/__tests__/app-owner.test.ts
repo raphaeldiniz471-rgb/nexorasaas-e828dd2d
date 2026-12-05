@@ -102,11 +102,14 @@ describe("papéis das contas dos SaaS gerados", () => {
     const client = await appSignup(P, "Cliente", "cli@x.com", "segredo123", "1.1.1.1");
     await expect(appAccounts(client.s)).rejects.toMatchObject({ status: 403 });
     const owner = await appOwnerSession(P, "criador", null);
-    const out = await appAccounts(owner.session!.s);
+    if (!owner.session) throw new Error("Sessão do dono ausente");
+    const out = await appAccounts(owner.session.s);
     expect(out.accounts.map((a) => [a.e, a.r]).sort()).toEqual([["cli@x.com", "client"], ["dono@x.com", "owner"]]);
     expect(JSON.stringify(out)).not.toMatch(/password|hash|segredo/);
     // papel forjado no token não abre a lista: o servidor lê do banco
-    const forged = await signToken({ u: (db["app_end_users"] ?? []).find((r) => r["email"] === "cli@x.com")!["id"], p: P, k: "s", r: "owner" }, "segredo-de-teste", 600);
+    const clientRow = (db["app_end_users"] ?? []).find((r) => r["email"] === "cli@x.com");
+    if (!clientRow) throw new Error("Cliente ausente");
+    const forged = await signToken({ u: clientRow["id"], p: P, k: "s", r: "owner" }, "segredo-de-teste", 600);
     await expect(appAccounts(forged)).rejects.toMatchObject({ status: 403 });
   });
 });

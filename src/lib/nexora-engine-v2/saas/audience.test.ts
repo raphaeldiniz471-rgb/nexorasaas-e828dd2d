@@ -7,9 +7,15 @@ import { parseRequirements } from "../structure";
 const base = "Clínica Horizonte. Pacientes (Nome, E-mail, Telefone). Agendamentos (Título, Data e hora, Status).";
 const compile = (prompt: string) => {
   const plan = nativeSemanticPlan(parseRequirements(prompt));
-  return { plan, html: compileSemanticApp({ brand: "Clínica Horizonte", prompt, plan })! };
+  const html = compileSemanticApp({ brand: "Clínica Horizonte", prompt, plan });
+  if (!html) throw new Error("Compilação inválida");
+  return { plan, html };
 };
-const data = (html: string) => JSON.parse(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(html)![1]!) as { runtimeScreens: Array<{ id: string; label: string; path: string; kind: string; aud?: string }> };
+const data = (html: string) => {
+  const json = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(html)?.[1];
+  if (!json) throw new Error("Manifesto ausente");
+  return JSON.parse(json) as { runtimeScreens: Array<{ id: string; label: string; path: string; kind: string; aud?: string }> };
+};
 
 describe("telas por papel (dono x cliente)", () => {
   it("sem restrição escrita, nenhuma tela do pedido é exclusiva do dono — nem 'Admin' no nome", () => {
@@ -31,7 +37,8 @@ describe("telas por papel (dono x cliente)", () => {
   it("todo app com acesso ganha a lista de contas só do dono, e quem entra nunca cai numa tela do dono", () => {
     const prompt = base + " Apenas o administrador acessa Pacientes. Somente o dono vê Agendamentos.";
     const { html } = compile(prompt);
-    const screens = data(html).runtimeScreens, accounts = screens.find((s) => s.id.startsWith("nx-accounts"))!;
+    const screens = data(html).runtimeScreens, accounts = screens.find((s) => s.id.startsWith("nx-accounts"));
+    if (!accounts) throw new Error("Contas ausente");
     expect(accounts.aud).toBe("owner");
     expect(html).toContain(`id="s-${accounts.id}" class="nx-screen nx-ws nx-enterprise`);
     expect(html).toContain("data-nx-accounts-list");

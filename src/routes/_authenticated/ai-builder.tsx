@@ -1,4 +1,5 @@
 import { ProjectThumbnail } from "@/components/ai-builder/project-thumbnail";
+import { PreviewAddressBar } from "@/components/ai-builder/preview-address-bar";
 import { getProjectThumbnail } from "@/lib/project-thumbnail.functions";
 import { CreationChecklist } from "@/components/creation-checklist";
 import { ProjectConsoleView } from "@/components/project-console/console-view";
@@ -441,6 +442,7 @@ export function BuilderPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const fullPreviewFrameRef = useRef<HTMLIFrameElement>(null);
   const touchStartX = useRef<number | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const openedProjectFromUrl = useRef(false);
@@ -2370,6 +2372,7 @@ export function BuilderPage() {
                 </div>
                 <Button size="icon-sm" variant="ghost" onClick={bumpPreview} aria-label="Atualizar prévia" title="Atualizar prévia"><RefreshCw className="h-4 w-4" /></Button>
               </div>
+              {isCompiledSaas && <PreviewAddressBar html={previewHtml} baseUrl={v2FrameSrc} frameRef={iframeRef} />}
               <div className={`nx-studio-canvas min-h-0 flex-1 overflow-auto bg-background text-center rounded-lg border border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId && !isV2Html ? (
                   <div className="h-full w-full text-left">
@@ -2917,6 +2920,7 @@ export function BuilderPage() {
               )}
             </div>
           </div>
+          {isCompiledSaas && <div className="px-3 pt-2 sm:px-4"><PreviewAddressBar html={previewHtml} baseUrl={v2FrameSrc} frameRef={fullPreviewFrameRef} /></div>}
           <div ref={previewStageRef} className="relative min-h-0 flex-1 overflow-hidden bg-card">
             {(() => {
               const targetWidth = previewDevice === "desktop" ? 1280 : Number(String(VIEWPORTS[previewDevice].w).replace(/\D/g, "")) || 390;
@@ -2942,6 +2946,7 @@ export function BuilderPage() {
                   ) : html ? (
                     <iframe
                       key={previewKey}
+                      ref={fullPreviewFrameRef}
                       title="Pré-visualização completa"
                       {...(v2FrameSrc ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                       className="block h-full w-full border-0 bg-white"

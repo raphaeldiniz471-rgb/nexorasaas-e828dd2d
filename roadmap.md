@@ -89,5 +89,5 @@
 
 - [x] Reparo curativo de planos/identidade visual/checklist singular-plural/métricas sem fonte/número×dinheiro (781 testes; Cinematix 3/3 no planejador real). Pendente: criação completa via chat e outros nichos.
 
-- [ ] SaaS Bloco 2 — menu/rotas por papel e seletor da URL da prévia
-- [ ] SaaS Bloco 2 — registros privados por padrão; leitura do dono somente quando solicitada no prompt
+- [x] SaaS Bloco 2 — menu/rotas por papel e seletor da URL da prévia; dono/cliente reais e celular conferidos
+- [x] SaaS Bloco 2 — registros privados por padrão; consulta separada do dono só com source_prompt explícito e papel do banco; 369 testes passaram. Consulta de registros reais entre contas ainda não conferida na tela (app isolado sem tabelas materializadas).

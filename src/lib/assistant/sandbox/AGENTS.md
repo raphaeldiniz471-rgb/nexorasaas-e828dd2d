@@ -1,0 +1,3 @@
+- Untrusted JavaScript runs only in QuickJS inside a disposable browser Web Worker; never expose host callbacks, credentials, network or storage to the guest — keeps analysis separate from application authority.
+- Enforce guest heap/stack limits, interpreter interruption and a parent wall-clock watchdog; the heap limit is not a promise about total browser/WASM memory — bounds execution without overstating isolation.
+- Only bounded JSON results cross the boundary; SVG remains inert text until an audited renderer is added, and execution does not establish business correctness — prevents code output from becoming DOM authority or fabricated evidence.

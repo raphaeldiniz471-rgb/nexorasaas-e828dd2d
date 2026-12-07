@@ -74,6 +74,7 @@ import { Route as ApiSaasJobStreamRouteImport } from './routes/api/saas-job-stre
 import { Route as ApiTalkTtsRouteImport } from './routes/api/talk-tts'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
+import { Route as DemoAcademiaRouteImport } from './routes/demo.academia'
 import { Route as DemoLojaRouteImport } from './routes/demo.loja'
 import { Route as DemoReabilitaRouteImport } from './routes/demo.reabilita'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
@@ -511,6 +512,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
   id: '/auth_/confirm',
   path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoAcademiaRoute = DemoAcademiaRouteImport.update({
+  id: '/demo/academia',
+  path: '/demo/academia',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoLojaRoute = DemoLojaRouteImport.update({
@@ -1166,6 +1172,7 @@ export interface FileRoutesByFullPath {
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/demo/academia': typeof DemoAcademiaRoute
   '/demo/loja': typeof DemoLojaRoute
   '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
@@ -1335,6 +1342,7 @@ export interface FileRoutesByTo {
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/demo/academia': typeof DemoAcademiaRoute
   '/demo/loja': typeof DemoLojaRoute
   '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
@@ -1508,6 +1516,7 @@ export interface FileRoutesById {
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
+  '/demo/academia': typeof DemoAcademiaRoute
   '/demo/loja': typeof DemoLojaRoute
   '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
@@ -1681,6 +1690,7 @@ export interface FileRouteTypes {
     | '/api/talk-tts'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/demo/academia'
     | '/demo/loja'
     | '/demo/reabilita'
     | '/entrega/$token'
@@ -1850,6 +1860,7 @@ export interface FileRouteTypes {
     | '/api/talk-tts'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/demo/academia'
     | '/demo/loja'
     | '/demo/reabilita'
     | '/entrega/$token'
@@ -2022,6 +2033,7 @@ export interface FileRouteTypes {
     | '/api/talk-tts'
     | '/auth_/callback'
     | '/auth_/confirm'
+    | '/demo/academia'
     | '/demo/loja'
     | '/demo/reabilita'
     | '/entrega/$token'
@@ -2158,6 +2170,7 @@ export interface RootRouteChildren {
   ApiTalkTtsRoute: typeof ApiTalkTtsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
+  DemoAcademiaRoute: typeof DemoAcademiaRoute
   DemoLojaRoute: typeof DemoLojaRoute
   DemoReabilitaRoute: typeof DemoReabilitaRoute
   EntregaTokenRoute: typeof EntregaTokenRoute
@@ -2689,6 +2702,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/confirm'
       fullPath: '/auth/confirm'
       preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/academia': {
+      id: '/demo/academia'
+      path: '/demo/academia'
+      fullPath: '/demo/academia'
+      preLoaderRoute: typeof DemoAcademiaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo/loja': {
@@ -3656,6 +3676,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTalkTtsRoute: ApiTalkTtsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
+  DemoAcademiaRoute: DemoAcademiaRoute,
   DemoLojaRoute: DemoLojaRoute,
   DemoReabilitaRoute: DemoReabilitaRoute,
   EntregaTokenRoute: EntregaTokenRoute,

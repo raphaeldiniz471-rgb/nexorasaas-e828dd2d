@@ -67,7 +67,8 @@ describe("execução com autocorreção", () => {
     const p = plans({ route: "code", code: GOOD });
     const out = await runCodePipeline("Some as vendas", vendas, { plan: p.plan, execute });
     expect(out).toMatchObject({ kind: "result", attempts: 1, output: { metrics: [{ value: 3130 }] } });
-    expect(JSON.stringify(p.calls[0])).not.toContain("20.95");
+    const sample = JSON.parse((p.calls[0] as { schema: string }).schema).vendas.sample;
+    expect(sample).toEqual([{ valor: 10.05 }, { valor: 20.95 }, { valor: 0.1 }]);
   });
   it("corrige erro de execução, saída inválida e script inválido, informando o motivo", async () => {
     const p = plans({ route: "code", code: "return { metrics: input.naoExiste.map(x => x), table: null, notes: [] };" }, { route: "code", code: "return { total: 3130 };" }, { route: "code", code: GOOD });

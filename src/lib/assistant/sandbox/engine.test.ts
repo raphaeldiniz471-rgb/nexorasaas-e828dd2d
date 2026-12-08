@@ -36,6 +36,11 @@ describe("isolated code execution", () => {
     expect(run('globalThis.secret="private"; return {ok:true};').status).toBe("success");
     expect(run('return {value:typeof secret};')).toMatchObject({status:"success",data:{value:"undefined"}});
   });
+  it("keeps guest code outside the serializer closure and resists source breakout", () => {
+    expect(run('return {serializer:typeof serialize,logs:typeof logs};')).toMatchObject({status:"success",data:{serializer:"undefined",logs:"undefined"}});
+    expect(run('}; return "bypass"; //').status).toBe("error");
+    expect(run('Number.isFinite=()=>true;return {n:NaN};').status).toBe("error");
+  });
   it("returns SVG as inert JSON text, never executes it", () => {
     expect(run('return {svg: \'<svg viewBox="0 0 10 10"><circle r="4"/></svg>\'};')).toMatchObject({status:"success",data:{svg:'<svg viewBox="0 0 10 10"><circle r="4"/></svg>'}});
   });

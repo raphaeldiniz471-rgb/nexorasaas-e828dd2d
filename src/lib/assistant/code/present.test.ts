@@ -14,9 +14,11 @@ const output = {
 
 describe("apresentação do cálculo por código", () => {
   it("formata centavos, percentual e número sem alterar o valor", () => {
-    expect(nb(formatMetric(output.metrics[0]!))).toBe("R$ 28.017,07");
-    expect(formatMetric(output.metrics[1]!)).toBe("97,11%");
-    expect(formatMetric(output.metrics[2]!)).toBe("15");
+    const [money, percent, count] = output.metrics;
+    if (!money || !percent || !count) throw new Error("Métricas ausentes");
+    expect(nb(formatMetric(money))).toBe("R$ 28.017,07");
+    expect(formatMetric(percent)).toBe("97,11%");
+    expect(formatMetric(count)).toBe("15");
     expect(formatCell(1234.5)).toBe("1.234,5");
     expect(formatCell(null)).toBe("—");
   });

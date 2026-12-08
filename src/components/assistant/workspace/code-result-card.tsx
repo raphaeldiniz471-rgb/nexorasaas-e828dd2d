@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, ChevronDown, Copy, Cpu } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { codeResultSchema, formatCell, formatMetric } from "@/lib/assistant/code/present";
 
 /** Resultado de um cálculo executado: indicadores, tabela, premissas e a memória de cálculo recolhida. */
@@ -10,9 +11,11 @@ export function CodeResultCard({ result }: { result: unknown }) {
   const { output, code, attempts, executionTimeMs, logs } = parsed.data;
   const [lead, ...rest] = output.metrics;
   const copy = async () => {
-    await navigator.clipboard.writeText(code).catch(() => undefined);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { setCopied(false); }
   };
   return (
     <section className="nx-assist-card overflow-hidden rounded-2xl" aria-label="Resultado calculado">
@@ -27,7 +30,7 @@ export function CodeResultCard({ result }: { result: unknown }) {
           <dl className="grid grid-cols-2 gap-px bg-border/60">
             {rest.map((m, i) => (
               <div key={i} className="min-w-0 bg-card/80 px-4 py-3 last:odd:col-span-2">
-                <dt className="truncate text-[0.7rem] uppercase tracking-[0.12em] text-muted-foreground">{m.label}</dt>
+                <dt className="break-words text-[0.7rem] uppercase tracking-[0.12em] text-muted-foreground">{m.label}</dt>
                 <dd className="mt-0.5 break-words text-base font-semibold tabular-nums text-foreground">{formatMetric(m)}</dd>
               </div>
             ))}
@@ -67,9 +70,9 @@ export function CodeResultCard({ result }: { result: unknown }) {
         <div className="space-y-2 px-4 pb-4">
           <p className="text-xs text-muted-foreground">O cálculo foi escrito pela IA e executado em ambiente isolado. Confira as premissas antes de usar em decisões.</p>
           <div className="flex flex-col items-end gap-1.5">
-            <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-card px-2 py-1 text-[0.7rem] text-muted-foreground hover:text-foreground">
+            <Button type="button" variant="outline" size="sm" onClick={copy} className="gap-1 text-muted-foreground">
               {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}{copied ? "Copiado" : "Copiar"}
-            </button>
+            </Button>
             <pre className="max-h-72 w-full overflow-auto rounded-xl border border-border/60 bg-muted/40 p-3 text-[0.72rem] leading-relaxed"><code>{code}</code></pre>
           </div>
           {logs.length > 0 && <pre className="max-h-32 overflow-auto rounded-xl border border-border/60 bg-muted/20 p-3 text-[0.7rem] text-muted-foreground">{logs.join("\n")}</pre>}

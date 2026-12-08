@@ -10,6 +10,7 @@ import { CodeResultCard } from "@/components/assistant/workspace/code-result-car
 import { planAssistantCode } from "@/lib/assistant/code.functions";
 import { decideCodeRoute } from "@/lib/assistant/code/route";
 import { runCodePipeline } from "@/lib/assistant/code/run";
+import { combineTables, isSpreadsheet, readSpreadsheet, type DataTable } from "@/lib/assistant/code/files";
 import { sanitizeProtocolText } from "@/lib/assistant/protocol-synth";
 import { downloadAssistantArtifact, listMemories, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
@@ -17,10 +18,11 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import orbImg from "@/assets/assistant-orb.jpg";
 
-type Attachment = { name: string; type: string; dataUrl?: string; text?: string };
+type Attachment = { name: string; type: string; dataUrl?: string; text?: string; tables?: DataTable[] };
 type Msg = { id: string; role: string; content: string; actions: any; metadata?: any; created_at: string };
 
 async function readFile(file: File): Promise<Attachment | null> {
+  if (isSpreadsheet(file.name)) return { name: file.name, type: file.type || "text/csv", tables: await readSpreadsheet(file) };
   if (file.type.startsWith("image/")) {
     const dataUrl = await new Promise<string>((res, rej) => {
       const r = new FileReader();
@@ -39,7 +41,9 @@ async function readFile(file: File): Promise<Attachment | null> {
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * scale);
     c.height = Math.round(img.height * scale);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível ler a imagem.");
+    ctx.drawImage(img, 0, 0, c.width, c.height);
     return { name: file.name, type: file.type, dataUrl: c.toDataURL("image/jpeg", 0.82) };
   }
   if (file.size > 400_000) {
@@ -74,7 +78,8 @@ export function ChatView({
   const [input, setInput] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [phase, setPhase] = useState<null | string>(null);
-  const [lastFailed, setLastFailed] = useState<string | null>(null);
+  const [lastFailed, setLastFailed] = useState<{ text: string; attachments: Attachment[] } | null>(null);
+  const [readingFiles, setReadingFiles] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,19 +111,24 @@ export function ChatView({
   const send = useMutation({
     mutationFn: async ({ text, attachments }: { text: string; attachments: Attachment[] }) => {
       setPhase("Analisando…");
+      const tables = attachments.flatMap(a => a.tables ?? []);
+      if (tables.length && attachments.some(a => !a.tables)) throw new Error("Envie planilhas separadamente de imagens e textos.");
+      const dataInput = tables.length ? combineTables(tables) : {};
       // Conta exata: a IA escreve o cálculo, ele roda isolado aqui e só o resultado validado segue; falha → resposta normal.
       let codeResult: Awaited<ReturnType<typeof runCodePipeline>> | null = null;
-      if (!attachments.length && decideCodeRoute(text).useCode) {
+      if (tables.length || (!attachments.length && decideCodeRoute(text).useCode)) {
         setPhase("Calculando…");
         codeResult = await import("@/lib/assistant/sandbox/executor")
-          .then(({ executeSandbox }) => runCodePipeline(text, {}, { plan: (request) => planCodeFn({ data: request }), execute: executeSandbox }))
+          .then(({ executeSandbox }) => runCodePipeline(text || "Analise os dados da planilha e calcule um resumo numérico sem inventar valores.", dataInput, { plan: (request) => planCodeFn({ data: request }), execute: executeSandbox }))
           .catch(() => null);
+        if (tables.length && codeResult?.kind !== "result") throw new Error("Não consegui concluir o cálculo da planilha. Reformule o pedido e tente novamente; os dados não foram enviados ao chat.");
       }
       const t = setTimeout(() => setPhase("Executando…"), 1500);
       try {
         const code = codeResult?.kind === "result"
           ? { output: codeResult.output, code: codeResult.code, attempts: codeResult.attempts, executionTimeMs: codeResult.executionTimeMs, logs: codeResult.logs } : null;
-        return await sendFn({ data: { conversationId, message: text, attachments, ...(code ? { codeResult: code } : {}) } });
+        const publicAttachments = attachments.map(({ tables: _localTables, ...attachment }) => attachment);
+        return await sendFn({ data: { conversationId, message: text, attachments: publicAttachments, ...(code ? { codeResult: code } : {}) } });
       } finally {
         clearTimeout(t);
       }
@@ -140,9 +150,9 @@ export function ChatView({
     onError: (e: any, vars) => {
       setPhase(null);
       setPending([]);
-      setLastFailed(vars.text);
+      setLastFailed(vars);
       toast.error("Não consegui concluir essa ação.", {
-        description: "Verifique sua conexão e tente novamente.",
+        description: String(e?.message ?? "Verifique sua conexão e tente novamente."),
         action: { label: "Ver detalhes", onClick: () => toast.message(String(e?.message ?? e)) },
       });
     },
@@ -151,20 +161,31 @@ export function ChatView({
   const submit = (text: string, attachments: Attachment[] = files) => {
     const t = sanitizeProtocolText(text.trim());
     attachments = attachments.map((a) => a.text ? { ...a, text: sanitizeProtocolText(a.text) } : a);
-    if ((!t && attachments.length === 0) || send.isPending) return;
+    if ((!t && attachments.length === 0) || send.isPending || readingFiles) return;
     setInput("");
     setFiles([]);
     setPending([{
       id: `tmp-${Date.now()}`, role: "user", content: t || "(anexo)", actions: null,
-      metadata: { attachments }, created_at: new Date().toISOString(),
+      metadata: { attachments: attachments.map(({ tables: _localTables, ...a }) => a) }, created_at: new Date().toISOString(),
     }]);
     send.mutate({ text: t, attachments });
   };
 
   const pickFiles = async (list: FileList | null) => {
-    if (!list?.length) return;
-    const picked = (await Promise.all(Array.from(list).slice(0, 4).map(readFile))).filter(Boolean) as Attachment[];
-    setFiles((f) => [...f, ...picked].slice(0, 4));
+    if (!list?.length || readingFiles || send.isPending) return;
+    setReadingFiles(true);
+    try {
+      const picked: Attachment[] = [];
+      for (const file of Array.from(list).slice(0, 4 - files.length)) {
+        const attachment = await readFile(file);
+        if (attachment) picked.push(attachment);
+      }
+      const next = [...files, ...picked];
+      const tables = next.flatMap(a => a.tables ?? []);
+      if (tables.length) combineTables(tables);
+      setFiles(next);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível ler o arquivo."); }
+    finally { setReadingFiles(false); }
   };
 
   const saveArtifact = async (artifact: { id: string; filename: string; mimeType: string }) => {
@@ -235,7 +256,7 @@ export function ChatView({
             <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
               <AlertTriangle className="h-4 w-4 text-destructive" />
               <span className="flex-1">Não consegui concluir essa ação.</span>
-              <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => submit(lastFailed)}>
+              <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => submit(lastFailed.text, lastFailed.attachments)}>
                 <RotateCcw className="h-3 w-3" /> Tentar novamente
               </Button>
             </div>
@@ -272,18 +293,19 @@ export function ChatView({
               ref={fileRef}
               type="file"
               multiple
-              accept="image/*,.txt,.md,.csv,.json,text/*"
+              accept="image/*,.txt,.md,.csv,.xlsx,.json,text/*"
               className="hidden"
               onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }}
             />
             <button
               type="button"
-              aria-label="Anexar imagem ou texto"
-              title="Anexar imagem ou texto"
+              aria-label="Anexar imagem, texto ou planilha"
+              title="Anexar imagem, texto ou planilha"
+              disabled={readingFiles || send.isPending}
               onClick={() => fileRef.current?.click()}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
-              <Paperclip className="h-4 w-4" />
+              {readingFiles ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
             </button>
             <textarea
               ref={taRef}
@@ -309,7 +331,7 @@ export function ChatView({
               variant="premium"
               aria-label="Enviar mensagem"
               className="h-10 w-10 shrink-0 rounded-full"
-              disabled={(!input.trim() && files.length === 0) || send.isPending}
+              disabled={(!input.trim() && files.length === 0) || send.isPending || readingFiles}
               onClick={() => submit(input)}
             >
               {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}

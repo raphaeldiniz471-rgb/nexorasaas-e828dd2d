@@ -91,6 +91,7 @@ Regras:
   { metrics: [{ label: string, value: number, format: "money_cents" | "number" | "percent" }], table: { columns: string[], rows: (string|number|null)[][] } | null, notes: string[] }
   metrics: 1 a 12 itens, value finito (money_cents = centavos inteiros). table: até 12 colunas e 200 linhas, ou null. notes: até 6 frases curtas com premissas usadas.
 - Em table, dinheiro vai como número em reais (centavos / 100) e a coluna diz "(R$)"; nunca centavos na tabela.
+- CSV preserva valores como texto: interprete separadores brasileiros (1.234,56) sem perder centavos; não transforme identificadores em valores. XLSX já preserva números. Não ignore linhas nem valores inválidos: declare limitações nas premissas. Se exibir só parte das linhas, indique que a tabela está limitada a 200; as métricas usam todas as linhas válidas.
 - Sem NaN, Infinity, undefined ou funções na saída. Use console.log só para registrar passos curtos.
 - Se a pergunta não exigir conta nem análise de dados, responda apenas ${NO_CODE}.`;
 

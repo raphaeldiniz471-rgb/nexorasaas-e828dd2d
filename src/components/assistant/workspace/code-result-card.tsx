@@ -1,12 +1,24 @@
-import { useState } from "react";
-import { Check, ChevronDown, Copy, Cpu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronDown, Copy, Cpu, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { codeResultSchema, formatCell, formatMetric } from "@/lib/assistant/code/present";
+import { deliverResult, resultCsv, resultXlsx } from "@/lib/assistant/code/export";
+import { toast } from "sonner";
 
 /** Resultado de um cálculo executado: indicadores, tabela, premissas e a memória de cálculo recolhida. */
 export function CodeResultCard({ result }: { result: unknown }) {
   const parsed = codeResultSchema.safeParse(result);
   const [copied, setCopied] = useState(false);
+  const [xlsx, setXlsx] = useState<Blob | null>(null);
+  const [exportError, setExportError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const value = codeResultSchema.safeParse(result);
+    setXlsx(null);
+    setExportError(false);
+    if (value.success) resultXlsx(value.data.output).then(blob => { if (active) setXlsx(blob); }).catch(() => { if (active) setExportError(true); });
+    return () => { active = false; };
+  }, [result]);
   if (!parsed.success) return null;
   const { output, code, attempts, executionTimeMs, logs } = parsed.data;
   const [lead, ...rest] = output.metrics;
@@ -16,6 +28,10 @@ export function CodeResultCard({ result }: { result: unknown }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch { setCopied(false); }
+  };
+  const download = (kind: "csv" | "xlsx") => {
+    const blob = kind === "csv" ? new Blob([resultCsv(output)], { type: "text/csv;charset=utf-8" }) : xlsx;
+    if (blob) void deliverResult(blob, `nexora-resultado.${kind}`).catch(() => toast.error("Não foi possível baixar o resultado."));
   };
   return (
     <section className="nx-assist-card overflow-hidden rounded-2xl" aria-label="Resultado calculado">
@@ -61,6 +77,13 @@ export function CodeResultCard({ result }: { result: unknown }) {
         </ul>
       )}
 
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 px-4 py-2.5">
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => download("csv")}><Download className="h-3.5 w-3.5" />Baixar CSV</Button>
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!xlsx} onClick={() => download("xlsx")}>
+          {!xlsx && !exportError ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}Baixar XLSX
+        </Button>
+        {exportError && <span role="alert" className="w-full text-right text-xs text-destructive">Não foi possível preparar o XLSX; o CSV continua disponível.</span>}
+      </div>
       <details className="group border-t border-border/60">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-xs text-muted-foreground hover:text-foreground">
           <Cpu className="h-3.5 w-3.5 shrink-0 text-primary" />

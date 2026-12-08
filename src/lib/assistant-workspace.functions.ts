@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveAssistantLevelState } from "@/lib/assistant-level.functions";
+import { codeResultSchema, codeSummary } from "@/lib/assistant/code/present";
 
 // ------------------------------------------------------------- conversas
 
@@ -90,6 +91,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       dataUrl: z.string().max(4_000_000).optional(),
       text: z.string().max(20_000).optional(),
     })).max(4).optional(),
+    codeResult: codeResultSchema.optional(),
   }).refine((v) => v.message.trim().length > 0 || (v.attachments?.length ?? 0) > 0, "mensagem vazia").parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -138,6 +140,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     ]);
     const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
     const protocolMode = !data.voiceMode && !images.length && isProtocolRequest(brainMessage, historyList);
+    // Cálculo já executado no ambiente isolado da tela: a resposta é só a formatação nativa desse resultado.
+    const codeResult = !data.voiceMode && !images.length && !protocolMode ? data.codeResult ?? null : null;
 
     // 3.1 Intelligence Router — decide fontes automaticamente
     const startedAt = Date.now();
@@ -153,7 +157,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     // Pesquisa, base Nexora, curso e nível rodam em paralelo (mesmo conteúdo, menos espera).
     const [researchOut, kbDocs, course, levelState] = await Promise.all([
-      route.needsResearch && !generativeIntent && !protocolMode
+      route.needsResearch && !generativeIntent && !protocolMode && !codeResult
         ? import("@/lib/assistant/research.server").then((m) =>
             Promise.race([
               m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
@@ -162,7 +166,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
             ]),
           )
         : Promise.resolve(null),
-      route.needsNexoraKb && !generativeIntent && !protocolMode
+      route.needsNexoraKb && !generativeIntent && !protocolMode && !codeResult
         ? import("@/lib/assistant/knowledge.server").then((m) =>
             m.loadKnowledge(supabase, brainMessage).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
           )
@@ -194,6 +198,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         ? await (await import("@/lib/assistant/protocol-synth.server")).synthesizeProtocolTurn(brainMessage, historyList)
         : { reply: `${capabilityDeniedMessage("external_orchestration")}\n\n[Ver planos](/planos)`, intent: "integracao_sem_nivel", actions: [], suggestions: [] };
     }
+    if (!plan && codeResult) plan = { reply: codeSummary(codeResult.output), intent: "calculo_codigo", actions: [], suggestions: [] };
     if (!plan && images.length) {
       const { analyzeImages } = await import("@/lib/assistant/vision.server");
       const vision = await analyzeImages({
@@ -250,7 +255,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 6. persiste resposta
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
-      actions: { executed, suggestions: plan.suggestions, ...(plan.protocol ? { protocol: plan.protocol } : {}) } as never,
+      actions: { executed, suggestions: plan.suggestions, ...(plan.protocol ? { protocol: plan.protocol } : {}), ...(codeResult && plan.intent === "calculo_codigo" ? { code: codeResult } : {}) } as never,
       metadata: { intent: plan.intent, mode: route.mode, sources: researchSources, orchestration } as never,
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;

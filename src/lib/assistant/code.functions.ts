@@ -14,9 +14,12 @@ export const planAssistantCode = createServerFn({ method: "POST" })
     previousCode: z.string().max(12000).optional(),
     previousError: z.enum(REPAIR_REASONS).optional(),
   }).strict().parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const hasData = data.schema.includes('"rows":');
     if (data.attempt === 0 && !decideCodeRoute(data.message, hasData).useCode) return { route: "text" as const };
+    // Mesmo limite de pedidos do chat: cada tentativa é uma chamada de IA.
+    const { consumeRateLimit, rateSubject } = await import("@/lib/security/rate-limit.server");
+    if (!(await consumeRateLimit("ai:chat", rateSubject(context.userId))).allowed) return { route: "unavailable" as const };
     const code = await writeScript({
       message: data.message, schema: data.schema,
       ...(data.attempt > 0 && data.previousCode && data.previousError ? { previousCode: data.previousCode, previousError: data.previousError } : {}),

@@ -90,6 +90,7 @@ Regras:
 - Termine com return de um objeto exatamente assim:
   { metrics: [{ label: string, value: number, format: "money_cents" | "number" | "percent" }], table: { columns: string[], rows: (string|number|null)[][] } | null, notes: string[] }
   metrics: 1 a 12 itens, value finito (money_cents = centavos inteiros). table: até 12 colunas e 200 linhas, ou null. notes: até 6 frases curtas com premissas usadas.
+- Em table, dinheiro vai como número em reais (centavos / 100) e a coluna diz "(R$)"; nunca centavos na tabela.
 - Sem NaN, Infinity, undefined ou funções na saída. Use console.log só para registrar passos curtos.
 - Se a pergunta não exigir conta nem análise de dados, responda apenas ${NO_CODE}.`;
 

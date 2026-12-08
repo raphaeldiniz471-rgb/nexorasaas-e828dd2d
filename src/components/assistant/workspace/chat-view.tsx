@@ -6,6 +6,10 @@ import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, Rot
 import { Button } from "@/components/ui/button";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { ProtocolCard } from "@/components/assistant/workspace/protocol-card";
+import { CodeResultCard } from "@/components/assistant/workspace/code-result-card";
+import { planAssistantCode } from "@/lib/assistant/code.functions";
+import { decideCodeRoute } from "@/lib/assistant/code/route";
+import { runCodePipeline } from "@/lib/assistant/code/run";
 import { sanitizeProtocolText } from "@/lib/assistant/protocol-synth";
 import { downloadAssistantArtifact, listMemories, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
@@ -65,6 +69,7 @@ export function ChatView({
   const qc = useQueryClient();
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendAssistantMessage);
+  const planCodeFn = useServerFn(planAssistantCode);
   const downloadArtifact = useServerFn(downloadAssistantArtifact);
   const [input, setInput] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -101,9 +106,19 @@ export function ChatView({
   const send = useMutation({
     mutationFn: async ({ text, attachments }: { text: string; attachments: Attachment[] }) => {
       setPhase("Analisando…");
+      // Conta exata: a IA escreve o cálculo, ele roda isolado aqui e só o resultado validado segue; falha → resposta normal.
+      let codeResult: Awaited<ReturnType<typeof runCodePipeline>> | null = null;
+      if (!attachments.length && decideCodeRoute(text).useCode) {
+        setPhase("Calculando…");
+        codeResult = await import("@/lib/assistant/sandbox/executor")
+          .then(({ executeSandbox }) => runCodePipeline(text, {}, { plan: (request) => planCodeFn({ data: request }), execute: executeSandbox }))
+          .catch(() => null);
+      }
       const t = setTimeout(() => setPhase("Executando…"), 1500);
       try {
-        return await sendFn({ data: { conversationId, message: text, attachments } });
+        const code = codeResult?.kind === "result"
+          ? { output: codeResult.output, code: codeResult.code, attempts: codeResult.attempts, executionTimeMs: codeResult.executionTimeMs, logs: codeResult.logs } : null;
+        return await sendFn({ data: { conversationId, message: text, attachments, ...(code ? { codeResult: code } : {}) } });
       } finally {
         clearTimeout(t);
       }
@@ -340,7 +355,8 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
 
   return (
     <div className="space-y-3">
-      <div className="prose prose-sm prose-invert max-w-none text-[0.925rem] leading-relaxed prose-p:my-2 prose-ul:my-2 prose-headings:mt-4 prose-headings:mb-2 prose-code:rounded prose-code:bg-muted/60 prose-code:px-1 prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/40">
+      {message.actions?.code && <CodeResultCard result={message.actions.code} />}
+      <div hidden={!!message.actions?.code} className="prose prose-sm prose-invert max-w-none text-[0.925rem] leading-relaxed prose-p:my-2 prose-ul:my-2 prose-headings:mt-4 prose-headings:mb-2 prose-code:rounded prose-code:bg-muted/60 prose-code:px-1 prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/40">
         <ReactMarkdown>{message.content.replace(/\[\[nx-(doc-job|slides):[^\]]+\]\]/g, "").trim()}</ReactMarkdown>
       </div>
       {[...message.content.matchAll(/\[\[nx-doc-job:([0-9a-f-]{36})\|([0-9a-f-]{36})\]\]/g)].map((x) => (

@@ -6,9 +6,9 @@ import { compileSemanticApp } from "./visual-compiler";
 
 const prompt = "SaaS Clínica. Pacientes (nome, CPF, telefone, e-mail, diagnóstico, convênio). Prontuários (paciente, data, anotações). Negócios (cliente, valor, etapa: Novo/Ganho/Perdido).";
 function required<T>(v: T | null | undefined): T { if (v == null) throw new Error("Valor esperado ausente"); return v; }
-function open() {
+function open(seed?: Record<string, unknown[]>) {
   const html = required(compileSemanticApp({ brand: "Clínica", prompt, plan: nativeSemanticPlan(parseRequirements(prompt)) }));
-  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://app.test/#s-ent_pacientes", beforeParse(w) { w.scrollTo = () => {}; w.confirm = () => true; } });
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://app.test/#s-ent_pacientes", beforeParse(w) { w.scrollTo = () => {}; w.confirm = () => true; for (const [k, v] of Object.entries(seed ?? {})) w.localStorage.setItem(`nx:clinica:${k}`, JSON.stringify(v)); } });
   const w = dom.window, d = w.document;
   const click = (sel: string) => required(d.querySelector<HTMLElement>(sel)).click();
   const form = () => required(d.querySelector<HTMLFormElement>("dialog form"));
@@ -71,6 +71,21 @@ describe("Etapas 3–6 · comportamentos enterprise", () => {
     expect(x.d.querySelector('[data-nx-feed]')?.textContent).toContain("Ana");
     expect(x.d.querySelector('[data-nx-distributions] progress[aria-label="Ganho"]')?.getAttribute("value")).toBe("1");
     expect(x.d.querySelector('[data-nx-spark="negocios"]')?.parentElement?.querySelector("small")?.textContent).not.toContain("%"); x.w.close();
+  });
+  it("selo de variação e gráfico de 30 dias nascem só de registros reais datados", () => {
+    const ago = (days: number, i: number) => ({ id: `r${days}-${i}`, cliente: `C${i}`, valor: 100, etapa: "Novo", created_at: new Date(Date.now() - days * 86400000 - 3600000).toISOString() });
+    const x = open({ negocios: [ago(0, 1), ago(2, 2), ago(5, 3), ago(8, 4), ago(12, 5)] });
+    const card = required(x.d.querySelector('[data-nx-spark="negocios"]')?.parentElement);
+    const pill = required(card.querySelector<HTMLElement>(".nx-delta"));
+    expect(pill.hidden).toBe(false); expect(pill.textContent).toBe("↑ +50,0%"); expect(pill.dataset["dir"]).toBe("up");
+    expect(card.querySelectorAll("svg circle")).toHaveLength(1); expect(card.querySelector("svg path")).not.toBeNull();
+    const area = required(x.d.querySelector<HTMLElement>(".nx-area"));
+    expect(area.hidden).toBe(false); expect(area.querySelector("[data-nx-area-total]")?.textContent).toBe("5 registros criados nos últimos 30 dias");
+    expect(area.querySelectorAll("svg circle")).toHaveLength(2); x.w.close();
+    const y = open({ negocios: [ago(1, 1)] });
+    expect(required(y.d.querySelector<HTMLElement>('[data-nx-spark="negocios"]')?.parentElement?.querySelector<HTMLElement>(".nx-delta")).hidden).toBe(true);
+    const empty = open();
+    expect(required(empty.d.querySelector<HTMLElement>(".nx-area")).hidden).toBe(true); expect(empty.d.querySelector(".nx-area svg")?.innerHTML).toBe(""); y.w.close(); empty.w.close();
   });
   it("exportação protege células executáveis e inclui somente o filtro atual", async () => {
     const x = open(); x.add("negocios", { cliente: "=HYPERLINK(1)", valor: "250", etapa: "Ganho" });

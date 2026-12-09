@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { JSDOM } from "jsdom";
+import { parseRequirements } from "../structure";
+import { nativeSemanticPlan } from "./semantic-contract";
+import { contextualCopy } from "./presentation";
+import { commercialContext, validateCommercialCopy } from "./presentation-ai";
+import { requestCommercialCopy, COPY_MODEL } from "./presentation.server";
+import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
+import { saasStepRunner } from "./jobs.functions";
+import { newJob } from "./jobs";
+
+const prompt = `SaaS BarberFlow para barbearias.
+Clientes (Nome, Telefone).
+Agendamentos (Cliente, Data, Status: Agendado/Confirmado/Concluído).
+Serviços (Nome, Preço R$).`;
+const plan = nativeSemanticPlan(parseRequirements(prompt), prompt);
+const copy = () => ({ ...contextualCopy(prompt, plan.requirements, plan.semantic.screens),
+  headline: "Sua barbearia organizada, do cliente ao atendimento", mark: "do cliente ao atendimento",
+  lead: "Mantenha clientes, serviços e horários juntos para cuidar da rotina da barbearia.",
+});
+const reply = (value: unknown, finishReason = "STOP") => new Response(JSON.stringify({ candidates: [{ finishReason, content: { parts: [{ text: JSON.stringify(value) }] } }] }));
+
+describe("Gemini para copy da vitrine", () => {
+  beforeEach(() => vi.stubEnv("GEMINI_API_KEY", "test-key-not-a-credential"));
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  it("usa uma chamada direta ao Gemini, nunca o provedor pago", async () => {
+    const fetcher = vi.fn().mockResolvedValue(reply(copy()));
+    vi.stubGlobal("fetch", fetcher);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toEqual(copy());
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${COPY_MODEL}:generateContent`);
+    expect(timeout).toHaveBeenCalledWith(12_000);
+    const body = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
+    const input = JSON.parse(body.contents[0].parts[0].text);
+    expect(input.modules.map((m: { id: string }) => m.id)).toEqual(["clientes", "agendamentos", "servicos"]);
+    expect(input).not.toHaveProperty("records");
+  });
+  it("sem chave não faz nenhuma chamada e permite o fallback nativo", async () => {
+    vi.stubEnv("GEMINI_API_KEY", ""); const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(compileSemanticApp({ brand: "BarberFlow", prompt, plan })).not.toBeNull();
+  });
+  it.each([403, 404, 500])("falha %s não repete nem usa provedor pago", async (status) => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("", { status })); vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("resposta truncada cai no nativo", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(copy(), "MAX_TOKENS")));
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+  });
+  it("resposta inválida cai no nativo", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ headline: "Texto incompleto" })));
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+  });
+  it("módulo exclusivo do dono nunca vai para o redator", () => {
+    const screens = plan.semantic.screens.map((s) => s.entity === "clientes" ? { ...s, audience: "owner" as const } : s);
+    expect(commercialContext(prompt, plan.requirements, screens).modules.map((m) => m.id)).not.toContain("clientes");
+  });
+  it("módulo inventado invalida a resposta", () => {
+    const c = copy(); c.pillars = c.pillars.map((p, i) => i === 0 ? { ...p, entity: "cobranca" } : p);
+    expect(validateCommercialCopy(c, prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+  });
+  it.each(["Elimine faltas com agendamentos automáticos", "Aumente sua receita em 30%", "Envie lembretes pelo WhatsApp", "Emita nota fiscal", "Seus dados com segurança garantida"])("recusa promessa não comprovada: %s", (headline) => {
+    expect(validateCommercialCopy({ ...copy(), headline, mark: "" }, prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+  });
+  it("texto do dono prevalece e nenhum texto gerado altera dados, runtime ou telas privadas", () => {
+    const ownerPrompt = prompt + "\nHeadline: A barbearia do dono\nDescrição da apresentação: Texto exato do dono.";
+    const ownerPlan = nativeSemanticPlan(parseRequirements(ownerPrompt), ownerPrompt);
+    const before = compileSemanticApp({ brand: "BarberFlow", prompt: ownerPrompt, plan: ownerPlan });
+    const after = compileSemanticApp({ brand: "BarberFlow", prompt: ownerPrompt, plan: ownerPlan, commercialCopy: copy() });
+    if (!before || !after) throw new Error("Compilação ausente");
+    const oldDoc = new JSDOM(before).window.document, doc = new JSDOM(after).window.document;
+    expect(doc.querySelector("#s-sobre .nx-hero h2")?.textContent).toBe("A barbearia do dono");
+    expect(doc.querySelector("#s-sobre .nx-lead")?.textContent).toBe("Texto exato do dono.");
+    expect(doc.getElementById("nx-data")?.textContent).toBe(oldDoc.getElementById("nx-data")?.textContent);
+    expect(doc.getElementById("nx-runtime")?.textContent).toBe(oldDoc.getElementById("nx-runtime")?.textContent);
+    for (const s of oldDoc.querySelectorAll(".nx-ws")) expect(doc.getElementById(s.id)?.outerHTML).toBe(s.outerHTML);
+    expect(auditCompiledApp(after, ownerPlan, ownerPrompt)).toEqual([]);
+  });
+  it("a fila real incorpora a copy ao HTML mas preserva o compilador nativo", async () => {
+    const fetcher = vi.fn().mockResolvedValue(reply(copy())); vi.stubGlobal("fetch", fetcher);
+    const result = await saasStepRunner("screens", newJob("copy-check", 0, { prompt, brand: "BarberFlow", req: plan.requirements, semantic: plan.semantic }));
+    expect(result).toMatchObject({ ok: true, data: { compiler: "native", copyProvider: "gemini" } });
+    if (!result.ok) throw new Error("Fila recusada");
+    expect(String(result.data?.["html"])).toContain(copy().headline.replace(copy().mark, `<em>${copy().mark}</em>`));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("429 pausa chamadas seguintes em vez de estourar a cota", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("", { status: 429 })); vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});

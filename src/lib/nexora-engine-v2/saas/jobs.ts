@@ -6,7 +6,7 @@
 export type SaasStep = "enrich" | "plan" | "guard" | "schema" | "migrate" | "screens" | "shell" | "design" | "deliver" | "done" | "failed";
 export const STEP_ORDER: SaasStep[] = ["enrich", "plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];
 /** Etapas de IA: cada uma ganha uma chamada HTTP só para ela (nunca duas IAs na mesma chamada de 30s). */
-export const HEAVY_STEPS: SaasStep[] = ["enrich", "plan", "shell", "design"];
+export const HEAVY_STEPS: SaasStep[] = ["enrich", "plan", "screens", "shell", "design"];
 /** Texto mostrado na tela de construção para cada etapa. */
 export const STEP_LABEL: Record<SaasStep, string> = { enrich: "Entendendo o seu negócio", plan: "Projetando a estrutura do sistema", guard: "Conferindo regras e segurança", schema: "Montando o banco de dados", migrate: "Criando as tabelas", screens: "Organizando as telas", shell: "Compondo a identidade visual", design: "Conferindo cores e detalhes", deliver: "Finalizando a entrega", done: "Pronto", failed: "Não foi possível concluir" };
 export const STEP_BUDGET_MS = 20_000;

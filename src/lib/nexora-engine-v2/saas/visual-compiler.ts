@@ -16,6 +16,7 @@ import { planningWarnings } from "./business-contract";
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
 import { contextualCopy, presentationCopy, presentationModel, sampleRows } from "./presentation";
+import { validateCommercialCopy, type CommercialCopy } from "./presentation-ai";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS, SYNTHESIS_STUDIO_CSS } from "./screen-synthesis";
 import { businessBindings } from "./business-execution";
 import { completeWorkspaceScreens, hasInlineCreation } from "./workspace-policy";
@@ -337,9 +338,9 @@ function stageOf(req: Requirements, all: Screen[], cover: string | null): string
   return deviceStage({ menu: ws.map((x) => ({ label: x.label, icon: svgIcon(iconForLabel(x.label)) })), kpis: req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label), cols: cols.map((f) => f.label), rows: e0 ? sampleRows(req, e0, cols.slice(0, 3)) : [], cover });
 }
 
-function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string): string {
+function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy): string {
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
-  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...presentationCopy(prompt)].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = contextualCopy(prompt, req, all);
+  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...presentationCopy(prompt)].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
   const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
   // Trecho de destaque só em texto gerado; o que o dono escreveu sai literal.
   const hl = (t: string, mark: string) => mark && t.includes(mark) ? esc(t).replace(esc(mark), `<em>${esc(mark)}</em>`) : esc(t);
@@ -369,8 +370,8 @@ function commercialScreen(s: Screen, brand: string, req: Requirements, all: Scre
   return `<section id="s-${s.id}" class="nx-screen nx-pub nx-commercial"${def ? " data-default" : ""}><div class="nx-wrap"><header class="nx-top"><a class="nx-brand" href="#s-${s.id}"><span class="nx-mark">${esc(brand.trim().charAt(0).toUpperCase())}</span>${esc(brand)}</a>${pub.length > 1 ? `<nav aria-label="Páginas">${publicLinks}</nav>` : ""}${auth ? `<a class="nx-btn" href="#s-${auth.id}" data-nx-mode="login">Entrar</a>` : ""}</header><main class="nx-hero${cover ? " nx-cover" : ""}">${cover ? `<img src="${esc(cover)}" alt="" fetchpriority="high">` : ""}<div class="nx-hero-copy${head && head !== brand ? " nx-has-head" : ""}"><h1 data-nx-brand>${esc(brand)}</h1>${copy.eyebrow ? `<p class="nx-eyebrow">${esc(copy.eyebrow)}</p>` : ""}${head && head !== brand ? `<h2>${own ? esc(head) : hl(head, copy.mark)}</h2>` : ""}${lead ? `<p class="nx-lead">${esc(lead)}</p>` : ""}${ctas ? `<div class="nx-cta">${ctas}</div>` : ""}</div>${copy.pillars.length ? `<ul class="nx-hero-points">${copy.pillars.slice(0, 4).map((p) => `<li>${ico(model.modules.find((m) => m.entity.slug === p.entity)?.entity.label ?? p.tag)}<div><b>${esc(p.tag)}</b><small>${esc(p.short)}</small></div></li>`).join("")}</ul>` : ""}</main>${stageOf(req, all, cover)}${preview}${benefits}${how}${end}<footer class="nx-public-footer"><p>© <span data-nx-brand>${esc(brand)}</span></p>${pub.length > 1 ? `<nav aria-label="Rodapé">${publicLinks}</nav>` : ""}</footer></div></section>`;
 }
 
-function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string): string {
-  if (s.kind === "presentation" && s.id !== "planos" && s.path !== "/planos") return commercialScreen(s, brand, req, all, def, cover, prompt);
+function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy): string {
+  if (s.kind === "presentation" && s.id !== "planos" && s.path !== "/planos") return commercialScreen(s, brand, req, all, def, cover, prompt, generated);
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth"), ws = all.filter((x) => x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind));
   const facts = s.blocks.filter((b) => b.source === "user_prompt");
   const h1 = facts.find((b) => b.kind === "heading")?.text ?? brand, lead = facts.find((b) => b.kind === "paragraph")?.text;
@@ -416,7 +417,7 @@ export function resolveTokens(prompt: string, o: CompileInput["tokens"] = {}): V
   const base = visualTokens(prompt), n = o.niche && NICHE[o.niche] ? { ...NICHE[o.niche], niche: o.niche } : {};
   return { ...base, ...n, primary: o.primary ?? base.primary, mode: o.mode ?? base.mode, density: o.density ?? base.density };
 }
-export type CompileInput = { brand: string; prompt: string; plan: SemanticPlan; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+export type CompileInput = { brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** Only an existing image asset is displayed; rejected URLs leave the native appearance intact. */
 export function safeCover(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -464,9 +465,10 @@ export function compileSemanticApp(input: CompileInput): string | null {
   const defaultScreen = screens.find((s) => s.access === "public" && s.kind === "presentation" && s.id !== "planos") ?? screens.find((s) => s.kind === "auth") ?? screens[0];
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
-  const description = presentationCopy(input.prompt).find((b) => b.kind === "paragraph")?.text ?? defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? brand;
+  const generated = input.commercialCopy ? validateCommercialCopy(input.commercialCopy, input.prompt, req, screens) ?? undefined : undefined;
+  const description = presentationCopy(input.prompt).find((b) => b.kind === "paragraph")?.text ?? defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? generated?.lead ?? brand;
   const warnings = planningWarnings(parsed.data);
-  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover, input.prompt) : workspaceScreen(s, brand, req, screens, s.id === def, warnings)).join("\n");
+  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover, input.prompt, generated) : workspaceScreen(s, brand, req, screens, s.id === def, warnings)).join("\n");
   // A contract whose business references cannot be resolved is never drawn.
   let business: ReturnType<typeof businessBindings>;
   try { business = businessBindings(parsed.data.business, req); } catch { return null; }

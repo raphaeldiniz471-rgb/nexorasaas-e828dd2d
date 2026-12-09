@@ -89,6 +89,8 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const tables = (job.data.tables ?? req.tables) as Record<string, string> | undefined;
     if (job.data.projectId && req.entities.some((e) => !tables?.[e.slug])) return { ok: false, issues: ["Tabelas do projeto ainda não confirmadas."], repairTo: "migrate" };
     const plan = { requirements: { ...req, ...(tables ? { tables } : {}) }, semantic: (job.data.semantic ?? nativeSemanticPlan(req).semantic) as ReturnType<typeof nativeSemanticPlan>["semantic"] };
+    const checked = semanticSchema.safeParse(plan.semantic);
+    if (!checked.success || validateSemantic(checked.data, plan.requirements, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
     const base = await baseHtml(job);
     let cover = job.data.cover;
     let brand = String(job.data.brand ?? "SaaS"), key: string | undefined;
@@ -97,9 +99,11 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       brand = String(d.brand || brand); key = typeof d.key === "string" ? d.key : undefined;
       cover ??= d.cover ?? d.visuals?.hero;
     } catch { /* o contrato novo não depende do HTML legado */ }
-    const html = compileSemanticApp({ brand, prompt: original, plan, ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
+    const { requestCommercialCopy } = await import("./presentation.server");
+    const commercialCopy = await requestCommercialCopy(brand, original, plan.requirements, plan.semantic.screens);
+    const html = compileSemanticApp({ brand, prompt: original, plan, ...(commercialCopy ? { commercialCopy } : {}), ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
     if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
-    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", req: plan.requirements } };
+    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", req: plan.requirements } };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.

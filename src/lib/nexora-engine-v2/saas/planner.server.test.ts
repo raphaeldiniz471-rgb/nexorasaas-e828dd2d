@@ -4,6 +4,7 @@ import { parseRequirements } from "../structure";
 
 const { stream } = vi.hoisted(() => ({ stream: vi.fn() }));
 vi.mock("@lovable.dev/ai-gateway", () => ({ streamChatCompletion: stream }));
+vi.mock("./presentation.server", () => ({ requestCommercialCopy: vi.fn().mockResolvedValue(null) }));
 import { planSaasContractWithAi } from "./planner.server";
 import { saasStepRunner } from "./jobs.functions";
 import { newJob } from "./jobs";

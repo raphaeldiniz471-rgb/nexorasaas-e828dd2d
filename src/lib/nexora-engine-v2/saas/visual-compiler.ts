@@ -3,6 +3,7 @@
  * A IA nunca escreve CSS/classe: cores vêm de palette.ts (OKLCH + WCAG), container de layout.ts,
  * escala tipográfica e espaçamento são calculados aqui. Navegação base por :target; o micro-runtime (runtime.ts) só acrescenta interação.
  */
+import { lightGrammarCss, lightSeed } from "./light-grammar";
 import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
 import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { detectSaasNiche, iconForLabel, svgIcon, type SaasNiche } from "./art-direction";
@@ -23,7 +24,7 @@ import { ownerMayReadClients } from "../../app-records";
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
 type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
-export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable" };
+export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable"; light?: number };
 
 /** Direção de arte por nicho: par tipográfico, razão da escala, raio, cor e tema padrão. */
 const NICHE: Record<SaasNiche, NicheStyle> = {
@@ -48,7 +49,7 @@ export function visualTokens(prompt: string): VisualTokens {
   const p = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const mode: ThemeMode = /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;
   const accent = citedAccents(prompt).find((c) => c !== primary); // second colour the owner wrote
-  return { ...n, niche, primary, ...(accent ? { accent } : {}), mode, density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
+  return { ...n, niche, primary, ...(accent ? { accent } : {}), mode, light: lightSeed(prompt), density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
 }
 
 /** Only when the owner cited two colours: the second marks secondary highlights; actions keep the primary. */
@@ -197,7 +198,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 @media(max-width:860px){.nx-commercial .nx-hero{padding-block:var(--sp-7)}.nx-commercial .nx-hero h1{font-size:var(--fs-4)}.nx-commercial .nx-cover{padding:var(--sp-5);min-height:min(380px,55svh)}.nx-commercial .nx-cover::before{background:color-mix(in oklab,var(--nx-bg) 94%,transparent)}.nx-commercial .nx-top{gap:var(--sp-3)}.nx-commercial .nx-top .nx-btn{padding-inline:var(--sp-3)}.nx-commercial .nx-frame-in{grid-template-columns:minmax(0,1fr)}.nx-commercial .nx-frame-side{display:none}.nx-commercial .nx-frame-main{padding:var(--sp-4)}.nx-preview-head{flex-wrap:wrap}.nx-commercial .nx-product-section{padding-block:var(--sp-7)}.nx-commercial .nx-product-section h2,.nx-public-close h2{font-size:var(--fs-3)}.nx-public-close{display:block;padding-block:var(--sp-7)}.nx-public-close .nx-cta{max-width:100%;margin-top:var(--sp-5)}.nx-commercial .nx-cta .nx-btn{flex:1 1 150px}.nx-public-preview>header{flex-wrap:wrap}.nx-commercial .nx-feat{padding:var(--sp-5)}}
 .nx-business-alert{display:inline-flex;align-items:center;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--nx-warning,#d97706);border-radius:var(--r-in);color:var(--nx-text);background:color-mix(in oklab,var(--nx-warning,#d97706) 12%,transparent);font-size:var(--fs-m2);font-weight:600;overflow-wrap:anywhere}.nx-business-body{display:grid;gap:var(--sp-4);padding:var(--sp-5)}.nx-business-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);padding-block:var(--sp-3);border-bottom:1px solid var(--nx-border)}.nx-business-item label{display:flex;align-items:center;gap:var(--sp-3);min-width:0;overflow-wrap:anywhere}.nx-business-item>:first-child{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}.nx-business-item input[type=checkbox]{flex:none;width:20px;min-height:20px;accent-color:var(--nx-primary)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  return { palette: paletteToCss(pal) + altTheme, css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS + SYNTHESIS_STUDIO_CSS + ENTERPRISE_SHELL_CSS + (t.accent ? SECOND_ACCENT_CSS : ""), fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+  return { palette: paletteToCss(pal) + altTheme, css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS + SYNTHESIS_STUDIO_CSS + ENTERPRISE_SHELL_CSS + (t.accent ? SECOND_ACCENT_CSS : "") + lightGrammarCss(t.light ?? lightSeed(t.primary + t.head)), fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);

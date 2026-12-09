@@ -1,3 +1,4 @@
+import { DEPTH_CHECKS } from "./light-grammar";
 /** Manual de Autoridade Executiva (puro): regras de raciocínio que a IA de SaaS segue — não é molde; a IA decide métrica, gráficos e mosaico pelo prompt. */
 export const SAAS_AUTHORITY = `MANUAL DE AUTORIDADE EXECUTIVA (raciocine antes de desenhar; nada aqui é molde fixo):
 1) MÉTRICA MESTRA: leia o pedido e descubra o que move o negócio (dinheiro, ocupação, tempo, conversão, retenção…). Ela é o indicador herói: maior, primeiro, número tabular grande com comparativo "vs período anterior". Os demais indicadores têm peso visual menor — nunca 4 cartões idênticos.
@@ -7,6 +8,7 @@ export const SAAS_AUTHORITY = `MANUAL DE AUTORIDADE EXECUTIVA (raciocine antes d
 5) SUPERFÍCIE E LUZ: fundo com profundidade (nunca branco ou preto chapado), cartões elevados em camadas, bordas 1px de micro-opacidade (~6–8%), cantos consistentes, sombras suaves, rótulos pequenos em caixa alta e cinza fosco, títulos fortes com tracking negativo, números tabulares.
 6) STATUS SEMÂNTICO: estados viram pílulas discretas com ponto luminoso (ok=esmeralda, alerta=âmbar, erro=carmesim, info=cor da marca); dado informativo nunca vira botão chamativo; ações secundárias são discretas (ghost/menu •••).
 7) PALETA DE AUTORIDADE: cor citada no pedido prevalece; sem cor citada, derive do nicho (finanças: azul profundo+esmeralda; operações/logística: ardósia+âmbar; saúde: verde-água sereno; marketing/analytics: violeta+néon; jurídico: grafite+dourado) — tons sóbrios com UM acento calibrado.
-8) VERACIDADE: nunca escreva números, nomes, preços, depoimentos ou dados fora dos marcadores; o núcleo injeta só dados reais.`;
+8) VERACIDADE: nunca escreva números, nomes, preços, depoimentos ou dados fora dos marcadores; o núcleo injeta só dados reais.
+9) LUZ, PROFUNDIDADE E 3D (acabamento de estúdio calculado para ESTE pedido, nunca cena repetida): escolha de que lado vem a luz e mantenha esse lado em tudo — brilho ambiente em gradiente radial atrás do que importa, reflexo de 1px no topo das superfícies, sombra de contato curta + sombra ambiente longa tingida pela cor da marca. Toda luz nasce da cor do pedido (color-mix com transparência), nunca de cinza genérico. A vitrine do produto ganha perspectiva real em CSS (transform: perspective(…) rotateX(…) rotateY(…)) virada para a luz, com reflexo diagonal de vidro; no celular fica reta. Ângulo, inclinação e posição do brilho variam conforme o nicho e o pedido. Proibido: superfície chapada, borda sólida grossa, sombra preta dura, néon em tudo. Antes de responder, confira no seu CSS: ${DEPTH_CHECKS.map((c) => c.label).join("; ")}.`;
 
 export function saasAuthority(): string { return SAAS_AUTHORITY; }

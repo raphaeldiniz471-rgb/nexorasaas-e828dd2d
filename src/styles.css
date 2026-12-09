@@ -1463,3 +1463,60 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
   .nx-auth-brand h1 { font-size: 28px; }
   .nx-auth button.nx-auth-apple { font-size: 18px; }
 }
+
+/* Nexora Talk — sala holográfica. Só apresentação: voz e ações ficam em jarvis.tsx. */
+.nx-talk {
+  --talk-bg: oklch(0.12 0.035 262);
+  --talk-line: color-mix(in oklab, var(--hud-cyan) 24%, transparent);
+  --background: var(--talk-bg);
+  --foreground: oklch(0.96 0.012 250);
+  --muted-foreground: oklch(0.76 0.04 250);
+  --border: var(--talk-line);
+  --input: var(--talk-line);
+  --ring: var(--hud-cyan);
+  position: relative; isolation: isolate; color: var(--foreground);
+  background:
+    radial-gradient(46% 38% at 50% 72%, color-mix(in oklab, var(--hud-blue) 30%, transparent), transparent 72%),
+    radial-gradient(80% 50% at 50% -10%, color-mix(in oklab, var(--hud-blue) 16%, transparent), transparent 65%),
+    var(--talk-bg);
+}
+.nx-talk-room::before { content: ""; position: absolute; inset: 58% -40% -30% -40%; z-index: -1; pointer-events: none; background-image: linear-gradient(var(--talk-line) 1px, transparent 1px), linear-gradient(90deg, var(--talk-line) 1px, transparent 1px); background-size: 56px 56px; transform: perspective(520px) rotateX(64deg); transform-origin: 50% 0%; mask-image: radial-gradient(55% 75% at 50% 25%, oklch(0 0 0), transparent 78%); opacity: .6; }
+.nx-talk-panel { border: 1px solid var(--talk-line); border-radius: 14px; background: linear-gradient(165deg, color-mix(in oklab, var(--hud-blue) 16%, transparent), color-mix(in oklab, var(--talk-bg) 74%, transparent)); backdrop-filter: blur(14px) saturate(140%); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--hud-cyan) 20%, transparent), 0 20px 48px -32px var(--hud-blue); }
+.nx-talk-kicker { font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--hud-cyan); }
+.nx-talk-value { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.nx-talk-stage { position: relative; min-height: 0; }
+.nx-talk-holo { position: absolute; top: 0; left: 50%; height: 185%; aspect-ratio: 3 / 4; translate: -50% 0; cursor: pointer; border-radius: 24px; }
+.nx-talk-holo:focus-visible { outline: 2px solid var(--hud-cyan); outline-offset: -6px; }
+.nx-talk-holo-wrap { position: absolute; inset: 0; overflow: hidden; mix-blend-mode: screen; mask-image: linear-gradient(oklch(0 0 0) 76%, transparent 100%); }
+.nx-talk-figure { user-select: none; transition: filter .5s var(--ease-out-expo); }
+.nx-talk-stage[data-st="speaking"] .nx-talk-figure { filter: brightness(1.2) saturate(1.15); }
+.nx-talk-stage[data-st="listening"] .nx-talk-figure { filter: brightness(1.08); }
+.nx-talk-stage[data-st="error"] .nx-talk-figure { filter: grayscale(.75) brightness(.8); }
+.nx-talk-reactor { position: absolute; left: 47.7%; top: 24.3%; width: 12%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+.nx-talk-reactor i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--hud-cyan); opacity: 0; }
+.nx-talk-reactor i:first-child { animation: nx-talk-breathe 3.6s ease-in-out infinite; }
+.nx-talk-stage[data-st="listening"] .nx-talk-reactor i { animation: nx-talk-ping 1.5s ease-out infinite; }
+.nx-talk-stage[data-st="listening"] .nx-talk-reactor i:nth-child(2) { animation-delay: .5s; }
+.nx-talk-stage[data-st="listening"] .nx-talk-reactor i:nth-child(3) { animation-delay: 1s; }
+.nx-talk-stage[data-st="speaking"] .nx-talk-reactor i { animation: nx-talk-ping .9s ease-out infinite; }
+.nx-talk-stage[data-st="speaking"] .nx-talk-reactor i:nth-child(2) { animation-delay: .3s; }
+.nx-talk-stage[data-st="speaking"] .nx-talk-reactor i:nth-child(3) { animation-delay: .6s; }
+.nx-talk-stage[data-st="processing"] .nx-talk-reactor i:first-child, .nx-talk-stage[data-st="executing"] .nx-talk-reactor i:first-child { inset: -45%; border-style: dashed; opacity: .85; animation: nx-talk-spin 2.4s linear infinite; }
+@keyframes nx-talk-breathe { 0%, 100% { transform: scale(1.05); opacity: .2; } 50% { transform: scale(1.5); opacity: .6; } }
+@keyframes nx-talk-ping { from { transform: scale(.9); opacity: .9; } to { transform: scale(3); opacity: 0; } }
+@keyframes nx-talk-spin { to { rotate: 360deg; } }
+.nx-talk-bubble { border: 1px solid var(--talk-line); border-radius: 14px 14px 14px 4px; background: color-mix(in oklab, var(--talk-bg) 78%, transparent); backdrop-filter: blur(12px); }
+.nx-talk-mic { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--hud-button-gradient); box-shadow: 0 0 0 1px color-mix(in oklab, var(--hud-cyan) 40%, transparent), 0 0 24px -4px var(--hud-blue); transition: transform .2s var(--ease-out-expo); }
+.nx-talk-mic:active { transform: scale(.94); }
+.nx-talk-mic[data-live="true"] { box-shadow: 0 0 0 2px var(--hud-cyan), 0 0 32px -2px var(--hud-cyan); }
+.nx-talk-chip { flex-shrink: 0; border: 1px solid var(--talk-line); border-radius: 999px; padding: 6px 12px; font-size: 12px; white-space: nowrap; color: var(--muted-foreground); background: color-mix(in oklab, var(--talk-bg) 70%, transparent); transition: color .2s, border-color .2s; }
+.nx-talk-chip:hover, .nx-talk-chip:focus-visible { color: var(--foreground); border-color: var(--hud-cyan); }
+.nx-talk-scroll { scrollbar-width: none; }
+.nx-talk-scroll::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) {
+  .nx-talk-holo-wrap { mask-image: none; }
+  .nx-talk-holo { top: auto; bottom: 0; height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-talk .nx-talk-stage[data-st] .nx-talk-reactor i { animation: none; opacity: .5; transform: scale(1.3); }
+}

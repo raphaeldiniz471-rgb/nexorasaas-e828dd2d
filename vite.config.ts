@@ -23,6 +23,8 @@ export default defineConfig({
   // A ordem padrao do Vite resolve ".js" ANTES de ".ts": artefatos .js obsoletos
   // em src/lib estavam sequestrando os modulos TypeScript reais em runtime.
   vite: {
+    // Workers que carregam módulos sob demanda (QuickJS, planilhas) só compilam em formato de módulo.
+    worker: { format: "es" },
     resolve: {
       extensions: [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".json"],
       alias: {

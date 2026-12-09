@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Maximize2, X } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { endpointDelay } from "@/lib/jarvis/endpoint";
+import { resolveNav } from "@/lib/jarvis/nav";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
 
@@ -15,6 +16,7 @@ export const TALK_CONV = "nx-talk-conv";
 export function MiniTalk() {
   const path = useRouterState({ select: (r) => r.location.pathname });
   const send = useServerFn(sendAssistantMessage);
+  const navigate = useNavigate();
   const [on, setOn] = useState(false);
   const [st, setSt] = useState<St>("off");
   const [heard, setHeard] = useState("");
@@ -22,7 +24,8 @@ export function MiniTalk() {
   const rec = useRef<any>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => { try { setOn(sessionStorage.getItem(TALK_BG) === "1"); } catch {} }, [path]);
-  const onJarvis = path.startsWith("/jarvis");
+  // Só a sala principal tem voz própria; testes e integrações usam o mini-orbe.
+  const onJarvis = path === "/jarvis";
   useEffect(() => { if (onJarvis) halt(); }, [onJarvis]);
   useEffect(() => () => halt(), []);
 
@@ -42,6 +45,8 @@ export function MiniTalk() {
 
   const ask = async (q: string) => {
     setSt("processing");
+    const nav = resolveNav(q);
+    if (nav) { void navigate({ to: nav.to }); if (live.current) await say(`Indo para ${nav.label}.`); return; }
     try {
       let conv: string | null = null; try { conv = sessionStorage.getItem(TALK_CONV); } catch {}
       const r: any = await send({ data: { conversationId: conv, message: q, voiceMode: true } });

@@ -1,0 +1,1 @@
+- Nexora Talk presentation is scoped by `.nx-talk`; `components/talk/talk-room.tsx` panels read only real account data, and spoken/typed navigation resolves in pure `nav.ts`, shared by the room, the mini-orb and `/jarvis/testes` — one route map, no invented metrics, voice logic untouched by visual changes.

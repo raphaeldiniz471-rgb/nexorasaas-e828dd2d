@@ -1,9 +1,9 @@
 import { endpointDelay } from "@/lib/jarvis/endpoint";
-import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay } from "lucide-react";
+import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay, Mic, SendHorizontal, FlaskConical } from "lucide-react";
 import { sendAssistantMessage, listMemories } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
@@ -11,10 +11,9 @@ import { soraSpeak } from "@/lib/jarvis/tts.functions";
 import { findMusic } from "@/lib/jarvis/music.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { splitCommands, closingLine, isRestCommand } from "@/lib/jarvis/multi-intent";
+import { resolveNav, type TalkRoute } from "@/lib/jarvis/nav";
+import { Hologram, TalkPanels } from "@/components/talk/talk-room";
 import { supabase } from "@/integrations/supabase/client";
-import orb from "@/assets/sora-orb.png.asset.json";
-import bgLandscape from "@/assets/sora-bg-landscape.png.asset.json";
-import bgPortrait from "@/assets/sora-bg-portrait.jpg";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -32,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/jarvis")({
 type St = "idle" | "listening" | "processing" | "speaking" | "executing" | "done" | "error";
 const LABEL: Record<St, string> = { idle: "Em espera", listening: "Ouvindo", processing: "Processando", speaking: "Falando", executing: "Executando", done: "Concluído", error: "Erro" };
 type Msg = { role: "user" | "jarvis"; text: string };
+const CHIPS = ["Analise meu negócio", "Vai para o ambiente de testes", "Abre o financeiro", "Toca uma música de foco"];
 
 // Falha ao abrir (geralmente versão antiga em cache após atualização): recarrega sozinho 1x.
 const RELOAD_KEY = "nx-talk-reload";
@@ -64,6 +64,8 @@ function TalkError({ error }: { error: unknown }) {
 
 function Jarvis() {
   const send = useServerFn(sendAssistantMessage);
+  const navigate = useNavigate();
+  const navRef = useRef<TalkRoute["to"] | null>(null);
   const tts = useServerFn(soraSpeak);
   const hydrated = useHydrated();
   const adminFn = useServerFn(jarvisIsAdmin);
@@ -188,12 +190,16 @@ function Jarvis() {
       replies.push(parts.length > 1 ? `${i + 1}: ${out}` : out);
     }
     const reply = replies.join(" ");
+    // Navegação pedida: a tela troca na hora e a confirmação termina de ser falada no caminho.
+    if (navRef.current) { const to = navRef.current; navRef.current = null; autoListen.current = false; speak(reply); void navigate({ to }); return; }
     const close = closingLine(nameRef.current, reply);
     autoListen.current = true;
     speak(close ? `${reply} ${close}` : reply);
   };
   const runOne = async (text: string): Promise<string> => {
     const low = text.toLowerCase();
+    const nav = resolveNav(text);
+    if (nav) { if (nav.to === "/jarvis") return "Já estamos na sala de comando."; navRef.current = nav.to; return `Indo para ${nav.label}.`; }
     if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); setFull(false); return "Música parada."; }
     if (/\b(sai|sair|fecha|tira|minimiza)\w*\b.*\btela cheia\b|\bminimiza\w*\b/.test(low)) { setFull(false); setDemo((d) => d && { ...d, big: false }); return "Saí da tela cheia."; }
     if (/\btela cheia\b|\b(amplia|expande|aumenta)\w*\b.*\b(v[ií]deo|player|m[uú]sica|tela)\b/.test(low)) {
@@ -268,7 +274,7 @@ function Jarvis() {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o Nexora Talk." }]); }
     };
     r.onend = () => { if (!sent) fire(); };
-    recRef.current = { stop: fire, state: "recording", native: r };
+    recRef.current = { stop: fire, cancel: () => { sent = true; clearTimeout(timer); try { r.abort(); } catch {} }, state: "recording", native: r };
     setSt("listening"); r.start();
   };
   const listen = async () => {
@@ -333,40 +339,70 @@ function Jarvis() {
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
   // Ducking: música abaixa quando ele ouve ou fala.
   useEffect(() => { if (music) ytVol(st === "listening" || st === "speaking" ? 15 : 70); }, [st, music]);
+  // Texto digitado ou atalho: encerra a escuta sem enviar o que foi ouvido e manda só o texto.
+  const quiet = () => { autoListen.current = false; recRef.current?.cancel?.(); recRef.current = null; runRef.current++; try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} };
+  const sendText = (t: string) => { if (!t.trim()) return; quiet(); void ask(t); };
+  // Ao sair da sala o microfone fecha; a fala em curso termina sozinha.
+  useEffect(() => () => { autoListen.current = false; recRef.current?.cancel?.(); }, []);
+  const hasVoice = typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  const lastReply = [...msgs].reverse().find((m) => m.role === "jarvis")?.text.replace(/[#*_`>|]/g, "").trim();
   const tapOrb = () => { if (active && st !== "listening") { autoListen.current = false; return stop(); } autoListen.current = true; active ? stop() : listen(); };
 
+  const stText = st === "listening" ? "OUVINDO…" : st === "processing" ? "PENSANDO…" : st === "executing" ? "EXECUTANDO…" : st === "speaking" ? "FALANDO…" : LABEL[st].toUpperCase();
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <img src={bgPortrait} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center portrait:block" />
-      <img src={bgLandscape.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center landscape:block" />
-      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-4">
-        <Link to="/assistente" className="flex items-center gap-1.5 rounded-full border border-border bg-background/45 px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:text-foreground justify-self-start"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
-        <span className="text-gradient-brand whitespace-nowrap font-display text-xs font-semibold tracking-[0.18em]">NEXORA TALK</span>
-        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="justify-self-end rounded-full border border-border bg-background/45 p-2 backdrop-blur-md hover:text-primary"><Plug className="h-4 w-4" /></Link> : <span />}
+    <div className="nx-hud nx-talk nx-talk-room grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+      <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-3 md:px-4">
+        <Link to="/assistente" className="flex items-center gap-1.5 justify-self-start rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground backdrop-blur-md hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
+        <h1 className="nx-hud-accent whitespace-nowrap font-display text-xs font-semibold tracking-[0.18em]">NEXORA TALK</h1>
+        <div className="flex items-center gap-2 justify-self-end">
+          <Link to="/jarvis/testes" aria-label="Ambiente de testes" title="Ambiente de testes" className="rounded-full border border-border p-2 text-muted-foreground backdrop-blur-md hover:text-primary"><FlaskConical className="h-4 w-4" /></Link>
+          {(isAdmin.data as any)?.admin && <Link to="/jarvis/integracoes" aria-label="APIs e integrações" title="APIs e integrações" className="rounded-full border border-border p-2 text-muted-foreground backdrop-blur-md hover:text-primary"><Plug className="h-4 w-4" /></Link>}
+        </div>
       </header>
 
-      {/* Orbe no centro do portal do fundo (49% em pé, 42% deitado). */}
-      <div className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 portrait:top-[49.5%] landscape:top-[42%]">
-        <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com o Nexora Talk"} className={`relative block aspect-square rounded-full transition-transform portrait:w-[min(62vw,34vh)] landscape:w-[min(30vw,38vh)] ${active ? "animate-pulse scale-105" : ""}`}>
-          <img src={orb.url} alt="Nexora Talk" className={`h-full w-full rounded-full object-cover ${st === "error" ? "opacity-60" : ""}`} />
-        </button>
-        {/* HUD: anéis por estado (ouvindo / processando / falando). */}
-        <span aria-hidden className={`pointer-events-none absolute -inset-3 rounded-full border-2 transition-all duration-500 ${st === "listening" ? "border-primary animate-ping opacity-60" : st === "processing" || st === "executing" ? "border-dashed border-accent animate-spin [animation-duration:3s] opacity-80" : st === "speaking" ? "border-primary/70 animate-pulse" : st === "error" ? "border-destructive opacity-70" : "border-transparent"}`} />
-        {st === "speaking" && <span aria-hidden className="pointer-events-none absolute -inset-7 rounded-full border border-primary/40 animate-ping [animation-duration:1.6s]" />}
-      </div>
+      <main className="relative grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-2 pt-2 md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:grid-rows-1 md:gap-4 md:px-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,300px)]">
+        <section data-st={st} aria-label="Nexora Talk" className="nx-talk-stage order-1 lg:order-2">
+          <Hologram label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com o Nexora Talk"} onTap={tapOrb} />
+          <div className="pointer-events-none absolute inset-x-0 bottom-1 z-10 flex flex-col items-center gap-2 px-4 md:bottom-4">
+            <span className={`flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-semibold tracking-[0.12em] backdrop-blur ${st === "error" ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-border bg-background/60 text-primary"}`}>
+              <span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : st === "processing" || st === "executing" ? "bg-accent animate-bounce" : st === "speaking" ? "bg-primary animate-ping" : st === "error" ? "bg-destructive" : "bg-muted-foreground"}`} />
+              {stText}
+            </span>
+            <p aria-live="polite" className="nx-talk-bubble max-w-md px-3 py-1.5 text-center text-xs leading-relaxed text-foreground/90 line-clamp-2 md:text-sm md:line-clamp-4">
+              {lastReply || (hasVoice ? "Toque no holograma ou no microfone para falar." : "Este navegador não reconhece voz. Escreva seu pedido abaixo.")}
+            </p>
+          </div>
+        </section>
+        <TalkPanels enabled={hydrated} task={task} stateLabel={LABEL[st]} voice={hasVoice} />
+      </main>
 
-      {/* Status e transcrição ao vivo. */}
-      <div className="absolute inset-x-0 z-10 flex flex-col items-center gap-2 px-6 portrait:top-[72%] landscape:top-[70%]">
-        <span aria-live="polite" className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold tracking-[0.12em] backdrop-blur ${st === "error" ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-primary/40 bg-background/55 text-primary shadow-[var(--shadow-surface)]"}`}>
-          <span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : st === "processing" || st === "executing" ? "bg-accent animate-bounce" : st === "speaking" ? "bg-primary animate-ping" : st === "error" ? "bg-destructive" : "bg-muted-foreground"}`} />
-          {st === "listening" ? "OUVINDO…" : st === "processing" ? "PENSANDO…" : st === "executing" ? "EXECUTANDO…" : st === "speaking" ? "FALANDO…" : LABEL[st].toUpperCase()}
-        </span>
-        {st === "idle" && <p className="rounded-full bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">Toque no orbe para falar</p>}
-        {st === "listening" && input && <p className="max-w-md text-center text-sm text-foreground/90 drop-shadow">“{input}”</p>}
-      </div>
+      <footer className="relative z-10 mx-auto w-full max-w-3xl px-3 pb-3 pt-2 md:pb-5">
+        {music && (
+          <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "relative mx-auto mb-2 max-w-md items-center gap-3 glass-panel rounded-2xl p-2"}`}>
+            {full && <div className="mb-2 flex items-center gap-2 text-sm text-white"><Music2 className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{music.title}</span><span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : "bg-white/40"}`} /><span className="text-xs text-white/70">{st === "listening" ? "Ouvindo" : "Pronto"}</span></div>}
+            <iframe ref={ytRef} title="Player" className={full ? "w-full flex-1 rounded-lg" : "h-12 w-20 shrink-0 rounded"} src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media; fullscreen" onLoad={() => ytVol(70)} />
+            <div className={full ? "mt-2 flex items-center justify-center gap-6 text-white" : "contents"}>
+              {!full && <Music2 className="h-4 w-4 shrink-0 text-primary" />}
+              {!full && <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>}
+              <button onClick={() => ytCmd("pauseVideo")} className="text-xs opacity-80">Pausar</button>
+              <button onClick={() => ytCmd("playVideo")} className="text-xs opacity-80">Tocar</button>
+              <button onClick={() => setFull(!full)} aria-label={full ? "Sair da tela cheia" : "Tela cheia"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+              <button onClick={() => { setMusic(null); setFull(false); }} aria-label="Fechar player"><X className="h-4 w-4 opacity-80" /></button>
+            </div>
+          </div>
+        )}
+        <div className="nx-talk-scroll -mx-3 mb-2 flex gap-2 overflow-x-auto px-3 md:justify-center">
+          {CHIPS.map((c) => <button key={c} type="button" className="nx-talk-chip" onClick={() => sendText(c)}>{c}</button>)}
+        </div>
+        <form className="nx-talk-panel flex items-center gap-2 p-1.5" onSubmit={(e) => { e.preventDefault(); sendText(input); }}>
+          <button type="button" onClick={tapOrb} data-live={st === "listening"} aria-label={st === "listening" ? "Parar de ouvir e enviar" : active ? "Interromper" : "Ativar microfone"} className="nx-talk-mic"><Mic className="h-5 w-5 text-white" /></button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} onFocus={() => { if (recRef.current) { quiet(); setSt("idle"); } }} aria-label="Mensagem para o Nexora Talk" placeholder="Fale ou escreva para o Nexora Talk…" autoComplete="off" className="min-w-0 flex-1 bg-transparent px-1 text-sm outline-hidden placeholder:text-muted-foreground" />
+          <button type="submit" disabled={!input.trim()} aria-label="Enviar" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-primary transition-opacity disabled:opacity-40"><SendHorizontal className="h-5 w-5" /></button>
+        </form>
+      </footer>
 
       {task && (
-        <div className="absolute right-3 top-16 z-20 w-[min(88vw,300px)] glass-panel rounded-2xl p-3 text-sm">
+        <div className="absolute right-3 top-16 z-20 w-[min(88vw,300px)] glass-panel rounded-2xl p-3 text-sm md:hidden">
           <div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4 text-primary" />Gerando {task.kind}</span><button onClick={() => setTask(null)} aria-label="Fechar"><X className="h-4 w-4 text-muted-foreground" /></button></div>
           <ul className="space-y-1.5">
             {task.steps.map((s, i) => <li key={s} className={`flex items-center gap-2 ${i > task.step ? "text-muted-foreground/60" : ""}`}>{i < task.step || task.done ? <CheckCircle2 className="h-4 w-4 text-primary" /> : i === task.step ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : <span className="h-4 w-4 rounded-full border border-border" />}{s}</li>)}
@@ -376,7 +412,7 @@ function Jarvis() {
       )}
 
       {demo && (
-        <div className={`glass-panel z-30 flex flex-col overflow-hidden transition-all ${demo.big ? "fixed inset-0" : "absolute bottom-24 left-3 h-[min(55vh,440px)] w-[min(92vw,420px)] rounded-xl"}`}>
+        <div className={`glass-panel z-30 flex flex-col overflow-hidden transition-all ${demo.big ? "fixed inset-0" : "absolute bottom-36 left-3 h-[min(50vh,440px)] w-[min(92vw,420px)] rounded-xl"}`}>
           <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-sm">
             <MonitorPlay className="h-4 w-4 shrink-0 text-primary" />
             <span className="min-w-0 flex-1 truncate font-semibold">Demonstração: {demo.title}</span>
@@ -386,24 +422,6 @@ function Jarvis() {
           <iframe title="Demonstração" src={demo.url} className="w-full flex-1 bg-background" />
         </div>
       )}
-
-      {music && (
-        <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "absolute inset-x-3 bottom-4 mx-auto max-w-md items-center gap-3 glass-panel rounded-2xl p-2"}`}>
-          {full && <div className="mb-2 flex items-center gap-2 text-sm text-white"><Music2 className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{music.title}</span><span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : "bg-white/40"}`} /><span className="text-xs text-white/70">{st === "listening" ? "Ouvindo" : "Pronto"}</span></div>}
-          <iframe ref={ytRef} title="Player" className={full ? "w-full flex-1 rounded-lg" : "h-12 w-20 shrink-0 rounded"} src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media; fullscreen" onLoad={() => ytVol(70)} />
-          <div className={full ? "mt-2 flex items-center justify-center gap-6 text-white" : "contents"}>
-            {!full && <Music2 className="h-4 w-4 shrink-0 text-primary" />}
-            {!full && <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>}
-            <button onClick={() => ytCmd("pauseVideo")} className="text-xs opacity-80">Pausar</button>
-            <button onClick={() => ytCmd("playVideo")} className="text-xs opacity-80">Tocar</button>
-            <button onClick={() => setFull(!full)} aria-label={full ? "Sair da tela cheia" : "Tela cheia"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
-            <button onClick={() => { setMusic(null); setFull(false); }} aria-label="Fechar player"><X className="h-4 w-4 opacity-80" /></button>
-          </div>
-        </div>
-      )}
-
-      {/* Mensagens invisíveis: conversa fica só gravada no histórico; tela limpa. */}
-      <div ref={endRef} className="sr-only" aria-live="polite">{msgs[msgs.length - 1]?.text ?? ""}</div>
     </div>
   );
 }

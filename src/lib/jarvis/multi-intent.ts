@@ -1,6 +1,6 @@
 // Fase 1 do Jarvis (puro): divide pedidos encadeados em tarefas na ordem falada
 // e fecha cada entrega oferecendo mais ajuda pelo nome preferido.
-const VERB = "(?:cria|crie|criar|gera|gere|gerar|toca|toque|tocar|coloca|coloque|bota|p[oõ]e|manda|mande|envia|envie|faz|fa[cç]a|abre|abra|lembra|lembre|pesquisa|pesquise|procura|procure|marca|marque|agenda|agende|salva|salve|anota|anote|me fala|me diz|explica|explique|para|pausa)";
+const VERB = "(?:cria|crie|criar|gera|gere|gerar|toca|toque|tocar|coloca|coloque|bota|p[oõ]e|manda|mande|envia|envie|faz|fa[cç]a|abre|abra|lembra|lembre|pesquisa|pesquise|procura|procure|marca|marque|agenda|agende|salva|salve|anota|anote|me fala|me diz|explica|explique|para|pausa|vai p(?:a)?r[ao]|me leva|volta p(?:a)?r[ao])";
 const SEP = new RegExp(`\\s*(?:[;]|,?\\s+(?:e\\s+)?(?:depois|em seguida|logo ap[oó]s|por fim|tamb[eé]m)\\s*,?|,?\\s+e\\s+(?=${VERB}\\b)|,\\s*(?=${VERB}\\b))\\s*`, "i");
 
 /** "toca X, cria um PDF e depois manda..." → ["toca X", "cria um PDF", "manda..."]. Máx. 6. */

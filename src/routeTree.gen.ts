@@ -106,6 +106,7 @@ import { Route as AuthenticatedDocumentosIdRouteImport } from './routes/_authent
 import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
 import { Route as AuthenticatedEstudosIdRouteImport } from './routes/_authenticated/estudos.$id'
 import { Route as AuthenticatedJarvisIntegracoesRouteImport } from './routes/_authenticated/jarvis_.integracoes'
+import { Route as AuthenticatedJarvisTestesRouteImport } from './routes/_authenticated/jarvis_.testes'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
 import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
@@ -687,6 +688,12 @@ const AuthenticatedJarvisIntegracoesRoute =
     path: '/jarvis/integracoes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedJarvisTestesRoute =
+  AuthenticatedJarvisTestesRouteImport.update({
+    id: '/jarvis_/testes',
+    path: '/jarvis/testes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOwnerUserIdRoute =
   AuthenticatedOwnerUserIdRouteImport.update({
     id: '/$userId',
@@ -1201,6 +1208,7 @@ export interface FileRoutesByFullPath {
   '/documentos/$id': typeof AuthenticatedDocumentosIdRoute
   '/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/jarvis/integracoes': typeof AuthenticatedJarvisIntegracoesRoute
+  '/jarvis/testes': typeof AuthenticatedJarvisTestesRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1371,6 +1379,7 @@ export interface FileRoutesByTo {
   '/documentos/$id': typeof AuthenticatedDocumentosIdRoute
   '/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/jarvis/integracoes': typeof AuthenticatedJarvisIntegracoesRoute
+  '/jarvis/testes': typeof AuthenticatedJarvisTestesRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1545,6 +1554,7 @@ export interface FileRoutesById {
   '/_authenticated/documentos/$id': typeof AuthenticatedDocumentosIdRoute
   '/_authenticated/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/_authenticated/jarvis_/integracoes': typeof AuthenticatedJarvisIntegracoesRoute
+  '/_authenticated/jarvis_/testes': typeof AuthenticatedJarvisTestesRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1719,6 +1729,7 @@ export interface FileRouteTypes {
     | '/documentos/$id'
     | '/estudos/$id'
     | '/jarvis/integracoes'
+    | '/jarvis/testes'
     | '/owner/$userId'
     | '/tasks/$taskId'
     | '/tasks/new'
@@ -1889,6 +1900,7 @@ export interface FileRouteTypes {
     | '/documentos/$id'
     | '/estudos/$id'
     | '/jarvis/integracoes'
+    | '/jarvis/testes'
     | '/owner/$userId'
     | '/tasks/$taskId'
     | '/tasks/new'
@@ -2062,6 +2074,7 @@ export interface FileRouteTypes {
     | '/_authenticated/documentos/$id'
     | '/_authenticated/estudos/$id'
     | '/_authenticated/jarvis_/integracoes'
+    | '/_authenticated/jarvis_/testes'
     | '/_authenticated/owner/$userId'
     | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
@@ -2928,6 +2941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedJarvisIntegracoesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/jarvis_/testes': {
+      id: '/_authenticated/jarvis_/testes'
+      path: '/jarvis/testes'
+      fullPath: '/jarvis/testes'
+      preLoaderRoute: typeof AuthenticatedJarvisTestesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/owner/$userId': {
       id: '/_authenticated/owner/$userId'
       path: '/$userId'
@@ -3554,6 +3574,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
   AuthenticatedEstudosIdRoute: typeof AuthenticatedEstudosIdRoute
   AuthenticatedJarvisIntegracoesRoute: typeof AuthenticatedJarvisIntegracoesRoute
+  AuthenticatedJarvisTestesRoute: typeof AuthenticatedJarvisTestesRoute
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
@@ -3611,6 +3632,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,
   AuthenticatedEstudosIdRoute: AuthenticatedEstudosIdRoute,
   AuthenticatedJarvisIntegracoesRoute: AuthenticatedJarvisIntegracoesRoute,
+  AuthenticatedJarvisTestesRoute: AuthenticatedJarvisTestesRoute,
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,

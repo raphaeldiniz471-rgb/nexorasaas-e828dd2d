@@ -35,7 +35,7 @@ export function presentationModel(req: Requirements, screens: Screen[]) {
       : `Organize ${entity.label.toLowerCase()} com ${details}.`;
     const zones = screen.composition?.zones ?? [];
     const view = zones.some((z) => z.content === "stage") ? "studio" : zones.some((z) => z.content === "queue") ? "kanban" : zones.some((z) => z.content === "gallery") ? "cards" : anatomy.view;
-    return [{ entity, screen, anatomy, view, fields, stages: status?.options ?? [], description }];
+    return [{ entity, screen, anatomy, view, fields, stages: status?.options ?? [], flowLabel: status?.label ?? "", description }];
   });
   const metrics = (req.dash ?? []).filter((d) => modules.some((m) => m.entity.slug === d.entity)).map((d) => d.title);
   return { modules, metrics: metrics.length ? metrics.slice(0, 3) : modules.slice(0, 3).map((m) => m.entity.label), flowFirst: modules.some((m) => m.anatomy.view === "kanban" || m.anatomy.view === "timeline") };
@@ -70,7 +70,7 @@ function sampleCell(req: Requirements, e: Entity, f: Field, i: number, seed: num
   const parent = nested ? undefined : req.entities.find((x) => x !== e && (norm(x.label) === l || norm(x.singular) === l)), key = parent?.fields.find((x) => x.type !== "calc");
   if (parent && key) return sampleCell(req, parent, key, i, lightSeed(parent.slug), true);
   if (PERSON.test(l) || (/^nome( completo)?$/.test(l) && PERSON.test(norm(e.label)))) return pick(NAMES);
-  if (f.type === "longtext") return "—";
+  if (f.type === "longtext" && !/^(nome|titulo|descricao)$/.test(l)) return "—";
   return `${/^(nome|titulo|descricao)$/.test(l) ? cap(e.singular) : f.label} ${i + 1}`;
 }
 
@@ -82,8 +82,9 @@ export function sampleRows(req: Requirements, entity: Entity, fields: Field[] = 
 
 /** Copy de reserva quando o dono não escreveu a sua: composta só de cadastros, campos, etapas e indicadores executáveis — sem promessa fora do contrato. */
 export function contextualCopy(prompt: string, req: Requirements, screens: Screen[]) {
-  const { modules } = presentationModel(req, screens), dash = req.dash ?? [], names = modules.slice(0, 3).map((m) => low(m.entity.label));
-  if (!modules.length) return { headline: "", lead: "", pillars: [], steps: [] };
+  // Só um campo rotulado como andamento (status/etapa/situação/fase) conta como fluxo; opções como forma de pagamento não são etapas.
+  const modules = presentationModel(req, screens).modules.map((m) => /\b(status|etapas?|situacao|fase|andamento)\b/.test(norm(m.flowLabel)) ? m : { ...m, stages: [] as string[] }), dash = req.dash ?? [], names = modules.slice(0, 3).map((m) => low(m.entity.label));
+  if (!modules.length) return { headline: "", lead: "", pillars: [], steps: [], close: "" };
   // Etapas de desfecho negativo (cancelado, perdido…) existem no app, mas nunca viram o destino prometido na copy.
   const path = (st: string[]) => st.filter((t) => !/cancel|perdid|recus|rejeit|falt|inativ|atras|desist|reprov|vencid|devolv/i.test(norm(t)));
   const flow = modules.find((m) => path(m.stages).length >= 2), ends = (m: typeof flow) => { const st = path(m?.stages ?? []); return [low(st[0] ?? ""), low(st[st.length - 1] ?? "")] as const; };
@@ -106,5 +107,5 @@ export function contextualCopy(prompt: string, req: Requirements, screens: Scree
   const pick = lightSeed(prompt) % frames.length, panel = shown.length ? ` e acompanhe ${list(shown)} no painel` : "";
   // O subtítulo nunca repete o título: lista ↔ fluxo se alternam; sem fluxo, descreve o primeiro cadastro.
   const lead = pick === 2 ? `Cadastre ${list(names)}${panel}.` : flow ? `Avance cada ${low(flow.entity.singular)} de ${ends(flow)[0]} até ${ends(flow)[1]}${panel}.` : `${(pillars[0]?.text ?? "").replace(/\.$/, "")}${panel && !/no painel/.test(pillars[0]?.text ?? "") ? panel : ""}.`;
-  return { headline: frames[pick] ?? "", lead, pillars, steps };
+  return { headline: frames[pick] ?? "", lead, pillars, steps, close: `Comece cadastrando ${list(names.slice(0, 2))}` };
 }

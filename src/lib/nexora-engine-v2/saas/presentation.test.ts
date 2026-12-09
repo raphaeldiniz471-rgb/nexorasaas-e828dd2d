@@ -145,3 +145,34 @@ describe("Apresentação comercial · copy contextual e exemplos da vitrine", ()
     expect(required(c.pillars.find((x) => x.entity === "agendamentos")).text).toContain("de marcado até atendido");
   });
 });
+
+describe("Apresentação comercial · módulos abertos, como funciona e rodapé", () => {
+  const page = (p = bare) => { const f = fixture(p); return { ...f, pub: required(new JSDOM(f.html).window.document.getElementById("s-sobre")) }; };
+  it("mostra todos os módulos abertos, sem abas recolhidas nem traços vazios", () => {
+    const { pub } = page();
+    expect(pub.querySelectorAll("details").length).toBe(0);
+    expect(pub.querySelectorAll(".nx-module").length).toBe(3);
+    expect(pub.querySelectorAll(".nx-module .nx-module-view").length).toBe(3);
+    expect(required(pub.querySelector(".nx-public-modules")).textContent).not.toContain("—");
+  });
+  it("como funciona mostra exatamente os passos gerados do contrato", () => {
+    const { plan, pub } = page();
+    const steps = contextualCopy(bare, plan.requirements, plan.semantic.screens).steps;
+    expect(steps.length).toBe(3);
+    expect([...pub.querySelectorAll(".nx-public-flow > li h3")].map((h) => h.textContent)).toEqual(steps.map((s) => s.title));
+  });
+  it("fechamento e rodapé não repetem a marca nem o título do topo", () => {
+    const { pub } = page();
+    const brand = required(pub.querySelector(".nx-hero h1")).textContent, close = required(pub.querySelector(".nx-public-close h2")).textContent;
+    expect(close).not.toBe(brand);
+    expect(close).not.toBe(required(pub.querySelector(".nx-hero h2")).textContent);
+    expect(pub.querySelectorAll(".nx-public-footer [data-nx-brand]").length).toBe(1);
+    expect(pub.querySelectorAll(".nx-public-footer .nx-brand, .nx-public-footer .nx-btn").length).toBe(0);
+  });
+  it("opções que não são andamento (forma de pagamento) nunca viram etapa na copy", () => {
+    const p = `${bare}\nCaixa (Descrição, Valor R$, Forma de pagamento: Pix/Cartão/Dinheiro).`;
+    const { plan } = page(p);
+    const pillar = required(contextualCopy(p, plan.requirements, plan.semantic.screens).pillars.find((x) => x.entity === "caixa"));
+    expect(`${pillar.title} ${pillar.text}`).not.toMatch(/avance|etapa/i);
+  });
+});

@@ -80,32 +80,49 @@ export function sampleRows(req: Requirements, entity: Entity, fields: Field[] = 
   return Array.from({ length: n }, (_, i) => fields.map((f) => sampleCell(req, entity, f, i, seed)));
 }
 
-/** Copy de reserva quando o dono não escreveu a sua: composta só de cadastros, campos, etapas e indicadores executáveis — sem promessa fora do contrato. */
+/** Copy comercial quando o dono não escreveu a sua: fala do resultado de cada função executável (cadastro, etapa, valor, painel) — nunca de função fora do contrato; frases sem artigo de gênero. */
 export function contextualCopy(prompt: string, req: Requirements, screens: Screen[]) {
   // Só um campo rotulado como andamento (status/etapa/situação/fase) conta como fluxo; opções como forma de pagamento não são etapas.
   const modules = presentationModel(req, screens).modules.map((m) => /\b(status|etapas?|situacao|fase|andamento)\b/.test(norm(m.flowLabel)) ? m : { ...m, stages: [] as string[] }), dash = req.dash ?? [], names = modules.slice(0, 3).map((m) => low(m.entity.label));
-  if (!modules.length) return { headline: "", lead: "", pillars: [], steps: [], close: "" };
+  if (!modules.length) return { eyebrow: "", headline: "", mark: "", lead: "", pillars: [], section: { title: "", mark: "" }, steps: [], close: "", closeText: "" };
   // Etapas de desfecho negativo (cancelado, perdido…) existem no app, mas nunca viram o destino prometido na copy.
   const path = (st: string[]) => st.filter((t) => !/cancel|perdid|recus|rejeit|falt|inativ|atras|desist|reprov|vencid|devolv/i.test(norm(t)));
   const flow = modules.find((m) => path(m.stages).length >= 2), ends = (m: typeof flow) => { const st = path(m?.stages ?? []); return [low(st[0] ?? ""), low(st[st.length - 1] ?? "")] as const; };
-  const frames = [`${cap(list(names))} em um só lugar`, `${cap(list(names))} sob controle`, ...(flow ? [`Acompanhe cada ${low(flow.entity.singular)} de ${ends(flow)[0]} a ${ends(flow)[1]}`] : [])];
+  const bare = (l: string) => low(l).replace(/\s*r\$\s*/gi, " ").trim(), seed = lightSeed(prompt);
+  const cash = modules.find((m) => m !== flow && m.fields.some((f) => f.type === "money"));
   const shown = dash.filter((d) => modules.some((m) => m.entity.slug === d.entity)).map((d) => low(d.title)).slice(0, 2);
-  const pillars = modules.slice(0, 6).map((m) => {
-    const label = m.entity.label, money = m.fields.find((f) => f.type === "money"), dated = m.anatomy.view === "timeline", staged = path(m.stages).length >= 2;
-    const mine = dash.filter((d) => d.entity === m.entity.slug);
-    const panel = money && mine.some((d) => d.kind === "sum_money") ? ` e veja o total de ${low(money.label)} no painel` : mine.some((d) => d.kind !== "sum_money") ? " e veja a contagem por etapa no painel" : "";
-    return { entity: m.entity.slug, title: staged ? `${label} por etapa` : dated ? `${label} por data` : money ? `${label} com valores` : `Cadastro de ${low(label)}`,
-      text: `Registre ${list(m.fields.slice(0, 3).map((f) => low(f.label)))}${staged ? `, avance cada ${low(m.entity.singular)} de ${ends(m)[0]} até ${ends(m)[1]}` : ""}${panel}.` };
+  const pillars = modules.slice(0, 6).map((m, i) => {
+    const label = m.entity.label, one = low(m.entity.singular), money = m.fields.find((f) => f.type === "money"), dated = m.anatomy.view === "timeline", staged = path(m.stages).length >= 2;
+    const mine = dash.filter((d) => d.entity === m.entity.slug), sum = !!money && mine.some((d) => d.kind === "sum_money"), counted = mine.some((d) => d.kind !== "sum_money");
+    const fs3 = list(m.fields.slice(0, 3).map((f) => bare(f.label))), fs2 = list(m.fields.slice(0, 2).map((f) => bare(f.label))), alt = (seed + i) % 2;
+    const person = PERSON.test(norm(label)), [a, b] = ends(m);
+    if (staged) return { entity: m.entity.slug, tag: `${label} por etapa`, short: `De ${a} a ${b}, com cada etapa à vista.`, title: alt ? "Cada etapa à vista" : "Nada parado sem você ver",
+      text: `Cada ${one} avança de ${a} até ${b}, e você vê na hora o que ainda está pendente${counted ? ", com a contagem por etapa no painel" : ""}.` };
+    if (dated) return { entity: m.entity.slug, tag: `${label} por data`, short: "Tudo em ordem de data.", title: "Tudo em ordem de data", text: `Registre ${fs3} e consulte cada ${one} na ordem em que aconteceu.` };
+    if (money) return { entity: m.entity.slug, tag: `${label} com valores`, short: `${cap(fs2)} em cada registro.`, title: sum ? `Total de ${bare(money.label)} sempre à vista` : `${cap(bare(money.label))} de cada ${one}, sem planilha`,
+      text: `Registre ${fs3} em segundos${sum ? ` e veja o total de ${bare(money.label)} somado no painel` : ""}.` };
+    return { entity: m.entity.slug, tag: `Cadastro de ${low(label)}`, short: `${cap(fs3)} na mesma ficha.`, title: person ? `Cada ${one} com a ficha completa` : `Cadastro de ${low(label)} sempre à mão`,
+      text: person ? `${cap(fs3)} ficam guardados em um só lugar, sem caderno nem conversa antiga para procurar.` : `Registre ${fs3} de cada ${one} e encontre tudo na lista.` };
   });
+  // Títulos: resultado primeiro; o trecho em destaque (mark) é o que a página pinta com a cor da marca.
+  const frames: { headline: string; mark: string }[] = [
+    ...(flow && cash ? [{ headline: `${cap(low(flow.entity.label))} em dia, ${low(cash.entity.label)} sem planilha`, mark: "sem planilha" }] : []),
+    ...(flow ? [{ headline: `Acompanhe cada ${low(flow.entity.singular)} de ${ends(flow)[0]} a ${ends(flow)[1]}`, mark: `de ${ends(flow)[0]} a ${ends(flow)[1]}` }] : []),
+    { headline: `${cap(list(names))} em um só lugar`, mark: "em um só lugar" },
+    ...(flow ? [] : [{ headline: `${cap(list(names))} sob controle`, mark: "sob controle" }]),
+  ];
+  const frame = frames[seed % frames.length] ?? { headline: "", mark: "" }, panel = shown.length ? ` e acompanhe ${list(shown)} no painel` : "";
+  // O subtítulo nunca repete o título: se o título fala do fluxo, o subtítulo fala dos cadastros, e o contrário.
+  const lead = /^Acompanhe/.test(frame.headline) || !flow ? `Cadastre ${list(names)}${panel}. Tudo na mesma conta, sem planilha nem caderno.` : `Acompanhe cada ${low(flow.entity.singular)} de ${ends(flow)[0]} até ${ends(flow)[1]}${panel}. Tudo na mesma conta.`;
   const steps = [
-    ...(screens.some((s) => s.kind === "auth") ? [{ title: "Crie sua conta", text: "Acesso com e-mail e senha." }] : []),
-    { title: `Cadastre ${list(names.slice(0, 2))}`, text: `Preencha ${list((modules[0]?.fields ?? []).slice(0, 3).map((f) => low(f.label)))}.` },
+    ...(screens.some((s) => s.kind === "auth") ? [{ title: "Crie sua conta", text: "Só e-mail e senha para entrar." }] : []),
+    { title: `Cadastre ${list(names.slice(0, 2))}`, text: `Comece por ${list((modules[0]?.fields ?? []).slice(0, 3).map((f) => bare(f.label)))}.` },
     shown.length ? { title: "Acompanhe pelo painel", text: `${cap(list(shown))}, calculados dos seus registros.` }
-      : flow ? { title: `Avance cada ${low(flow.entity.singular)}`, text: `${flow.stages.join(" → ")}.` }
+      : flow ? { title: `Avance cada ${low(flow.entity.singular)}`, text: `${path(flow.stages).join(" → ")}.` }
       : { title: `Consulte ${list(names)}`, text: "Cada registro salvo aparece na lista da sua conta." },
   ];
-  const pick = lightSeed(prompt) % frames.length, panel = shown.length ? ` e acompanhe ${list(shown)} no painel` : "";
-  // O subtítulo nunca repete o título: lista ↔ fluxo se alternam; sem fluxo, descreve o primeiro cadastro.
-  const lead = pick === 2 ? `Cadastre ${list(names)}${panel}.` : flow ? `Avance cada ${low(flow.entity.singular)} de ${ends(flow)[0]} até ${ends(flow)[1]}${panel}.` : `${(pillars[0]?.text ?? "").replace(/\.$/, "")}${panel && !/no painel/.test(pillars[0]?.text ?? "") ? panel : ""}.`;
-  return { headline: frames[pick] ?? "", lead, pillars, steps, close: `Comece cadastrando ${list(names.slice(0, 2))}` };
+  const count = ["", "Um módulo", "Dois módulos", "Três módulos", "Quatro módulos", "Cinco módulos", "Seis módulos"][modules.length] ?? `${modules.length} módulos`;
+  return { eyebrow: `Gestão de ${list(names.slice(0, 2))}`, headline: frame.headline, mark: frame.mark, lead, pillars,
+    section: modules.length > 1 ? { title: `${count}, uma só conta`, mark: "uma só conta" } : { title: `${cap(names[0] ?? "")} em uma só conta`, mark: "uma só conta" },
+    steps, close: `Comece hoje a organizar ${list(names.slice(0, 2))}`, closeText: "Crie sua conta e faça o primeiro cadastro agora." };
 }

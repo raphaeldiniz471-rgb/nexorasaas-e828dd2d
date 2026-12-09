@@ -111,7 +111,7 @@ describe("Apresentação comercial · copy contextual e exemplos da vitrine", ()
     const { plan, html } = fixture(bare);
     const c = contextualCopy(bare, plan.requirements, plan.semantic.screens);
     const allowed = new Set(plan.requirements.entities.flatMap((e) => [e.label, e.singular, ...e.fields.flatMap((f) => [f.label, ...(f.options ?? [])])]).join(" ").toLocaleLowerCase("pt-BR").split(/[^\p{L}$]+/u));
-    const fixed = new Set("acompanhe cada de a até e em um só lugar sob controle cadastro cadastre registre avance por etapa data com valores crie sua conta acesso mail senha preencha consulte".split(" "));
+    const fixed = new Set("acompanhe cada de a até e em um só lugar sob controle cadastro cadastre registre avance por etapa data com valores crie sua conta acesso mail senha preencha consulte dia sem planilha nem caderno tudo na mesma hoje organizar comece só para entrar vê hora o que ainda está pendente você nada parado ordem ficha completa ficam guardados conversa antiga procurar sempre à mão vista encontre lista segundos total registro aconteceu módulo gestão avança".split(" "));
     const words = [c.headline, c.lead, ...c.pillars.flatMap((p) => [p.title, p.text]), ...c.steps.flatMap((p) => [p.title, p.text])].join(" ").toLocaleLowerCase("pt-BR").split(/[^\p{L}$]+/u).filter(Boolean);
     expect(words.filter((w) => !allowed.has(w) && !fixed.has(w))).toEqual([]);
     expect(c.headline).not.toBe("");

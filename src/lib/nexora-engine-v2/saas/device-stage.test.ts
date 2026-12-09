@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { deviceStage, deviceStageCss } from "./device-stage";
+import { lightScene, lightSeed } from "./light-grammar";
+import { nativeSemanticPlan } from "./semantic-contract";
+import { parseRequirements } from "../structure";
+import { compileSemanticApp } from "./visual-compiler";
+
+const prompt = `SaaS RotaSync, plataforma de gestão para frotas.
+Headline: Sua frota organizada em um só lugar
+Veículos (Placa, Modelo, Quilometragem).
+Ordens (Veículo, Valor R$, Status: Aberta/Em oficina/Concluída).`;
+
+describe("vitrine com aparelhos", () => {
+  it("mostra só rótulos reais e nenhum número inventado", () => {
+    const html = deviceStage({ menu: [{ label: "Veículos", icon: "" }], kpis: ["Ordens"], cols: ["Placa", "Modelo"] });
+    expect(html).toContain("Veículos"); expect(html).toContain("Placa");
+    expect(html.replace(/<[^>]+>/g, "")).not.toMatch(/\d/);
+    expect(html).toContain('aria-hidden="true"');
+  });
+  it("escapa texto do dono e só usa a capa quando existe", () => {
+    const html = deviceStage({ menu: [{ label: "<script>x</script>", icon: "" }], kpis: [], cols: [] });
+    expect(html).not.toContain("<script>"); expect(html).not.toContain("nx-stage-bg");
+    expect(deviceStage({ menu: [], kpis: [], cols: [], cover: "https://x.test/a.jpg" })).toContain("nx-stage-bg");
+  });
+  it("o celular fica do lado da luz, o 3D só vale em tela larga e não há cor fixa", () => {
+    for (const p of ["barbearia", "frota", "clínica", "academia"]) {
+      const seed = lightSeed(p), css = deviceStageCss(seed), side = lightScene(seed).side;
+      expect(css).toContain(`${side}:max(3%`);
+      expect(css.indexOf("rotateY")).toBeGreaterThan(css.indexOf("@media(min-width:861px)"));
+      expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
+    expect(new Set(["a", "b", "c", "d", "e", "f"].map((p) => deviceStageCss(lightSeed(p)))).size).toBeGreaterThanOrEqual(5);
+  });
+  it("o SaaS compilado traz notebook e celular com as telas reais do pedido", () => {
+    const html = compileSemanticApp({ brand: "RotaSync", prompt, plan: nativeSemanticPlan(parseRequirements(prompt), prompt) }) ?? "";
+    const stage = html.slice(html.indexOf('<div class="nx-stage"'));
+    expect(stage).toContain("nx-dv-laptop"); expect(stage).toContain("nx-dv-phone");
+    expect(stage).toContain("Veículos"); expect(stage).toContain("Placa");
+  });
+});

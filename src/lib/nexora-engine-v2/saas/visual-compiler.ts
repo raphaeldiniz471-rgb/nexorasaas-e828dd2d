@@ -15,7 +15,7 @@ import { semanticSchema, validateSemantic, type SemanticContract, type SemanticP
 import { planningWarnings } from "./business-contract";
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
-import { presentationCopy, presentationModel } from "./presentation";
+import { contextualCopy, presentationCopy, presentationModel, sampleRows } from "./presentation";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS, SYNTHESIS_STUDIO_CSS } from "./screen-synthesis";
 import { businessBindings } from "./business-execution";
 import { completeWorkspaceScreens, hasInlineCreation } from "./workspace-policy";
@@ -107,7 +107,7 @@ h1,h2,h3{font-family:var(--f-head);line-height:1.1;letter-spacing:0;margin:0;fon
 .nx-frame-kpis span::after,.nx-sk{content:"";display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,color-mix(in oklab,var(--nx-primary) 55%,transparent),color-mix(in oklab,var(--nx-primary) 12%,transparent))}
 .nx-frame-rows{display:grid;border:1px solid var(--nx-border);border-radius:8px;overflow:hidden}
 .nx-frame-rows div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);align-items:center;padding:10px var(--sp-3);border-top:1px solid var(--nx-border);font-size:var(--fs-m2);color:var(--nx-text-muted)}.nx-frame-rows div:first-child{border-top:0;background:var(--nx-surface)}
-.nx-frame-rows div:not(:first-child) i{height:6px;border-radius:3px;background:var(--nx-border)}
+.nx-frame-rows div:not(:first-child) i{height:6px;border-radius:3px;background:var(--nx-border)}.nx-frame-rows div:not(:first-child) span{color:var(--nx-text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .nx-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--sp-4);padding-bottom:var(--sp-9)}
 .nx-feat{display:grid;gap:var(--sp-3);padding:var(--sp-5);border:1px solid var(--nx-border);border-radius:var(--r);background:color-mix(in oklab,var(--nx-surface-elevated) 70%,transparent)}
 .nx-product-section{padding-block:var(--sp-7);border-top:1px solid var(--nx-border)}.nx-product-section h2{font-size:var(--fs-3);margin-bottom:var(--sp-6)}.nx-product-section .nx-feats{padding-bottom:0}.nx-feat h3{font-size:var(--fs-2);overflow-wrap:anywhere}.nx-feat p{font-size:var(--fs-m1);color:var(--nx-text-muted);overflow-wrap:anywhere}.nx-product-fields{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}.nx-product-fields li{font-size:var(--fs-m2);border-bottom:1px solid var(--nx-border);padding-bottom:var(--sp-1);color:var(--nx-text-muted)}.nx-product-intro{max-width:64ch}.nx-product-intro h2{font-size:var(--fs-3)}
@@ -316,18 +316,19 @@ function body(s: Screen, req: Requirements, all: Screen[], legacy = false, studi
 
 const nav = (a: Screen["actions"][number], primary: boolean) => a.kind === "navigate" && a.target ? `<a class="nx-btn${primary ? " nx-btn-primary" : ""}" href="#s-${a.target}">${esc(a.label)}</a>` : "";
 
-/** Vitrine com aparelhos: só rótulos reais das telas, indicadores e campos. */
+/** Vitrine com aparelhos: rótulos reais das telas, indicadores e campos; as linhas são exemplos ilustrativos em memória. */
 function stageOf(req: Requirements, all: Screen[], cover: string | null): string {
   const ws = all.filter((x) => x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind));
-  return deviceStage({ menu: ws.map((x) => ({ label: x.label, icon: svgIcon(iconForLabel(x.label)) })), kpis: req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label), cols: (req.entities[0]?.fields ?? []).map((f) => f.label), cover });
+  const e0 = req.entities[0], cols = (e0?.fields ?? []).filter((f) => f.type !== "calc");
+  return deviceStage({ menu: ws.map((x) => ({ label: x.label, icon: svgIcon(iconForLabel(x.label)) })), kpis: req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label), cols: cols.map((f) => f.label), rows: e0 ? sampleRows(req, e0, cols.slice(0, 3)) : [], cover });
 }
 
 function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string): string {
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
-  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...presentationCopy(prompt)].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all);
+  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...presentationCopy(prompt)].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = contextualCopy(prompt, req, all);
   const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
-  const head = facts.find((b) => b.kind === "heading")?.text, first = model.modules[0];
-  const lead = sentence(facts.find((b) => b.kind === "paragraph")?.text) ?? first?.description;
+  const head = facts.find((b) => b.kind === "heading")?.text ?? (copy.headline || undefined), first = model.modules[0];
+  const lead = sentence(facts.find((b) => b.kind === "paragraph")?.text) ?? (copy.lead || first?.description);
   const items = facts.filter((b) => b.kind === "list_item");
   const login = auth ? `<a class="nx-btn nx-btn-ghost" href="#s-${auth.id}" data-nx-mode="login">Acessar sistema</a>` : "";
   const account = auth ? `<a class="nx-btn nx-btn-primary" href="#s-${auth.id}" data-nx-signup>Criar minha conta ${svgIcon(iconForLabel("Avançar"))}</a>${login}` : "";
@@ -335,8 +336,9 @@ function commercialScreen(s: Screen, brand: string, req: Requirements, all: Scre
   const ctas = account + extra.map((a, i) => nav(a, !account && i === 0)).join("");
   const publicLinks = pub.map((x) => `<a href="#s-${x.id}"${x.id === s.id ? ' aria-current="page"' : ""}>${esc(x.label)}</a>`).join("");
   // Native disclosure previews use only executable field/zone metadata, never records or runtime hooks.
-  const preview = first ? `<section class="nx-public-preview" aria-label="Prévia do produto"><header><span>Prévia</span></header>${model.modules.map((m, i) => {
-    const fields = `<dl class="nx-preview-fields">${m.fields.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${f.options?.length ? f.options.map(esc).join(" · ") : "—"}</dd></div>`).join("")}</dl>`;
+  const preview = first ? `<section class="nx-public-preview" aria-label="Prévia do produto"><header><span>Exemplo ilustrativo</span></header>${model.modules.map((m, i) => {
+    const demo = sampleRows(req, m.entity, m.fields, 1)[0] ?? [];
+    const fields = `<dl class="nx-preview-fields">${m.fields.map((f, j) => `<div><dt>${esc(f.label)}</dt><dd>${f.options?.length ? f.options.map(esc).join(" · ") : esc(demo[j] ?? "—")}</dd></div>`).join("")}</dl>`;
     const stages = m.stages.length ? `<ol class="nx-preview-stages">${m.stages.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : "";
     const ratio = m.fields.find((f) => f.options?.some((o) => /^\d{1,2}:\d{1,2}$/.test(o)))?.options?.find((o) => /^\d{1,2}:\d{1,2}$/.test(o));
     const monitor = m.view === "studio" ? `<div class="nx-preview-monitor"${ratio ? ` data-format="${esc(ratio)}"` : ""}><span>${esc(ratio ?? m.entity.label)}</span>${svgIcon(iconForLabel(m.entity.label))}</div>` : "";

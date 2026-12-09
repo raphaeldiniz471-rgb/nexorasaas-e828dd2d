@@ -10,6 +10,8 @@ export type DeviceStageInput = {
   kpis: string[];
   /** Rótulos reais de campos do primeiro cadastro. */
   cols: string[];
+  /** Linhas de exemplo ilustrativas (só vitrine); sem elas ficam traços neutros. */
+  rows?: string[][];
   /** Foto de capa já validada (vira o cenário desfocado). */
   cover?: string | null;
 };
@@ -24,7 +26,7 @@ function chartSketch(seed: number): string {
 /** Marcação da vitrine: só rótulos reais; números e linhas são traços neutros. */
 export function deviceStage(d: DeviceStageInput): string {
   const kpis = (n: number) => d.kpis.length ? `<div class="nx-frame-kpis">${d.kpis.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : "";
-  const rows = (n: number) => d.cols.length ? `<div class="nx-frame-rows"><div>${d.cols.slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${`<div>${"<i></i>".repeat(Math.min(3, d.cols.length))}</div>`.repeat(n)}</div>` : "";
+  const rows = (n: number) => d.cols.length ? `<div class="nx-frame-rows"><div>${d.cols.slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${Array.from({ length: n }, (_, r) => `<div>${d.cols.slice(0, 3).map((_c, c) => d.rows?.[r]?.[c] ? `<span>${esc(d.rows[r]?.[c])}</span>` : "<i></i>").join("")}</div>`).join("")}</div>` : "";
   const side = d.menu.length ? `<ul class="nx-frame-side">${d.menu.slice(0, 7).map((m) => `<li>${m.icon}${esc(m.label)}</li>`).join("")}</ul>` : "";
   const chart = d.kpis.length ? chartSketch(lightSeed(d.kpis.join("|") + d.cols.join("|"))) : "";
   const tabs = d.menu.length ? `<ul class="nx-dv-tabs">${d.menu.slice(0, 4).map((m) => `<li>${m.icon}</li>`).join("")}</ul>` : "";

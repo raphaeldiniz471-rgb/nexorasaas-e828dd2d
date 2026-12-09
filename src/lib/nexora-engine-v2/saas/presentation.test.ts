@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
-import { presentationCopy, presentationModel } from "./presentation";
+import { contextualCopy, presentationCopy, presentationModel, sampleRows } from "./presentation";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp, auditCompiledApp } from "./visual-compiler";
@@ -94,5 +94,54 @@ describe("Apresentação comercial · contrato e regressões", () => {
     const d = JSON.parse(required(doc.getElementById("nx-data")).textContent ?? "{}");
     expect(d.key).toBe("rotasync");
     expect(d.semantic.screens.find((s: { id: string }) => s.id === "sobre").blocks.some((b: { text: string }) => b.text === "Sua frota organizada em um só lugar")).toBe(true);
+  });
+});
+
+const bare = `SaaS BarberFlow para barbearias.
+Clientes (Nome, Telefone).
+Agendamentos (Cliente, Serviço, Data, Status: Agendado/Confirmado/Concluído).
+Serviços (Nome, Preço R$).`;
+describe("Apresentação comercial · copy contextual e exemplos da vitrine", () => {
+  it("o título escrito pelo dono vence a copy gerada", () => {
+    const { html } = fixture();
+    const pub = required(new JSDOM(html).window.document.getElementById("s-sobre"));
+    expect(required(pub.querySelector(".nx-hero h2")).textContent).toBe("Sua frota organizada em um só lugar");
+  });
+  it("sem título do dono, a copy cita só cadastros, campos e etapas do contrato", () => {
+    const { plan, html } = fixture(bare);
+    const c = contextualCopy(bare, plan.requirements, plan.semantic.screens);
+    const allowed = new Set(plan.requirements.entities.flatMap((e) => [e.label, e.singular, ...e.fields.flatMap((f) => [f.label, ...(f.options ?? [])])]).join(" ").toLocaleLowerCase("pt-BR").split(/[^\p{L}$]+/u));
+    const fixed = new Set("acompanhe cada de a até e em um só lugar sob controle cadastro cadastre registre avance por etapa data com valores crie sua conta acesso mail senha preencha consulte".split(" "));
+    const words = [c.headline, c.lead, ...c.pillars.flatMap((p) => [p.title, p.text]), ...c.steps.flatMap((p) => [p.title, p.text])].join(" ").toLocaleLowerCase("pt-BR").split(/[^\p{L}$]+/u).filter(Boolean);
+    expect(words.filter((w) => !allowed.has(w) && !fixed.has(w))).toEqual([]);
+    expect(c.headline).not.toBe("");
+    expect(c.lead).not.toBe(c.headline);
+    expect(required(new JSDOM(html).window.document.querySelector("#s-sobre .nx-hero h2")).textContent).toBe(c.headline);
+  });
+  it("não anuncia pilar de cadastro sem tela executável", () => {
+    const { plan } = fixture(bare);
+    const c = contextualCopy(bare, plan.requirements, plan.semantic.screens.filter((s) => s.entity !== "servicos"));
+    expect(c.pillars.map((p) => p.entity)).toEqual(["clientes", "agendamentos"]);
+  });
+  it("os exemplos usam opções reais, combinam com o cadastro citado e não são gravados", () => {
+    const { plan, html } = fixture(bare);
+    const before = JSON.stringify(plan), req = plan.requirements;
+    const ag = required(req.entities.find((e) => e.slug === "agendamentos")), cl = required(req.entities.find((e) => e.slug === "clientes"));
+    const rows = sampleRows(req, ag), names = sampleRows(req, cl).map((r) => r[0]);
+    expect(rows.map((r) => r[3])).toEqual(["Agendado", "Confirmado", "Concluído"]);
+    expect(rows.map((r) => r[0])).toEqual(names);
+    expect(sampleRows(req, ag)).toEqual(rows);
+    expect(JSON.stringify(plan)).toBe(before);
+    const doc = new JSDOM(html).window.document, data = required(doc.getElementById("nx-data")).textContent ?? "";
+    expect(required(doc.getElementById("s-sobre")).textContent).toContain(required(names[0]));
+    expect(data).not.toContain(required(names[0]));
+    expect(required(doc.getElementById("s-ent_clientes")).textContent).not.toContain(required(names[0]));
+  });
+  it("etapa de desfecho negativo nunca vira a promessa da copy", () => {
+    const p = bare.replace("Agendado/Confirmado/Concluído", "Marcado/Atendido/Cancelado");
+    const { plan } = fixture(p);
+    const c = contextualCopy(p, plan.requirements, plan.semantic.screens);
+    expect([c.headline, c.lead, ...c.pillars.map((x) => x.text)].join(" ")).not.toMatch(/cancelado/i);
+    expect(required(c.pillars.find((x) => x.entity === "agendamentos")).text).toContain("de marcado até atendido");
   });
 });

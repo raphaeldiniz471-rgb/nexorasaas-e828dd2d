@@ -23411,6 +23411,142 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v26bb7e9962c_consultas: {
+        Row: {
+          created_at: string
+          data: string | null
+          horario: string | null
+          id: string
+          paciente: string
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: string | null
+          horario?: string | null
+          id?: string
+          paciente: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          data?: string | null
+          horario?: string | null
+          id?: string
+          paciente?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v26bb7e9962c_faturamento: {
+        Row: {
+          created_at: string
+          data_de_pagamento: string | null
+          descricao: string
+          id: string
+          paciente: string | null
+          situacao: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_de_pagamento?: string | null
+          descricao: string
+          id?: string
+          paciente?: string | null
+          situacao?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          data_de_pagamento?: string | null
+          descricao?: string
+          id?: string
+          paciente?: string | null
+          situacao?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v26bb7e9962c_pacientes: {
+        Row: {
+          convenio: string | null
+          created_at: string
+          data_de_nascimento: string | null
+          e_mail: string | null
+          id: string
+          nome_completo: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          convenio?: string | null
+          created_at?: string
+          data_de_nascimento?: string | null
+          e_mail?: string | null
+          id?: string
+          nome_completo: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          convenio?: string | null
+          created_at?: string
+          data_de_nascimento?: string | null
+          e_mail?: string | null
+          id?: string
+          nome_completo?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v26bb7e9962c_prontuarios: {
+        Row: {
+          anexos: string | null
+          created_at: string
+          diagnostico: string | null
+          id: string
+          paciente: string
+          prescricao: string | null
+          queixa_principal: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anexos?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          id?: string
+          paciente: string
+          prescricao?: string | null
+          queixa_principal?: string | null
+          user_id?: string
+        }
+        Update: {
+          anexos?: string | null
+          created_at?: string
+          diagnostico?: string | null
+          id?: string
+          paciente?: string
+          prescricao?: string | null
+          queixa_principal?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v26fefbf24b3_chamados: {
         Row: {
           assunto: string
@@ -27434,7 +27570,7 @@ export type Database = {
         Returns: Json
       }
       nexora_transfer_project: {
-        Args: { _project_id: string; _to_email: string }
+        Args: { _actor: string; _project_id: string; _to_email: string }
         Returns: Json
       }
       nx_app_ai_finish: {

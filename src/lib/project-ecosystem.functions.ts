@@ -440,11 +440,12 @@ export const transferProjectOwnership = createServerFn({ method: "POST" })
     if (project.name.trim() !== data.confirmProjectName.trim()) {
       return { ok: false as const, reason: "CONFIRMATION_MISMATCH" };
     }
-    const supabase = context.supabase as unknown as {
+    // Só o servidor executa a transferência: o dono já foi conferido acima e a função recebe quem pediu.
+    const { data: result, error } = await (supabaseAdmin as never as {
       rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
-    };
-    const { data: result, error } = await supabase.rpc("nexora_transfer_project", {
+    }).rpc("nexora_transfer_project", {
       _project_id: data.projectId,
+      _actor: context.userId,
       _to_email: data.email,
     });
     if (error) return { ok: false as const, reason: error.message };

@@ -624,6 +624,13 @@
       "when": 1796423803799,
       "tag": "0088_app_end_user_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796823647730,
+      "tag": "0089_harden_project_transfer_and_listings_read",
+      "breakpoints": true
     }
   ]
 }

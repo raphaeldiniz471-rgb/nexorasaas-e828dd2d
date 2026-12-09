@@ -7,6 +7,8 @@ import { endpointDelay } from "@/lib/jarvis/endpoint";
 import { resolveNav } from "@/lib/jarvis/nav";
 import { player, resolveMedia } from "@/lib/jarvis/player";
 import { findMusic } from "@/lib/jarvis/music.functions";
+import { jarvisIsAdmin, ownerPanorama } from "@/lib/jarvis/jarvis.functions";
+import { isPanoramaAsk } from "@/lib/jarvis/panorama";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
 
@@ -22,6 +24,10 @@ export function MiniTalk() {
   const send = useServerFn(sendAssistantMessage);
   const navigate = useNavigate();
   const musicFn = useServerFn(findMusic);
+  const panoFn = useServerFn(ownerPanorama);
+  const roleFn = useServerFn(jarvisIsAdmin);
+  // Papel de dono confirmado pelo servidor na primeira ordem; libera só o atalho de voz para as áreas do dono.
+  const owner = useRef<boolean | null>(null);
   const [on, setOn] = useState(false);
   const [st, setSt] = useState<St>("off");
   const [heard, setHeard] = useState("");
@@ -58,8 +64,10 @@ export function MiniTalk() {
 
   const ask = async (q: string) => {
     setSt("processing");
-    const nav = resolveNav(q);
+    if (owner.current === null) owner.current = await roleFn().then((r) => !!r.owner).catch(() => false);
+    const nav = resolveNav(q, owner.current);
     if (nav) { void navigate({ to: nav.to }); if (live.current) await say(`Indo para ${nav.label}.`); return; }
+    if (isPanoramaAsk(q)) { const r = await panoFn({ data: { text: q.slice(0, 200) } }).catch(() => null); return void (await say(r?.text ?? "Não consegui ler os números da Nexora agora.")); }
     const md = resolveMedia(q);
     if (md) {
       if (md.kind !== "play") return void (await say(player.apply(md)));

@@ -5,7 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Plug, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay, Mic, SendHorizontal, FlaskConical } from "lucide-react";
 import { sendAssistantMessage, listMemories } from "@/lib/assistant-workspace.functions";
-import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
+import { jarvisIsAdmin, ownerPanorama } from "@/lib/jarvis/jarvis.functions";
+import { isPanoramaAsk } from "@/lib/jarvis/panorama";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 import { soraSpeak } from "@/lib/jarvis/tts.functions";
 import { findMusic } from "@/lib/jarvis/music.functions";
@@ -71,7 +72,9 @@ function Jarvis() {
   const tts = useServerFn(soraSpeak);
   const hydrated = useHydrated();
   const adminFn = useServerFn(jarvisIsAdmin);
-  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: () => adminFn().catch(() => ({ admin: false })), enabled: hydrated, staleTime: 300_000, retry: false });
+  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: () => adminFn().catch(() => ({ admin: false, owner: false })), enabled: hydrated, staleTime: 300_000, retry: false });
+  const isOwner = !!isAdmin.data?.owner;
+  const panoFn = useServerFn(ownerPanorama);
   const memFn = useServerFn(listMemories);
   const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: () => (memFn() as any).catch(() => []), enabled: hydrated, retry: false });
   const [st, setSt] = useState<St>("idle");
@@ -197,8 +200,10 @@ function Jarvis() {
   };
   const runOne = async (text: string): Promise<string> => {
     const low = text.toLowerCase();
-    const nav = resolveNav(text);
+    const nav = resolveNav(text, isOwner);
     if (nav) { if (nav.to === "/jarvis") return "Já estamos na sala de comando."; navRef.current = nav.to; return `Indo para ${nav.label}.`; }
+    // Panorama geral da Nexora: o servidor confirma o papel de dono antes de ler qualquer número.
+    if (isPanoramaAsk(text)) { const r = await panoFn({ data: { text: text.slice(0, 200) } }).catch(() => null); const out = r?.text ?? "Não consegui ler os números da Nexora agora."; setMsgs((m) => [...m, { role: "jarvis", text: out }]); return out; }
     const md = resolveMedia(text);
     if (md && md.kind !== "play") return player.apply(md);
     if (/\b(sai|sair|fecha|tira|minimiza)\w*\b.*\btela cheia\b|\bminimiza\w*\b/.test(low)) { player.full(false); setDemo((d) => d && { ...d, big: false }); return "Saí da tela cheia."; }
@@ -379,7 +384,7 @@ function Jarvis() {
 
       <footer className={`relative z-10 mx-auto w-full max-w-3xl px-3 pb-3 md:pb-5 ${music ? "pt-16" : "pt-2"}`}>
         <div className="nx-talk-scroll -mx-3 mb-2 flex gap-2 overflow-x-auto px-3 md:justify-center">
-          {CHIPS.map((c) => <button key={c} type="button" className="nx-talk-chip" onClick={() => sendText(c)}>{c}</button>)}
+          {[...(isOwner ? ["Panorama de hoje"] : []), ...CHIPS].map((c) => <button key={c} type="button" className="nx-talk-chip" onClick={() => sendText(c)}>{c}</button>)}
         </div>
         <form className="nx-talk-panel flex items-center gap-2 p-1.5" onSubmit={(e) => { e.preventDefault(); sendText(input); }}>
           <button type="button" onClick={tapOrb} data-live={st === "listening"} aria-label={st === "listening" ? "Parar de ouvir e enviar" : active ? "Interromper" : "Ativar microfone"} className="nx-talk-mic"><Mic className="h-5 w-5 text-white" /></button>

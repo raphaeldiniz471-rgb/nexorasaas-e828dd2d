@@ -16,15 +16,28 @@ export const TALK_ROUTES = [
   { to: "/mensagens", label: "Mensagens", match: /\bmensagens\b/ },
   { to: "/perfil", label: "o seu perfil", match: /\bperfil\b/ },
   { to: "/configuracoes", label: "Configurações", match: /\bconfiguracoes\b/ },
+  { to: "/creditos", label: "Créditos", match: /\bcreditos\b/ },
+  { to: "/pagamentos", label: "Pagamentos", match: /\bpagamentos\b/ },
+  { to: "/relatorios", label: "Relatórios", match: /\brelatorios\b/ },
+  { to: "/biblioteca", label: "a Biblioteca", match: /\bbiblioteca\b/ },
+  { to: "/estudos", label: "os Estudos", match: /\b(estudos|aulas|cursos)\b/ },
+  { to: "/banco-de-dados", label: "o Banco de Dados Seguro", match: /\bbanco de dados\b|\bcofre\b/ },
+  { to: "/afiliados", label: "Afiliados", match: /\bafiliados\b/ },
 ] as const;
-export type TalkRoute = (typeof TALK_ROUTES)[number];
+// Áreas exclusivas do dono: só entram no mapa quando o papel de dono foi confirmado pelo servidor.
+export const OWNER_ROUTES = [
+  { to: "/saude-nexora", label: "a Saúde da Nexora", match: /\bsaude da nexora\b/ },
+  { to: "/operacoes", label: "Operações", match: /\boperacoes\b/ },
+  { to: "/owner", label: "o painel do dono", match: /\b(painel|area|central) do (dono|proprietario)\b|\bpainel administrativo\b/ },
+] as const;
+export type TalkRoute = (typeof TALK_ROUTES)[number] | (typeof OWNER_ROUTES)[number];
 
 const GO = /\b(vai|va|ir|vamos|me leva|leva|levar|navega|navegue|volta|volte|voltar|abre|abra|abrir|entra|entre|entrar)\b/;
 const MAKE = /\b(cria|crie|criar|gera|gere|gerar|faz|faca|fazer|monta|monte|escreve|escreva|analisa|analise|resume|resuma)\b/;
 const ASK = /\?|^\s*(como|quanto|quantos|quantas|qual|quais|por que|porque|o que|quando|quem|onde)\b/;
 
-export function resolveNav(text: string): TalkRoute | null {
+export function resolveNav(text: string, owner = false): TalkRoute | null {
   const t = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   if (t.length > 90 || !GO.test(t) || MAKE.test(t) || ASK.test(t)) return null;
-  return TALK_ROUTES.find((r) => r.match.test(t)) ?? null;
+  return (owner ? OWNER_ROUTES.find((r) => r.match.test(t)) : undefined) ?? TALK_ROUTES.find((r) => r.match.test(t)) ?? null;
 }

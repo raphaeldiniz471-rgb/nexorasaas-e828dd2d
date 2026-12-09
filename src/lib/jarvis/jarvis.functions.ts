@@ -18,9 +18,27 @@ const audit = (db: any, owner: string, id: string, action: string, outcome: stri
   db.from("jarvis_audit").insert({ owner_id: owner, integration_id: id, action, outcome: outcome.slice(0, 200) });
 
 export const jarvisIsAdmin = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  return { admin: !!data };
+  const [{ data }, { data: owner }] = await Promise.all([
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "owner" }),
+  ]);
+  return { admin: !!data, owner: !!owner };
 });
+
+// Panorama geral da Nexora por voz/texto: exclusivo de quem tem o papel de dono em user_roles.
+export const ownerPanorama = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ text: z.string().max(200) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: owner } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "owner" });
+    if (!owner) return { owner: false, text: "O panorama geral da Nexora é exclusivo do dono da plataforma. Posso mostrar os números da sua conta." };
+    const { panoramaWindow, speakPanorama } = await import("./panorama");
+    const { readPanorama } = await import("./panorama.server");
+    const w = panoramaWindow(data.text, new Date());
+    try {
+      const p = await readPanorama(w.since, w.until);
+      return { owner: true, text: speakPanorama(p, w.label), panorama: p };
+    } catch { return { owner: true, text: "Não consegui ler os números da Nexora agora. Tente de novo em instantes." }; }
+  });
 
 export const listJarvisIntegrations = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = await admin(context);

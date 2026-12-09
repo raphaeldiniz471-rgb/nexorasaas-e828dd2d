@@ -38,7 +38,17 @@ export const Route = createFileRoute("/api/public/hooks/email-queue")({
 
         const queue = await processEmailQueue(50);
 
-        return new Response(JSON.stringify({ ok: true, schedule, queue }, null, 2), {
+        // Panorama diário do dono: só envia entre 9h e 11h59 de Brasília, uma vez por dia.
+        let panorama: { sent: number; skipped: string | null } | { error: string };
+        try {
+          const { sendDailyOwnerPanorama } = await import("@/lib/jarvis/panorama.server");
+          panorama = await sendDailyOwnerPanorama();
+        } catch (error) {
+          console.error("[email-queue] panorama do dono falhou", (error as Error).message);
+          panorama = { error: "panorama_failed" };
+        }
+
+        return new Response(JSON.stringify({ ok: true, schedule, queue, panorama }, null, 2), {
           headers: { "Content-Type": "application/json" },
         });
       },

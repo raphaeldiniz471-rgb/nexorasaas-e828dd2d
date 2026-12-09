@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
 import { MiniTalk } from "@/components/talk/mini-talk";
+import { TalkPlayer } from "@/components/talk/talk-player";
 
 // Revalidação remota no máximo a cada 5 min: troca de abas usa a sessão local (instantânea).
 let lastRemoteCheck = 0;
@@ -74,16 +75,14 @@ function AuthedLayout() {
 
   if (!user) return null;
 
-  if (isFullscreen) {
-    return (
-      <div className="h-dvh w-screen overflow-auto bg-background">
-        <Outlet />
-        <MiniTalk />
-      </div>
-    );
-  }
-
+  // Mini-orbe e player ficam fora da troca de layout: voz e música não reiniciam ao navegar.
   return (
+    <>
+      {isFullscreen ? (
+        <div className="h-dvh w-screen overflow-auto bg-background">
+          <Outlet />
+        </div>
+      ) : (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
@@ -101,7 +100,10 @@ function AuthedLayout() {
 
         </SidebarInset>
       </div>
-      <MiniTalk />
     </SidebarProvider>
+      )}
+      <MiniTalk />
+      <TalkPlayer />
+    </>
   );
 }

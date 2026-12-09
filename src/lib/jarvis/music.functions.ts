@@ -10,8 +10,10 @@ export const findMusic = createServerFn({ method: "POST" })
     try {
       const r = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(data.q)}&hl=pt-BR`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "pt-BR" } });
       const html = await r.text();
-      const id = html.match(/"videoId":"([\w-]{11})"/)?.[1] ?? null;
-      const title = html.match(/"title":\{"runs":\[\{"text":"([^"]{1,140})"/)?.[1] ?? data.q;
+      const hit = html.match(/"videoId":"([\w-]{11})"/);
+      const id = hit?.[1] ?? null;
+      // Título lido a partir do vídeo encontrado (antes pegava rótulos da página, como "Filtros de pesquisa").
+      const title = html.slice(hit?.index ?? 0).match(/"title":\{"runs":\[\{"text":"([^"]{1,140})"/)?.[1] ?? data.q;
       return { id, title };
     } catch { return { id: null, title: data.q }; }
   });

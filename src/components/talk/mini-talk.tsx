@@ -5,18 +5,23 @@ import { Maximize2, X } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { endpointDelay } from "@/lib/jarvis/endpoint";
 import { resolveNav } from "@/lib/jarvis/nav";
+import { player, resolveMedia } from "@/lib/jarvis/player";
+import { findMusic } from "@/lib/jarvis/music.functions";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
 
 type St = "off" | "listening" | "processing" | "speaking";
 export const TALK_BG = "nx-talk-bg";
 export const TALK_CONV = "nx-talk-conv";
+// Fala deixada pela sala ao trocar de tela: o mini-orbe diz e segue ouvindo.
+export const TALK_HANDOFF = "nx-talk-handoff";
 
 // Mini-orbe flutuante: continua a conversa do Nexora Talk em qualquer tela da plataforma.
 export function MiniTalk() {
   const path = useRouterState({ select: (r) => r.location.pathname });
   const send = useServerFn(sendAssistantMessage);
   const navigate = useNavigate();
+  const musicFn = useServerFn(findMusic);
   const [on, setOn] = useState(false);
   const [st, setSt] = useState<St>("off");
   const [heard, setHeard] = useState("");
@@ -27,9 +32,17 @@ export function MiniTalk() {
   // Só a sala principal tem voz própria; testes e integrações usam o mini-orbe.
   const onJarvis = path === "/jarvis";
   useEffect(() => { if (onJarvis) halt(); }, [onJarvis]);
+  // Conversa contínua: ao sair da sala por comando, assume a fala e a escuta sem novo toque.
+  useEffect(() => {
+    if (onJarvis) return;
+    let t: string | null = null; try { t = sessionStorage.getItem(TALK_HANDOFF); sessionStorage.removeItem(TALK_HANDOFF); } catch {}
+    if (t) { live.current = true; void say(t); }
+  }, [path]);
+  const duck = st === "speaking" || (st === "listening" && !!heard) ? "voice" : st === "listening" ? "idle" : "none";
+  useEffect(() => { if (!onJarvis) player.duck(duck); }, [duck, onJarvis]);
   useEffect(() => () => halt(), []);
 
-  const halt = () => { live.current = false; try { rec.current?.abort?.(); } catch {} try { audio.current?.pause(); } catch {} setSt("off"); setHeard(""); };
+  const halt = () => { player.duck("none"); live.current = false; try { rec.current?.abort?.(); } catch {} try { audio.current?.pause(); } catch {} setSt("off"); setHeard(""); };
 
   const say = async (text: string) => {
     setSt("speaking");
@@ -47,6 +60,13 @@ export function MiniTalk() {
     setSt("processing");
     const nav = resolveNav(q);
     if (nav) { void navigate({ to: nav.to }); if (live.current) await say(`Indo para ${nav.label}.`); return; }
+    const md = resolveMedia(q);
+    if (md) {
+      if (md.kind !== "play") return void (await say(player.apply(md)));
+      const r = await musicFn({ data: { q: md.q } }).catch(() => ({ id: null, title: md.q }));
+      if (r.id) player.play({ id: r.id, title: r.title });
+      return void (await say(r.id ? `Tocando ${r.title}.` : "Não achei essa música. Quer tentar com o nome do artista?"));
+    }
     try {
       let conv: string | null = null; try { conv = sessionStorage.getItem(TALK_CONV); } catch {}
       const r: any = await send({ data: { conversationId: conv, message: q, voiceMode: true } });

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay, Mic, SendHorizontal, FlaskConical } from "lucide-react";
+import { ArrowLeft, Plug, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay, Mic, SendHorizontal, FlaskConical } from "lucide-react";
 import { sendAssistantMessage, listMemories } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
@@ -12,6 +12,8 @@ import { findMusic } from "@/lib/jarvis/music.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { splitCommands, closingLine, isRestCommand } from "@/lib/jarvis/multi-intent";
 import { resolveNav, type TalkRoute } from "@/lib/jarvis/nav";
+import { player, usePlayer, resolveMedia } from "@/lib/jarvis/player";
+import { TALK_HANDOFF } from "@/components/talk/mini-talk";
 import { Hologram, TalkPanels } from "@/components/talk/talk-room";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -84,14 +86,11 @@ function Jarvis() {
   // Etapa 2: janela de execução visível + player de música com ducking.
   const musicFn = useServerFn(findMusic);
   const [task, setTask] = useState<{ kind: string; steps: string[]; step: number; done: boolean } | null>(null);
-  const [music, setMusic] = useState<{ id: string; title: string } | null>(null);
-  const ytRef = useRef<HTMLIFrameElement>(null);
+  // Bloco 2: a música vive no player global e continua ao trocar de tela.
+  const music = usePlayer().track;
   // Fase 2: player em tela cheia e espaço de demonstração do que o Jarvis criou.
-  const [full, setFull] = useState(false);
   const [demo, setDemo] = useState<{ title: string; url: string; big: boolean } | null>(null);
   const lastDemo = useRef<{ title: string; url: string } | null>(null);
-  const ytVol = (v: number) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [v] }), "*"); } catch {} };
-  const ytCmd = (func: string) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*"); } catch {} };
   useEffect(() => { try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { try { endRef.current?.scrollIntoView({ behavior: "smooth" }); } catch {} }, [msgs]);
@@ -190,8 +189,8 @@ function Jarvis() {
       replies.push(parts.length > 1 ? `${i + 1}: ${out}` : out);
     }
     const reply = replies.join(" ");
-    // Navegação pedida: a tela troca na hora e a confirmação termina de ser falada no caminho.
-    if (navRef.current) { const to = navRef.current; navRef.current = null; autoListen.current = false; speak(reply); void navigate({ to }); return; }
+    // Navegação pedida: a tela troca na hora; o mini-orbe fala a confirmação e continua ouvindo.
+    if (navRef.current) { const to = navRef.current; navRef.current = null; autoListen.current = false; setSt("idle"); try { sessionStorage.setItem(TALK_HANDOFF, reply); } catch {} void navigate({ to }); return; }
     const close = closingLine(nameRef.current, reply);
     autoListen.current = true;
     speak(close ? `${reply} ${close}` : reply);
@@ -200,21 +199,21 @@ function Jarvis() {
     const low = text.toLowerCase();
     const nav = resolveNav(text);
     if (nav) { if (nav.to === "/jarvis") return "Já estamos na sala de comando."; navRef.current = nav.to; return `Indo para ${nav.label}.`; }
-    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); setFull(false); return "Música parada."; }
-    if (/\b(sai|sair|fecha|tira|minimiza)\w*\b.*\btela cheia\b|\bminimiza\w*\b/.test(low)) { setFull(false); setDemo((d) => d && { ...d, big: false }); return "Saí da tela cheia."; }
+    const md = resolveMedia(text);
+    if (md && md.kind !== "play") return player.apply(md);
+    if (/\b(sai|sair|fecha|tira|minimiza)\w*\b.*\btela cheia\b|\bminimiza\w*\b/.test(low)) { player.full(false); setDemo((d) => d && { ...d, big: false }); return "Saí da tela cheia."; }
     if (/\btela cheia\b|\b(amplia|expande|aumenta)\w*\b.*\b(v[ií]deo|player|m[uú]sica|tela)\b/.test(low)) {
-      if (music) { setFull(true); return "Coloquei em tela cheia. Continuo ouvindo você."; }
+      if (music) { player.full(true); return "Coloquei em tela cheia. Continuo ouvindo você."; }
       if (demo) { setDemo({ ...demo, big: true }); return "Coloquei a demonstração em tela cheia."; }
       return "Não tem nada tocando agora. Quer que eu toque uma música ou um vídeo?";
     }
     if (/\b(mostra|abre|exibe|demonstra)\w*\b.*\b(projeto|aplicativo|app|pdf|documento|demonstra[cç][aã]o)\b/.test(low) && !/\b(cria|crie|criar|gera|faz|monta)/.test(low)) {
       if (lastDemo.current) { setDemo({ ...lastDemo.current, big: false }); return `Abri ${lastDemo.current.title} no espaço de demonstração.`; }
     }
-    const mm = text.match(/\b(?:toca|tocar|toque|coloca|bota|p[oõ]e)\s+(?:a\s+)?(?:m[uú]sica\s+)?(.{2,120})/i);
-    if (mm && /m[uú]sica|toca|toque|tocar/i.test(low)) {
-      const q = mm[1].replace(/\s+no\s+youtube\b/i, "").trim();
+    if (md) {
+      const q = md.q;
       const r = await musicFn({ data: { q } }).catch(() => ({ id: null, title: q }));
-      if (r.id) { setMusic({ id: r.id, title: r.title }); return `Tocando ${r.title}.`; }
+      if (r.id) { player.play({ id: r.id, title: r.title }); return `Tocando ${r.title}. Ela continua tocando enquanto você muda de tela.`; }
       return "Não achei essa música. Quer tentar com o nome do artista ou outro título?";
     }
     const kind = /\bpdf\b/.test(low) ? "PDF" : /\b(aplicativo|app|projeto|saas|site)\b/.test(low) && /\b(cria|crie|criar|gera|faz|monta)/.test(low) ? "Projeto" : /\b(documento|relat[oó]rio|slides?|apresenta[cç][aã]o)\b/.test(low) ? "Documento" : null;
@@ -337,8 +336,10 @@ function Jarvis() {
     })();
   }, [hydrated, mems.isLoading, greetTick]);
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
-  // Ducking: música abaixa quando ele ouve ou fala.
-  useEffect(() => { if (music) ytVol(st === "listening" || st === "speaking" ? 15 : 70); }, [st, music]);
+  // Ducking: quase silencia quando alguém fala e fica pela metade enquanto ele só escuta.
+  const duck = st === "speaking" || (st === "listening" && !!input) ? "voice" : st === "listening" ? "idle" : "none";
+  useEffect(() => { player.duck(duck); }, [duck]);
+  useEffect(() => () => player.duck("none"), []);
   // Texto digitado ou atalho: encerra a escuta sem enviar o que foi ouvido e manda só o texto.
   const quiet = () => { autoListen.current = false; recRef.current?.cancel?.(); recRef.current = null; runRef.current++; try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} };
   const sendText = (t: string) => { if (!t.trim()) return; quiet(); void ask(t); };
@@ -376,21 +377,7 @@ function Jarvis() {
         <TalkPanels enabled={hydrated} task={task} stateLabel={LABEL[st]} voice={hasVoice} />
       </main>
 
-      <footer className="relative z-10 mx-auto w-full max-w-3xl px-3 pb-3 pt-2 md:pb-5">
-        {music && (
-          <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "relative mx-auto mb-2 max-w-md items-center gap-3 glass-panel rounded-2xl p-2"}`}>
-            {full && <div className="mb-2 flex items-center gap-2 text-sm text-white"><Music2 className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{music.title}</span><span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : "bg-white/40"}`} /><span className="text-xs text-white/70">{st === "listening" ? "Ouvindo" : "Pronto"}</span></div>}
-            <iframe ref={ytRef} title="Player" className={full ? "w-full flex-1 rounded-lg" : "h-12 w-20 shrink-0 rounded"} src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media; fullscreen" onLoad={() => ytVol(70)} />
-            <div className={full ? "mt-2 flex items-center justify-center gap-6 text-white" : "contents"}>
-              {!full && <Music2 className="h-4 w-4 shrink-0 text-primary" />}
-              {!full && <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>}
-              <button onClick={() => ytCmd("pauseVideo")} className="text-xs opacity-80">Pausar</button>
-              <button onClick={() => ytCmd("playVideo")} className="text-xs opacity-80">Tocar</button>
-              <button onClick={() => setFull(!full)} aria-label={full ? "Sair da tela cheia" : "Tela cheia"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
-              <button onClick={() => { setMusic(null); setFull(false); }} aria-label="Fechar player"><X className="h-4 w-4 opacity-80" /></button>
-            </div>
-          </div>
-        )}
+      <footer className={`relative z-10 mx-auto w-full max-w-3xl px-3 pb-3 md:pb-5 ${music ? "pt-16" : "pt-2"}`}>
         <div className="nx-talk-scroll -mx-3 mb-2 flex gap-2 overflow-x-auto px-3 md:justify-center">
           {CHIPS.map((c) => <button key={c} type="button" className="nx-talk-chip" onClick={() => sendText(c)}>{c}</button>)}
         </div>

@@ -4,6 +4,7 @@ import { lightScene, lightSeed } from "./light-grammar";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp } from "./visual-compiler";
+import { brandEmblem } from "./emblem";
 
 const prompt = `SaaS RotaSync, plataforma de gestão para frotas.
 Headline: Sua frota organizada em um só lugar
@@ -45,5 +46,19 @@ describe("vitrine com aparelhos", () => {
     expect(hero).toContain("Exemplo ilustrativo");
     expect(deviceStage({ menu: [], kpis: ["Total", "Ordens"], cols: [], values: ["R$ 10,00", ""] }).match(/<b>/g)).toHaveLength(2); // notebook + celular, nunca o indicador sem valor
     expect(deviceStageCss(lightSeed("frota"))).not.toContain("box-reflect");
+  });
+  it("vitrine: insígnia do ramo no lugar da letra, Antes × Depois desenhado e destaque em serifa", () => {
+    const html = compileSemanticApp({ brand: "RotaSync", prompt, plan: nativeSemanticPlan(parseRequirements(prompt), prompt) }) ?? "";
+    const from = html.indexOf('nx-pub nx-commercial'), page = html.slice(from, html.indexOf('<section id="s-', from));
+    expect(page).toContain('class="nx-mark nx-emblem"'); expect(page).not.toContain('<span class="nx-mark">R</span>');
+    expect(page.match(/data-side="before"/g)).toHaveLength(3); expect(page.match(/data-side="after"/g)).toHaveLength(3);
+    expect(page).toContain("Com <span data-nx-brand>RotaSync</span>");
+    expect(page.indexOf("nx-compare-rows")).toBeGreaterThan(page.indexOf("</main>")); expect(page.indexOf("nx-compare-rows")).toBeLessThan(page.indexOf("nx-modules"));
+    expect(html).toContain("family=Instrument+Serif:ital@1");
+    // Ramos diferentes recebem glifos diferentes; a mesma entrada repete a mesma insígnia e nenhuma cor é fixa.
+    const a = brandEmblem(3, "SaaS para barbearias", "layers"), b = brandEmblem(3, "SaaS para clínica médica", "layers");
+    expect(a).not.toBe(b); expect(brandEmblem(3, "SaaS para barbearias", "layers")).toBe(a);
+    expect(brandEmblem(1, "x", "calendar")).not.toBe(brandEmblem(2, "x", "calendar"));
+    expect(a).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });

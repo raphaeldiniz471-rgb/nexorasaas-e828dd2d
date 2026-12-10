@@ -84,7 +84,7 @@ export function sampleRows(req: Requirements, entity: Entity, fields: Field[] = 
 export function contextualCopy(prompt: string, req: Requirements, screens: Screen[]) {
   // Só um campo rotulado como andamento (status/etapa/situação/fase) conta como fluxo; opções como forma de pagamento não são etapas.
   const modules = presentationModel(req, screens).modules.map((m) => /\b(status|etapas?|situacao|fase|andamento)\b/.test(norm(m.flowLabel)) ? m : { ...m, stages: [] as string[] }), dash = req.dash ?? [], names = modules.slice(0, 3).map((m) => low(m.entity.label));
-  if (!modules.length) return { eyebrow: "", headline: "", mark: "", lead: "", pillars: [], section: { title: "", mark: "" }, steps: [], close: "", closeText: "" };
+  if (!modules.length) return { eyebrow: "", headline: "", mark: "", lead: "", pillars: [], section: { title: "", mark: "" }, steps: [], close: "", closeText: "", compare: { before: [] as string[], after: [] as string[] }, seals: [] as string[], faq: [] as { q: string; a: string }[] };
   // Etapas de desfecho negativo (cancelado, perdido…) existem no app, mas nunca viram o destino prometido na copy.
   const path = (st: string[]) => st.filter((t) => !/cancel|perdid|recus|rejeit|falt|inativ|atras|desist|reprov|vencid|devolv/i.test(norm(t)));
   const flow = modules.find((m) => path(m.stages).length >= 2), ends = (m: typeof flow) => { const st = path(m?.stages ?? []); return [low(st[0] ?? ""), low(st[st.length - 1] ?? "")] as const; };
@@ -121,8 +121,32 @@ export function contextualCopy(prompt: string, req: Requirements, screens: Scree
       : flow ? { title: `Avance cada ${low(flow.entity.singular)}`, text: `${path(flow.stages).join(" → ")}.` }
       : { title: `Consulte ${list(names)}`, text: "Cada registro salvo aparece na lista da sua conta." },
   ];
+  // Antes × depois: cada par nasce de uma função real do módulo; o "antes" descreve a rotina sem sistema, nunca um número ou promessa.
+  const pairs = modules.slice(0, 3).map((m) => {
+    const label = low(m.entity.label), one = low(m.entity.singular), money = m.fields.find((f) => f.type === "money"), [a, b] = ends(m);
+    const fs2 = list(m.fields.slice(0, 2).map((f) => bare(f.label)));
+    if (path(m.stages).length >= 2) return [`O andamento de cada ${one} fica na memória ou em conversa antiga`, `Cada ${one} avança de ${a} até ${b}, com a etapa à vista`] as const;
+    if (money) return [`${cap(bare(money.label))} de ${label} anotado em planilha ou caderno`, dash.some((d) => d.entity === m.entity.slug && d.kind === "sum_money") ? `Total de ${bare(money.label)} somado no painel` : `${cap(bare(money.label))} registrado em cada ${one}`] as const;
+    if (PERSON.test(norm(m.entity.label))) return [`Dados de ${label} espalhados em caderno e agenda`, `Cada ${one} com ${fs2} na mesma ficha`] as const;
+    return [`${cap(label)} anotados em lugares diferentes`, `${cap(label)} em uma lista só, com ${fs2}`] as const;
+  });
+  const general = [["Cada informação depende de quem anotou", "Tudo na mesma conta, do mesmo jeito"], ["Difícil enxergar o todo de uma vez", shown.length ? `${cap(list(shown))} no painel` : "Cada registro salvo aparece na lista"]] as const;
+  const compare3 = [...pairs, ...general].slice(0, 3), auth = screens.some((s) => s.kind === "auth");
+  // Selos: só fatos do próprio app (conta, navegador, painel) — nunca segurança, certificação ou garantia.
+  const seals = [...(auth ? ["Acesso com e-mail e senha"] : []), "Direto no navegador", "Celular e computador", ...(shown.length ? ["Painel dos seus registros"] : [])];
+  const first = modules[0], firstFields = list((first?.fields ?? []).slice(0, 3).map((f) => bare(f.label)));
+  const faq = [
+    { q: "Preciso instalar alguma coisa?", a: "Não. Tudo abre no navegador, no celular ou no computador." },
+    ...(auth ? [{ q: "Como começo a usar?", a: `Crie sua conta com e-mail e senha e faça o primeiro cadastro de ${names[0] ?? ""}.` }] : []),
+    { q: "O que consigo registrar?", a: `${cap(list(names))}. Em ${names[0] ?? ""}, por exemplo, você informa ${firstFields}.` },
+    ...(flow ? [{ q: `Como acompanho cada ${low(flow.entity.singular)}?`, a: `Cada ${low(flow.entity.singular)} passa por ${path(flow.stages).map(low).join(", ")}, e você muda a etapa quando ela avança.` }] : []),
+    ...(shown.length ? [{ q: "De onde vêm os números do painel?", a: `Dos registros que você salva: ${list(shown)}.` }] : []),
+    { q: "Posso corrigir um cadastro depois?", a: "Sim. Abra o registro, edite e salve." },
+    { q: "Onde encontro o que já cadastrei?", a: "Cada registro salvo aparece na lista da sua conta." },
+  ].slice(0, 4);
   const count = ["", "Um módulo", "Dois módulos", "Três módulos", "Quatro módulos", "Cinco módulos", "Seis módulos"][modules.length] ?? `${modules.length} módulos`;
   return { eyebrow: `Gestão de ${list(names.slice(0, 2))}`, headline: frame.headline, mark: frame.mark, lead, pillars,
     section: modules.length > 1 ? { title: `${count}, uma só conta`, mark: "uma só conta" } : { title: `${cap(names[0] ?? "")} em uma só conta`, mark: "uma só conta" },
-    steps, close: `Comece hoje a organizar ${list(names.slice(0, 2))}`, closeText: "Crie sua conta e faça o primeiro cadastro agora." };
+    steps, close: `Comece hoje a organizar ${list(names.slice(0, 2))}`, closeText: "Crie sua conta e faça o primeiro cadastro agora.",
+    compare: { before: compare3.map((x) => x[0]), after: compare3.map((x) => x[1]) }, seals, faq };
 }

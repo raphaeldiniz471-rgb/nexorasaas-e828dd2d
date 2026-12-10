@@ -95,3 +95,28 @@ describe("Gemini para copy da vitrine", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
+describe("Argumentos de venda (antes × depois, selos e dúvidas)", () => {
+  const native = contextualCopy(prompt, plan.requirements, plan.semantic.screens);
+  it("o nativo sempre entrega três pares, selos de fatos e quatro dúvidas", () => {
+    expect(native.compare.before).toHaveLength(3);
+    expect(native.compare.after).toHaveLength(3);
+    expect(native.compare.after.join(" ")).toContain("de agendado até concluído");
+    expect(native.seals.length).toBeGreaterThanOrEqual(3);
+    expect(native.faq).toHaveLength(4);
+    expect(validateCommercialCopy(native, prompt, plan.requirements, plan.semantic.screens)).toEqual(native);
+  });
+  it("o nativo vale para um único módulo sem etapas", () => {
+    const p = "SaaS Estoque Fácil.\nProdutos (Nome, Quantidade).", pl = nativeSemanticPlan(parseRequirements(p), p);
+    const c = contextualCopy(p, pl.requirements, pl.semantic.screens);
+    expect(c.compare.before).toHaveLength(3);
+    expect(c.faq).toHaveLength(4);
+    expect(validateCommercialCopy(c, p, pl.requirements, pl.semantic.screens)).toEqual(c);
+  });
+  it("recusa selo de segurança, dúvida sobre preço e número inventado", () => {
+    const check = (c: unknown) => validateCommercialCopy(c, prompt, plan.requirements, plan.semantic.screens);
+    expect(check({ ...native, seals: ["Dados seguros", "Direto no navegador", "Celular e computador"] })).toBeNull();
+    expect(check({ ...native, faq: native.faq.map((f, i) => i ? f : { q: "Qual o preço?", a: "Consulte as opções na página." }) })).toBeNull();
+    expect(check({ ...native, compare: { ...native.compare, before: ["Perde 10 clientes por semana", ...native.compare.before.slice(1)] } })).toBeNull();
+    expect(check({ ...native, compare: { before: native.compare.before.slice(0, 2), after: native.compare.after } })).toBeNull();
+  });
+});

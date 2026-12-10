@@ -14,6 +14,8 @@ const schema = z.object({
   pillars: z.array(z.object({ entity: text(80), tag: text(80), short: text(130), title: text(100), text: text(350) }).strict()).min(1).max(6),
   section, steps: z.array(z.object({ title: text(100), text: text(250) }).strict()).length(3),
   close: text(130), closeText: text(250),
+  compare: z.object({ before: z.array(text(120)).length(3), after: z.array(text(120)).length(3) }).strict(),
+  seals: z.array(text(40)).min(3).max(4), faq: z.array(z.object({ q: text(120), a: text(300) }).strict()).length(4),
 }).strict();
 
 /** Use the compiler's actual audience rules, not the AI's interpretation. */
@@ -37,11 +39,16 @@ export function validateCommercialCopy(value: unknown, prompt: string, req: Requ
   if (copy.pillars.length !== ids.size || new Set(copy.pillars.map((p) => p.entity)).size !== ids.size || copy.pillars.some((p) => !ids.has(p.entity))) return null;
   if ((copy.mark && !copy.headline.includes(copy.mark)) || (copy.section.mark && !copy.section.title.includes(copy.section.mark))) return null;
   const strings = [copy.eyebrow, copy.headline, copy.lead, copy.close, copy.closeText, copy.section.title,
-    ...copy.pillars.flatMap((p) => [p.tag, p.short, p.title, p.text]), ...copy.steps.flatMap((s) => [s.title, s.text])];
+    ...copy.pillars.flatMap((p) => [p.tag, p.short, p.title, p.text]), ...copy.steps.flatMap((s) => [s.title, s.text]),
+    ...copy.compare.before, ...copy.compare.after, ...copy.seals, ...copy.faq.flatMap((f) => [f.q, f.a])];
   const content = strings.join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (strings.some((s) => /[<>]|https?:|javascript:|document\.|window\.|\{\s*[\w"']+\s*:/.test(s))) return null;
   // No invented statistics/prices, integrations, automatic execution, testimonials or guaranteed outcomes.
   if (/\d|%|r\$|\b(gratis|gratuito|garantid[oa]s?|garantimos|elimine|elimina|acabe com|nunca mais|sem faltas|sem erros|automatic\w*|automatiz\w*|whatsapp|pix|stripe|mercado pago|nota fiscal|lgpd|criptograf\w*|depoimento\w*|premiad\w*|inteligencia artificial)\b/.test(content)) return null;
   if (!context.metrics.length && /\b(faturamento|relatorios?|receita total|comissoes calculadas)\b/.test(content)) return null;
+  // Selos e respostas não podem afirmar segurança, suporte, preço ou instalação que o app não comprova; só passa a palavra que já é nome real de módulo ou campo.
+  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), own = plain(JSON.stringify(context.modules));
+  const claims = plain([...copy.seals, ...copy.faq.flatMap((f) => [f.q, f.a])].join(" ")).match(/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|precos?|offline|treinamento\w*)\b/g) ?? [];
+  if (claims.some((w) => !own.includes(w))) return null;
   return copy;
 }

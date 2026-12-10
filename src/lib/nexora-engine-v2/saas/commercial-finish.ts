@@ -129,4 +129,56 @@ export const COMMERCIAL_FINISH_CSS = `
 @media(min-width:861px){.nx-compare-rows>li:not(.nx-compare-head)::after{content:"→";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--nx-public-line);border-radius:999px;background:var(--nx-bg);color:var(--nx-primary);font-size:var(--fs-m1);line-height:1}}
 @media(max-width:860px){.nx-compare-rows>li.nx-compare-head{display:none}.nx-compare-rows{gap:var(--sp-5)}.nx-compare-rows>li{grid-template-columns:minmax(0,1fr);gap:var(--sp-2)}.nx-compare-rows p{padding:var(--sp-4)}.nx-compare-rows small{display:block}.nx-compare-rows p[data-side="after"] small{color:var(--nx-primary)}}
 @media(prefers-reduced-motion:reduce){.nx-commercial .nx-module:hover{transform:none}}
+@media(min-width:861px){.nx-commercial .nx-module:not([data-prominent]):nth-child(4n+2),.nx-commercial .nx-module:not([data-prominent]):nth-child(4n+1){grid-column:span 7}.nx-commercial .nx-module:not([data-prominent]):nth-child(4n+3),.nx-commercial .nx-module:not([data-prominent]):nth-child(4n){grid-column:span 5}.nx-commercial .nx-module:not([data-prominent]):last-child:nth-child(even){grid-column:1/-1;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:var(--sp-7)}}
+.nx-commercial .nx-module:not([data-prominent]){align-content:space-between}
+.nx-commercial .nx-module[data-prominent]{border-color:color-mix(in oklab,var(--nx-primary) 40%,var(--nx-border))}
+.nx-commercial .nx-module[data-prominent] .nx-module-view,.nx-commercial .nx-module:last-child:nth-child(even) .nx-module-view{padding:var(--sp-5);border:1px solid var(--nx-public-line);border-radius:8px;background:var(--nx-bg);box-shadow:var(--nx-public-shadow)}
+.nx-commercial .nx-faq{interpolate-size:allow-keywords}
+.nx-faq-list{display:grid;gap:var(--sp-3);min-width:0}
+.nx-faq-list details{border:1px solid var(--nx-public-line);border-radius:8px;background:linear-gradient(155deg,var(--nx-public-glass),var(--nx-surface));transition:border-color .2s,box-shadow .2s}
+.nx-faq-list details[open]{border-color:color-mix(in oklab,var(--nx-primary) 45%,var(--nx-border));box-shadow:inset 0 1px 0 var(--lg-rim),var(--nx-public-shadow)}
+.nx-faq-list summary{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:var(--sp-4);align-items:center;min-height:56px;padding:var(--sp-4) var(--sp-5);font:600 var(--fs-0)/1.35 var(--f-head);cursor:pointer;list-style:none}
+.nx-faq-list summary::-webkit-details-marker{display:none}
+.nx-faq-list summary:focus-visible{outline:2px solid var(--nx-primary);outline-offset:2px;border-radius:8px}
+.nx-faq-list summary .nx-ic{width:28px;height:28px;padding:6px;border-radius:999px;background:var(--glow);color:var(--nx-primary);transition:transform .25s,background-color .2s,color .2s}
+.nx-faq-list details[open] summary .nx-ic{transform:rotate(45deg);background:var(--nx-primary);color:var(--nx-primary-foreground)}
+.nx-faq-list details p{margin:0;padding:0 var(--sp-5) var(--sp-5);max-width:64ch;font-size:var(--fs-m1);line-height:1.7;color:var(--nx-text-muted)}
+.nx-faq-list details::details-content{block-size:0;overflow:clip;transition:block-size .28s ease,content-visibility .28s allow-discrete}
+.nx-faq-list details[open]::details-content{block-size:auto}
+@media(min-width:861px){.nx-commercial .nx-hero-split .nx-dv-laptop{justify-self:start;width:min(calc(100% - 88px),660px)}.nx-commercial .nx-hero-split .nx-dv-phone{left:auto;right:0}.nx-commercial .nx-hero-split .nx-dv-lid .nx-frame-in{aspect-ratio:16/10.4}.nx-commercial .nx-module:not([data-prominent]):last-child:nth-child(even){padding:var(--sp-7)}.nx-commercial .nx-faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:var(--sp-8);align-items:start}.nx-commercial .nx-faq>header{position:sticky;top:var(--sp-6);margin:0}}
+.nx-commercial .nx-btn .nx-ic{width:16px;height:16px}
+.nx-commercial .nx-module-view .nx-frame-rows[data-cols="2"] div{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-commercial .nx-module-view .nx-frame-rows[data-cols="1"] div{grid-template-columns:minmax(0,1fr)}
+.nx-commercial .nx-btn-primary .nx-ic{transition:transform .2s}
+.nx-commercial .nx-btn-primary:hover .nx-ic{transform:translateX(4px)}
+.nx-commercial .nx-btn-primary{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .18s}
+.nx-commercial .nx-btn-primary:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 14px 28px -14px var(--nx-primary)}
+.nx-commercial .nx-btn-primary:active{transform:none}
+.nx-compare-rows p{transition:transform .2s,box-shadow .2s}
+.nx-compare-rows>li:hover p[data-side="after"]{transform:translateY(-2px)}
+.nx-commercial .nx-hero-points li:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:860px){
+.nx-commercial .nx-dv-lid .nx-frame-in{aspect-ratio:auto}
+.nx-commercial .nx-dv-laptop .nx-dv-chart{height:30px}
+.nx-commercial .nx-stage .nx-stage-note{grid-column:1/-1;margin-top:var(--sp-2)}
+.nx-commercial .nx-stage .nx-dv-phone .nx-frame-kpis b{font-size:7px;letter-spacing:-.02em;white-space:nowrap}
+.nx-commercial .nx-stage .nx-dv-phone .nx-frame-kpis span{font-size:6px;overflow:hidden;text-overflow:ellipsis}
+.nx-commercial .nx-module[data-prominent] .nx-module-view,.nx-commercial .nx-module:last-child:nth-child(even) .nx-module-view{padding:var(--sp-3)}
+.nx-commercial .nx-module-view .nx-frame-rows div{padding:var(--sp-3) var(--sp-2);gap:var(--sp-2)}
+.nx-faq-list summary{padding:var(--sp-4)}.nx-faq-list details p{padding:0 var(--sp-4) var(--sp-4)}
+}
+@media(prefers-reduced-motion:no-preference){
+@keyframes nx-rise{from{transform:translateY(18px)}to{transform:none}}
+@keyframes nx-wipe{from{clip-path:inset(-14px 70% -14px 0)}to{clip-path:inset(-14px -14px -14px 0)}}
+@keyframes nx-float{from{translate:0 0}to{translate:0 -8px}}
+@keyframes nx-reveal{from{opacity:.25;transform:translateY(26px)}to{opacity:1;transform:none}}
+.nx-commercial .nx-hero-copy>*{animation:nx-rise .7s cubic-bezier(.2,.7,.2,1) both}
+.nx-commercial .nx-hero-copy>:nth-child(3){animation-delay:.06s}.nx-commercial .nx-hero-copy>:nth-child(4){animation-delay:.12s}.nx-commercial .nx-hero-copy>:nth-child(5){animation-delay:.18s}.nx-commercial .nx-hero-copy>:nth-child(6){animation-delay:.24s}
+.nx-commercial .nx-hero-split .nx-dv-laptop{animation:nx-rise .9s .1s cubic-bezier(.2,.7,.2,1) both}
+.nx-commercial .nx-stage .nx-dv-chart{animation:nx-wipe 1.5s .35s cubic-bezier(.3,.6,.2,1) both}
+@media(min-width:861px){.nx-commercial .nx-hero-split .nx-dv-phone{animation:nx-float 5s ease-in-out infinite alternate}}
+@supports (animation-timeline:view()){
+.nx-commercial .nx-product-section>header,.nx-commercial .nx-module,.nx-commercial .nx-compare-rows>li,.nx-commercial .nx-public-flow>li,.nx-faq-list details,.nx-commercial .nx-public-close{animation:nx-reveal linear both;animation-timeline:view();animation-range:entry 0% cover 24%}
+}
+}
+@media(prefers-reduced-motion:reduce){.nx-commercial .nx-btn-primary:hover,.nx-commercial .nx-btn-primary:hover .nx-ic,.nx-compare-rows>li:hover p[data-side="after"]{transform:none}.nx-faq-list details::details-content{transition:none}}
 `;

@@ -150,7 +150,7 @@ describe("Apresentação comercial · módulos abertos, como funciona e rodapé"
   const page = (p = bare) => { const f = fixture(p); return { ...f, pub: required(new JSDOM(f.html).window.document.getElementById("s-sobre")) }; };
   it("mostra todos os módulos abertos, sem abas recolhidas nem traços vazios", () => {
     const { pub } = page();
-    expect(pub.querySelectorAll("details").length).toBe(0);
+    expect(pub.querySelectorAll(".nx-modules details").length).toBe(0); // só as perguntas frequentes recolhem
     expect(pub.querySelectorAll(".nx-module").length).toBe(3);
     expect(pub.querySelectorAll(".nx-module .nx-module-view").length).toBe(3);
     expect(required(pub.querySelector(".nx-public-modules")).textContent).not.toContain("—");

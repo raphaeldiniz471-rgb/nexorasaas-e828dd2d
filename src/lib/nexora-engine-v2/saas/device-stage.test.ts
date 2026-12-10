@@ -61,4 +61,17 @@ describe("vitrine com aparelhos", () => {
     expect(brandEmblem(1, "x", "calendar")).not.toBe(brandEmblem(2, "x", "calendar"));
     expect(a).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
+  it("vitrine: perguntas frequentes desenhadas, grade assimétrica e prévia só com colunas ilustráveis", () => {
+    const html = compileSemanticApp({ brand: "RotaSync", prompt, plan: nativeSemanticPlan(parseRequirements(prompt), prompt) }) ?? "";
+    const from = html.indexOf('nx-pub nx-commercial'), page = html.slice(from, html.indexOf('<section id="s-', from));
+    const faq = page.slice(page.indexOf('nx-faq-list'), page.indexOf('nx-public-close'));
+    expect(faq.match(/<details /g)).toHaveLength(4); expect(faq.match(/<details [^>]* open>/g)).toHaveLength(1);
+    expect(page.indexOf('nx-faq-list')).toBeGreaterThan(page.indexOf('nx-modules'));
+    // A auditoria aceita só os dois scripts canônicos: interação e movimento ficam em CSS.
+    expect(html.match(/<script/g)).toHaveLength(2); expect(html).toContain("prefers-reduced-motion:no-preference");
+    expect(html).toContain("grid-column:span 7"); expect(html).toContain("grid-column:span 5");
+    expect(page).toMatch(/Criar minha conta <svg[^>]*><path d="M5 12h14M13 6l6 6-6 6"/);
+    const views = page.slice(page.indexOf('nx-modules'), page.indexOf('nx-faq-list'));
+    expect(views).not.toMatch(/nx-public-cell"[^>]*>—</);
+  });
 });

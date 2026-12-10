@@ -35,6 +35,15 @@ describe("vitrine com aparelhos", () => {
     const html = compileSemanticApp({ brand: "RotaSync", prompt, plan: nativeSemanticPlan(parseRequirements(prompt), prompt) }) ?? "";
     const stage = html.slice(html.indexOf('<div class="nx-stage"'));
     expect(stage).toContain("nx-dv-laptop"); expect(stage).toContain("nx-dv-phone");
-    expect(stage).toContain("Veículos"); expect(stage).toContain("Placa");
+    expect(stage).toContain("Veículos"); expect(stage).toContain("Valor"); expect(stage).toContain('data-type="status"');
+  });
+  it("topo em duas colunas: aparelho dentro do topo, selos factuais e só o total em dinheiro ganha valor", () => {
+    const p2 = `${prompt}\nPainel com faturamento total das ordens.`;
+    const html = compileSemanticApp({ brand: "RotaSync", prompt: p2, plan: nativeSemanticPlan(parseRequirements(p2), p2) }) ?? "";
+    const hero = html.slice(html.indexOf('<main class="nx-hero nx-hero-split"'), html.indexOf("</main>"));
+    expect(hero).toContain('class="nx-stage"'); expect(hero).toContain("nx-seals"); expect(hero).toContain("Direto no navegador");
+    expect(hero).toContain("Exemplo ilustrativo");
+    expect(deviceStage({ menu: [], kpis: ["Total", "Ordens"], cols: [], values: ["R$ 10,00", ""] }).match(/<b>/g)).toHaveLength(2); // notebook + celular, nunca o indicador sem valor
+    expect(deviceStageCss(lightSeed("frota"))).not.toContain("box-reflect");
   });
 });

@@ -335,7 +335,10 @@ const nav = (a: Screen["actions"][number], primary: boolean) => a.kind === "navi
 /** Vitrine com aparelhos: rótulos reais das telas, indicadores e campos; as linhas são exemplos ilustrativos em memória. */
 function stageOf(req: Requirements, all: Screen[], cover: string | null): string {
   const ws = all.filter((x) => x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind));
-  const e0 = req.entities[0], cols = (e0?.fields ?? []).filter((f) => f.type !== "calc");
+  // A tela do aparelho mostra o cadastro mais rico (com andamento), e a coluna de opções entra sempre entre as três visíveis.
+  const rich = (e: Requirements["entities"][number]) => e.fields.filter((f) => f.options?.length).length * 3 + e.fields.length;
+  const e0 = req.entities.reduce<Requirements["entities"][number] | undefined>((best, e) => !best || rich(e) > rich(best) ? e : best, undefined);
+  const all0 = (e0?.fields ?? []).filter((f) => f.type !== "calc"), st = all0.find((f) => f.options?.length), cols = st ? [...all0.filter((f) => f !== st).slice(0, 2), st] : all0.slice(0, 3);
   // Só o total em dinheiro ganha valor: a soma das mesmas linhas de exemplo; os demais indicadores ficam sem número.
   const values = (req.dash ?? []).map((d) => {
     const e = d.kind === "sum_money" ? req.entities.find((x) => x.slug === d.entity) : undefined, m = e?.fields.find((f) => f.type === "money");

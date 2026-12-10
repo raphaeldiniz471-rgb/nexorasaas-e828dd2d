@@ -76,5 +76,27 @@ export const COMMERCIAL_FINISH_CSS = `
 .nx-commercial .nx-stage .nx-frame-kpis span{padding:var(--sp-1);font-size:8px;white-space:normal}
 .nx-commercial .nx-dv-laptop .nx-frame-rows div{font-size:8px;padding:var(--sp-1);gap:var(--sp-1)}
 }
+.nx-commercial .nx-has-head h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nx-seals{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2) var(--sp-5);margin-top:var(--sp-5);padding:0;font-size:var(--fs-m2);color:var(--nx-text-muted)}
+.nx-seals li{display:inline-flex;align-items:center;gap:6px}.nx-seals .nx-ic{width:14px;height:14px;color:var(--nx-primary)}
+.nx-commercial .nx-cover .nx-seals{justify-content:flex-start}
+.nx-commercial .nx-hero-split .nx-stage{margin:0;padding:var(--sp-5) 0;background:none;overflow:visible}
+.nx-commercial .nx-hero-split .nx-stage::before,.nx-commercial .nx-hero-split .nx-stage::after{display:none}
+.nx-commercial .nx-hero-split .nx-hero-points{grid-column:1/-1}
+@media(min-width:861px){
+.nx-commercial .nx-hero-split .nx-dv-laptop{width:min(100%,660px);margin-bottom:0;transform:none}
+.nx-commercial .nx-hero-split .nx-dv-lid::before,.nx-commercial .nx-hero-split .nx-dv-deck::before,.nx-commercial .nx-hero-split .nx-dv-phone::before,.nx-commercial .nx-hero-split .nx-dv-keys,.nx-commercial .nx-hero-split .nx-dv-pad{display:none}
+.nx-commercial .nx-hero-split .nx-dv-lid{box-shadow:0 0 0 2px var(--dv-body),inset 0 1px 0 var(--lg-rim),0 40px 80px -36px color-mix(in oklab,var(--nx-primary) 55%,transparent)}
+.nx-commercial .nx-hero-split .nx-dv-deck{display:block;height:14px;margin:0 -4%;padding:0;transform:none;border-radius:2px 2px 14px 14px;background:linear-gradient(180deg,var(--dv-hi),var(--dv-body));box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 26px 34px -20px rgb(0 0 0/.5)}
+.nx-commercial .nx-hero-split .nx-dv-deck::after{top:0;bottom:auto;height:6px;border-radius:0 0 8px 8px}
+.nx-commercial .nx-hero-split .nx-dv-laptop::after{bottom:-26px;height:30px}
+.nx-commercial .nx-hero-split .nx-dv-phone{bottom:var(--sp-4);width:124px;transform:none}
+}
+@media(min-width:1024px){
+.nx-commercial .nx-hero.nx-hero-split{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);justify-items:stretch;text-align:left;gap:var(--sp-6) var(--sp-8);padding-block:var(--sp-8) var(--sp-7)}
+.nx-commercial .nx-hero.nx-hero-split .nx-has-head h2{margin-inline:0;max-width:17ch;font-size:clamp(2.3rem,3.7vw,3.5rem)}
+.nx-commercial .nx-hero.nx-hero-split .nx-lead{margin-inline:0;max-width:46ch}
+.nx-commercial .nx-hero.nx-hero-split .nx-cta,.nx-commercial .nx-hero.nx-hero-split .nx-seals{justify-content:flex-start}
+}
 @media(prefers-reduced-motion:reduce){.nx-commercial .nx-module:hover{transform:none}}
 `;

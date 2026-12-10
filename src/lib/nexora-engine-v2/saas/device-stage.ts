@@ -12,6 +12,10 @@ export type DeviceStageInput = {
   cols: string[];
   /** Linhas de exemplo ilustrativas (só vitrine); sem elas ficam traços neutros. */
   rows?: string[][];
+  /** Tipo de cada coluna ("status" para campos de opção) — só define o desenho da célula. */
+  types?: string[];
+  /** Valor ilustrativo por indicador, calculado das próprias linhas de exemplo; vazio mantém o traço neutro. */
+  values?: string[];
   /** Foto de capa já validada (vira o cenário desfocado). */
   cover?: string | null;
 };
@@ -25,12 +29,12 @@ function chartSketch(seed: number): string {
 
 /** Marcação da vitrine: só rótulos reais; números e linhas são traços neutros. */
 export function deviceStage(d: DeviceStageInput): string {
-  const kpis = (n: number) => d.kpis.length ? `<div class="nx-frame-kpis">${d.kpis.slice(0, n).map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : "";
-  const rows = (n: number) => d.cols.length ? `<div class="nx-frame-rows"><div>${d.cols.slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${Array.from({ length: n }, (_, r) => `<div>${d.cols.slice(0, 3).map((_c, c) => d.rows?.[r]?.[c] ? `<span>${esc(d.rows[r]?.[c])}</span>` : "<i></i>").join("")}</div>`).join("")}</div>` : "";
+  const kpis = (n: number) => d.kpis.length ? `<div class="nx-frame-kpis">${d.kpis.slice(0, n).map((t, i) => `<span>${esc(t)}${d.values?.[i] ? `<b>${esc(d.values[i])}</b>` : ""}</span>`).join("")}</div>` : "";
+  const rows = (n: number) => d.cols.length ? `<div class="nx-frame-rows"><div>${d.cols.slice(0, 3).map((t) => `<span>${esc(t)}</span>`).join("")}</div>${Array.from({ length: n }, (_, r) => `<div>${d.cols.slice(0, 3).map((_c, c) => d.rows?.[r]?.[c] ? `<span${d.types?.[c] ? ` data-type="${esc(d.types[c])}"` : ""}>${esc(d.rows[r]?.[c])}</span>` : "<i></i>").join("")}</div>`).join("")}</div>` : "";
   const side = d.menu.length ? `<ul class="nx-frame-side">${d.menu.slice(0, 7).map((m) => `<li>${m.icon}${esc(m.label)}</li>`).join("")}</ul>` : "";
   const chart = d.kpis.length ? chartSketch(lightSeed(d.kpis.join("|") + d.cols.join("|"))) : "";
   const tabs = d.menu.length ? `<ul class="nx-dv-tabs">${d.menu.slice(0, 4).map((m) => `<li>${m.icon}</li>`).join("")}</ul>` : "";
-  return `<div class="nx-stage" aria-hidden="true">${d.cover ? `<img class="nx-stage-bg" src="${esc(d.cover)}" alt="" loading="lazy" decoding="async">` : ""}<div class="nx-dv-laptop"><div class="nx-dv-lid"><i class="nx-dv-cam"></i><div class="nx-dv-screen"><div class="nx-frame-bar"><i></i><i></i><i></i></div><div class="nx-frame-in${side ? "" : " nx-dv-solo"}">${side}<div class="nx-frame-main">${kpis(3)}${chart}${rows(3)}</div></div></div></div><div class="nx-dv-deck"><i class="nx-dv-keys"></i><i class="nx-dv-pad"></i></div></div><div class="nx-dv-phone"><i class="nx-dv-island"></i><div class="nx-dv-screen">${d.menu[0] ? `<b>${esc(d.menu[0].label)}</b>` : ""}${kpis(2)}${chart}${rows(2)}${tabs}</div></div></div>`;
+  return `<div class="nx-stage" aria-hidden="true">${d.cover ? `<img class="nx-stage-bg" src="${esc(d.cover)}" alt="" loading="lazy" decoding="async">` : ""}<div class="nx-dv-laptop"><div class="nx-dv-lid"><i class="nx-dv-cam"></i><div class="nx-dv-screen"><div class="nx-frame-bar"><i></i><i></i><i></i>${d.menu[0] ? `<b>${esc(d.menu[0].label)}</b>` : ""}</div><div class="nx-frame-in${side ? "" : " nx-dv-solo"}">${side}<div class="nx-frame-main">${kpis(3)}${chart}${rows(3)}</div></div></div></div><div class="nx-dv-deck"><i class="nx-dv-keys"></i><i class="nx-dv-pad"></i></div></div><div class="nx-dv-phone"><i class="nx-dv-island"></i><div class="nx-dv-screen">${d.menu[0] ? `<b>${esc(d.menu[0].label)}</b>` : ""}${kpis(2)}${chart}${rows(2)}${tabs}</div></div>${d.rows?.length ? `<small class="nx-stage-note">Exemplo ilustrativo</small>` : ""}</div>`;
 }
 
 /** CSS da vitrine: corpo dos aparelhos nasce do texto/fundo da paleta (grafite no escuro, alumínio no claro); 3D só em tela larga. */
@@ -57,6 +61,10 @@ export function deviceStageCss(seed: number): string {
 .nx-dv-keys,.nx-dv-pad{display:none}
 .nx-dv-chart{display:block;width:100%;height:clamp(22px,9vw,84px);overflow:visible;color:var(--nx-primary);filter:drop-shadow(0 0 7px ${brand(60)})}.nx-dv-chart polyline{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}.nx-dv-chart circle{fill:currentColor}
 .nx-dv-phone .nx-dv-chart{height:34px}
+.nx-dv-screen .nx-frame-bar b{margin-inline:auto;padding-right:39px;font-size:var(--fs-m2);font-weight:600;color:var(--nx-text-muted)}
+.nx-frame-kpis span:has(b)::after{display:none}.nx-frame-kpis b{font:700 var(--fs-1)/1.1 var(--f-head);color:var(--nx-text);font-variant-numeric:tabular-nums}.nx-dv-phone .nx-frame-kpis b{font-size:9px}
+.nx-stage .nx-frame-rows span[data-type="status"]{justify-self:start;max-width:100%;padding:2px 8px;border-radius:999px;background:${brand(16)};color:var(--nx-primary);font-weight:600}
+.nx-stage-note{margin-top:var(--sp-4);font-size:var(--fs-m2);color:var(--nx-text-muted)}
 .nx-dv-phone{position:absolute;bottom:var(--sp-6);${right ? "right" : "left"}:max(3%,calc(50% - 410px));width:clamp(98px,18%,168px);aspect-ratio:9/18.5;padding:6px;border-radius:26px;background:var(--dv-bezel);box-shadow:0 0 0 2px var(--dv-hi),inset 0 1px 0 var(--lg-rim),0 26px 40px -18px rgb(0 0 0/.6),${cast}px 30px 60px -26px ${brand(55)};-webkit-box-reflect:below 3px linear-gradient(transparent 74%,rgb(0 0 0/.2))}
 .nx-dv-island{position:absolute;top:11px;left:50%;z-index:1;width:32%;height:8px;translate:-50% 0;border-radius:8px;background:var(--dv-bezel)}
 .nx-dv-phone .nx-dv-screen{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:6px;height:100%;padding:24px 7px 6px;border-radius:20px;font-size:9px;color:var(--nx-text)}

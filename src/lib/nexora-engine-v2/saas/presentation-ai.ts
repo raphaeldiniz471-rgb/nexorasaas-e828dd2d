@@ -46,9 +46,9 @@ export function validateCommercialCopy(value: unknown, prompt: string, req: Requ
   // No invented statistics/prices, integrations, automatic execution, testimonials or guaranteed outcomes.
   if (/\d|%|r\$|\b(gratis|gratuito|garantid[oa]s?|garantimos|elimine|elimina|acabe com|nunca mais|sem faltas|sem erros|automatic\w*|automatiz\w*|whatsapp|pix|stripe|mercado pago|nota fiscal|lgpd|criptograf\w*|depoimento\w*|premiad\w*|inteligencia artificial)\b/.test(content)) return null;
   if (!context.metrics.length && /\b(faturamento|relatorios?|receita total|comissoes calculadas)\b/.test(content)) return null;
-  // Selos e respostas não podem afirmar segurança, suporte, preço ou instalação que o app não comprova; só passa a palavra que já é nome real de módulo ou campo.
-  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), own = plain(JSON.stringify(context.modules));
-  const claims = plain([...copy.seals, ...copy.faq.flatMap((f) => [f.q, f.a])].join(" ")).match(/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|precos?|offline|treinamento\w*)\b/g) ?? [];
-  if (claims.some((w) => !own.includes(w))) return null;
+  // A field name is never evidence of certification, protection, support or a commercial offer.
+  if (/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|offline|treinamento\w*)\b/.test(content)) return null;
+  if (copy.faq.some((f) => /\b(precos?|custa|custos?|pagar|pagamento|planos?)\b/.test(f.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()))) return null;
+  if (!context.account && /\b(crie|criar|acesse|acessar) (sua |a )?conta\b/.test(content)) return null;
   return copy;
 }

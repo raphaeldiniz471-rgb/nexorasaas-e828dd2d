@@ -42,7 +42,7 @@ describe("Gemini para copy da vitrine", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(compileSemanticApp({ brand: "BarberFlow", prompt, plan })).not.toBeNull();
   });
-  it.each([403, 404, 500])("falha %s não repete nem usa provedor pago", async (status) => {
+  it.each([403, 404, 500, 503])("falha %s não repete nem usa provedor pago", async (status) => {
     const fetcher = vi.fn().mockResolvedValue(new Response("", { status })); vi.stubGlobal("fetch", fetcher);
     expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -112,11 +112,22 @@ describe("Argumentos de venda (antes × depois, selos e dúvidas)", () => {
     expect(c.faq).toHaveLength(4);
     expect(validateCommercialCopy(c, p, pl.requirements, pl.semantic.screens)).toEqual(c);
   });
-  it("recusa selo de segurança, dúvida sobre preço e número inventado", () => {
-    const check = (c: unknown) => validateCommercialCopy(c, prompt, plan.requirements, plan.semantic.screens);
+  const check = (c: unknown) => validateCommercialCopy(c, prompt, plan.requirements, plan.semantic.screens);
+  it("recusa selos de segurança não comprovada", () => {
     expect(check({ ...native, seals: ["Dados seguros", "Direto no navegador", "Celular e computador"] })).toBeNull();
+  });
+  it("preço do serviço não autoriza anunciar preço do software", () => {
     expect(check({ ...native, faq: native.faq.map((f, i) => i ? f : { q: "Qual o preço?", a: "Consulte as opções na página." }) })).toBeNull();
+  });
+  it("recusa números inventados nas dores", () => {
     expect(check({ ...native, compare: { ...native.compare, before: ["Perde 10 clientes por semana", ...native.compare.before.slice(1)] } })).toBeNull();
+  });
+  it("exige três pares antes × depois", () => {
     expect(check({ ...native, compare: { before: native.compare.before.slice(0, 2), after: native.compare.after } })).toBeNull();
+  });
+  it("um campo chamado segurança nunca prova proteção dos dados", () => {
+    const p = "SaaS Estoque.\nProdutos (Nome, Segurança).", pl = nativeSemanticPlan(parseRequirements(p), p);
+    const c = contextualCopy(p, pl.requirements, pl.semantic.screens);
+    expect(validateCommercialCopy({ ...c, seals: ["Dados seguros", "Direto no navegador", "Celular e computador"] }, p, pl.requirements, pl.semantic.screens)).toBeNull();
   });
 });

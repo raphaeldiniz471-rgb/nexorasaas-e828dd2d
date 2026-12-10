@@ -122,7 +122,7 @@ export function contextualCopy(prompt: string, req: Requirements, screens: Scree
       : { title: `Consulte ${list(names)}`, text: "Cada registro salvo aparece na lista da sua conta." },
   ];
   // Antes × depois: cada par nasce de uma função real do módulo; o "antes" descreve a rotina sem sistema, nunca um número ou promessa.
-  const pairs = modules.slice(0, 3).map((m) => {
+  const pairs: (readonly [string, string])[] = modules.slice(0, 3).map((m) => {
     const label = low(m.entity.label), one = low(m.entity.singular), money = m.fields.find((f) => f.type === "money"), [a, b] = ends(m);
     const fs2 = list(m.fields.slice(0, 2).map((f) => bare(f.label)));
     if (path(m.stages).length >= 2) return [`O andamento de cada ${one} fica na memória ou em conversa antiga`, `Cada ${one} avança de ${a} até ${b}, com a etapa à vista`] as const;
@@ -133,7 +133,7 @@ export function contextualCopy(prompt: string, req: Requirements, screens: Scree
   const general = [["Cada informação depende de quem anotou", "Tudo na mesma conta, do mesmo jeito"], ["Difícil enxergar o todo de uma vez", shown.length ? `${cap(list(shown))} no painel` : "Cada registro salvo aparece na lista"]] as const;
   const compare3 = [...pairs, ...general].slice(0, 3), auth = screens.some((s) => s.kind === "auth");
   // Selos: só fatos do próprio app (conta, navegador, painel) — nunca segurança, certificação ou garantia.
-  const seals = [...(auth ? ["Acesso com e-mail e senha"] : []), "Direto no navegador", "Celular e computador", ...(shown.length ? ["Painel dos seus registros"] : [])];
+  const seals = [auth ? "Acesso com e-mail e senha" : "Cadastros em um só lugar", "Direto no navegador", "Celular e computador", ...(shown.length ? ["Painel dos seus registros"] : [])];
   const first = modules[0], firstFields = list((first?.fields ?? []).slice(0, 3).map((f) => bare(f.label)));
   const faq = [
     { q: "Preciso instalar alguma coisa?", a: "Não. Tudo abre no navegador, no celular ou no computador." },

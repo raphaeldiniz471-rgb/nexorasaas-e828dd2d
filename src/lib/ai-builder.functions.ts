@@ -1516,6 +1516,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         }
         if (v2.ok) { raw = v2.html; v2Html = v2.html; console.log("[ai-builder][v2] entregue", data.projectId); }
+        else if (kindV2 === "saas") { // pedido de SaaS nunca recua para site institucional
+          console.warn("[ai-builder][v2] SaaS não compilado", v2.reason);
+          await refund("Estorno · sistema não pôde ser montado");
+          throw new Error((await import("./nexora-engine-v2")).SAAS_NOT_BUILT);
+        }
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }
       qualityStatus = "passed";

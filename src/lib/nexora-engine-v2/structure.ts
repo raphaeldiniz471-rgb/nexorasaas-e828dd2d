@@ -6,7 +6,10 @@ export type Field = { name: string; label: string; type: FieldType; required: bo
 export type EntityView = "table" | "kanban" | "cards" | "master_detail" | "timeline" | "calendar" | "pos";
 export type Entity = { slug: string; label: string; singular: string; fields: Field[]; view?: EntityView };
 export type DashWidget = { entity: string; kind: "by_status" | "sum_money" | "funnel"; title: string };
-export type Requirements = { entities: Entity[]; dash?: DashWidget[]; tables?: Record<string, string>; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };
+/** Capacity of one generated SaaS; anything beyond is reported (`overflow`), never silently dropped or a reason to fail. */
+export const MAX_ENTITIES = 16, MAX_FIELDS = 20;
+export type Overflow = { entities: string[]; fields: Array<{ entity: string; fields: string[] }> };
+export type Requirements = { entities: Entity[]; overflow?: Overflow; dash?: DashWidget[]; tables?: Record<string, string>; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };
 
 const F = (label: string, type: FieldType = "text", required = false, options?: string[]): Field => ({ name: slugify(label), label, type, required, options });
 const ST = (...o: string[]) => F("Status", "status", true, o);
@@ -134,7 +137,7 @@ export function declaredEntities(prompt: string): Entity[] {
   // Numbered or plain entity headings with literal field lists; prose is not a field.
   for (const m of prompt.matchAll(/^(?:\s*(?:#{1,6}\s*|\d+[.)]\s*))?([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,50})\s*:\s*(?:\n|campos\s*:)/gim)) {
     const rawLabel = m[1]?.trim();
-    if (!rawLabel || !isEntityName(rawLabel) || /objetivo|identidade|regras|estrutura|telas|campos|dashboard|painel|colunas|etapas|recursos|apresenta/i.test(rawLabel)) continue;
+    if (!rawLabel || !isEntityName(rawLabel) || /objetivo|identidade|regras|estrutura|telas|campos|dashboard|painel|colunas|etapas|recursos|apresenta|^(?:cadastros?|m[oó]dulos?|entidades?|tabelas?|funcionalidades?)$/i.test(rawLabel.trim())) continue;
     const context = entityContext(prompt, rawLabel);
     const inline = context.match(/campos\s*:\s*([^\n.]+)/i)?.[1];
     const bullet = [...context.matchAll(/^\s*[-*]\s+([^\n:]{2,40})\s*$/gm)].map((x) => x[1] ?? "").join(", ");
@@ -184,10 +187,12 @@ export function parseRequirements(prompt: string): Requirements {
   }
   // Cadastro único declarado "X (campo, campo)" sem nada no léxico: usa o que o usuário escreveu.
   if (!entities.length && declared[0]) entities.push(declared[0]);
-  const selected = entities.slice(0, 8).map((e) => applyEntityInstructions(text, e));
+  const selected = entities.slice(0, MAX_ENTITIES).map((e) => applyEntityInstructions(text, e));
+  const overflow: Overflow = { entities: entities.slice(MAX_ENTITIES).map((e) => e.label), fields: [] };
+  for (const e of selected) if (e.fields.length > MAX_FIELDS) { overflow.fields.push({ entity: e.label, fields: e.fields.slice(MAX_FIELDS).map((f) => f.label) }); e.fields = e.fields.slice(0, MAX_FIELDS); }
   selectionFields(selected, text, slugify);
-  for (const e of selected) e.fields.push(...formulasFor(text, e.fields));
-  return { entities: selected, routes: nativeRoutes(prompt, selected), dash: requestedDashboard(prompt, selected) };
+  for (const e of selected) e.fields.push(...formulasFor(text, e.fields).slice(0, MAX_FIELDS - e.fields.length));
+  return { entities: selected, routes: nativeRoutes(prompt, selected), dash: requestedDashboard(prompt, selected), ...(overflow.entities.length || overflow.fields.length ? { overflow } : {}) };
 }
 
 /** Fórmulas do prompt: "Total = Valor * Quantidade". Só nomes de campos existentes, números e + - * / ( ) — compila para expressão segura. */

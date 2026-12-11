@@ -9,7 +9,7 @@ import { declaredScreens } from "./prompt-rules";
 
 const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIRO e devolva JSON conforme o schema, com version="nexora.semantic.v1", intent="saas".
 - Use primeiro as entidades e campos escritos pelo usuário, com os nomes dele.
-- Complete com as entidades essenciais que o fluxo pedido exige (ex.: CRM com pipeline → Leads, Negócios, Atividades), no máximo 8.
+- Complete com as entidades essenciais que o fluxo pedido exige (ex.: CRM com pipeline → Leads, Negócios, Atividades), no máximo 16.
 - 3 a 10 campos por entidade; o primeiro é o título. Dinheiro = money, quantidades = number, etapas/situação = status com opções (ex.: Lead, Em negociação, Fechado).
 - view de cada entidade: respeite a escolha explícita; "timeline" para data + narrativa, "master_detail" para fichas descritivas extensas, "kanban" para etapas, "cards" para catálogos, "calendar" para compromissos com data/hora marcados (agenda), "pos" só para a venda rápida de balcão pedida como PDV e "table" para análise numérica. Não determine posições nem HTML.
 - dashboard: somente análises solicitadas ou essenciais (entity = label da entidade): by_status (barras por etapa), funnel (funil de conversão) ou sum_money (total em R$). Não force 2 a 4 análises; [] é válido.

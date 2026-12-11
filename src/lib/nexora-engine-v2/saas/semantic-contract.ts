@@ -36,13 +36,13 @@ export const screenCompositionSchema = z.object({
     numerator: aggregate, denominator: aggregate.nullable(),
   }).strict()).max(8),
   facets: z.array(z.object({ field: label, values: z.array(label).min(1).max(8) }).strict()).max(8),
-  inspector: z.object({ fields: z.array(label).min(1).max(12) }).strict().nullable(),
+  inspector: z.object({ fields: z.array(label).min(1).max(20) }).strict().nullable(),
 }).strict();
 const screen = z.object({
   id, path, label, purpose: text,
   kind: z.enum(["presentation", "dashboard", "list", "form", "detail", "settings", "auth"]),
   access: z.enum(["public", "authenticated"]), entity: label.nullable(),
-  fields: z.array(label).max(12), blocks: z.array(block).max(16),
+  fields: z.array(label).max(20), blocks: z.array(block).max(16),
   actions: z.array(z.union([
     z.object({ kind: z.literal("navigate"), label, target: id }).strict(),
     // execute = dispatch to an owner-connected provider (specification until the provider is wired), never a claim of output.
@@ -68,11 +68,11 @@ export function missingDeclaredScreens(screens: SemanticContract["screens"], pro
 }
 export const semanticSchema = z.object({
   version: z.literal(SEMANTIC_VERSION), intent: z.enum(["website", "saas", "application"]),
-  screens: z.array(screen).min(1).max(24), questions: z.array(text).max(8),
+  screens: z.array(screen).min(1).max(40), questions: z.array(text).max(8),
   business: businessSchema.optional(), // legacy saved contracts remain readable
 }).strict();
 export const semanticPlanSchema = semanticSchema.extend({
-  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline", "calendar", "pos"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
+  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline", "calendar", "pos"]), fields: z.array(field).min(2).max(20) }).strict()).min(1).max(16),
   dashboard: z.array(z.object({ entity: label, kind: z.enum(["by_status", "sum_money", "funnel"]), title: label }).strict()).max(4),
 }).strict();
 export type SemanticContract = z.infer<typeof semanticSchema>;

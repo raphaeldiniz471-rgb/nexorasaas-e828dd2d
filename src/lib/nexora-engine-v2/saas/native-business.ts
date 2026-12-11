@@ -1,5 +1,5 @@
 /** Native business reading: deterministic, literal evidence only, no AI. Invented thresholds/checklists are never produced. */
-import type { Entity, Requirements } from "../structure";
+import { MAX_ENTITIES, MAX_FIELDS, type Entity, type Requirements } from "../structure";
 import { systemScreenKind } from "./prompt-rules";
 import { planningHold, sourceClauses, type BusinessContract, type PlanningHold } from "./business-contract";
 import { withEffects } from "./business-effects";
@@ -79,7 +79,7 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
   const relations = nativeRelations(req), attachments = nativeAttachments(req);
   const caps = [...relations.map((r) => ({ id: r.id, entity: r.from.entity })), ...attachments.map((a) => ({ id: a.id, entity: a.entity }))];
   const fallback = screens.find((s) => s.id === "sobre") ?? screens.find((s) => s.kind === "presentation") ?? screens[0];
-  const requirements: BusinessContract["requirements"] = evidenceSpans(prompt).slice(0, 48).map((evidence, i) => {
+  const requirements: BusinessContract["requirements"] = evidenceSpans(prompt).slice(0, 48 - (req.overflow ? 1 + req.overflow.fields.length : 0)).map((evidence, i) => {
     const ev = new Set(stems(evidence));
     const has = (n: string) => { const c = core(n); return c.length > 0 && c.every((w) => ev.has(w)); };
     const ents = req.entities.filter((e) => has(e.label) || has(e.singular));
@@ -97,6 +97,10 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
   }
   // A listed screen no record of the request can fill is reported, never silently dropped or faked.
   for (const name of missingDeclaredScreens(screens, prompt)) if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence: name, status: "unsupported", screens: [], fields: [], capabilities: [], question: systemScreenKind(name) === "plans" ? `A tela "${name}" não foi criada: o pedido não lista os planos com seus preços.` : `A tela "${name}" não foi criada: o pedido não diz qual cadastro ela mostra.` });
+  // Capacity: what did not fit is named to the owner, never dropped in silence and never a reason to fail.
+  const over = req.overflow, note = (evidence: string, question: string) => { if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence, status: "unsupported", screens: [], fields: [], capabilities: [], question }); };
+  if (over?.entities.length) note(over.entities[0] ?? "", `Este sistema comporta ${MAX_ENTITIES} cadastros. Ficaram de fora: ${over.entities.join(", ").slice(0, 400)}. Peça-os em um segundo sistema ou troque por um dos atuais.`);
+  for (const f of over?.fields ?? []) note(f.entity, `O cadastro "${f.entity}" comporta ${MAX_FIELDS} campos. Ficaram de fora: ${f.fields.join(", ").slice(0, 400)}.`);
   return withEffects({ version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] }, req, prompt);
 }
 

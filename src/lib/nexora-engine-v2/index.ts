@@ -258,6 +258,9 @@ function hasCommerceVerdict(p: string): boolean {
 export function promptBullets(prompt: string): string[] {
   return prompt.split(/\r?\n/).filter((l) => /^\s*(?:[-–•*]|\d{1,2}[.)])\s+\S/.test(l) && !/^\s*\W*\s*abas?\b/i.test(l)).map((l) => l.replace(/^\s*(?:[-–•*]|\d{1,2}[.)])\s+/, "").trim()).filter((l) => l.length >= 2 && l.length <= 120).slice(0, 12);
 }
+/** Shown instead of a website when a SaaS request cannot be compiled; credits are refunded by the caller. */
+export const SAAS_NOT_BUILT = "Não consegui montar este sistema e não vou entregar um site no lugar. Seus créditos foram estornados. Envie de novo listando cada cadastro no formato Nome (campo, campo, campo).";
+
 export function runEngineV2(input: V2Input): V2Result {
   const stages: string[] = [];
   try {
@@ -358,11 +361,17 @@ export function runEngineV2(input: V2Input): V2Result {
       const named = pickAppBrandV2(input.prompt) ?? input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
       const appBrand = named ? named[1].trim() : brand;
       if (kind === "saas") {
-        const plan = withNativeBusiness(nativeSemanticPlan({ ...parseRequirements(input.prompt), ...(input.entityTables ? { tables: input.entityTables } : {}) }, input.prompt), input.prompt);
-        const html = compileSemanticApp({ brand: appBrand, prompt: input.prompt, plan, cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null });
-        if (!html || auditCompiledApp(html, plan, input.prompt).length) return { ok: false, reason: "INVALID_SAAS_CONTRACT", stages };
-        stages.push("saas:compiled", "gate");
-        return { ok: true, html, stages, repaired: [] };
+        // Repair ladder: full business contract first, then the plain record contract; a SaaS request never degrades to a website.
+        const base = nativeSemanticPlan({ ...parseRequirements(input.prompt), ...(input.entityTables ? { tables: input.entityTables } : {}) }, input.prompt);
+        for (const [i, make] of [() => withNativeBusiness(base, input.prompt), () => base].entries()) {
+          try {
+            const plan = make(), html = compileSemanticApp({ brand: appBrand, prompt: input.prompt, plan, cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null });
+            if (!html || auditCompiledApp(html, plan, input.prompt).length) continue;
+            stages.push("saas:compiled", "gate");
+            return { ok: true, html, stages, repaired: i ? ["saas:contrato-simples"] : [] };
+          } catch { /* next rung */ }
+        }
+        return { ok: false, reason: "INVALID_SAAS_CONTRACT", stages, questions: [SAAS_NOT_BUILT] };
       }
       const html = renderAppV2({ kind, brand: appBrand, lead: lead2 ? lead2.charAt(0).toUpperCase() + lead2.slice(1) : (items.some((x) => x.name === lead) ? "" : lead), items, wa, cloud: input.cloud, copy: null, structure: null, visuals: input.visuals ?? null, prompt: input.prompt });
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };

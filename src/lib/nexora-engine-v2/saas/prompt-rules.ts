@@ -44,11 +44,11 @@ export function entityContext(prompt: string, label: string): string {
 }
 
 export function explicitView(context: string): EntityView | undefined {
-  const p = plain(context).replace(/\b(?:sem|nao usar)\s+(?:timeline|kanban|master[-_ ]detail|cards|tabela)/g, "");
-  const match = p.match(/\b(timeline|linha do tempo|master[-_ ]detail|lista\s*(?:\+|e|com)\s*ficha|kanban|quadro|cards|cartoes|tabela densa|table)\b/);
+  const p = plain(context).replace(/\b(?:sem|nao usar)\s+(?:timeline|kanban|master[-_ ]detail|cards|tabela|calendario|agenda|pdv)/g, "");
+  const match = p.match(/\b(calendario|(?:em|como|formato de|visao de)\s+agenda|timeline|linha do tempo|master[-_ ]detail|lista\s*(?:\+|e|com)\s*ficha|kanban|quadro|cards|cartoes|tabela densa|table)\b/);
   if (!match) return undefined;
   const v = match[1] ?? "";
-  return /timeline|linha do tempo/.test(v) ? "timeline" : /master|ficha/.test(v) ? "master_detail" : /kanban|quadro/.test(v) ? "kanban" : /cards|cartoes/.test(v) ? "cards" : "table";
+  return /calendario|agenda/.test(v) ? "calendar" : /timeline|linha do tempo/.test(v) ? "timeline" : /master|ficha/.test(v) ? "master_detail" : /kanban|quadro/.test(v) ? "kanban" : /cards|cartoes/.test(v) ? "cards" : "table";
 }
 
 export function statusOptions(text: string): string[] {
@@ -58,7 +58,8 @@ export function statusOptions(text: string): string[] {
 }
 
 export function applyEntityInstructions(prompt: string, entity: Entity): Entity {
-  const context = entityContext(prompt, entity.label), view = explicitView(context);
+  // A counter asked anywhere in the prompt belongs to the sale record; other records keep their own format.
+  const context = entityContext(prompt, entity.label), view = explicitView(context) ?? (/\b(?:pdv|ponto de venda|frente de caixa)\b/.test(plain(prompt)) && /^(?:vendas?|pedidos?|comandas?)$/.test(plain(entity.label)) ? "pos" as const : undefined);
   const optionsLine = context.match(/(?:colunas|etapas|op[cç][oõ]es(?: de status)?|status)\s*(?:exatas?|reais)?\s*:\s*([^\n.)]+)/i)?.[1];
   const options = optionsLine ? statusOptions(optionsLine) : [];
   const fields = entity.fields.map((f) => (/^(status|etapa|situa[cç][aã]o)$/i.test(f.label) || f.type === "status" && !f.options?.length) && options.length >= 2 ? { ...f, type: "status" as const, options } : f);

@@ -29,7 +29,9 @@ export function presentationModel(req: Requirements, screens: Screen[]) {
     const fields = entity.fields.filter((f) => f.type !== "calc" && (!screen.fields.length || screen.fields.includes(f.name) || screen.fields.includes(f.label)));
     const status = fields.find((f) => f.name === anatomy.status);
     const details = fields.slice(0, 3).map((f) => f.label).join(", ");
-    const description = anatomy.view === "timeline" ? `Consulte os registros de ${entity.label.toLowerCase()} em ordem cronológica.`
+    const description = anatomy.view === "calendar" ? `Veja ${entity.label.toLowerCase()} no calendário do mês e marque direto no dia.`
+      : anatomy.view === "pos" ? `Registre ${entity.label.toLowerCase()} pelo balcão, tocando no item.`
+      : anatomy.view === "timeline" ? `Consulte os registros de ${entity.label.toLowerCase()} em ordem cronológica.`
       : anatomy.view === "kanban" && status ? `Acompanhe ${entity.label.toLowerCase()} pelas etapas ${status.options?.join(" → ")}.`
       : anatomy.view === "master_detail" ? `Encontre ${entity.label.toLowerCase()} na lista e consulte a ficha de cada registro.`
       : `Organize ${entity.label.toLowerCase()} com ${details}.`;

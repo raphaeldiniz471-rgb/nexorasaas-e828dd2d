@@ -72,7 +72,7 @@ export const semanticSchema = z.object({
   business: businessSchema.optional(), // legacy saved contracts remain readable
 }).strict();
 export const semanticPlanSchema = semanticSchema.extend({
-  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
+  entities: z.array(z.object({ label, singular: label, view: z.enum(["table", "kanban", "cards", "master_detail", "timeline", "calendar", "pos"]), fields: z.array(field).min(2).max(12) }).strict()).min(1).max(8),
   dashboard: z.array(z.object({ entity: label, kind: z.enum(["by_status", "sum_money", "funnel"]), title: label }).strict()).max(4),
 }).strict();
 export type SemanticContract = z.infer<typeof semanticSchema>;

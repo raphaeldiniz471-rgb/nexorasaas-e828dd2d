@@ -31,7 +31,7 @@ export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: 
     if (fields.length < 2) continue;
     fields.push(...formulasFor(prompt, fields));
     const hasStatus = fields.some((f) => f.type === "status");
-    const view = r.view === "kanban" && hasStatus ? "kanban" : r.view === "cards" ? "cards" : r.view === "master_detail" ? "master_detail" : r.view === "timeline" && fields.some((f) => f.type === "date" || f.type === "datetime") ? "timeline" : "table";
+    const view = r.view === "kanban" && hasStatus ? "kanban" : r.view === "cards" ? "cards" : r.view === "master_detail" ? "master_detail" : (r.view === "timeline" || r.view === "calendar") && fields.some((f) => f.type === "date" || f.type === "datetime") ? r.view as "timeline" | "calendar" : r.view === "pos" ? "pos" : "table";
     entities.push({ slug: s, label: String(r.label).slice(0, 40), singular: String(r.singular || r.label).slice(0, 40), fields, view });
     if (entities.length >= 8) break;
   }

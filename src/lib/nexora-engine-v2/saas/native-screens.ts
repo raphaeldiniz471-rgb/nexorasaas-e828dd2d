@@ -1,6 +1,7 @@
 /** Native screen reading: owner-declared names win; without a list, zones come only from the entity's own fields. No AI, no invented records. */
 import type { Entity, Field, Requirements } from "../structure";
 import { declaredScreens, plain, systemScreenKind } from "./prompt-rules";
+import { inferAnatomy } from "./composition";
 import type { SemanticContract } from "./semantic-contract";
 
 type Screen = SemanticContract["screens"][number];
@@ -40,6 +41,10 @@ function bind(name: string, entities: Entity[], format: Format): Entity | null {
   if (scored[0] && scored[0].score > (scored[1]?.score ?? 0)) return scored[0].e;
   if (scored[0] && format === "queue") return scored.find((x) => flowOf(x.e))?.e ?? scored[0].e;
   if (scored[0]) return scored[0].e;
+  // Operation names share no word with the record: "PDV" is the sale record, "Agenda" the scheduled one.
+  const p = plain(name);
+  const op = /\b(?:pdv|caixa|balcao|ponto de venda)\b/.test(p) ? entities.find((e) => /^(?:vendas?|pedidos?|comandas?)\b/.test(plain(e.label))) : /\b(?:agenda|calendario)\b/.test(p) ? entities.find((e) => inferAnatomy(e).view === "calendar") : undefined;
+  if (op) return op;
   if (entities.length === 1) return entities[0] ?? null;
   if (format === "records") return null;
   const fit = entities.filter((e) => format === "queue" ? !!flowOf(e) : isMedia(e));

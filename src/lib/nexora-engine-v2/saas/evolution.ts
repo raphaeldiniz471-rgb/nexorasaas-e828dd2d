@@ -20,7 +20,7 @@ const MAX_ENTITIES = 8, MAX_FIELDS = 12, MAX_DASH = 6, MAX_SCREEN_FIELDS = 12;
 const RESERVED = new Set(["id", "user_id", "created_at", "select", "from", "where", "table", "user", "order", "group"]);
 const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz", calc: "numeric(18,4)" };
 const TYPE_NAME: Record<FieldType, string> = { text: "texto", email: "e-mail", phone: "telefone", number: "número", money: "valor em R$", date: "data", datetime: "data e hora", status: "opções", longtext: "texto longo", calc: "cálculo" };
-const VIEW_NAME: Record<EntityView, string> = { table: "tabela", kanban: "Kanban", timeline: "linha do tempo", master_detail: "lista + ficha (master-detail)", cards: "cartões" };
+const VIEW_NAME: Record<EntityView, string> = { table: "tabela", kanban: "Kanban", timeline: "linha do tempo", master_detail: "lista + ficha (master-detail)", cards: "cartões", calendar: "calendário", pos: "balcão de venda (PDV)" };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const words = (s: string) => plain(s).replace(/[^a-z0-9$]+/g, " ").trim();
@@ -115,6 +115,8 @@ function splitTarget(s: string, ents: Entity[]): { body: string; entity: Entity 
 }
 export function viewOf(text: string): EntityView | null {
   const p = plain(text);
+  if (/\b(calendario|agenda mensal|em agenda|como agenda)\b/.test(p)) return "calendar";
+  if (/\b(pdv|ponto de venda|frente de caixa)\b/.test(p)) return "pos";
   if (/\b(timeline|linha do tempo|cronologi\w*)\b/.test(p)) return "timeline";
   if (/\b(master[- _]?detail|lista\s*(?:\+|e|com)\s*ficha|ficha lateral|lista e detalhe)\b/.test(p)) return "master_detail";
   if (/\b(kanban|quadro|funil)\b/.test(p)) return "kanban";
@@ -250,7 +252,7 @@ function addScreen(c: string, ctx: Ctx): boolean {
   const status = fields.find((f) => f.type === "status" && (f.options?.length ?? 0) > 1), date = fields.find((f) => f.type === "date" || f.type === "datetime");
   const v = view ?? (status && (status.options?.length ?? 0) >= 3 && /^(status|etapas?|fases?|situa[cç][aã]o|andamento|est[aá]gio)$/i.test(status.label) ? "kanban" : null);
   if (v === "kanban" && !status) ctx.missing.push(`a tela "${label}" abriu como tabela: Kanban precisa de um campo com etapas`);
-  else if (v === "timeline" && !date) ctx.missing.push(`a tela "${label}" abriu como tabela: linha do tempo precisa de um campo de data`);
+  else if ((v === "timeline" || v === "calendar") && !date) ctx.missing.push(`a tela "${label}" abriu como tabela: linha do tempo ou calendário precisa de um campo de data`);
   else if (v) entity.view = v;
   st.ent.push(entity);
   insertAfterLast(st.routes, { path: `/${slug}`, view: `ent_${slug}`, label, auth: true }, (r) => r.view.startsWith("ent_") || r.view === "painel");
@@ -427,7 +429,7 @@ function setView(c: string, ctx: Ctx): boolean {
     if (inline) { setStages(ctx, e, undefined, statusOptions(inline[1] ?? ""), true, "etapas"); return true; }
     ctx.missing.push(`para mostrar "${e.label}" em Kanban diga as etapas, por exemplo: "etapas de ${e.label}: A, B, C"`); return true;
   }
-  if (v === "timeline" && !date) { ctx.missing.push(`para a linha do tempo, "${e.label}" precisa de um campo de data — por exemplo: "adicione o campo Data (data) em ${e.label}"`); return true; }
+  if ((v === "timeline" || v === "calendar") && !date) { ctx.missing.push(`para a linha do tempo ou o calendário, "${e.label}" precisa de um campo de data — por exemplo: "adicione o campo Data (data) em ${e.label}"`); return true; }
   if (e.view === v) { ctx.missing.push(`"${e.label}" já aparece em ${VIEW_NAME[v]}`); return true; }
   e.view = v;
   ctx.changes.push(`"${e.label}" agora aparece em ${VIEW_NAME[v]}.`);

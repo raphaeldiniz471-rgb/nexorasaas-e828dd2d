@@ -34,7 +34,7 @@ export function pickAppName(prompt: string): string | null {
   return name || null;
 }
 
-export const CAPABILITIES = "neste sistema eu ajusto pelo chat: telas (\"adicione a tela Fornecedores com Nome, CNPJ e Telefone\", \"remova a tela X\", \"renomeie X para Y\", \"coloque X como primeira\", \"abra direto em X\"), visualização (\"mostre X em Kanban, linha do tempo, master-detail, tabela ou cartões\"), campos (\"adicione o campo Convênio (opções: Unimed, Particular) em Pacientes\", \"remova o campo X\", \"deixe o campo X obrigatório\", \"renomeie o campo X para Y\"), etapas (\"etapas de X: A, B, C\"), painel (\"adicione um indicador de faturamento\"), textos (\"mude o slogan da apresentação para ...\"), além de nome, cor principal, tema claro/escuro e densidade";
+export const CAPABILITIES = "neste sistema eu ajusto pelo chat: telas (\"adicione a tela Fornecedores com Nome, CNPJ e Telefone\", \"remova a tela X\", \"renomeie X para Y\", \"coloque X como primeira\", \"abra direto em X\"), visualização (\"mostre X em Kanban, linha do tempo, master-detail, tabela, cartões, calendário ou PDV\"), campos (\"adicione o campo Convênio (opções: Unimed, Particular) em Pacientes\", \"remova o campo X\", \"deixe o campo X obrigatório\", \"renomeie o campo X para Y\"), etapas (\"etapas de X: A, B, C\"), painel (\"adicione um indicador de faturamento\"), textos (\"mude o slogan da apresentação para ...\"), além de nome, cor principal, tema claro/escuro e densidade";
 
 /** Recompilar não pode perder o que foi acrescentado fora do compilador (ponte de API, estilos do dono). */
 function preserveExtras(prev: string, next: string): string {

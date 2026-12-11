@@ -109,7 +109,7 @@ export function nativeEffects(req: Requirements, relations: Relation[], prompt: 
         else if (f.type === "datetime") set.push({ field: f.label, from: "now", value: null });
         else if (fits(same) && same) set.push({ field: f.label, from: "field", value: same.label });
         else if (f.type === "money" && money.length === 1 && fits(money[0]) && money[0]) set.push({ field: f.label, from: "field", value: money[0].label });
-        else if ((f.type === "text" || f.type === "longtext") && (f.required || /^(?:descri|titulo|historico|observa|nome)/.test(plain(f.label)))) set.push({ field: f.label, from: "literal", value: `${src.e.singular} ${src.when.value}`.slice(0, 80) });
+        else if ((f.type === "text" || f.type === "longtext") && /^(?:descri|titulo|historico|observa)/.test(plain(f.label))) set.push({ field: f.label, from: "literal", value: `${src.e.singular} ${src.when.value}`.slice(0, 80) });
         else if (f.required) missing = f.label;
         if (missing) break;
       }

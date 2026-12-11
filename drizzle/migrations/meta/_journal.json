@@ -638,6 +638,13 @@
       "when": 1796994037831,
       "tag": "0090_saas_business_effects",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796994360921,
+      "tag": "0091_deprecate_effects_validation_tables",
+      "breakpoints": true
     }
   ]
 }

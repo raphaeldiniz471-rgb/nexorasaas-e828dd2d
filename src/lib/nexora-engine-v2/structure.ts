@@ -1,5 +1,5 @@
 import { applyEntityInstructions, declaredScreens, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
-import { isActor, naturalEntities } from "./saas/natural-structure";
+import { isActor, isEntityName, naturalEntities, selectionFields } from "./saas/natural-structure";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
 export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
@@ -119,7 +119,7 @@ export function declaredEntities(prompt: string): Entity[] {
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}?)\s*\(([^()]{2,2000})\)/g)) {
     if (!parentheticalDeclaration(m[1] ?? "", m[2] ?? "")) continue;
     const words = declaredName(m[1]?.split(/[:,;.]/).pop() ?? "");
-    if (!words || words.split(/\s+/).length > 6 || /(?:^|\s)(?:status|situa[cç][aã]o|etapas?|fase|tipo|prioridade|est[aá]gio)$/i.test(words)) continue;
+    if (!words || !isEntityName(words) || words.split(/\s+/).length > 6 || /(?:^|\s)(?:status|situa[cç][aã]o|etapas?|fase|tipo|prioridade|est[aá]gio)$/i.test(words)) continue;
     // Requisito técnico/visual não é cadastro: "Totalmente responsivo (desktop, mobile)" nunca vira tela.
     if (/responsiv|mobile|desktop|dark|tema|layout|visual|interface|navega|design|cores?\b|fonte|tipografia|suporte|performance|seguran|identidade/i.test(words)) continue;
     const fields = readFields(m[2] ?? "");
@@ -134,7 +134,7 @@ export function declaredEntities(prompt: string): Entity[] {
   // Numbered or plain entity headings with literal field lists; prose is not a field.
   for (const m of prompt.matchAll(/^(?:\s*(?:#{1,6}\s*|\d+[.)]\s*))?([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,50})\s*:\s*(?:\n|campos\s*:)/gim)) {
     const rawLabel = m[1]?.trim();
-    if (!rawLabel || /objetivo|identidade|regras|estrutura|telas|campos|dashboard|painel|colunas|etapas|recursos|apresenta/i.test(rawLabel)) continue;
+    if (!rawLabel || !isEntityName(rawLabel) || /objetivo|identidade|regras|estrutura|telas|campos|dashboard|painel|colunas|etapas|recursos|apresenta/i.test(rawLabel)) continue;
     const context = entityContext(prompt, rawLabel);
     const inline = context.match(/campos\s*:\s*([^\n.]+)/i)?.[1];
     const bullet = [...context.matchAll(/^\s*[-*]\s+([^\n:]{2,40})\s*$/gm)].map((x) => x[1] ?? "").join(", ");
@@ -165,7 +165,7 @@ export function parseRequirements(prompt: string): Requirements {
   const outside = (re: RegExp) => !named.length || [...text.matchAll(new RegExp(re.source, "gi"))].some((m) => { const at = m.index ?? 0; return !named.some(([a, b]) => at >= a && at < b); });
   if (declared.length < 2) for (const lx of LEXICON) {
     const m = text.match(lx.re);
-    if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular)) || !free(lx.re) || !outside(lx.re)) continue;
+    if (!m || entities.some((e) => e.slug === lx.slug || slugify(e.singular) === slugify(lx.singular) || samePlain(e.label, m[1] ?? "") || samePlain(e.singular, m[1] ?? "")) || !free(lx.re) || !outside(lx.re)) continue;
     const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     // The owner's own plural word is the visible name; the lexicon only lends default fields.
     const own = /s$/i.test(m[1] ?? "") && !samePlain(m[1] ?? "", lx.label) ? cap((m[1] ?? "").toLowerCase()) : null;
@@ -185,6 +185,7 @@ export function parseRequirements(prompt: string): Requirements {
   // Cadastro único declarado "X (campo, campo)" sem nada no léxico: usa o que o usuário escreveu.
   if (!entities.length && declared[0]) entities.push(declared[0]);
   const selected = entities.slice(0, 8).map((e) => applyEntityInstructions(text, e));
+  selectionFields(selected, text, slugify);
   for (const e of selected) e.fields.push(...formulasFor(text, e.fields));
   return { entities: selected, routes: nativeRoutes(prompt, selected), dash: requestedDashboard(prompt, selected) };
 }

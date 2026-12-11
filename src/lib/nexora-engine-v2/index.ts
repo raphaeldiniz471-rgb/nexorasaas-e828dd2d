@@ -19,6 +19,7 @@ import type { Briefing } from "./core/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { parseRequirements } from "./structure";
 import { nativeSemanticPlan } from "./saas/semantic-contract";
+import { withNativeBusiness } from "./saas/native-business";
 import { compileSemanticApp, auditCompiledApp } from "./saas/visual-compiler";
 import { parseCatalogIntent, synthesizeCatalog, isPlausibleItem } from "./intent";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
@@ -357,7 +358,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const named = pickAppBrandV2(input.prompt) ?? input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
       const appBrand = named ? named[1].trim() : brand;
       if (kind === "saas") {
-        const plan = nativeSemanticPlan({ ...parseRequirements(input.prompt), ...(input.entityTables ? { tables: input.entityTables } : {}) }, input.prompt);
+        const plan = withNativeBusiness(nativeSemanticPlan({ ...parseRequirements(input.prompt), ...(input.entityTables ? { tables: input.entityTables } : {}) }, input.prompt), input.prompt);
         const html = compileSemanticApp({ brand: appBrand, prompt: input.prompt, plan, cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null });
         if (!html || auditCompiledApp(html, plan, input.prompt).length) return { ok: false, reason: "INVALID_SAAS_CONTRACT", stages };
         stages.push("saas:compiled", "gate");

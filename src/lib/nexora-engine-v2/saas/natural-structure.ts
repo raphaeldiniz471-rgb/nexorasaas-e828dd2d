@@ -8,6 +8,23 @@ const plural = (s: string) => { const at = s.search(/\s+(?:de|da|do)\s/i), head 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NO_ENTITY = /^(?:sistema|saas|app|aplicativo|plataforma|tela|botão|menu|cor|layout|tema|fonte|dados|informações|conta|usuário)\b/i;
 
+/** A command or requirement sentence cannot name a record, even before a literal list. */
+export const isEntityName = (name: string) => !/\b(?:cada|deve|devem|possuir|precisa|precisam|permitir|permita|desenvolva|implemente|inclua|crie|criar|quero|queremos|será|serão|totalmente)\b/i.test(name);
+
+/** Resolve explicit selections against the combined declared/prose records, never invent a parent. */
+export function selectionFields(entities: Entity[], prompt: string, slug: (text: string) => string): void {
+  for (const e of entities) {
+    const re = new RegExp(`(?:${escaped(e.label)}|${escaped(e.singular)})\\b[^.;\\n]{0,60}?\\b(?:escolhendo|selecionando|vinculad[oa]s?\\s+(?:a|ao|à))\\s+(?:(?:o|a|um|uma)\\s+)?([^,.;\\n]+)`, "gi");
+    for (const m of prompt.matchAll(re)) {
+      if (/\b(?:não|sem)\b/i.test(m[0].slice(0, m[0].indexOf(m[1] ?? "")))) continue;
+      const target = (m[1] ?? "").split(/\s+(?:com|e)\s+/i)[0]?.trim() ?? "";
+      const hits = entities.filter((p) => p !== e && [p.label, p.singular].some((n) => slug(n) === slug(target)));
+      const parent = hits.length === 1 ? hits[0] : undefined;
+      if (parent && !e.fields.some((f) => slug(f.label) === slug(parent.singular) || slug(f.label) === slug(parent.label))) e.fields.push({ name: slug(parent.singular), label: parent.singular, type: "text", required: false });
+    }
+  }
+}
+
 const VERB = "(?:cadastr|registr|armazen|agend|marc|cri|ger|lanç|anot|control|guard|salv|acompanh)(?:o|a|ar|am)|faço|faz|fazem|tenho|temos";
 const END = `(?=,?\\s+e\\s+(?:${VERB})\\b|[.;\\n]|$)`;
 /** "Os clientes marcam visitas": the word right before an action is who acts, not a record. */
@@ -34,7 +51,7 @@ export function naturalEntities(prompt: string, read: (text: string) => Field[],
     const m = { index: hit.at, 0: " ".repeat(hit.len), 1: hit.name, 2: hit.list };
     // "agenda de consultas e financeiro" is a noun list, not an action over one record.
     const name = (m[1] ?? "").trim().replace(/\s+(?:pr[oa]s?|para\s+(?:os?|as?))\s+.*$/i, ""); // "orçamentos pros clientes": the recipient is not the record
-    if (!name || name.split(/\s+/).length > 5 || /^(?:de|do|da)\s|\se\s/i.test(name) || NO_ENTITY.test(name) || /\b(?:não|sem)\s+(?:quero\s+)?$/i.test(prompt.slice(Math.max(0, (m.index ?? 0) - 20), m.index))) continue;
+    if (!name || !isEntityName(name) || name.split(/\s+/).length > 5 || /^(?:de|do|da)\s|\se\s/i.test(name) || NO_ENTITY.test(name) || /\b(?:não|sem)\s+(?:quero\s+)?$/i.test(prompt.slice(Math.max(0, (m.index ?? 0) - 20), m.index))) continue;
     const fields = naturalFields(m[2] ?? "", read, slug);
     if (!fields.length) continue;
     if (hit.parent && !fields.some((f) => slug(f.label) === slug(hit.parent ?? ""))) fields.unshift({ name: slug(hit.parent), label: cap(hit.parent.toLowerCase()), type: "text", required: false });
@@ -44,16 +61,7 @@ export function naturalEntities(prompt: string, read: (text: string) => Field[],
     if (existing) { for (const f of fields) if (!existing.fields.some((x) => x.name === f.name)) existing.fields.push(f); }
     else out.push({ slug: slug(label), label, singular: one, fields });
   }
-  // A literal selection phrase creates only a link to a record already extracted; never invent a parent.
-  for (const e of out) {
-    const re = new RegExp(`(?:${escaped(e.label)}|${escaped(e.singular)})\\b[^.;\\n]{0,60}?\\b(?:escolhendo|selecionando|vinculad[oa]\\s+(?:a|ao|à))\\s+(?:(?:o|a|um|uma)\\s+)?([^,.;\\n]+)`, "gi");
-    for (const m of prompt.matchAll(re)) {
-      const target = (m[1] ?? "").trim();
-      const hits = out.filter((p) => p !== e && [p.label, p.singular].some((n) => slug(n) === slug(target)));
-      const parent = hits.length === 1 ? hits[0] : undefined;
-      if (parent && !e.fields.some((f) => slug(f.label) === slug(parent.singular))) e.fields.push({ name: slug(parent.singular), label: parent.singular, type: "text", required: false });
-    }
-  }
+  selectionFields(out, prompt, slug);
   return out;
 }
 

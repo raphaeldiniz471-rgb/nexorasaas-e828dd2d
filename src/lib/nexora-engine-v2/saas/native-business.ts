@@ -39,7 +39,8 @@ function nativeRelations(req: Requirements): BusinessContract["relations"] {
   for (const e of req.entities) for (const f of e.fields) {
     if (f.type !== "text") continue;
     const fs = core(f.label).join(" ");
-    const hits = req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => { const c = core(n); return c.join(" ") === fs || c[0] === fs; }));
+    const exact = req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => core(n).join(" ") === fs));
+    const hits = exact.length ? exact : req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => core(n)[0] === fs));
     const to = hits.length === 1 ? hits[0] : undefined;
     if (!to || out.length >= 24) continue;
     out.push({ id: key(`rel ${e.slug} ${f.name}`), from: { entity: e.label, field: f.label }, to: to.label, cardinality: "many_to_one", onDelete: "restrict" });

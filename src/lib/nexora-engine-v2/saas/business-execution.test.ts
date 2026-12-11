@@ -47,6 +47,24 @@ describe("execução das capacidades de negócio", () => {
     expect(cards).toHaveLength(1); expect(cards[0]?.textContent).toContain("Obra Sul");
     x.w.close();
   });
+  it("ficha do registro principal lista só os vinculados dele e cria novo já vinculado", () => {
+    const x = open(), relation = x.b.relations.find((r) => r.id === "contrato_maquina");
+    if (!relation) throw new Error("Vínculo ausente");
+    x.store.put(relation.to, { id: "m1", nome: "Escavadeira" }); x.store.put(relation.to, { id: "m2", nome: "Guindaste" });
+    x.store.put(relation.from, { id: "c1", titulo: "Obra Norte", [relation.field]: "m1" }); x.store.put(relation.from, { id: "c2", titulo: "Obra Sul", [relation.field]: "m2" }); x.store.put(relation.from, { id: "c3", titulo: "Obra Leste", [relation.field]: "m1" });
+    const btn = x.d.querySelector<HTMLButtonElement>(`[data-nx-related="contrato_maquina"][data-parent="m1"]`);
+    expect(btn?.textContent).toMatch(/· 2$/);
+    expect(x.d.querySelector(`[data-nx-related="contrato_maquina"][data-parent="m2"]`)?.textContent).toMatch(/· 1$/);
+    btn?.click();
+    const body = x.d.querySelector(".nx-business-body");
+    expect(body?.querySelectorAll(".nx-business-item")).toHaveLength(2);
+    expect(body?.textContent).toContain("Obra Norte"); expect(body?.textContent).toContain("Obra Leste"); expect(body?.textContent).not.toContain("Obra Sul");
+    x.store.del(relation.from, "c3");
+    expect(x.d.querySelectorAll(".nx-business-body .nx-business-item")).toHaveLength(1);
+    x.d.querySelector<HTMLButtonElement>("[data-business-new]")?.click();
+    expect(x.d.querySelector<HTMLSelectElement>(`dialog form [name="${relation.field}"]`)?.value).toBe("m1");
+    x.w.close();
+  });
   it("não exclui registro principal que ainda possui vínculos", () => {
     const x = open(), relation = x.b.relations[0];
     if (!relation) throw new Error("Vínculo ausente");

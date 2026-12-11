@@ -7,6 +7,7 @@ import { lightGrammarCss, lightSeed } from "./light-grammar";
 import { deviceStage, deviceStageCss } from "./device-stage";
 import { COMMERCIAL_FINISH_CSS } from "./commercial-finish";
 import { OPERATION_CSS, operationHost } from "./operation-views";
+import { workspaceAtmosphere } from "./workspace-atmosphere";
 import { brandEmblem } from "./emblem";
 import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
 import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
@@ -219,7 +220,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-auto{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border:1px solid var(--nx-edge);border-radius:var(--r-in);color:var(--nx-muted);font-size:var(--fs-m2)}.nx-auto strong{color:var(--nx-text)}
 .nx-business-alert{display:inline-flex;align-items:center;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--nx-warning,#d97706);border-radius:var(--r-in);color:var(--nx-text);background:color-mix(in oklab,var(--nx-warning,#d97706) 12%,transparent);font-size:var(--fs-m2);font-weight:600;overflow-wrap:anywhere}.nx-business-body{display:grid;gap:var(--sp-4);padding:var(--sp-5)}.nx-business-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3);padding-block:var(--sp-3);border-bottom:1px solid var(--nx-border)}.nx-business-item>div:first-child{display:grid;gap:var(--sp-2)}.nx-business-item label{display:flex;align-items:center;gap:var(--sp-3);min-width:0;overflow-wrap:anywhere}.nx-business-item>:first-child{flex:1 1 12ch;min-width:0;overflow-wrap:anywhere}.nx-business-item input[type=checkbox]{flex:none;width:20px;min-height:20px;accent-color:var(--nx-primary)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}`;
-  return { palette: paletteToCss(pal) + altTheme, css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS + SYNTHESIS_STUDIO_CSS + OPERATION_CSS + ENTERPRISE_SHELL_CSS + (t.accent ? SECOND_ACCENT_CSS : "") + lightGrammarCss(t.light ?? lightSeed(t.primary + t.head)) + deviceStageCss(t.light ?? lightSeed(t.primary + t.head)) + COMMERCIAL_FINISH_CSS, fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
+  return { palette: paletteToCss(pal) + altTheme, css: css + SYNTHESIS_CSS + SYNTHESIS_READABILITY_CSS + SYNTHESIS_FINISH_CSS + SYNTHESIS_STUDIO_CSS + OPERATION_CSS + ENTERPRISE_SHELL_CSS + (t.accent ? SECOND_ACCENT_CSS : "") + lightGrammarCss(t.light ?? lightSeed(t.primary + t.head)) + deviceStageCss(t.light ?? lightSeed(t.primary + t.head)) + COMMERCIAL_FINISH_CSS + workspaceAtmosphere(t), fonts: `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?${fonts}&display=swap">` };
 }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);

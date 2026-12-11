@@ -5,6 +5,7 @@ import type { Requirements } from "../structure";
 const name = z.string().trim().min(1).max(80).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:document\.|window\.|function\s*\()/i.test(s), "Código não permitido");
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const ref = z.object({ entity: name, field: name }).strict();
+const stage = z.object({ field: name, value: name }).strict();
 export const businessSchema = z.object({
   version: z.literal("nexora.business.v1"),
   requirements: z.array(z.object({
@@ -24,6 +25,11 @@ export const businessSchema = z.object({
     right: z.object({ field: name.nullable(), literal: z.union([z.number().finite(), name]).nullable(), evidence: z.string().min(1).max(600).nullable() }).strict(),
     effect: z.literal("alert"), message: name,
   }).strict()).max(16),
+  // Read natively from literal clauses; absent in contracts saved before cross-module effects existed.
+  effects: z.array(z.discriminatedUnion("kind", [
+    z.object({ id: key, kind: z.literal("adjust"), entity: name, relation: key, quantity: name, target: name, direction: z.enum(["decrease", "increase"]), when: stage.nullable(), evidence: z.string().trim().min(1).max(1200) }).strict(),
+    z.object({ id: key, kind: z.literal("create"), entity: name, when: stage, target: name, set: z.array(z.object({ field: name, from: z.enum(["field", "record", "today", "now", "literal"]), value: name.nullable() }).strict()).min(1).max(24), evidence: z.string().trim().min(1).max(1200) }).strict(),
+  ])).max(8).optional(),
 }).strict();
 export type BusinessContract = z.infer<typeof businessSchema>;
 export type PlanningHold = { kind: "needs_input" | "unsupported" | "invalid"; questions: string[]; reasons: string[] };
@@ -44,7 +50,7 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
   const issues: string[] = [];
   const entity = (n: string) => req.entities.find((e) => e.label === n || e.slug === n);
   const field = (r: { entity: string; field: string }) => entity(r.entity)?.fields.find((f) => f.label === r.field || f.name === r.field);
-  const caps = [...b.relations, ...b.checklists, ...b.attachments, ...b.rules];
+  const caps = [...b.relations, ...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? [])];
   if (new Set(caps.map((c) => c.id)).size !== caps.length) issues.push("Capacidade repetida");
   if (new Set(b.requirements.map((r) => r.id)).size !== b.requirements.length) issues.push("Requisito repetido");
   const used = new Set(b.requirements.flatMap((r) => r.capabilities));

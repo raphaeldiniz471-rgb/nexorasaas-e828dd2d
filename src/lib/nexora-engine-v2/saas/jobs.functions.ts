@@ -4,7 +4,7 @@ import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type St
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
-import { nativeHold, withNativeBusiness } from "./native-business";
+import { nativeHold, withNativeBusiness, withNativeEffects } from "./native-business";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
@@ -47,13 +47,13 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const ai = job.repairs <= 1 ? await planSaasContractWithAi(prompt, original, job.repairs === 1 ? job.issues : [], report) : null;
     if (!ai && job.repairs === 0 && report.issues.length) return { ok: false, issues: report.issues, repairTo: "plan" };
     // AI failure no longer aborts: the native reader builds its own literal business contract, then passes the same gate.
-    const plan = ai?.semantic.business ? ai : withNativeBusiness(nativeSemanticPlan(parseRequirements(original), original), original);
-    if (plan !== ai) {
+    const plan = ai?.semantic.business ? withNativeEffects(ai, original) : withNativeBusiness(nativeSemanticPlan(parseRequirements(original), original), original);
+    if (!ai?.semantic.business) {
       const issues = validateSemantic(plan.semantic, plan.requirements, original);
       const hold: PlanningHold | null = nativeHold(plan, issues);
       if (hold) return { ok: false, hold: true, issues: [...hold.questions, ...hold.reasons], data: { req: plan.requirements, semantic: plan.semantic, planner: "native", planningHold: hold } };
     }
-    return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: plan === ai ? "ai" : "native" } };
+    return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: ai?.semantic.business ? "ai" : "native" } };
   }
   // Every mutation/delivery entry point rechecks the same gate, including resumed jobs.
   if (["guard", "schema", "migrate", "screens", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {

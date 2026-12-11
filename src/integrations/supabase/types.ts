@@ -15750,6 +15750,39 @@ export type Database = {
           },
         ]
       }
+      nx_saas_effect_runs: {
+        Row: {
+          created_at: string
+          effect_id: string
+          project_id: string
+          record_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          effect_id: string
+          project_id: string
+          record_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          effect_id?: string
+          project_id?: string
+          record_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_saas_effect_runs_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_saas_jobs: {
         Row: {
           created_at: string
@@ -24782,6 +24815,139 @@ export type Database = {
           endereco?: string
           id?: string
           nome_da_clinica?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2d20f8ce027_consultas: {
+        Row: {
+          created_at: string
+          data_hora: string | null
+          id: string
+          paciente: string
+          status: string | null
+          tipo: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_hora?: string | null
+          id?: string
+          paciente: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          data_hora?: string | null
+          id?: string
+          paciente?: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v2d20f8ce027_pacientes: {
+        Row: {
+          convenio: string | null
+          created_at: string
+          id: string
+          nome: string
+          prontuario: string | null
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          convenio?: string | null
+          created_at?: string
+          id?: string
+          nome: string
+          prontuario?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          convenio?: string | null
+          created_at?: string
+          id?: string
+          nome?: string
+          prontuario?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2d20f8ce027_plantoes: {
+        Row: {
+          created_at: string
+          data_plantao: string | null
+          duracao_horas: string | null
+          hospital: string
+          id: string
+          setor: string | null
+          situacao: string | null
+          user_id: string
+          valor_liquido: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_plantao?: string | null
+          duracao_horas?: string | null
+          hospital: string
+          id?: string
+          setor?: string | null
+          situacao?: string | null
+          user_id?: string
+          valor_liquido?: number | null
+        }
+        Update: {
+          created_at?: string
+          data_plantao?: string | null
+          duracao_horas?: string | null
+          hospital?: string
+          id?: string
+          setor?: string | null
+          situacao?: string | null
+          user_id?: string
+          valor_liquido?: number | null
+        }
+        Relationships: []
+      }
+      sx_v2d20f8ce027_prescricoes: {
+        Row: {
+          created_at: string
+          id: string
+          medicamento: string | null
+          observacoes: string | null
+          paciente: string
+          posologia: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          medicamento?: string | null
+          observacoes?: string | null
+          paciente: string
+          posologia?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          medicamento?: string | null
+          observacoes?: string | null
+          paciente?: string
+          posologia?: string | null
           user_id?: string
         }
         Relationships: []

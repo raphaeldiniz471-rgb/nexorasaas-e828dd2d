@@ -24,6 +24,13 @@ export function businessBindings(b: BusinessContract | undefined, req: Requireme
       return { id: c.id, entity: entity(c.entity).slug, parent: r.to, parentField: r.field, item: field(c.entity, c.itemField).name, checked: f.name, value: c.checkedValue, unchecked: unchecked[0] };
     }),
     attachments: (b?.attachments ?? []).map((a) => ({ id: a.id, entity: entity(a.entity).slug, label: a.label, media: a.media })),
+    effects: (b?.effects ?? []).map((x) => {
+      const when = x.when ? { field: field(x.entity, x.when.field).name, value: x.when.value } : null;
+      if (x.kind === "create") return { id: x.id, kind: x.kind, entity: entity(x.entity).slug, to: entity(x.target).slug, when, set: x.set.map((m) => ({ field: field(x.target, m.field).name, from: m.from, value: m.from === "field" && m.value ? field(x.entity, m.value).name : m.value })) };
+      const r = relations.find((r) => r.id === x.relation);
+      if (!r) throw new Error("Vínculo de automação ausente");
+      return { id: x.id, kind: x.kind, entity: entity(x.entity).slug, to: r.to, when, field: r.field, quantity: field(x.entity, x.quantity).name, target: field(r.to, x.target).name, sign: x.direction === "decrease" ? -1 : 1 };
+    }),
     rules: (b?.rules ?? []).filter((r) => r.when === "record_change" && !b?.requirements.some((q) => q.status === "unsupported" && q.capabilities.includes(r.id))).map((r) => ({ id: r.id, entity: entity(r.entity).slug, when: r.when, left: field(r.entity, r.left).name, type: field(r.entity, r.left).type, operator: r.operator, field: r.right.field ? field(r.entity, r.right.field).name : null, literal: r.right.literal, message: r.message })),
   };
 }

@@ -9,6 +9,11 @@ export async function installBusiness(project: string, req: Requirements, contra
   const resolved = { ...bindings,
     relations: bindings.relations.map((r) => ({ ...r, column: column(r.field) })),
     rules: bindings.rules.map((r) => ({ ...r, column: column(r.left), right_column: r.field ? column(r.field) : null })),
+    effects: bindings.effects.map((e) => {
+      const when = { when_column: e.when ? column(e.when.field) : null, when_value: e.when?.value ?? null };
+      return e.kind === "create" ? { ...e, ...when, set: e.set.map((m) => ({ ...m, column: column(m.field), source_column: m.from === "field" && m.value ? column(m.value) : null })) }
+        : { ...e, ...when, column: column(e.field), quantity_column: column(e.quantity), target_column: column(e.target) };
+    }),
   };
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const { error } = await db.rpc("nx_saas_install_business", { _project: project, _bindings: resolved, _tables: tables });

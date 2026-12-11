@@ -2,7 +2,8 @@
 import type { Entity, Requirements } from "../structure";
 import { systemScreenKind } from "./prompt-rules";
 import { planningHold, sourceClauses, type BusinessContract, type PlanningHold } from "./business-contract";
-import { missingDeclaredScreens, type SemanticContract, type SemanticPlan } from "./semantic-contract";
+import { withEffects } from "./business-effects";
+import { missingDeclaredScreens, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
 
 type Screen = SemanticContract["screens"][number];
 type Composition = NonNullable<Screen["composition"]>;
@@ -96,7 +97,7 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
   }
   // A listed screen no record of the request can fill is reported, never silently dropped or faked.
   for (const name of missingDeclaredScreens(screens, prompt)) if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence: name, status: "unsupported", screens: [], fields: [], capabilities: [], question: systemScreenKind(name) === "plans" ? `A tela "${name}" não foi criada: o pedido não lista os planos com seus preços.` : `A tela "${name}" não foi criada: o pedido não diz qual cadastro ela mostra.` });
-  return { version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] };
+  return withEffects({ version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] }, req, prompt);
 }
 
 /** Native gate: a request that names nothing to register asks one plain question instead of delivering an empty system. */
@@ -113,4 +114,12 @@ export function withNativeBusiness(plan: SemanticPlan, prompt: string): Semantic
     return { ...s, composition: e ? s.composition ?? nativeComposition(e) : s.kind === "dashboard" ? dashboardComposition(req) : null };
   });
   return { ...plan, semantic: { ...plan.semantic, screens, business: nativeBusinessContract(req, screens, prompt) } };
+}
+
+/** An accepted AI reading gains the natively read effects; if they break its own coverage, the reading stays as it was. */
+export function withNativeEffects(plan: SemanticPlan, prompt: string): SemanticPlan {
+  const b = plan.semantic.business;
+  if (!b) return plan;
+  const next = { ...plan, semantic: { ...plan.semantic, business: withEffects(b, plan.requirements, prompt) } };
+  return validateSemantic(next.semantic, next.requirements, prompt).length ? plan : next;
 }

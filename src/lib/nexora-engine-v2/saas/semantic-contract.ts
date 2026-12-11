@@ -7,6 +7,7 @@ import { nativeScreens } from "./native-screens";
 import { declaredScreens, excludes, plain, productPurpose, requestedDashboard, systemScreenKind } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
 import { businessSchema, sourceClauses, validateBusiness } from "./business-contract";
+import { validateEffects } from "./business-effects";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -111,7 +112,7 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
       b.checklists = b.checklists.filter((c) => !gone.has(c.entity));
       b.attachments = b.attachments.filter((a) => !gone.has(a.entity));
       b.rules = b.rules.filter((r) => !gone.has(r.entity));
-      const caps = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules].map((x) => x.id));
+      const caps = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? [])].map((x) => x.id));
       for (const r of b.requirements) {
         r.fields = r.fields.filter((f) => !gone.has(f.entity));
         r.screens = [...new Set(r.screens.map((id) => remap.get(id) ?? id))];
@@ -261,7 +262,7 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     // References written as labels/paths or another spelling point to the real IDs; unknown ones are dropped.
     const key = (v: string) => plainWords(v).join("_");
     const screenIds = new Set(draft.screens.map((x) => x.id));
-    const capIds = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules].map((x) => x.id));
+    const capIds = new Set([...b.relations, ...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? [])].map((x) => x.id));
     const entityOf = (name: string) => draft.entities.find((e) => [e.label, e.singular].some((n) => key(n) === key(name)));
     for (const r of b.requirements) {
       const screens = r.screens.map((id) => screenIds.has(id) ? id : draft.screens.find((x) => [x.id, x.path.slice(1), x.label, ...(x.entity ? [x.entity] : [])].some((n) => n && key(n) === key(id)))?.id ?? null);
@@ -376,7 +377,7 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
 /** Reject broken references, executable payloads and unproven public content before persistence. */
 export function validateSemantic(semantic: SemanticContract, req: Requirements, prompt: string): string[] {
   const issues: string[] = [];
-  if (semantic.business) issues.push(...validateBusiness(semantic.business, req, semantic.screens, prompt));
+  if (semantic.business) issues.push(...validateBusiness(semantic.business, req, semantic.screens, prompt), ...validateEffects(semantic.business, req, prompt));
   const ids = new Set<string>(), paths = new Set<string>();
   const findEntity = (name: string | null) => req.entities.find((e) => e.slug === name || e.label === name);
   for (const s of semantic.screens) {

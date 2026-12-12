@@ -38,8 +38,9 @@ describe("planejador semântico integrado", () => {
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3.1-flash-lite");
     const format = stream.mock.calls[0]?.[0].response_format;
-    expect(format).toMatchObject({ type: "json_schema", json_schema: { name: "nexora_saas_plan", strict: true } });
-    expect(format.json_schema.schema.properties.screens.items.required).toContain("composition");
+    expect(format).toEqual({ type: "json_object" });
+    const schema = JSON.parse(stream.mock.calls[0]?.[0].messages[0].content.split("Contrato JSON obrigatório (validado estritamente pelo núcleo): ")[1]);
+    expect(schema.properties.screens.items.required).toContain("composition");
     expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
     expect(timeout).not.toHaveBeenCalled();
   });
@@ -141,6 +142,14 @@ describe("planejador semântico integrado", () => {
     })());
     expect(await planSaasContractWithAi(prompt)).toBeNull();
     expect(drained).toBe(true);
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("contrato semanticamente inválido passa para nativo na mesma etapa", async () => {
+    stream.mockReset();
+    const raw = plan();
+    stream.mockResolvedValueOnce(chunks({ ...raw, screens: raw.screens.filter((s) => !s.entity) }));
+    const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
+    expect(result).toMatchObject({ ok: true, data: { planner: "native", planningAiIssues: expect.arrayContaining(["Cadastro sem tela"]) } });
     expect(stream).toHaveBeenCalledTimes(1);
   });
 });

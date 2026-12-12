@@ -81,8 +81,10 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
     const schema = requireAll(await zodSchema(inferenceSchema).jsonSchema);
     const result = await streamChatCompletion({
       model: "google/gemini-3.1-flash-lite",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, structural_prompt: structurePrompt(originalPrompt), source_clauses: sourceClauses(originalPrompt), declared_screens: declaredScreens(structurePrompt(originalPrompt)), planning_context: prompt, previous_rejection: previousRejection.slice(0, 12) }) }],
-      response_format: { type: "json_schema", json_schema: { name: "nexora_saas_plan", schema: { ...schema }, strict: true } },
+      // Gemini's provider rejected this deeply nested constrained schema (HTTP 400).
+      // JSON transport + the identical strict native schema keeps acceptance authority local.
+      messages: [{ role: "system", content: `${SYSTEM}\nContrato JSON obrigatório (validado estritamente pelo núcleo): ${JSON.stringify(schema)}` }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, structural_prompt: structurePrompt(originalPrompt), source_clauses: sourceClauses(originalPrompt), declared_screens: declaredScreens(structurePrompt(originalPrompt)), planning_context: prompt, previous_rejection: previousRejection.slice(0, 12) }) }],
+      response_format: { type: "json_object" },
     }, { maxRetries: 0 });
     let output = "";
     let refused = false, oversized = false;

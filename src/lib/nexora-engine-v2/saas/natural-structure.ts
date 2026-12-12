@@ -10,7 +10,8 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NO_ENTITY = /^(?:sistema|saas|app|aplicativo|plataforma|tela|botão|menu|cor|layout|tema|fonte|dados|informações|conta|usuário)\b/i;
 
 /** A command or requirement sentence cannot name a record, even before a literal list. */
-export const isEntityName = (name: string) => !/\b(?:cada|deve|devem|possuir|precisa|precisam|permitir|permita|desenvolva|implemente|inclua|crie|criar|quero|queremos|será|serão|totalmente|cadastrar|cadastre|executar|execute|verificar|verifique|testar|teste|validar|valide|simular|simule|diretrizes|requisitos|instruções|instrucoes|cenário|cenario|homologação|homologacao)\b/i.test(name);
+export const isEntityName = (name: string) => !/\b(?:cada|deve|devem|possuir|precisa|precisam|permitir|permita|desenvolva|implemente|inclua|crie|criar|quero|queremos|será|serão|totalmente)\b/i.test(name)
+  && !/^(?:cadastrar|cadastre|executar|execute|verificar|verifique|testar|validar|valide|simular|simule|diretrizes|requisitos|instruções|instrucoes|cenário|cenario|homologação|homologacao)\b|^teste$/i.test(name.trim());
 
 /** Resolve explicit selections against the combined declared/prose records, never invent a parent. */
 export function selectionFields(entities: Entity[], prompt: string, slug: (text: string) => string): void {

@@ -4,6 +4,7 @@ import { guardRequirements } from "./contract-guard";
 import { structurePrompt } from "./prompt-layers";
 import { nativeSemanticPlan, validateSemantic } from "./semantic-contract";
 import { withNativeBusiness } from "./native-business";
+import { nativeEffects } from "./business-effects";
 
 const base = "SaaS PETNEXUS com Pets (Nome, Raça) e Tutores (Nome, Telefone).";
 const scenario = "16. CENÁRIO OBRIGATÓRIO DE TESTE INTEGRADO\nCadastrar:\n- 3 funcionários\n- 20 medicamentos\nExecutar:\n- 10 vendas\n- 2 consultas\n";
@@ -48,12 +49,20 @@ describe("camadas do pedido: estrutura não é cenário de teste", () => {
     expect(slugify("3 funcionários")).not.toBe(slugify("Funcionários"));
     const req = parseRequirements("Medições (3D, 2D). Sensores (Nome, Código).");
     expect(guardRequirements(req).ok).toBe(true);
-    expect(compileEntitySchema("12345678-1234-1234-1234-123456789012", req).sql).toContain("f_3d");
+    expect(compileEntitySchema("12345678-1234-1234-1234-123456789012", req.entities)).toContain("f_3d");
   });
   it("mantém cenário como requisito não executado e passa pelo mesmo guardião", () => {
     const prompt = `${base}\n${scenario}`;
     const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt);
     expect(validateSemantic(plan.semantic, plan.requirements, prompt)).toEqual([]);
     expect(plan.semantic.business?.requirements.find((r) => r.evidence === "3 funcionários")).toMatchObject({ status: "unsupported", question: expect.stringContaining("não executa") });
+  });
+  it("não instala efeito de estoque vindo apenas de um roteiro de teste", () => {
+    const original = "Produtos (Nome, Estoque). Vendas (Produto, Quantidade).";
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(original), original), original);
+    const relations = plan.semantic.business?.relations ?? [];
+    const rule = "Ao vender, baixa o estoque do produto.";
+    expect(nativeEffects(plan.requirements, relations, `${original}\n${rule}`).effects).toHaveLength(1);
+    expect(nativeEffects(plan.requirements, relations, `${original}\n16. CENÁRIO DE TESTE\n${rule}`).effects).toEqual([]);
   });
 });

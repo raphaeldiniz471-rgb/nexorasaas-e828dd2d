@@ -1,6 +1,7 @@
 /** Cross-module effects read only from literal prompt clauses; an unclear clause is reported, never guessed. */
 import type { Entity, Field, Requirements } from "../structure";
 import { sourceClauses, type BusinessContract } from "./business-contract";
+import { structurePrompt } from "./prompt-layers";
 
 export type BusinessEffect = NonNullable<BusinessContract["effects"]>[number];
 type Relation = BusinessContract["relations"][number];
@@ -32,7 +33,7 @@ export function nativeEffects(req: Requirements, relations: Relation[], prompt: 
   const out: Reading = { effects: [], unresolved: [] };
   const ent = (n: string) => req.entities.find((e) => e.label === n || e.slug === n);
   const links = relations.flatMap((r) => { const s = ent(r.from.entity), p = ent(r.to); return s && p ? [{ r, s, p }] : []; });
-  for (const clause of sourceClauses(prompt)) {
+  for (const clause of sourceClauses(structurePrompt(prompt))) {
     if (/\([^)]*[,:][^)]*\)/.test(clause) || out.effects.length >= 8) continue;
     const raw = words(clause), toks = raw.map(stem);
     /** First position where every word of the name appears inside [from, to). */

@@ -9,7 +9,8 @@ export function structurePrompt(prompt: string): string {
     const heading = text.match(/^(?:(#{1,6})\s+|(\d+)[.)]\s+)(.+)$/);
     const title = plain(heading?.[3] ?? text);
     const level = heading ? heading[1]?.length ?? 1 : 7;
-    const starts = validation.test(title);
+    // An explicit record declaration (e.g. Testes laboratoriais) is not a validation heading.
+    const starts = !/\([^)]*,/.test(text) && validation.test(title);
     if (active !== null && !starts && heading && level <= active) active = null;
     // A bare operation list ends at the next unindented prose/heading, not at blank lines.
     if (active === 7 && !starts && text && !/^[-*•]|^\s/.test(line) && !heading) active = null;

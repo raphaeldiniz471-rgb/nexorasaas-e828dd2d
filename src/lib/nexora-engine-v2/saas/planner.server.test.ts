@@ -36,12 +36,12 @@ describe("planejador semântico integrado", () => {
     const result = await planSaasContractWithAi(prompt);
     expect(result?.semantic.version).toBe(SEMANTIC_VERSION);
     expect(stream).toHaveBeenCalledTimes(1);
-    expect(stream.mock.calls[0]?.[0].model).toBe("openai/gpt-5.4-mini");
+    expect(stream.mock.calls[0]?.[0].model).toBe("google/gemini-3.1-flash-lite");
     const format = stream.mock.calls[0]?.[0].response_format;
     expect(format).toMatchObject({ type: "json_schema", json_schema: { name: "nexora_saas_plan", strict: true } });
     expect(format.json_schema.schema.properties.screens.items.required).toContain("composition");
     expect(stream.mock.calls[0]?.[1].maxRetries).toBe(0);
-    expect(timeout).toHaveBeenCalledWith(25_000);
+    expect(timeout).not.toHaveBeenCalled();
   });
   it("fila persiste semântica junto dos requisitos na etapa plan", async () => {
     stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
@@ -98,6 +98,49 @@ describe("planejador semântico integrado", () => {
     expect(await planSaasContractWithAi(prompt)).toBeNull();
     expect(warn).toHaveBeenCalledWith("[saas-planner] IA indisponível", "Falha de comunicação ou execução");
     expect(JSON.stringify(warn.mock.calls)).not.toContain("CREDENCIAL_PRIVADA");
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("pedido de 32.000 caracteres chega inteiro ao Gemini, incluindo o final", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const long = prompt + " ".repeat(32_000 - prompt.length - 5) + "FINAL";
+    await planSaasContractWithAi(long);
+    const input = JSON.parse(stream.mock.calls[0]?.[0].messages[1].content);
+    expect(input.original_prompt).toBe(long);
+    expect(input.original_prompt).toHaveLength(32_000);
+    expect(input.planning_context).toBe(long);
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("excesso é diagnosticado sem cortar nem chamar IA", async () => {
+    stream.mockReset();
+    const report = { issues: [] as string[] };
+    expect(await planSaasContractWithAi("x".repeat(32_001), undefined, [], report)).toBeNull();
+    expect(report.issues).toEqual([expect.stringContaining("sem cortar")]);
+    expect(stream).not.toHaveBeenCalled();
+  });
+  it("separa cenário na entrada da IA sem perder o original", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const original = `${prompt}\n16. CENÁRIO DE TESTE\nCadastrar:\n- 3 funcionários\n- 10 vendas`;
+    await planSaasContractWithAi(original);
+    const input = JSON.parse(stream.mock.calls[0]?.[0].messages[1].content);
+    expect(input.original_prompt).toBe(original);
+    expect(input.structural_prompt).not.toContain("funcionários");
+    expect(input.source_clauses).toContain("3 funcionários");
+  });
+  it("JSON inválido usa a recuperação nativa na fila sem nova inferência", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce((async function* () { yield { choices: [{ delta: { content: "não é JSON" } }] }; })());
+    const result = await saasStepRunner("plan", newJob("test", 0, { prompt }));
+    expect(result).toMatchObject({ ok: true, data: { planner: "native" } });
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+  it("recusa drena o stream e não aceita conteúdo nem repete inferência", async () => {
+    let drained = false;
+    stream.mockReset(); stream.mockResolvedValueOnce((async function* () {
+      yield { choices: [{ delta: { refusal: "recusado" } }] };
+      yield { choices: [{ delta: { content: JSON.stringify(plan()) } }] };
+      drained = true;
+    })());
+    expect(await planSaasContractWithAi(prompt)).toBeNull();
+    expect(drained).toBe(true);
     expect(stream).toHaveBeenCalledTimes(1);
   });
 });

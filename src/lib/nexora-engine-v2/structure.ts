@@ -1,5 +1,6 @@
 import { applyEntityInstructions, declaredScreens, entityContext, nativeRoutes, requestedDashboard, statusOptions } from "./saas/prompt-rules";
 import { isActor, isEntityName, naturalEntities, selectionFields } from "./saas/natural-structure";
+import { structurePrompt } from "./saas/prompt-layers";
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
 export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
 export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
@@ -35,7 +36,8 @@ const LEXICON: Array<{ re: RegExp; slug: string; label: string; singular: string
 ];
 
 export function slugify(s: string): string {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "campo";
+  const value = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "campo";
+  return (/^\d/.test(value) ? `f_${value}` : value).slice(0, 40);
 }
 
 export function guessType(label: string): FieldType {
@@ -118,6 +120,7 @@ function readFields(source: string): Field[] {
 /** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
 /** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
 export function declaredEntities(prompt: string): Entity[] {
+  prompt = structurePrompt(prompt);
   const out: Entity[] = [];
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú0-9 -]{2,60}?)\s*\(([^()]{2,2000})\)/g)) {
     if (!parentheticalDeclaration(m[1] ?? "", m[2] ?? "")) continue;
@@ -154,7 +157,7 @@ export function declaredEntities(prompt: string): Entity[] {
 /** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
 export function parseRequirements(prompt: string): Requirements {
   // "SaaS chamado X" é nome, não entidade "Chamados".
-  const text = prompt.replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
+  const text = structurePrompt(prompt).replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
   const declared = declaredEntities(text);
   const spans: Array<[number, number]> = [];
   const prose = naturalEntities(text, readFields, slugify, spans).filter((e) => !declared.some((d) => slugify(d.singular) === slugify(e.singular)));
@@ -192,7 +195,7 @@ export function parseRequirements(prompt: string): Requirements {
   for (const e of selected) if (e.fields.length > MAX_FIELDS) { overflow.fields.push({ entity: e.label, fields: e.fields.slice(MAX_FIELDS).map((f) => f.label) }); e.fields = e.fields.slice(0, MAX_FIELDS); }
   selectionFields(selected, text, slugify);
   for (const e of selected) e.fields.push(...formulasFor(text, e.fields).slice(0, MAX_FIELDS - e.fields.length));
-  return { entities: selected, routes: nativeRoutes(prompt, selected), dash: requestedDashboard(prompt, selected), ...(overflow.entities.length || overflow.fields.length ? { overflow } : {}) };
+  return { entities: selected, routes: nativeRoutes(text, selected), dash: requestedDashboard(text, selected), ...(overflow.entities.length || overflow.fields.length ? { overflow } : {}) };
 }
 
 /** Fórmulas do prompt: "Total = Valor * Quantidade". Só nomes de campos existentes, números e + - * / ( ) — compila para expressão segura. */

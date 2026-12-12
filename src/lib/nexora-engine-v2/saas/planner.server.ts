@@ -6,9 +6,11 @@ import { semanticPlanSchema, normalizeSemanticPlan, repairSemanticDraft, type Se
 import type { Requirements } from "../structure";
 import { sourceClauses } from "./business-contract";
 import { declaredScreens } from "./prompt-rules";
+import { MAX_ORIGINAL_PROMPT, MAX_PLANNING_CONTEXT, structurePrompt } from "./prompt-layers";
 
 const SYSTEM = `Você é o arquiteto semântico de um SaaS. Leia o pedido INTEIRO e devolva JSON conforme o schema, com version="nexora.semantic.v1", intent="saas".
 - Use primeiro as entidades e campos escritos pelo usuário, com os nomes dele.
+- structural_prompt separa os cadastros das instruções de teste. Cadastrar/Executar/Verificar/Diretrizes não são entidades; quantidades de exemplos nunca viram campos. O original_prompt continua sendo a autoridade e a evidência de TODOS os requisitos. Trechos de teste ficam em business.requirements como unsupported, com explicação de que não foram executados; nunca afirme aprovação ou crie dados de teste.
 - Complete com as entidades essenciais que o fluxo pedido exige (ex.: CRM com pipeline → Leads, Negócios, Atividades), no máximo 16.
 - 3 a 10 campos por entidade; o primeiro é o título. Dinheiro = money, quantidades = number, etapas/situação = status com opções (ex.: Lead, Em negociação, Fechado).
 - view de cada entidade: respeite a escolha explícita; "timeline" para data + narrativa, "master_detail" para fichas descritivas extensas, "kanban" para etapas, "cards" para catálogos, "calendar" para compromissos com data/hora marcados (agenda), "pos" só para a venda rápida de balcão pedida como PDV e "table" para análise numérica. Não determine posições nem HTML.
@@ -61,7 +63,10 @@ function requireAll<T>(node: T): T {
 
 export async function planSaasContractWithAi(prompt: string, originalPrompt = prompt, previousRejection: string[] = [], report?: { issues: string[]; detail?: string[] }): Promise<SemanticPlan | null> {
   try {
-    if (originalPrompt.length > 8000 || prompt.length > 24000) return null; // reject, never lose the end
+    if (originalPrompt.length > MAX_ORIGINAL_PROMPT || prompt.length > MAX_PLANNING_CONTEXT) {
+      if (report) report.issues = ["Pedido excede a capacidade de leitura da IA; usar leitura nativa sem cortar o texto."];
+      return null;
+    }
     // Inference requires explicit composition:null; saved pre-composition contracts remain optional.
     // Emit declarations before references: forward IDs drifted in real model responses.
     const inferenceSchema = z.object({
@@ -75,18 +80,20 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
     }).strict();
     const schema = requireAll(await zodSchema(inferenceSchema).jsonSchema);
     const result = await streamChatCompletion({
-      model: "openai/gpt-5.4-mini",
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, source_clauses: sourceClauses(originalPrompt), declared_screens: declaredScreens(originalPrompt), planning_context: prompt, previous_rejection: previousRejection.slice(0, 12) }) }],
+      model: "google/gemini-3.1-flash-lite",
+      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify({ original_prompt: originalPrompt, structural_prompt: structurePrompt(originalPrompt), source_clauses: sourceClauses(originalPrompt), declared_screens: declaredScreens(structurePrompt(originalPrompt)), planning_context: prompt, previous_rejection: previousRejection.slice(0, 12) }) }],
       response_format: { type: "json_schema", json_schema: { name: "nexora_saas_plan", schema: { ...schema }, strict: true } },
-    }, { maxRetries: 0, signal: AbortSignal.timeout(25_000) });
+    }, { maxRetries: 0 });
     let output = "";
+    let refused = false, oversized = false;
     for await (const event of result) {
       for (const choice of event.choices ?? []) {
-        if (choice.delta.refusal) return null;
-        output += choice.delta.content ?? "";
+        if (choice.delta.refusal) refused = true;
+        if (!oversized) output += choice.delta.content ?? "";
       }
-      if (output.length > 100_000) return null;
+      if (output.length > 100_000) { oversized = true; output = ""; }
     }
+    if (refused || oversized) return null;
     const raw = JSON.parse(output);
     const inference = inferenceSchema.safeParse(raw);
     const repaired = inference.success ? repairSemanticDraft(inference.data, originalPrompt) : null;

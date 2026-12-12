@@ -3,6 +3,7 @@ import { MAX_ENTITIES, MAX_FIELDS, type Entity, type Requirements } from "../str
 import { systemScreenKind } from "./prompt-rules";
 import { planningHold, sourceClauses, type BusinessContract, type PlanningHold } from "./business-contract";
 import { withEffects } from "./business-effects";
+import { isValidationEvidence } from "./prompt-layers";
 import { missingDeclaredScreens, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
 
 type Screen = SemanticContract["screens"][number];
@@ -80,6 +81,7 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
   const caps = [...relations.map((r) => ({ id: r.id, entity: r.from.entity })), ...attachments.map((a) => ({ id: a.id, entity: a.entity }))];
   const fallback = screens.find((s) => s.id === "sobre") ?? screens.find((s) => s.kind === "presentation") ?? screens[0];
   const requirements: BusinessContract["requirements"] = evidenceSpans(prompt).slice(0, 48 - (req.overflow ? 1 + req.overflow.fields.length : 0)).map((evidence, i) => {
+    if (isValidationEvidence(prompt, evidence)) return { id: `r${i + 1}`, evidence, status: "unsupported" as const, screens: [], fields: [], capabilities: [], question: "Este trecho pede testes de validação. A criação não executa nem certifica esses testes automaticamente." };
     const ev = new Set(stems(evidence));
     const has = (n: string) => { const c = core(n); return c.length > 0 && c.every((w) => ev.has(w)); };
     const ents = req.entities.filter((e) => has(e.label) || has(e.singular));

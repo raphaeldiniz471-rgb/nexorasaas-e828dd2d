@@ -1,5 +1,6 @@
 /** Conservative prose extraction: actions identify records; literal lists identify fields. No niche templates. */
 import type { Entity, Field } from "../structure";
+import { structurePrompt } from "./prompt-layers";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const singular = (s: string) => /^(?:férias|ônibus|lápis|pires|atlas)$/i.test(s) ? s : s.replace(/ões$/i, "ão").replace(/ais$/i, "al").replace(/eis$/i, "el").replace(/ens$/i, "em").replace(/([rz])es$/i, "$1").replace(/s$/i, "");
@@ -9,7 +10,7 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NO_ENTITY = /^(?:sistema|saas|app|aplicativo|plataforma|tela|botão|menu|cor|layout|tema|fonte|dados|informações|conta|usuário)\b/i;
 
 /** A command or requirement sentence cannot name a record, even before a literal list. */
-export const isEntityName = (name: string) => !/\b(?:cada|deve|devem|possuir|precisa|precisam|permitir|permita|desenvolva|implemente|inclua|crie|criar|quero|queremos|será|serão|totalmente)\b/i.test(name);
+export const isEntityName = (name: string) => !/\b(?:cada|deve|devem|possuir|precisa|precisam|permitir|permita|desenvolva|implemente|inclua|crie|criar|quero|queremos|será|serão|totalmente|cadastrar|cadastre|executar|execute|verificar|verifique|testar|teste|validar|valide|simular|simule|diretrizes|requisitos|instruções|instrucoes|cenário|cenario|homologação|homologacao)\b/i.test(name);
 
 /** Resolve explicit selections against the combined declared/prose records, never invent a parent. */
 export function selectionFields(entities: Entity[], prompt: string, slug: (text: string) => string): void {
@@ -32,6 +33,7 @@ export const isActor = (text: string, end: number) => new RegExp(`^\\s+(?:${VERB
 
 /** `spans` receives the source ranges already read, so lexical fallbacks do not re-read words inside them. */
 export function naturalEntities(prompt: string, read: (text: string) => Field[], slug: (text: string) => string, spans: Array<[number, number]> = []): Entity[] {
+  prompt = structurePrompt(prompt);
   const out: Entity[] = [];
   const patterns = [
     new RegExp(`\\b(?:${VERB})\\s+(?:(?:os?|as?|meus?|minhas?)\\s+)?([a-zà-ú][a-zà-ú -]{1,55}?)\\s+(?:escolhendo|selecionando)\\s+([^.;\\n]+?)${END}`, "gi"),

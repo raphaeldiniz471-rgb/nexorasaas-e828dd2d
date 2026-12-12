@@ -53,7 +53,8 @@ describe("reparo curativo: linhas de preço", () => {
   it("cita na página de Planos só as linhas de preço mensal; o alerta em R$ continua exigindo leitura própria", () => {
     const evidence = repairSemanticDraft(withBiz(), bizPrompt).raw.business?.requirements.map((r) => [r.evidence, r.screens]);
     expect(evidence).toEqual(expect.arrayContaining([["Creator por R$ 97/mês.", ["list_planos"]], ["Pro por R$ 247/mês: 4K.", ["list_planos"]]]));
-    expect(evidence?.some(([e]) => String(e).includes("3.000"))).toBe(false);
+    const alert = repairSemanticDraft(withBiz(), bizPrompt).raw.business?.requirements.find((r) => r.evidence.includes("3.000"));
+    expect(alert).toMatchObject({ status: "unsupported", capabilities: [], question: expect.stringContaining("não recebeu especificação validada") });
   });
 });
 

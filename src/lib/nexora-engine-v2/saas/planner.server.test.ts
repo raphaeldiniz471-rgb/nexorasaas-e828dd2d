@@ -152,4 +152,77 @@ describe("planejador semântico integrado", () => {
     expect(result).toMatchObject({ ok: true, data: { planner: "native", planningAiIssues: expect.arrayContaining(["Cadastro sem tela"]) } });
     expect(stream).toHaveBeenCalledTimes(1);
   });
+  it("raiz records isolada vira filha de container sem alterar dados ou ações", async () => {
+    stream.mockReset();
+    const raw = plan();
+    for (const s of raw.screens) if (s.entity && s.composition) s.composition.zones = [
+      { id: "repair_root", parent: null, layout: "flow", columns: 1, span: 3, content: "records" },
+    ];
+    stream.mockResolvedValueOnce(chunks(raw));
+    const result = await planSaasContractWithAi(prompt);
+    const screen = result?.semantic.screens.find((s) => s.entity);
+    expect(screen?.composition?.zones).toEqual([
+      { id: "repair_root_1", parent: null, layout: "flow", columns: 3, span: 3, content: "container" },
+      { id: "repair_root", parent: "repair_root_1", layout: "flow", columns: 1, span: 3, content: "records" },
+    ]);
+    expect(result?.planningRepairs).toContain("root_container_wrapper");
+    expect(result?.requirements.entities[0]?.fields.map((f) => f.label)).toEqual(["Nome", "E-mail"]);
+    expect(screen?.actions).toEqual([]);
+  });
+  it("várias raízes e pai records continuam rejeitados", async () => {
+    for (const multiple of [true, false]) {
+      const raw = plan();
+      for (const s of raw.screens) if (s.entity && s.composition) s.composition.zones = [
+        { id: "a", parent: null, layout: "flow", columns: 1, span: 1, content: "records" },
+        { id: "b", parent: multiple ? null : "a", layout: "flow", columns: 1, span: 1, content: "records" },
+      ];
+      stream.mockReset(); stream.mockResolvedValueOnce(chunks(raw));
+      expect(await planSaasContractWithAi(prompt)).toBeNull();
+      expect(stream).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("omissão preserva evidência como limitação, sem fingir função especificada", async () => {
+    const original = `${prompt}\nEnviar SMS a cada atendimento.`;
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const result = await planSaasContractWithAi(original);
+    expect(result?.semantic.business?.requirements).toContainEqual(expect.objectContaining({
+      evidence: "Enviar SMS a cada atendimento.", status: "unsupported", screens: [], fields: [], capabilities: [],
+      question: expect.stringContaining("não recebeu especificação validada"),
+    }));
+    expect(result?.planningRepairs).toContain("unmapped_requirement_warning");
+    expect(result?.semantic.business?.rules).toEqual([]);
+  });
+  it("mais de 48 cláusulas omitidas agrupam trechos literais sem cortar o final", async () => {
+    const original = `${prompt}\n${Array.from({ length: 60 }, (_, i) => `Orientação ${i}: confirmar escopo.`).join("\n")}`;
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const result = await planSaasContractWithAi(original);
+    const requirements = result?.semantic.business?.requirements ?? [];
+    expect(result).not.toBeNull();
+    expect(requirements.length).toBeLessThanOrEqual(48);
+    expect(requirements.every((r) => original.includes(r.evidence) && r.evidence.length <= 1200)).toBe(true);
+    expect(requirements.some((r) => r.evidence.includes("Orientação 59"))).toBe(true);
+  });
+  it("cenário omitido é explicitamente não executado, não cadastro", async () => {
+    const original = `${prompt}\n16. CENÁRIO DE TESTE\nCadastrar:\n- 3 funcionários\n- 10 vendas`;
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    const result = await planSaasContractWithAi(original);
+    expect(result?.requirements.entities.map((e) => e.label)).toEqual(["Pacientes"]);
+    expect(result?.semantic.business?.requirements).toContainEqual(expect.objectContaining({
+      status: "unsupported", question: expect.stringContaining("não executa nem certifica"), evidence: expect.stringContaining("10 vendas"),
+    }));
+  });
+  it("evidência falsa e campo explícito omitido continuam rejeitados", async () => {
+    const fake = plan();
+    fake.business.requirements[0]!.evidence = "Pacientes inventados";
+    const missing = plan();
+    missing.entities[0]!.fields = [missing.entities[0]!.fields[0]!, { label: "Telefone", type: "phone", required: false, options: null }];
+    for (const raw of [fake, missing]) {
+      stream.mockReset(); stream.mockResolvedValueOnce(chunks(raw));
+      expect(await planSaasContractWithAi(prompt)).toBeNull();
+    }
+  });
+  it("limite de evidência permanece estrito, sem truncar requisito longo", async () => {
+    stream.mockReset(); stream.mockResolvedValueOnce(chunks(plan()));
+    expect(await planSaasContractWithAi(`${prompt}\n${"x".repeat(1201)}`)).toBeNull();
+  });
 });

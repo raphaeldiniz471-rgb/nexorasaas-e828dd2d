@@ -6,8 +6,9 @@ import { declaredEntities, type Requirements } from "../structure";
 import { nativeScreens } from "./native-screens";
 import { declaredScreens, excludes, plain, productPurpose, requestedDashboard, systemScreenKind } from "./prompt-rules";
 import { presentationCopy } from "./presentation";
-import { businessSchema, sourceClauses, validateBusiness } from "./business-contract";
+import { businessSchema, sourceClauses, uncoveredSourceClauses, validateBusiness } from "./business-contract";
 import { validateEffects } from "./business-effects";
+import { isValidationEvidence } from "./prompt-layers";
 
 const pureText = (max: number) => z.string().trim().min(1).max(max).refine((s) => !/<\/?[a-z][^>]*>|javascript:|\b(?:function\s*\(|document\.|window\.|@import)|\{[^}]*:[^}]*\}/i.test(s), "Código não permitido");
 const text = pureText(600);
@@ -160,6 +161,16 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
     if (new Set(s.fields).size !== s.fields.length) { s.fields = [...new Set(s.fields)]; repairs.push("duplicate_reference"); }
     const c = s.composition;
     if (!c) continue;
+    // Wrap only a single leaf root. Ambiguous roots, non-container parents and cycles still fail.
+    const leafRoots = c.zones.filter((z) => z.parent === null);
+    const leaf = leafRoots[0];
+    if (leafRoots.length === 1 && leaf && leaf.content !== "container" && !c.zones.some((z) => z.parent === leaf.id) && c.zones.length < 24) {
+      let index = 0, rootId = "repair_root";
+      while (c.zones.some((z) => z.id === rootId)) rootId = `repair_root_${++index}`;
+      leaf.parent = rootId;
+      c.zones.unshift({ id: rootId, parent: null, layout: "flow", columns: leaf.span, span: leaf.span, content: "container" });
+      repairs.push("root_container_wrapper");
+    }
     // Repeated references are the same intent written twice, never two features.
     const facets = c.facets.filter((f, i) => c.facets.findIndex((x) => x.field === f.field) === i).map((f) => ({ ...f, values: [...new Set(f.values)] }));
     const metrics = c.metrics.filter((m, i) => c.metrics.findIndex((x) => x.id === m.id) === i);
@@ -369,6 +380,28 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
         ?? open.find((r) => { const w = plainWords(r.evidence); return names.some((n) => n.every((x) => w.includes(x))); });
       if (!target) continue;
       target.capabilities.push(cap.id); used.add(cap.id); repairs.push("capability_requirement");
+    }
+    // Preserve omitted literal clauses as explicit limitations, NEVER as specified functionality.
+    // Adjacent spans share a warning only within the existing evidence/requirement limits.
+    const spans: Array<{ start: number; end: number; validation: boolean }> = [];
+    let cursor = 0;
+    for (const clause of uncoveredSourceClauses(b, prompt)) {
+      const start = prompt.indexOf(clause, cursor);
+      if (start < 0 || clause.length > 1200) continue; // final validation still rejects uncovered text
+      const end = start + clause.length, validation = isValidationEvidence(prompt, clause);
+      const previous = spans[spans.length - 1];
+      if (previous && previous.validation === validation && end - previous.start <= 1200) previous.end = end;
+      else spans.push({ start, end, validation });
+      cursor = end;
+    }
+    for (const span of spans) {
+      if (b.requirements.length >= 48) break;
+      let index = b.requirements.length, rid = `residual_${index}`;
+      while (b.requirements.some((r) => r.id === rid)) rid = `residual_${++index}`;
+      b.requirements.push({ id: rid, evidence: prompt.slice(span.start, span.end), status: "unsupported", screens: [], fields: [], capabilities: [],
+        question: span.validation ? "Este trecho pede testes de validação. A criação não executa nem certifica esses testes automaticamente."
+          : "Este trecho do pedido foi preservado, mas não recebeu especificação validada. Sua funcionalidade não está garantida nesta entrega." });
+      repairs.push("unmapped_requirement_warning");
     }
   }
   return { raw: draft, repairs: [...new Set(repairs)] };

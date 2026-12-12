@@ -46,6 +46,12 @@ export function sourceClauses(prompt: string): string[] {
 /** Same text ignoring letter case and spacing: evidence copied with another capitalisation still proves it. */
 const loose = (v: string) => v.toLocaleLowerCase("pt-BR").replace(/\s+/g, " ").trim();
 
+/** Shared coverage check: citing text never proves its execution. */
+export function uncoveredSourceClauses(b: Pick<BusinessContract, "requirements">, prompt: string): string[] {
+  const covered = (part: string) => b.requirements.some((r) => loose(r.evidence).includes(loose(part)));
+  return sourceClauses(prompt).filter((clause) => !covered(clause) && !clause.split(/(?<=[,;:])\s+/).every(covered));
+}
+
 export function validateBusiness(b: BusinessContract, req: Requirements, screens: Array<{ id: string; entity: string | null }>, prompt: string): string[] {
   const issues: string[] = [];
   const entity = (n: string) => req.entities.find((e) => e.label === n || e.slug === n);
@@ -62,10 +68,7 @@ export function validateBusiness(b: BusinessContract, req: Requirements, screens
     if (r.status !== "specified" && !r.question) issues.push("Pendência sem pergunta");
     if (r.screens.some((id) => !screens.some((s) => s.id === id)) || r.fields.some((f) => !field(f)) || r.capabilities.some((id) => !caps.some((c) => c.id === id))) issues.push("Referência de requisito inválida");
   }
-  for (const clause of sourceClauses(prompt)) {
-    const covered = (part: string) => b.requirements.some((r) => loose(r.evidence).includes(loose(part)));
-    if (!covered(clause) && !clause.split(/(?<=[,;:])\s+/).every(covered)) issues.push("Trecho do pedido sem cobertura");
-  }
+  if (uncoveredSourceClauses(b, prompt).length) issues.push("Trecho do pedido sem cobertura");
   for (const r of b.relations) {
     const f = field(r.from);
     if (!f || !entity(r.to) || !["text"].includes(f.type) || entity(r.from.entity) === entity(r.to)) issues.push("Relação inválida");

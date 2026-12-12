@@ -17,3 +17,11 @@
 - Gemini pelo serviço existente tem cobrança de uso; não corresponde à cota gratuita do Google.
 - Não comprova criação autenticada completa na interface, publicação ou leitura universal. Projetos existentes não foram regravados.
 - Testes do sistema solicitado não são executados automaticamente neste bloco; instruções são preservadas e relatadas como não executadas.
+
+## Ajuste fino verificado em 12/12/2026
+- Pedido Gemini reforçado com exemplo mínimo completo de zonas, raiz única container e agrupamento de evidência contígua literal, limitado a 1200 caracteres e 48 requisitos.
+- Reparador envolve apenas uma raiz não-container isolada, preserva zona/dados/ações e evita colisão de IDs. Várias raízes e pai não-container com filhos continuam rejeitados.
+- Cobertura compartilha a mesma função na auditoria e no reparador. Trechos omitidos são preservados como unsupported com aviso de falta de especificação, nunca marcados specified arbitrariamente. Trechos de teste recebem aviso de não execução. Limites, evidência falsa, campos declarados e validação final continuam estritos.
+- 974 testes em 174 arquivos passaram, incluindo sete novos cenários integrados; compilação OK após as alterações de código.
+- Uma chamada real com pedido sintético curto PetNexus (Tutores/Pets, roteiro de teste e regra de não inventar exemplos) foi aceita em 2.948ms, sem issues, com quatro requisitos unsupported e reparos unanchored_question/unmapped_requirement_warning. Não é o prompt original longo, não comprova taxa de sucesso, não cria projeto/tabelas e não substitui teste autenticado completo.
+- Não foi adicionado corte em 5/12 segundos: o serviço requer conclusão do stream; cancelamento temporizado pode perder resposta e não elimina cobrança. As promessas anteriores de 90% de redução e ausência absoluta de falhas não foram comprovadas.

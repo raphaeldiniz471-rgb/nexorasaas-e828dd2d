@@ -30,4 +30,18 @@ describe("Bloco 1: leitor nativo de negócio sem IA", () => {
     expect(planningWarnings(plan.semantic)).toHaveLength(1);
     expect(plan.semantic.business?.rules).toEqual([]);
   });
+  it("campo com papel (responsável, atendido, vinculada) liga ao cadastro citado", () => {
+    const rel = read("SaaS com Tutores (Nome, Telefone), Pets (Nome do pet, Tutor responsável), Consultas (Pet atendido, Data) e Vacinas (Pet vinculado, Lote).").semantic.business?.relations.map((r) => [r.from.entity, r.from.field, r.to]);
+    expect(rel).toEqual([["Pets", "Tutor responsável", "Tutores"], ["Consultas", "Pet atendido", "Pets"], ["Vacinas", "Pet vinculado", "Pets"]]);
+  });
+  it("nome unido por 'e' no cadastro liga o campo; cadastro inexistente não é adivinhado", () => {
+    const p = "SaaS com Clientes Compradores e Inquilinos (Nome, Telefone) e Contratos (Inquilino, Corretor responsável, Valor).";
+    const plan = read(p);
+    expect(plan.semantic.business?.relations.map((r) => [r.from.field, r.to])).toEqual([["Inquilino", "Clientes compradores e inquilinos"]]);
+    expect(validateSemantic(plan.semantic, plan.requirements, p)).toEqual([]);
+  });
+  it("leitura frouxa não fecha ciclo: número do prontuário do paciente não vira seletor", () => {
+    const rel = read("SaaS com Pacientes (Nome, Prontuário, CPF) e Prontuário Eletrônico (Paciente, Data, Anamnese).").semantic.business?.relations.map((r) => [r.from.entity, r.from.field, r.to]);
+    expect(rel).toEqual([["Prontuário eletrônico", "Paciente", "Pacientes"]]);
+  });
 });

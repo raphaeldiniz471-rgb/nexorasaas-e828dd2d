@@ -59,7 +59,7 @@ export function statusOptions(text: string): string[] {
 
 export function applyEntityInstructions(prompt: string, entity: Entity): Entity {
   // A counter asked anywhere in the prompt belongs to the sale record; other records keep their own format.
-  const context = entityContext(prompt, entity.label), view = explicitView(context) ?? (/\b(?:pdv|ponto de venda|frente de caixa)\b/.test(plain(prompt)) && /^(?:vendas?|pedidos?|comandas?)$/.test(plain(entity.label)) ? "pos" as const : undefined);
+  const context = entityContext(prompt, entity.label), view = explicitView(context) ?? (/\b(?:pdv|ponto de venda|frente de caixa)\b/.test(plain(prompt)) && /^(?:vendas?|pedidos?|comandas?)(?:\s+(?:de|e|do|da|no)\s+(?:produtos?|itens|balcao|caixa|loja|pdv)(?:\s+pdv)?)?$/.test(plain(entity.label)) ? "pos" as const : undefined);
   const optionsLine = context.match(/(?:colunas|etapas|op[cç][oõ]es(?: de status)?|status)\s*(?:exatas?|reais)?\s*:\s*([^\n.)]+)/i)?.[1];
   const options = optionsLine ? statusOptions(optionsLine) : [];
   const fields = entity.fields.map((f) => (/^(status|etapa|situa[cç][aã]o)$/i.test(f.label) || f.type === "status" && !f.options?.length) && options.length >= 2 ? { ...f, type: "status" as const, options } : f);

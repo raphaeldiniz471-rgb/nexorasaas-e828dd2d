@@ -35,18 +35,37 @@ function dashboardComposition(req: Requirements): Composition {
     metrics, facets: [], inspector: null };
 }
 
+/** Qualifiers that only describe the linked record's role ("Tutor responsável", "Pet atendido"); a closed list, never a guess. */
+const ROLE = new Set(["responsavel", "atendido", "atendida", "vinculado", "vinculada", "interessado", "interessada", "relacionado", "relacionada", "associado", "associada", "solicitante", "titular", "selecionado", "selecionada", "designado", "designada", "alocado", "alocada", "envolvido", "envolvida", "escolhido", "escolhida"]);
 /** Text field naming another entity ("Projeto" → "Projetos de Vídeo") becomes a restricted many-to-one link. */
 function nativeRelations(req: Requirements): BusinessContract["relations"] {
   const out: BusinessContract["relations"] = [];
-  for (const e of req.entities) for (const f of e.fields) {
-    if (f.type !== "text") continue;
-    const fs = core(f.label).join(" ");
-    const exact = req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => core(n).join(" ") === fs));
-    const hits = exact.length ? exact : req.entities.filter((o) => o !== e && [o.singular, o.label].some((n) => core(n)[0] === fs));
+  const names = (o: Entity) => [o.singular, o.label].map((n) => core(n));
+  const push = (e: Entity, f: Entity["fields"][number], hits: Entity[]) => {
     const to = hits.length === 1 ? hits[0] : undefined;
-    if (!to || out.length >= 24) continue;
+    if (!to || out.length >= 24 || out.some((r) => r.from.entity === e.label && r.from.field === f.label)) return;
     out.push({ id: key(`rel ${e.slug} ${f.name}`), from: { entity: e.label, field: f.label }, to: to.label, cardinality: "many_to_one", onDelete: "restrict" });
-  }
+  };
+  const each = (visit: (e: Entity, f: Entity["fields"][number], fs: string, others: Entity[]) => void) => {
+    for (const e of req.entities) for (const f of e.fields) if (f.type === "text") visit(e, f, core(f.label).join(" "), req.entities.filter((o) => o !== e));
+  };
+  // Exact names first: they decide before any looser reading and anchor the cycle check below.
+  each((e, f, fs, others) => push(e, f, others.filter((o) => names(o).some((n) => n.join(" ") === fs))));
+  each((e, f, fs, others) => {
+    const base = core(f.label);
+    while (base.length > 1 && ROLE.has(base[base.length - 1] ?? "")) base.pop();
+    const bs = base.join(" ");
+    const tiers = [
+      others.filter((o) => names(o).some((n) => n[0] === fs)),
+      ...(bs !== fs ? [others.filter((o) => names(o).some((n) => n.join(" ") === bs)), others.filter((o) => names(o).some((n) => n[0] === bs))] : []),
+      // "Inquilino" → "Clientes Compradores e Inquilinos": one of the names joined by "e" in the record's own label.
+      others.filter((o) => { const parts = o.label.split(/\s+e\s+/i); return parts.length > 1 && parts.some((part) => core(part).join(" ") === bs); }),
+    ];
+    const hits = tiers.find((t) => t.length) ?? [];
+    // A looser reading never closes a loop with an existing link ("Prontuário" of a patient is a number, not a selector).
+    if (hits.length === 1 && out.some((r) => r.from.entity === hits[0]?.label && r.to === e.label)) return;
+    push(e, f, hits);
+  });
   return out;
 }
 function nativeAttachments(req: Requirements): BusinessContract["attachments"] {

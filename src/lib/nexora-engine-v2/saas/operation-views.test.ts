@@ -41,4 +41,9 @@ describe("Bloco 3 parte 2: agenda em calendário e balcão de venda", () => {
     expect(html).toContain('["ent_vendas","PDV"]');
     expect(html).toContain(SAAS_RUNTIME);
   });
+  it("PDV pedido vale para o cadastro de venda com complemento, nunca para compras", () => {
+    const view = (label: string) => parseRequirements(`SaaS com PDV. Produtos (Nome, Preço). ${label} (Produto, Quantidade, Total).`).entities.find((e) => e.label.toLowerCase() === label.toLowerCase())?.view;
+    expect(view("Vendas de Produtos")).toBe("pos");
+    expect(view("Pedidos de Compra")).toBeUndefined();
+  });
 });

@@ -151,7 +151,20 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (pub.spec?.html) await sb.from("published_sites").update({ spec: { ...pub.spec, html } } as never).eq("id", pub.id);
     }
     try { const { invalidateBusinessRuntimeCache } = await import("@/lib/business-runtime-factory.server"); await invalidateBusinessRuntimeCache(pid, uid); } catch { /* cache expira sozinho */ }
-    return { ok: true, data: { html: null, delivered: true, versionId } };
+    // Conferência + relatório no chat: uma vez por versão salva; falha aqui nunca desfaz a entrega.
+    let report: { text: string; failed: number } | null = null;
+    try {
+      if (req && job.data.semantic) {
+        const expected = Object.values((job.data.tables ?? {}) as Record<string, string>);
+        const { data: rows } = await sb.from("saas_schema_versions").select("created_tables").eq("project_id", pid).eq("status", "applied");
+        const applied = ((rows ?? []) as Array<{ created_tables: string[] | null }>).flatMap((r) => r.created_tables ?? []);
+        const { deliveryReport } = await import("./delivery-report");
+        const r = deliveryReport({ brand: String(job.data.brand ?? "SaaS"), prompt: String(job.data.prompt ?? ""), requirements: req, semantic: semanticSchema.parse(job.data.semantic), sql: String(job.data.sql ?? ""), planner: String(job.data.planner ?? "native"), aiIssues: (job.data.planningAiIssues as string[] | undefined) ?? [], tables: expected.length ? { expected, applied } : null });
+        report = { text: r.text, failed: r.failed };
+        await sb.from("ai_builder_messages").insert({ project_id: pid, user_id: uid, role: "assistant", content: r.text } as never);
+      }
+    } catch { /* relatório é informativo */ }
+    return { ok: true, data: { html: null, delivered: true, versionId, ...(report ? { report } : {}) } };
   }
   return { ok: true };
 };

@@ -358,7 +358,9 @@ function stageOf(req: Requirements, all: Screen[], cover: string | null): string
 
 function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy, presentation?: SavedPresentation): string {
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
-  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...(presentation?.blocks ?? presentationCopy(prompt))].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
+  const userBlocks = s.blocks.filter((b) => b.source === "user_prompt");
+  const savedBlocks = (presentation?.blocks ?? presentationCopy(prompt)).filter((b) => !(b.kind === "list_item" && userBlocks.some((u) => u.kind === "list_item")));
+  const facts = [...userBlocks, ...savedBlocks].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
   const composition = presentationComposition(prompt, req, all, presentation?.direction ?? generated?.direction);
   const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
   // Trecho de destaque só em texto gerado; o que o dono escreveu sai literal.
@@ -500,7 +502,7 @@ export function compileSemanticApp(input: CompileInput): string | null {
   const def = defaultScreen.id, cover = safeCover(input.cover);
   const generated = input.commercialCopy ? validateCommercialCopy(input.commercialCopy, input.prompt, req, screens) ?? undefined : undefined;
   const presentation: SavedPresentation = { direction: presentationComposition(input.prompt, req, screens, input.presentation?.direction ?? generated?.direction).direction, blocks: input.presentation?.blocks ?? presentationCopy(input.prompt) };
-  const description = presentation.blocks.find((b) => b.kind === "paragraph")?.text ?? defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? generated?.lead ?? brand;
+  const description = defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? presentation.blocks.find((b) => b.kind === "paragraph")?.text ?? generated?.lead ?? brand;
   const warnings = planningWarnings(parsed.data);
   const auto = effectNotes(parsed.data.business, req);
   const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover, input.prompt, generated, presentation) : workspaceScreen(s, brand, req, screens, s.id === def, warnings, auto)).join("\n");

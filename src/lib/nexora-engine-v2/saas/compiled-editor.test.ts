@@ -76,7 +76,7 @@ describe("persistência da vitrine nas edições", () => {
   it("cor, tema e nome preservam a apresentação salva", () => {
     const before = create();
     const changed = editV2(before, "mude o nome para Vida Plena; deixe o tema escuro e a cor principal #dc2626");
-    expect(changed.changed).toBe(true);
+    expect(changed.changes.length).toBeGreaterThan(0);
     expect(data(changed.html).commercialCopy).toEqual(data(before).commercialCopy);
     expect(data(changed.html).presentation).toEqual(data(before).presentation);
     expect(changed.html).toContain(SAAS_RUNTIME);
@@ -85,7 +85,7 @@ describe("persistência da vitrine nas edições", () => {
   it("campo novo mantém a copy, direção explícita, textos do dono, tabelas e API", () => {
     const before = create().replace("</head>", '<meta name="nx-app" content="projeto"><style id="ajuste-do-dono">.x{display:grid}</style></head>');
     const changed = editV2(before, "adicione o campo Documento em Pacientes");
-    expect(changed.changed).toBe(true);
+    expect(changed.changes.length).toBeGreaterThan(0);
     expect(data(changed.html).commercialCopy).toEqual(copy);
     expect(data(changed.html).presentation.direction).toBe("operational");
     expect(doc(changed.html).querySelector(".nx-commercial .nx-hero h2")?.textContent).toBe("Cuide de cada atendimento");
@@ -99,10 +99,11 @@ describe("persistência da vitrine nas edições", () => {
 
   it("texto alterado pelo dono vence a copy e continua após outra edição", () => {
     const first = editV2(create(), "mude o slogan da apresentação para Atendimento com cuidado e clareza");
-    expect(first.changed).toBe(true);
+    expect(first.changes.length).toBeGreaterThan(0);
     const second = editV2(first.html, "adicione o campo Documento em Pacientes");
-    expect(second.changed).toBe(true);
+    expect(second.changes.length).toBeGreaterThan(0);
     expect(doc(second.html).querySelector(".nx-commercial .nx-lead")?.textContent).toBe("Atendimento com cuidado e clareza");
+    expect(doc(second.html).querySelector('meta[name="description"]')?.getAttribute("content")).toBe("Atendimento com cuidado e clareza");
     expect(data(second.html).commercialCopy).toEqual(copy);
   });
 
@@ -112,11 +113,11 @@ describe("persistência da vitrine nas edições", () => {
       return a + JSON.stringify(saved) + b;
     });
     const changed = editV2(legacy, "adicione o campo Documento em Pacientes");
-    expect(changed.changed).toBe(true);
+    expect(changed.changes.length).toBeGreaterThan(0);
     expect(data(changed.html).tables).toEqual(data(legacy).tables);
     expect(auditCompiledApp(changed.html, { semantic: data(changed.html).semantic, requirements: { ...req, entities: data(changed.html).ent } }, source)).toEqual([]);
     const corrupt = legacy.replace(SAAS_RUNTIME, SAAS_RUNTIME + "\nalert('alterado')");
-    expect(editV2(corrupt, "mude o nome para Vida Plena").changed).toBe(false);
+    expect(editV2(corrupt, "mude o nome para Vida Plena").changes).toEqual([]);
   });
 
   it("copy inválida nunca entra nos metadados persistidos", () => {

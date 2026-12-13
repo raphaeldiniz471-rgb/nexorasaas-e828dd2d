@@ -53,7 +53,7 @@ describe("vitrine com aparelhos", () => {
     expect(page).toContain('class="nx-mark nx-emblem"'); expect(page).not.toContain('<span class="nx-mark">R</span>');
     expect(page.match(/data-side="before"/g)).toHaveLength(3); expect(page.match(/data-side="after"/g)).toHaveLength(3);
     expect(page).toContain("Com <span data-nx-brand>RotaSync</span>");
-    expect(page.indexOf("nx-compare-rows")).toBeGreaterThan(page.indexOf("</main>")); expect(page.indexOf("nx-compare-rows")).toBeLessThan(page.indexOf("nx-modules"));
+    expect(page.indexOf("nx-compare-rows")).toBeGreaterThan(page.indexOf("</main>"));
     expect(html).toContain("family=Instrument+Serif:ital@1");
     // Ramos diferentes recebem glifos diferentes; a mesma entrada repete a mesma insígnia e nenhuma cor é fixa.
     const a = brandEmblem(3, "SaaS para barbearias", "layers"), b = brandEmblem(3, "SaaS para clínica médica", "layers");

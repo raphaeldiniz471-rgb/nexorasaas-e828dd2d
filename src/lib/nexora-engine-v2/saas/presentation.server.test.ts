@@ -88,6 +88,12 @@ describe("Gemini para copy da vitrine", () => {
     expect(String(result.data?.["html"])).toContain(copy().headline.replace(copy().mark, `<em>${copy().mark}</em>`));
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("aceita JSON cercado por markdown sem repetir a chamada", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: "```json\n" + JSON.stringify(copy()) + "\n```" }] } }] })));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toEqual(copy());
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
   it("429 pausa chamadas seguintes em vez de estourar a cota", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("", { status: 429 })); vi.stubGlobal("fetch", fetcher);
     expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
@@ -129,5 +135,43 @@ describe("Argumentos de venda (antes × depois, selos e dúvidas)", () => {
     const p = "SaaS Estoque.\nProdutos (Nome, Segurança).", pl = nativeSemanticPlan(parseRequirements(p), p);
     const c = contextualCopy(p, pl.requirements, pl.semantic.screens);
     expect(validateCommercialCopy({ ...c, seals: ["Dados seguros", "Direto no navegador", "Celular e computador"] }, p, pl.requirements, pl.semantic.screens)).toBeNull();
+  });
+});
+
+describe("Reparo curativo da vitrine", () => {
+  const check = (value: unknown) => validateCommercialCopy(value, prompt, plan.requirements, plan.semantic.screens);
+  it("encurta um selo longo sem rejeitar a copy nem cortar palavra", () => {
+    const c = copy(); c.seals[0] = "Agendamentos e clientes organizados na mesma conta";
+    const result = check(c);
+    expect(result?.seals[0]).toBe("Agendamentos e clientes organizados na");
+  });
+  it("retira apenas um destaque incompatível", () => {
+    expect(check({ ...copy(), mark: "DO CLIENTE AO ATENDIMENTO!" })?.mark).toBe("");
+    expect(check({ ...copy(), mark: "DO CLIENTE AO ATENDIMENTO!" })?.headline).toBe(copy().headline);
+  });
+  it("aceita destaque de um subconjunto de módulos reais", () => {
+    expect(check({ ...copy(), pillars: copy().pillars.slice(0, 1) })?.pillars).toHaveLength(1);
+  });
+  it("recusa módulo repetido", () => {
+    expect(check({ ...copy(), pillars: [copy().pillars[0], copy().pillars[0]] })).toBeNull();
+  });
+  it("aceita a contagem real de três passos, mas não promessa numérica", () => {
+    expect(check({ ...copy(), headline: "Comece em 3 passos", mark: "" })?.headline).toBe("Comece em 3 passos");
+    expect(check({ ...copy(), headline: "Comece em 2 passos", mark: "" })).toBeNull();
+  });
+  it("permite vocabulário normal sem afirmar segurança ou suporte", () => {
+    expect(check({ ...copy(), lead: "Organização e apoio para a rotina da barbearia." })?.lead).toContain("apoio");
+    expect(check({ ...copy(), lead: "Acesso seguro e suporte permanente." })).toBeNull();
+  });
+  it("não esconde uma promessa perigosa ao encurtar o texto", () => {
+    expect(check({ ...copy(), seals: ["Organização ".repeat(10) + "segurança garantida", ...copy().seals.slice(1)] })).toBeNull();
+  });
+  it("mantém recomendação visual permitida e recusa valor desconhecido", () => {
+    expect(check({ ...copy(), direction: "operational" })?.direction).toBe("operational");
+    expect(check({ ...copy(), direction: "execute-script" })).toBeNull();
+  });
+  it("continua recusando HTML e dados incompletos", () => {
+    expect(check({ ...copy(), headline: "<script>alert(1)</script>" })).toBeNull();
+    expect(check({ headline: "Texto" })).toBeNull();
   });
 });

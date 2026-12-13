@@ -5,18 +5,23 @@ import type { SemanticContract } from "./semantic-contract";
 import { contextualCopy, presentationModel } from "./presentation";
 import { ownerOnlyScreens } from "./audience";
 
-export type CommercialCopy = ReturnType<typeof contextualCopy>;
+export type CommercialCopy = ReturnType<typeof contextualCopy> & { direction?: "operational" | "analytical" | "catalogue" };
 type Screen = SemanticContract["screens"][number];
-const text = (max: number) => z.string().trim().min(1).max(max);
-const section = z.object({ title: text(100), mark: z.string().max(60) }).strict();
-const schema = z.object({
-  eyebrow: text(80), headline: text(130), mark: z.string().max(80), lead: text(350),
-  pillars: z.array(z.object({ entity: text(80), tag: text(80), short: text(130), title: text(100), text: text(350) }).strict()).min(1).max(6),
-  section, steps: z.array(z.object({ title: text(100), text: text(250) }).strict()).length(3),
-  close: text(130), closeText: text(250),
-  compare: z.object({ before: z.array(text(120)).length(3), after: z.array(text(120)).length(3) }).strict(),
-  seals: z.array(text(40)).min(3).max(4), faq: z.array(z.object({ q: text(120), a: text(300) }).strict()).length(4),
-}).strict();
+const clip = (value: string, max: number) => value.length <= max ? value : value.slice(0, max).replace(/\s+\S*$/, "").trimEnd();
+const makeSchema = (repair: boolean) => {
+  const text = (max: number) => z.string().trim().min(1).max(2000).transform((v) => repair ? clip(v, max) : v);
+  const section = z.object({ title: text(100), mark: z.string().trim().max(2000) }).strict();
+  return z.object({
+    eyebrow: text(80), headline: text(130), mark: z.string().trim().max(2000), lead: text(350),
+    pillars: z.array(z.object({ entity: text(80), tag: text(80), short: text(130), title: text(100), text: text(350) }).strict()).min(1).max(6),
+    section, steps: z.array(z.object({ title: text(100), text: text(250) }).strict()).length(3),
+    close: text(130), closeText: text(250),
+    compare: z.object({ before: z.array(text(120)).length(3), after: z.array(text(120)).length(3) }).strict(),
+    seals: z.array(text(40)).min(3).max(4), faq: z.array(z.object({ q: text(120), a: text(300) }).strict()).length(4),
+    direction: z.enum(["operational", "analytical", "catalogue"]).optional(),
+  }).strict();
+};
+const schema = makeSchema(false), repairedSchema = makeSchema(true);
 
 /** Use the compiler's actual audience rules, not the AI's interpretation. */
 export function commercialContext(prompt: string, req: Requirements, screens: Screen[]) {
@@ -32,16 +37,16 @@ export function commercialContext(prompt: string, req: Requirements, screens: Sc
 
 /** Bounded structural checks plus conservative known-false-claim rejection; not a proof of every sentence's truth. */
 export function validateCommercialCopy(value: unknown, prompt: string, req: Requirements, screens: Screen[]): CommercialCopy | null {
+  try { if ((JSON.stringify(value)?.length ?? 0) > 60_000) return null; } catch { return null; }
   const parsed = schema.safeParse(value);
   if (!parsed.success) return null;
   const copy = parsed.data, context = commercialContext(prompt, req, screens);
   const ids = new Set(context.modules.slice(0, 6).map((m) => m.id));
-  if (copy.pillars.length !== ids.size || new Set(copy.pillars.map((p) => p.entity)).size !== ids.size || copy.pillars.some((p) => !ids.has(p.entity))) return null;
-  if ((copy.mark && !copy.headline.includes(copy.mark)) || (copy.section.mark && !copy.section.title.includes(copy.section.mark))) return null;
-  const strings = [copy.eyebrow, copy.headline, copy.lead, copy.close, copy.closeText, copy.section.title,
+  if (new Set(copy.pillars.map((p) => p.entity)).size !== copy.pillars.length || copy.pillars.some((p) => !ids.has(p.entity))) return null;
+  const strings = [copy.mark, copy.section.mark, copy.eyebrow, copy.headline, copy.lead, copy.close, copy.closeText, copy.section.title,
     ...copy.pillars.flatMap((p) => [p.tag, p.short, p.title, p.text]), ...copy.steps.flatMap((s) => [s.title, s.text]),
     ...copy.compare.before, ...copy.compare.after, ...copy.seals, ...copy.faq.flatMap((f) => [f.q, f.a])];
-  const content = strings.join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const content = strings.map((s) => s.replace(/\b(?:em\s+)?3\s+passos\b/gi, "três passos")).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (strings.some((s) => /[<>]|https?:|javascript:|document\.|window\.|\{\s*[\w"']+\s*:/.test(s))) return null;
   // No invented statistics/prices, integrations, automatic execution, testimonials or guaranteed outcomes.
   if (/\d|%|r\$|\b(gratis|gratuito|garantid[oa]s?|garantimos|elimine|elimina|acabe com|nunca mais|sem faltas|sem erros|automatic\w*|automatiz\w*|whatsapp|pix|stripe|mercado pago|nota fiscal|lgpd|criptograf\w*|depoimento\w*|premiad\w*|inteligencia artificial)\b/.test(content)) return null;
@@ -50,5 +55,10 @@ export function validateCommercialCopy(value: unknown, prompt: string, req: Requ
   if (/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|offline|treinamento\w*)\b/.test(content)) return null;
   if (copy.faq.some((f) => /\b(precos?|custa|custos?|pagar|pagamento|planos?)\b/.test(f.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()))) return null;
   if (!context.account && /\b(crie|criar|acesse|acessar) (sua |a )?conta\b/.test(content)) return null;
-  return copy;
+  const repaired = repairedSchema.parse(copy);
+  // A cosmetic mismatch loses only emphasis, never the headline.
+  repaired.mark = repaired.headline.includes(repaired.mark) && repaired.mark.length <= 80 ? repaired.mark : "";
+  repaired.section.mark = repaired.section.title.includes(repaired.section.mark) && repaired.section.mark.length <= 60 ? repaired.section.mark : "";
+  const { direction, ...textCopy } = repaired;
+  return direction ? { ...textCopy, direction } : textCopy;
 }

@@ -69,7 +69,10 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
   const refuse = (why: string): CompiledEdit => ({ html, changes: [], missing: [...evo.missing, why], renamedTo: null, schema: null });
   const st = evo.state;
   // O conteúdo público já foi validado contra o pedido; as evidências (antigas + as do chat) provam cada texto.
-  const evidence = st.semantic.screens.flatMap((s) => s.blocks.map((b) => b.evidence ?? "")).join("\n");
+  const evidence = [...new Set([
+    ...(st.semantic.business?.requirements.map((r) => r.evidence) ?? []),
+    ...st.semantic.screens.flatMap((s) => s.blocks.map((b) => b.evidence ?? "")),
+  ].filter(Boolean))].join("\n");
   const plan = { semantic: st.semantic, requirements: { entities: st.ent, routes: st.routes, dash: st.dash, ...(st.tables ? { tables: st.tables } : {}) } };
   let next = html;
   if (evo.structural) {

@@ -4,8 +4,9 @@ import { nativeSemanticPlan } from "./semantic-contract";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { editV2 } from "../editor";
 import { SAAS_RUNTIME } from "./runtime";
-import { isSafeEvolutionStatement, pgCheckName, splitClauses } from "./evolution";
+import { evolveContract, isSafeEvolutionStatement, pgCheckName, splitClauses } from "./evolution";
 import { withNativeBusiness } from "./native-business";
+import { businessBindings } from "./business-execution";
 
 const prompt = "OmniClínica. Pacientes (Nome completo, CPF, Telefone, Diagnóstico clínico). Atendimentos (Paciente, Data, Valor da sessão, Status: Agendado / Em atendimento / Concluído). Prontuários (Paciente, Data da sessão, Conduta).";
 const req = parseRequirements(prompt);
@@ -23,6 +24,25 @@ const intact = (h: string) => {
 };
 
 describe("Motor de evolução do SaaS pelo chat", () => {
+  it("renomear preserva operandos e destinos de alertas, baixa e criação entre cadastros", () => {
+    const p = "Produtos (Nome, Estoque, Preço). Vendas (Nome, Produto, Quantidade, Total, Status: Pendente / Pago). Lançamentos (Nome, Valor, Venda).";
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(p), p), p);
+    const b = plan.semantic.business;
+    const relation = b?.relations.find((r) => r.from.entity === "Vendas" && r.to === "Produtos");
+    if (!b || !relation) throw new Error("Vínculo de teste ausente");
+    b.rules = [{ id: "estoque_baixo", entity: "Produtos", when: "record_change", left: "Estoque", operator: "lt", right: { field: "Preço", literal: null, evidence: null }, effect: "alert", message: "Conferir estoque" }];
+    b.effects = [
+      { id: "baixa", kind: "adjust", entity: "Vendas", relation: relation.id, quantity: "Quantidade", target: "Estoque", direction: "decrease", when: { field: "Status", value: "Pago" }, evidence: p },
+      { id: "lancar", kind: "create", entity: "Vendas", target: "Lançamentos", when: { field: "Status", value: "Pago" }, set: [{ field: "Valor", from: "field", value: "Total" }], evidence: p },
+    ];
+    const before = businessBindings(b, plan.requirements);
+    const result = evolveContract({ ent: plan.requirements.entities, routes: plan.requirements.routes, dash: plan.requirements.dash ?? [], tables: null, semantic: plan.semantic, home: null },
+      "Renomeie o campo Estoque para Saldo em Produtos; renomeie o campo Preço para Custo em Produtos; renomeie o campo Quantidade para Unidades em Vendas; renomeie o campo Total para Valor final em Vendas; renomeie o campo Status para Etapa em Vendas; renomeie o campo Valor para Montante em Lançamentos; renomeie Lançamentos para Financeiro");
+    expect(result.missing).toEqual([]);
+    expect(result.changes).toHaveLength(7);
+    expect(businessBindings(result.state.semantic.business, { ...plan.requirements, entities: result.state.ent })).toEqual(before);
+    expect(result.schema).toBeNull();
+  });
   it("preserva vínculos existentes e recusa retirar o campo que os sustenta", () => {
     const p = "Tutores (Nome, Telefone, CPF). Pets (Nome, Tutor, Espécie).";
     const req = parseRequirements(p);
@@ -31,11 +51,21 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(plan.semantic.business?.relations).toHaveLength(1);
     const original = compileSemanticApp({ brand: "PetGestor", prompt: p, plan });
     if (!original) throw new Error("Contrato de teste inválido");
-    const business = JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(original)?.[1] ?? "{}").semantic.business;
+    const before = businessBindings(plan.semantic.business, plan.requirements);
     const renamed = editV2(original, "Renomeie o campo CPF para Documento em Tutores");
     expect(renamed.missing).toEqual([]);
     expect(ent(renamed.html, "tutores")?.fields.find((f) => f.name === "cpf")?.label).toBe("Documento");
-    expect(JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(renamed.html)?.[1] ?? "{}").semantic.business).toEqual(business);
+    const saved = JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(renamed.html)?.[1] ?? "{}");
+    expect(businessBindings(saved.semantic.business, { ...plan.requirements, entities: saved.ent })).toEqual(before);
+    const parent = editV2(renamed.html, "Renomeie Tutores para Responsáveis");
+    expect(parent.missing).toEqual([]);
+    const next = JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(parent.html)?.[1] ?? "{}");
+    expect(businessBindings(next.semantic.business, { ...plan.requirements, entities: next.ent })).toEqual(before);
+    const expanded = editV2(parent.html, "Adicione a tela Arquivos com Nome, Autor, Origem");
+    expect(expanded.missing).toEqual([]);
+    expect(ent(expanded.html, "arquivos")?.fields.map((f) => f.label)).toEqual(["Nome", "Autor", "Origem"]);
+    const screens = JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(expanded.html)?.[1] ?? "{}").semantic.screens;
+    expect(screens.find((s: { id: string }) => s.id === "ent_arquivos")?.composition.zones.some((z: { content: string }) => z.content === "records")).toBe(true);
     const removed = editV2(original, "Remova o campo Tutor de Pets");
     expect(removed.html).toBe(original);
     expect(removed.schema).toBeNull();

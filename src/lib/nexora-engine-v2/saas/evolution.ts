@@ -8,6 +8,7 @@
 import { MAX_ENTITIES, MAX_FIELDS, compileEntitySchema, formulasFor, guessType, parseRequirements, slugify, type DashWidget, type Entity, type EntityView, type Field, type FieldType, type Requirements } from "../structure";
 import { plain, statusOptions } from "./prompt-rules";
 import type { SemanticContract } from "./semantic-contract";
+import { nativeComposition } from "./native-business";
 
 type Screen = SemanticContract["screens"][number];
 type Block = Screen["blocks"][number];
@@ -258,7 +259,7 @@ function addScreen(c: string, ctx: Ctx): boolean {
   else if (v) entity.view = v;
   st.ent.push(entity);
   insertAfterLast(st.routes, { path: `/${slug}`, view: `ent_${slug}`, label, auth: true }, (r) => r.view.startsWith("ent_") || r.view === "painel");
-  insertAfterLast(st.semantic.screens, { id: `ent_${slug}`.slice(0, 40), path: `/${slug}`, label, purpose: label, kind: "list", access: "authenticated", entity: slug, fields: [], blocks: [], actions: [] }, (s) => s.kind === "list" || s.kind === "dashboard");
+  insertAfterLast(st.semantic.screens, { id: `ent_${slug}`.slice(0, 40), path: `/${slug}`, label, purpose: label, kind: "list", access: "authenticated", entity: slug, fields: [], blocks: [], actions: [], ...(st.semantic.business ? { composition: nativeComposition(entity) } : {}) }, (s) => s.kind === "list" || s.kind === "dashboard");
   if (ctx.prefix && st.tables) {
     const table = `${ctx.prefix}_${slug}`, existed = !!st.tables[slug];
     st.tables[slug] = table;
@@ -299,10 +300,51 @@ function removeScreen(c: string, ctx: Ctx): boolean {
 
 function relabelEntity(st: EvolutionState, e: Entity, next: string) {
   const old = e.label;
+  const b = st.semantic.business;
+  if (b) {
+    const rename = (value: string) => value === old ? e.slug : value;
+    for (const r of b.requirements) for (const f of r.fields) f.entity = rename(f.entity);
+    for (const r of b.relations) { r.from.entity = rename(r.from.entity); r.to = rename(r.to); }
+    for (const c of [...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? [])]) c.entity = rename(c.entity);
+    for (const x of b.effects ?? []) if (x.kind === "create") x.target = rename(x.target);
+  }
   e.label = next; e.singular = singularOf(next);
   for (const s of st.semantic.screens) if (s.entity === e.slug || s.entity === old) { s.entity = e.slug; if (s.kind === "list") { if (s.purpose === s.label || s.purpose === old) s.purpose = next; s.label = next; } }
   for (const r of st.routes) if (r.view === `ent_${e.slug}`) r.label = next;
   for (const d of st.dash) if (d.entity === e.slug) d.title = d.title.split(old).join(next);
+  for (const s of st.semantic.screens) for (const m of s.composition?.metrics ?? []) if (m.entity === old) m.entity = e.slug;
+}
+/** Labels may change; executable references keep the original column identity. */
+function preserveFieldReferences(st: EvolutionState, e: Entity, f: Field) {
+  const b = st.semantic.business;
+  const owns = (entity: string) => entity === e.slug || entity === e.label;
+  const rename = (field: string) => field === f.label ? f.name : field;
+  for (const r of b?.requirements ?? []) for (const ref of r.fields) if (owns(ref.entity)) ref.field = rename(ref.field);
+  for (const r of b?.relations ?? []) if (owns(r.from.entity)) r.from.field = rename(r.from.field);
+  for (const c of b?.checklists ?? []) if (owns(c.entity)) { c.itemField = rename(c.itemField); c.checkedField = rename(c.checkedField); }
+  for (const r of b?.rules ?? []) if (owns(r.entity)) { r.left = rename(r.left); if (r.right.field) r.right.field = rename(r.right.field); }
+  for (const x of b?.effects ?? []) {
+    if (owns(x.entity) && x.when) x.when.field = rename(x.when.field);
+    if (x.kind === "adjust") {
+      if (owns(x.entity)) x.quantity = rename(x.quantity);
+      const parent = b?.relations.find((r) => r.id === x.relation)?.to;
+      if (parent && owns(parent)) x.target = rename(x.target);
+    } else for (const m of x.set) {
+      if (owns(x.target)) m.field = rename(m.field);
+      if (owns(x.entity) && m.from === "field" && m.value) m.value = rename(m.value);
+    }
+  }
+  for (const s of st.semantic.screens) {
+    if (s.entity && owns(s.entity)) {
+      s.fields = s.fields.map(rename);
+      for (const facet of s.composition?.facets ?? []) facet.field = rename(facet.field);
+      if (s.composition?.inspector) s.composition.inspector.fields = s.composition.inspector.fields.map(rename);
+    }
+    for (const m of s.composition?.metrics ?? []) if (owns(m.entity)) for (const operand of [m.numerator, ...(m.denominator ? [m.denominator] : [])]) {
+      if (operand.field) operand.field = rename(operand.field);
+      if (operand.where) operand.where.field = rename(operand.where.field);
+    }
+  }
 }
 function renameScreen(c: string, ctx: Ctx): boolean {
   const m = /^(?:renomei|renomear|mud|tro[cq]|alter)\w*\s+(?:o\s+nome\s+d[aoe]\s+|o\s+t[ií]tulo\s+d[aoe]\s+)?(?:a\s+|o\s+)?(tela|aba|m[oó]dulo|menu|cadastro|se[cç][aã]o|p[aá]gina)?\s*(?:de\s+|do\s+|da\s+|dos\s+|das\s+)?(.+?)\s+(?:para|pra|por)\s+(.+)$/i.exec(c)
@@ -475,6 +517,7 @@ function fieldOps(c: string, ctx: Ctx): boolean {
     if (!next) { ctx.missing.push("o novo nome do campo precisa ter de 2 a 40 letras"); return true; }
     if (en.fields.some((x) => x !== f && words(x.label) === words(next))) { ctx.missing.push(`"${en.label}" já tem um campo "${next}"`); return true; }
     const old = f.label;
+    preserveFieldReferences(st, en, f);
     f.label = next;
     ctx.changes.push(`Campo "${old}" de "${en.label}" agora se chama "${next}" (os dados continuam ligados).`);
     return true;

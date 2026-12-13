@@ -6,6 +6,19 @@ import { lightSeed } from "./light-grammar";
 
 type Screen = SemanticContract["screens"][number];
 
+export type PresentationDirection = "operational" | "analytical" | "catalogue";
+/** Owner direction wins; advisory inference never creates metrics or execution. No niche templates. */
+export function presentationComposition(prompt: string, req: Requirements, screens: Screen[], advisory?: PresentationDirection) {
+  const model = presentationModel(req, screens);
+  const metrics = (req.dash ?? []).filter((d) => model.modules.some((m) => m.entity.slug === d.entity));
+  const flow = model.modules.some((m) => m.stages.length >= 2 && /status|etapa|situa[cç][aã]o|fase|andamento/i.test(m.flowLabel));
+  const explicit = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/(?:apresentacao|vitrine|pagina publica)\s*(?:com foco em|focada em|:|deve destacar)\s*(indicadores|analise|analitica|catalogo|catalogue|operacional|rotina|fluxo)\b/)?.[1];
+  const requested = explicit ? /indicadores|analis|analitica/.test(explicit) ? "analytical" : /catalog/.test(explicit) ? "catalogue" : "operational" : advisory;
+  const direction: PresentationDirection = requested === "analytical" && !metrics.length ? (flow ? "operational" : "catalogue") : requested ?? (flow ? "operational" : metrics.length ? "analytical" : "catalogue");
+  const sections = direction === "operational" ? ["how", "modules", "compare"] as const : direction === "analytical" ? ["metrics", "modules", "compare", "how"] as const : ["modules", "compare", "how"] as const;
+  return { direction, sections, metrics };
+}
+
 /** Explicit commercial copy is preserved as literal evidence in the existing contract, including chat edits. */
 export function presentationCopy(prompt: string): Screen["blocks"] {
   const blocks: Screen["blocks"] = [];

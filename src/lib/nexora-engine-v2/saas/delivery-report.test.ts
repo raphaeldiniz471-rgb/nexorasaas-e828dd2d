@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileEntitySchema, parseRequirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { withNativeBusiness } from "./native-business";
-import { deliveryChecks, deliveryReport, type DeliveryInput } from "./delivery-report";
+import { deliveryChecks, deliveryReport, readDeliverySemantic, type DeliveryInput } from "./delivery-report";
 
 const P = `SaaS PetNexus para pet shop.
 Tutores (Nome, Telefone)
@@ -50,5 +50,27 @@ describe("Bloco 3: conferência e relatório de entrega", () => {
     const d = input();
     expect(deliveryChecks({ ...d, tables: { expected: ["sx_a_pets", "sx_a_tutores"], applied: ["sx_a_pets"] } }).at(-1)?.ok).toBe(false);
     expect(deliveryChecks({ ...d, tables: { expected: ["sx_a_pets"], applied: ["sx_a_pets", "sx_a_x"] } }).at(-1)?.ok).toBe(true);
+  });
+  it("contrato salvo fora do formato ainda gera relatório, avisando o que ficou sem conferência", () => {
+    const d = input(), b = d.semantic.business;
+    for (const raw of [{ ...d.semantic, business: { ...b, requirements: undefined } }, { ...d.semantic, extra: 1 }, { screens: [{ label: "Pets", access: "authenticated", entity: "pets" }, null, 7] }, null, "x"]) {
+      const read = readDeliverySemantic(raw);
+      expect(read.partial).toBe(true);
+      const r = deliveryReport({ ...d, semantic: read.semantic, partial: true });
+      expect(r.text).toContain("Cadastros criados (3)");
+      expect(r.text).toContain("não pôde ser lido por inteiro");
+      expect(r.text).not.toContain("Vínculos entre cadastros (2)");
+      expect(r.checks.find((c) => c.label === "Vínculos e automações")?.ok).toBeNull();
+    }
+    expect(readDeliverySemantic(d.semantic)).toEqual({ semantic: d.semantic, partial: false });
+  });
+  it("vínculo para cadastro ou campo inexistente, ou do cadastro com ele mesmo, reprova", () => {
+    const d = input(), b = d.semantic.business;
+    if (!b) throw new Error("sem contrato");
+    const first = b.relations[0];
+    if (!first) throw new Error("sem vínculo");
+    const swap = (r: typeof first) => ({ ...d, semantic: { ...d.semantic, business: { ...b, relations: [r, ...b.relations.slice(1)] } } });
+    for (const r of [{ ...first, to: "Fantasma" }, { ...first, from: { ...first.from, field: "Fantasma" } }, { ...first, to: first.from.entity }])
+      expect(deliveryChecks(swap(r)).find((c) => c.label.startsWith("Vínculos"))?.ok).toBe(false);
   });
 });

@@ -158,12 +158,15 @@ export const saasStepRunner: StepRunner = async (step, job) => {
         const expected = Object.values((job.data.tables ?? {}) as Record<string, string>);
         const { data: rows } = await sb.from("saas_schema_versions").select("created_tables").eq("project_id", pid).eq("status", "applied");
         const applied = ((rows ?? []) as Array<{ created_tables: string[] | null }>).flatMap((r) => r.created_tables ?? []);
-        const { deliveryReport } = await import("./delivery-report");
-        const r = deliveryReport({ brand: String(job.data.brand ?? "SaaS"), prompt: String(job.data.prompt ?? ""), requirements: req, semantic: semanticSchema.parse(job.data.semantic), sql: String(job.data.sql ?? ""), planner: String(job.data.planner ?? "native"), aiIssues: (job.data.planningAiIssues as string[] | undefined) ?? [], tables: expected.length ? { expected, applied } : null });
-        report = { text: r.text, failed: r.failed };
-        await sb.from("ai_builder_messages").insert({ project_id: pid, user_id: uid, role: "assistant", content: r.text } as never);
+        const { deliveryReport, readDeliverySemantic } = await import("./delivery-report");
+        const read = readDeliverySemantic(job.data.semantic);
+        const r = deliveryReport({ brand: String(job.data.brand ?? "SaaS"), prompt: String(job.data.prompt ?? ""), requirements: req, semantic: read.semantic, ...(read.partial ? { partial: true } : {}), sql: String(job.data.sql ?? ""), planner: String(job.data.planner ?? "native"), aiIssues: (job.data.planningAiIssues as string[] | undefined) ?? [], tables: expected.length ? { expected, applied } : null });
+        const { error: sendError } = await sb.from("ai_builder_messages").insert({ project_id: pid, user_id: uid, role: "assistant", content: r.text } as never);
+        // Só é devolvido como relatório o que de fato chegou ao chat.
+        if (sendError) console.error("[saas] relatório de entrega não gravado no chat");
+        else report = { text: r.text, failed: r.failed };
       }
-    } catch { /* relatório é informativo */ }
+    } catch { console.error("[saas] relatório de entrega não gerado"); /* informativo: nunca desfaz a entrega */ }
     return { ok: true, data: { html: null, delivered: true, versionId, ...(report ? { report } : {}) } };
   }
   return { ok: true };

@@ -8,6 +8,7 @@ import { businessBindings } from "./business-execution";
 import { planningWarnings, type BusinessContract } from "./business-contract";
 import { inferAnatomy } from "./composition";
 import { declaredScreens, plain } from "./prompt-rules";
+import { semanticSchema } from "./semantic-contract";
 
 type Screen = { label: string; access: string; entity: string | null };
 export type DeliveryInput = {
@@ -16,7 +17,21 @@ export type DeliveryInput = {
   planner?: string; aiIssues?: string[];
   /** Tabelas esperadas e as que o registro de migrações marca como criadas; null = sem projeto na nuvem. */
   tables?: { expected: string[]; applied: string[] } | null;
+  /** Contrato salvo fora do formato: só as telas foram lidas; vínculos e automações ficam sem conferência. */
+  partial?: boolean;
 };
+
+/** Contrato válido inteiro; fora do formato, só as telas legíveis — o relatório avisa em vez de sumir do chat. */
+export function readDeliverySemantic(raw: unknown): { semantic: DeliveryInput["semantic"]; partial: boolean } {
+  const parsed = semanticSchema.safeParse(raw);
+  if (parsed.success) return { semantic: parsed.data, partial: false };
+  const list = (raw as { screens?: unknown } | null)?.screens;
+  const screens = (Array.isArray(list) ? list : []).flatMap((s) => {
+    const x = (s ?? {}) as { label?: unknown; access?: unknown; entity?: unknown };
+    return typeof x.label === "string" ? [{ label: x.label, access: typeof x.access === "string" ? x.access : "", entity: typeof x.entity === "string" ? x.entity : null }] : [];
+  });
+  return { semantic: { screens }, partial: true };
+}
 export type DeliveryCheck = { label: string; ok: boolean | null; detail?: string };
 
 const VIEW: Record<string, string> = { table: "tabela", kanban: "quadro de etapas", cards: "fichas", master_detail: "ficha com detalhe", timeline: "linha do tempo", calendar: "calendário", pos: "balcão de venda" };
@@ -30,7 +45,8 @@ export function deliveryChecks(d: DeliveryInput): DeliveryCheck[] {
   let bound: ReturnType<typeof businessBindings> | null = null;
   try { bound = businessBindings(semantic.business, req); } catch { bound = null; }
   const loops = (bound?.relations ?? []).filter((r) => r.from === r.to).map((r) => r.from);
-  out.push({ label: "Vínculos apontam para cadastros e campos existentes", ok: !!bound && !loops.length, ...(!bound ? { detail: "um vínculo, anexo ou automação cita cadastro ou campo ausente" } : loops.length ? { detail: `vínculo do cadastro com ele mesmo: ${list(loops)}` } : {}) });
+  if (d.partial) out.push({ label: "Vínculos e automações", ok: null, detail: "não conferido (o contrato salvo não pôde ser lido por inteiro)" });
+  else out.push({ label: "Vínculos apontam para cadastros e campos existentes", ok: !!bound && !loops.length, ...(!bound ? { detail: "um vínculo, anexo ou automação cita cadastro ou campo ausente" } : loops.length ? { detail: `vínculo do cadastro com ele mesmo: ${list(loops)}` } : {}) });
   const noScreen = req.entities.filter((e) => !semantic.screens.some((s) => s.entity && (same(s.entity, e.label) || s.entity === e.slug))).map((e) => e.label);
   out.push({ label: "Todo cadastro tem tela", ok: !noScreen.length, ...(noScreen.length ? { detail: `sem tela: ${list(noScreen)}` } : {}) });
   const asked = declaredScreens(d.prompt), missing = asked.filter((n) => !semantic.screens.some((s) => same(s.label, n)));
@@ -51,6 +67,7 @@ export function deliveryReport(d: DeliveryInput): { text: string; checks: Delive
   try { b = businessBindings(semantic.business, req); } catch { b = null; }
   const L: string[] = [`Relatório de entrega — ${d.brand}`];
   L.push(d.planner === "ai" ? "Leitura do pedido: feita pela IA e validada pelo motor." : `Leitura do pedido: feita pelo leitor nativo${d.aiIssues?.length ? " (a leitura da IA foi recusada)" : ""}.`);
+  if (d.partial) L.push("Atenção: o contrato salvo não pôde ser lido por inteiro; vínculos, automações e avisos não entram neste relatório.");
   const section = (title: string, rows: string[]) => { if (rows.length) L.push("", title, ...rows.map((r) => `• ${r}`)); };
   section(`Cadastros criados (${req.entities.length})`, req.entities.map((e) => `${e.label} — ${e.fields.length} ${e.fields.length === 1 ? "campo" : "campos"} · ${VIEW[inferAnatomy(e).view] ?? "tabela"}`));
   section(`Vínculos entre cadastros (${b?.relations.length ?? 0})`, (b?.relations ?? []).map((r) => `${label(r.from)} → ${label(r.to)} (campo ${fieldLabel(r.from, r.field)})`));

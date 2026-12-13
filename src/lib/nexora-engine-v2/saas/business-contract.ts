@@ -110,8 +110,8 @@ export function writtenNumbers(text: string): number[] {
 export function planningWarnings(semantic: { business?: BusinessContract }): string[] {
   const b = semantic.business;
   return [...new Set([
-    ...(b?.requirements.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []) ?? []),
-    ...(b?.rules.filter((r) => r.when === "scheduled").map((r) => `Alerta agendado não ativado: ${r.message}. O agendamento automático ainda não está disponível.`) ?? []),
+    ...(b?.requirements?.filter((r) => r.status === "unsupported").flatMap((r) => r.question ? [r.question] : []) ?? []),
+    ...(b?.rules?.filter((r) => r.when === "scheduled").map((r) => `Alerta agendado não ativado: ${r.message}. O agendamento automático ainda não está disponível.`) ?? []),
   ])];
 }
 

@@ -5,6 +5,7 @@ import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { editV2 } from "../editor";
 import { SAAS_RUNTIME } from "./runtime";
 import { isSafeEvolutionStatement, pgCheckName, splitClauses } from "./evolution";
+import { withNativeBusiness } from "./native-business";
 
 const prompt = "OmniClínica. Pacientes (Nome completo, CPF, Telefone, Diagnóstico clínico). Atendimentos (Paciente, Data, Valor da sessão, Status: Agendado / Em atendimento / Concluído). Prontuários (Paciente, Data da sessão, Conduta).";
 const req = parseRequirements(prompt);
@@ -22,6 +23,60 @@ const intact = (h: string) => {
 };
 
 describe("Motor de evolução do SaaS pelo chat", () => {
+  it("preserva vínculos existentes e recusa retirar o campo que os sustenta", () => {
+    const p = "Tutores (Nome, Telefone, CPF). Pets (Nome, Tutor, Espécie).";
+    const req = parseRequirements(p);
+    const tables = Object.fromEntries(req.entities.map((e) => [e.slug, `${P}_${e.slug}`]));
+    const plan = withNativeBusiness(nativeSemanticPlan({ ...req, tables }, p), p);
+    expect(plan.semantic.business?.relations).toHaveLength(1);
+    const original = compileSemanticApp({ brand: "PetGestor", prompt: p, plan });
+    if (!original) throw new Error("Contrato de teste inválido");
+    const business = JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(original)?.[1] ?? "{}").semantic.business;
+    const renamed = editV2(original, "Renomeie o campo CPF para Documento em Tutores");
+    expect(renamed.missing).toEqual([]);
+    expect(ent(renamed.html, "tutores")?.fields.find((f) => f.name === "cpf")?.label).toBe("Documento");
+    expect(JSON.parse(/id="nx-data">([\s\S]*?)<\/script>/.exec(renamed.html)?.[1] ?? "{}").semantic.business).toEqual(business);
+    const removed = editV2(original, "Remova o campo Tutor de Pets");
+    expect(removed.html).toBe(original);
+    expect(removed.schema).toBeNull();
+    expect(removed.missing.length).toBeGreaterThan(0);
+  });
+  it("edita o 16º cadastro e o 20º campo sem perder chave, tabelas ou runtime", () => {
+    const labels = Array.from({ length: 15 }, (_, i) => `Registros ${i + 1}`);
+    const p = labels.map((label) => `${label} (Nome, Telefone)`).join(". ");
+    const req = parseRequirements(p);
+    expect(req.entities).toHaveLength(15);
+    const ts = Object.fromEntries(req.entities.map((e) => [e.slug, `${P}_${e.slug}`]));
+    const original = compileSemanticApp({ brand: "Gestor", prompt: p, plan: nativeSemanticPlan({ ...req, tables: ts }, p) });
+    if (!original) throw new Error("Contrato de teste inválido");
+    const fields = ["Nome", ...Array.from({ length: 19 }, (_, i) => `Detalhe ${i + 1}`)];
+    const added = editV2(original, `Adicione a tela Arquivos com ${fields.join(", ")}`);
+    expect(added.missing).toEqual([]);
+    expect(data(added.html).ent).toHaveLength(16);
+    expect(ent(added.html, "arquivos")?.fields.map((f) => f.label)).toEqual(fields);
+    expect(data(added.html).key).toBe(data(original).key);
+    for (const [slug, table] of Object.entries(ts)) expect(data(added.html).tables[slug]).toBe(table);
+    for (const sql of added.schema?.statements ?? []) expect(isSafeEvolutionStatement(P, sql)).toBe(true);
+    const renamed = editV2(added.html, "Renomeie o campo Detalhe 19 para Observação final em Arquivos");
+    expect(renamed.missing).toEqual([]);
+    expect(ent(renamed.html, "arquivos")?.fields.at(-1)).toMatchObject({ name: "detalhe_19", label: "Observação final" });
+    expect(renamed.schema).toBeNull();
+    expect(renamed.html).toContain(`<script id="nx-runtime">${SAAS_RUNTIME}</script>`);
+    const full = editV2(renamed.html, "Adicione a tela Extras com Nome, Telefone");
+    expect(full.html).toBe(renamed.html);
+    expect(full.missing.join(" ")).toContain("16 cadastros");
+  });
+
+  it("nomina todos os campos excedentes ao criar ou ampliar uma tela", () => {
+    const fields = ["Nome", ...Array.from({ length: 21 }, (_, i) => `Detalhe ${i + 1}`)];
+    const created = editV2(html, `Adicione a tela Arquivos com ${fields.join(", ")}`);
+    expect(ent(created.html, "arquivos")?.fields).toHaveLength(20);
+    expect(created.missing.join(" ")).toContain("Detalhe 20, Detalhe 21");
+    const expanded = editV2(created.html, "Adicione os campos Autor, Origem em Arquivos");
+    expect(expanded.html).toBe(created.html);
+    expect(expanded.missing.join(" ")).toContain("Autor, Origem");
+  });
+
   it("cria tela nova com campos reais, menu, rota e tabela própria com dono", () => {
     const r = editV2(html, "Adicione a tela de Fornecedores com Nome, CNPJ, Telefone e Categoria");
     const f = ent(r.html, "fornecedores");

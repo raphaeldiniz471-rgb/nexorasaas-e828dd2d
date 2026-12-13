@@ -5,7 +5,7 @@
  * indicadores do painel e textos públicos. O banco recebe só SQL aditivo nas tabelas do próprio app:
  * tela/campo removido sai da interface e os dados continuam guardados.
  */
-import { compileEntitySchema, formulasFor, guessType, parseRequirements, slugify, type DashWidget, type Entity, type EntityView, type Field, type FieldType, type Requirements } from "../structure";
+import { MAX_ENTITIES, MAX_FIELDS, compileEntitySchema, formulasFor, guessType, parseRequirements, slugify, type DashWidget, type Entity, type EntityView, type Field, type FieldType, type Requirements } from "../structure";
 import { plain, statusOptions } from "./prompt-rules";
 import type { SemanticContract } from "./semantic-contract";
 
@@ -16,7 +16,7 @@ export type SchemaEvolution = { prefix: string; statements: string[] };
 export type Evolution = { state: EvolutionState; changes: string[]; missing: string[]; rest: string; structural: boolean; schema: SchemaEvolution | null };
 type Ctx = { st: EvolutionState; changes: string[]; missing: string[]; sql: string[]; prefix: string | null };
 
-const MAX_ENTITIES = 8, MAX_FIELDS = 12, MAX_DASH = 6, MAX_SCREEN_FIELDS = 12;
+const MAX_DASH = 6, MAX_SCREEN_FIELDS = MAX_FIELDS;
 const RESERVED = new Set(["id", "user_id", "created_at", "select", "from", "where", "table", "user", "order", "group"]);
 const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz", calc: "numeric(18,4)" };
 const TYPE_NAME: Record<FieldType, string> = { text: "texto", email: "e-mail", phone: "telefone", number: "número", money: "valor em R$", date: "data", datetime: "data e hora", status: "opções", longtext: "texto longo", calc: "cálculo" };
@@ -242,7 +242,9 @@ function addScreen(c: string, ctx: Ctx): boolean {
   if (entityNamed(name, st.ent) || screenNamed(name, st)) { ctx.missing.push(`a tela "${name}" já existe`); return true; }
   if (st.ent.length >= MAX_ENTITIES) { ctx.missing.push(`este sistema já tem ${MAX_ENTITIES} cadastros, o máximo por app`); return true; }
   const lx = parseRequirements(name).entities.find((e) => words(e.label) === words(name) || words(e.singular) === words(name));
-  const fields = (spec ? parseFieldList(spec) : lx?.fields.map((f) => ({ ...f, options: f.options?.slice() })) ?? []).slice(0, MAX_FIELDS);
+  const requested = spec ? parseFieldList(spec) : lx?.fields.map((f) => ({ ...f, options: f.options?.slice() })) ?? [];
+  const fields = requested.slice(0, MAX_FIELDS);
+  if (requested.length > MAX_FIELDS) ctx.missing.push(`a tela "${name}" comporta ${MAX_FIELDS} campos; não incluídos: ${requested.slice(MAX_FIELDS).map((f) => f.label).join(", ")}`);
   if (fields.filter((f) => f.type !== "calc").length < 2) { ctx.missing.push(`para criar a tela "${name}" diga os campos, por exemplo: "adicione a tela ${name} com Nome, Telefone e Status (Ativo, Inativo)"`); return true; }
   if (!fields.some((f) => f.required)) fields[0]!.required = true;
   const label = lx && words(lx.label) === words(name) ? lx.label : name;
@@ -504,9 +506,9 @@ function fieldOps(c: string, ctx: Ctx): boolean {
   if (!r.entity) { ctx.missing.push("diga em qual tela fica o novo campo, por exemplo: \"adicione o campo Convênio em Pacientes\""); return true; }
   const e = r.entity, fields = parseFieldList(r.body, e.fields);
   if (!fields.length) { ctx.missing.push(`não entendi o nome do campo — escreva, por exemplo: "adicione o campo Convênio (opções: Unimed, Particular) em ${e.label}"`); return true; }
-  for (const f of fields) {
+  for (const [index, f] of fields.entries()) {
     if (e.fields.some((x) => words(x.label) === words(f.label))) { ctx.missing.push(`"${e.label}" já tem o campo "${f.label}"`); continue; }
-    if (e.fields.length >= MAX_FIELDS) { ctx.missing.push(`"${e.label}" já tem ${MAX_FIELDS} campos, o máximo por tela`); break; }
+    if (e.fields.length >= MAX_FIELDS) { ctx.missing.push(`"${e.label}" já tem ${MAX_FIELDS} campos; não incluídos: ${fields.slice(index).map((x) => x.label).join(", ")}`); break; }
     e.fields.push(f);
     for (const s of st.semantic.screens) if ((s.entity === e.slug || s.entity === e.label) && s.fields.length && s.fields.length < MAX_SCREEN_FIELDS) s.fields.push(f.name);
     sqlAddColumn(ctx, e, f);

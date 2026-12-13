@@ -73,7 +73,8 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     const safePrompt = stripPaymentKeysV2(data.prompt);
     const changed = out !== html;
     const saved = changed ? await saveVersion(sb, context.userId, project.id, out, safePrompt) : { versionId: null, publishedSlug: null };
-    if (r.renamedTo) await sb.from("ai_builder_projects").update({ name: r.renamedTo } as never).eq("id", project.id).eq("user_id", context.userId);
+    const renamedTo = changed ? r.renamedTo : null;
+    if (renamedTo) await sb.from("ai_builder_projects").update({ name: renamedTo } as never).eq("id", project.id).eq("user_id", context.userId);
     const nextD = readData(out);
     // Dicas de loja (banner/slogan) não valem para SaaS compilado.
     const tips = out !== html && nextD && !(await import("../saas/compiled-editor")).isCompiledApp(out) ? adv.suggest(nextD) : [];
@@ -82,7 +83,7 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
       { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },
       { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },
     ] as never);
-    return { status: changed ? "applied" : r.card ? "card" : "not_applied", summary, changes, missing, card: r.card, renamedTo: r.renamedTo, html: changed ? out : null, ...saved, publishRequired: changed && !!saved.publishedSlug };
+    return { status: changed ? "applied" : r.card ? "card" : "not_applied", summary, changes, missing, card: r.card, renamedTo, html: changed ? out : null, ...saved, publishRequired: changed && !!saved.publishedSlug };
   });
 
 /** Envio do card de integração: valida a chave no provedor, cifra e ativa. */

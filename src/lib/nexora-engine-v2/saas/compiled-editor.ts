@@ -7,14 +7,15 @@ import type { ThemeMode } from "../../site-state/palette";
 import type { Requirements } from "../structure";
 import type { SaasNiche } from "./art-direction";
 import type { SemanticContract } from "./semantic-contract";
-import { auditCompiledApp, compileSemanticApp, compileVisualCss, resolveTokens, VISUAL_VERSION, type VisualTokens } from "./visual-compiler";
+import { auditCompiledApp, compileSemanticApp, compileVisualCss, resolveTokens, VISUAL_VERSION, type VisualTokens, type SavedPresentation } from "./visual-compiler";
 import { evolveContract, type SchemaEvolution } from "./evolution";
 import { validateSemantic } from "./semantic-contract";
+import type { CommercialCopy } from "./presentation-ai";
 import { guardRequirements } from "./contract-guard";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
-type Data = { key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+type Data = { commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** `schema`: SQL aditivo que o servidor executa nas tabelas do app ANTES de salvar a versão. */
 export type CompiledEdit = { html: string; changes: string[]; missing: string[]; renamedTo: string | null; schema: SchemaEvolution | null };
 
@@ -80,7 +81,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     if (!guard.ok) return refuse(`não apliquei para não quebrar o sistema (${guard.issues.map((i) => i.where).slice(0, 3).join(", ")})`);
     const issues = validateSemantic(st.semantic, plan.requirements, evidence);
     if (issues.length) return refuse(`não apliquei para não quebrar o sistema (${issues.slice(0, 3).join("; ")})`);
-    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
+    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
     if (!fresh) return refuse("não consegui montar as telas com segurança");
     next = preserveExtras(html, fresh);
   } else {

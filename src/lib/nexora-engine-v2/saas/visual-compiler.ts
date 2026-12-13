@@ -19,7 +19,7 @@ import { semanticSchema, validateSemantic, type SemanticContract, type SemanticP
 import { planningWarnings } from "./business-contract";
 import { SAAS_RUNTIME } from "./runtime";
 import { inferAnatomy, maskOf } from "./composition";
-import { contextualCopy, presentationCopy, presentationModel, presentationComposition, sampleRows } from "./presentation";
+import { contextualCopy, presentationCopy, presentationModel, presentationComposition, sampleRows, type PresentationDirection } from "./presentation";
 import { validateCommercialCopy, type CommercialCopy } from "./presentation-ai";
 import { renderComposition, resolveComposition, SYNTHESIS_CSS, SYNTHESIS_READABILITY_CSS, SYNTHESIS_FINISH_CSS, SYNTHESIS_STUDIO_CSS } from "./screen-synthesis";
 import { businessBindings } from "./business-execution";
@@ -30,6 +30,7 @@ import { ownerMayReadClients } from "../../app-records";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
+export type SavedPresentation = { direction: PresentationDirection; blocks: Screen["blocks"] };
 type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
 export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable"; light?: number };
 
@@ -355,10 +356,10 @@ function stageOf(req: Requirements, all: Screen[], cover: string | null): string
   return deviceStage({ menu: ws.map((x) => ({ label: x.label, icon: svgIcon(iconForLabel(x.label)) })), kpis: req.dash?.length ? req.dash.map((d) => d.title) : req.entities.map((x) => x.label), cols: cols.map((f) => f.label), rows: e0 ? sampleRows(req, e0, cols.slice(0, 3)) : [], types: cols.slice(0, 3).map((f) => f.options?.length ? "status" : f.type), values, cover });
 }
 
-function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy): string {
+function commercialScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy, presentation?: SavedPresentation): string {
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
-  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...presentationCopy(prompt)].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
-  const composition = presentationComposition(prompt, req, all, generated?.direction);
+  const facts = [...s.blocks.filter((b) => b.source === "user_prompt"), ...(presentation?.blocks ?? presentationCopy(prompt))].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
+  const composition = presentationComposition(prompt, req, all, presentation?.direction ?? generated?.direction);
   const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
   // Trecho de destaque só em texto gerado; o que o dono escreveu sai literal.
   const hl = (t: string, mark: string) => mark && t.includes(mark) ? esc(t).replace(esc(mark), `<em>${esc(mark)}</em>`) : esc(t);
@@ -402,8 +403,8 @@ function commercialScreen(s: Screen, brand: string, req: Requirements, all: Scre
   return `<section id="s-${s.id}" class="nx-screen nx-pub nx-commercial" data-direction="${composition.direction}"${def ? " data-default" : ""}><div class="nx-wrap"><header class="nx-top"><a class="nx-brand" href="#s-${s.id}">${emblem}${esc(brand)}</a>${pub.length > 1 ? `<nav aria-label="Páginas">${publicLinks}</nav>` : ""}${auth ? `<a class="nx-btn" href="#s-${auth.id}" data-nx-mode="login">Entrar</a>` : ""}</header><main class="nx-hero${cover ? " nx-cover" : composition.direction === "analytical" ? " nx-hero-centered" : " nx-hero-split"}">${cover ? `<img src="${esc(cover)}" alt="" fetchpriority="high">` : ""}<div class="nx-hero-copy${head && head !== brand ? " nx-has-head" : ""}"><h1 data-nx-brand>${esc(brand)}</h1>${copy.eyebrow ? `<p class="nx-eyebrow">${esc(copy.eyebrow)}</p>` : ""}${head && head !== brand ? `<h2>${own ? esc(head) : hl(head, copy.mark)}</h2>` : ""}${lead ? `<p class="nx-lead">${esc(lead)}</p>` : ""}${ctas ? `<div class="nx-cta">${ctas}</div>` : ""}${copy.seals.length ? `<ul class="nx-seals">${copy.seals.map((t) => `<li><svg class="nx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(t)}</li>`).join("")}</ul>` : ""}</div>${cover ? "" : stageOf(req, all, null)}${copy.pillars.length ? `<ul class="nx-hero-points">${copy.pillars.slice(0, 4).map((p) => `<li>${ico(model.modules.find((m) => m.entity.slug === p.entity)?.entity.label ?? p.tag)}<div><b>${esc(p.tag)}</b><small>${esc(p.short)}</small></div></li>`).join("")}</ul>` : ""}</main>${cover ? stageOf(req, all, cover) : ""}${composition.sections.map((key) => sections[key]).join("")}${faq}${end}<footer class="nx-public-footer"><p>© <span data-nx-brand>${esc(brand)}</span></p>${pub.length > 1 ? `<nav aria-label="Rodapé">${publicLinks}</nav>` : ""}</footer></div></section>`;
 }
 
-function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy): string {
-  if (s.kind === "presentation" && s.id !== "planos" && s.path !== "/planos") return commercialScreen(s, brand, req, all, def, cover, prompt, generated);
+function publicScreen(s: Screen, brand: string, req: Requirements, all: Screen[], def: boolean, cover: string | null, prompt: string, generated?: CommercialCopy, presentation?: SavedPresentation): string {
+  if (s.kind === "presentation" && s.id !== "planos" && s.path !== "/planos") return commercialScreen(s, brand, req, all, def, cover, prompt, generated, presentation);
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth"), ws = all.filter((x) => x.access === "authenticated" && !["auth", "form", "detail"].includes(x.kind));
   const facts = s.blocks.filter((b) => b.source === "user_prompt");
   const h1 = facts.find((b) => b.kind === "heading")?.text ?? brand, lead = facts.find((b) => b.kind === "paragraph")?.text;
@@ -449,7 +450,7 @@ export function resolveTokens(prompt: string, o: CompileInput["tokens"] = {}): V
   const base = visualTokens(prompt), n = o.niche && NICHE[o.niche] ? { ...NICHE[o.niche], niche: o.niche } : {};
   return { ...base, ...n, primary: o.primary ?? base.primary, mode: o.mode ?? base.mode, density: o.density ?? base.density };
 }
-export type CompileInput = { brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+export type CompileInput = { brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** Only an existing image asset is displayed; rejected URLs leave the native appearance intact. */
 export function safeCover(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -498,14 +499,15 @@ export function compileSemanticApp(input: CompileInput): string | null {
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
   const generated = input.commercialCopy ? validateCommercialCopy(input.commercialCopy, input.prompt, req, screens) ?? undefined : undefined;
-  const description = presentationCopy(input.prompt).find((b) => b.kind === "paragraph")?.text ?? defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? generated?.lead ?? brand;
+  const presentation: SavedPresentation = { direction: presentationComposition(input.prompt, req, screens, input.presentation?.direction ?? generated?.direction).direction, blocks: input.presentation?.blocks ?? presentationCopy(input.prompt) };
+  const description = presentation.blocks.find((b) => b.kind === "paragraph")?.text ?? defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? generated?.lead ?? brand;
   const warnings = planningWarnings(parsed.data);
   const auto = effectNotes(parsed.data.business, req);
-  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover, input.prompt, generated) : workspaceScreen(s, brand, req, screens, s.id === def, warnings, auto)).join("\n");
+  const html = screens.map((s) => s.kind === "auth" ? authScreen(s, brand, screens, s.id === def, cover, input.home ?? null) : s.access === "public" ? publicScreen(s, brand, req, screens, s.id === def, cover, input.prompt, generated, presentation) : workspaceScreen(s, brand, req, screens, s.id === def, warnings, auto)).join("\n");
   // A contract whose business references cannot be resolved is never drawn.
   let business: ReturnType<typeof businessBindings>;
   try { business = businessBindings(parsed.data.business, req); } catch { return null; }
-  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], business, views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access, path, label, audience }) => ({ id, kind, access, path, label, ...(audience ? { aud: audience } : {}) })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], presentation, ...(generated ? { commercialCopy: generated } : {}), business, views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access, path, label, audience }) => ({ id, kind, access, path, label, ...(audience ? { aud: audience } : {}) })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(description)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${cover?.startsWith("https://") ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:image" content="${esc(cover)}">` : ""}${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
 }
 

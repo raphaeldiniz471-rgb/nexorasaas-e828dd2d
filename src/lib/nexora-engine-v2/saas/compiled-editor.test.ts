@@ -4,6 +4,10 @@ import { nativeSemanticPlan } from "./semantic-contract";
 import { compileSemanticApp } from "./visual-compiler";
 import { editV2 } from "../editor";
 import { SAAS_RUNTIME } from "./runtime";
+import { contextualCopy } from "./presentation";
+import { validateCommercialCopy } from "./presentation-ai";
+import { auditCompiledApp } from "./visual-compiler";
+import { JSDOM } from "jsdom";
 
 const prompt = "Clínica Horizonte. Pacientes (Nome, E-mail, Telefone).";
 const req = { ...parseRequirements(prompt), tables: { pacientes: "sx_v2abc_pacientes" } };
@@ -49,3 +53,76 @@ describe("edição pelo chat do SaaS compilado (etapa 5)", () => {
    expect(r.html).toContain('<style id="ajuste-do-dono">.x{display:grid}</style>');
    expect(data(r.html).ent).toEqual(data(html).ent);
  });
+
+describe("persistência da vitrine nas edições", () => {
+  const source = prompt + "\nHeadline: Cuide de cada atendimento\nDescrição da apresentação: A rotina da sua clínica em um só lugar.\nApresentação: operacional";
+  const plan = nativeSemanticPlan(req, source);
+  const copy = { ...contextualCopy(source, req, plan.semantic.screens), headline: "Cada atendimento merece atenção", mark: "merece atenção", lead: "Organize seus pacientes com clareza.", direction: "catalogue" as const };
+  const create = () => {
+    const compiled = compileSemanticApp({ brand: "Clínica Horizonte", prompt: source, plan, commercialCopy: copy });
+    if (!compiled || !validateCommercialCopy(copy, source, req, plan.semantic.screens)) throw new Error("Fixture comercial inválida");
+    return compiled;
+  };
+  const doc = (h: string) => new JSDOM(h).window.document;
+
+  it("salva copy validada e direção do dono, sem guardar o pedido completo", () => {
+    const compiled = compileSemanticApp({ brand: "Clínica Horizonte", prompt: source + "\nInformação privada fora da vitrine: NÃO_COPIAR", plan, commercialCopy: copy });
+    if (!compiled) throw new Error("Compilação recusada");
+    expect(data(compiled).commercialCopy).toEqual(copy);
+    expect(data(compiled).presentation.direction).toBe("operational");
+    expect(JSON.stringify(data(compiled).presentation)).not.toContain("NÃO_COPIAR");
+  });
+
+  it("cor, tema e nome preservam a apresentação salva", () => {
+    const before = create();
+    const changed = editV2(before, "mude o nome para Vida Plena; deixe o tema escuro e a cor principal #dc2626");
+    expect(changed.changed).toBe(true);
+    expect(data(changed.html).commercialCopy).toEqual(data(before).commercialCopy);
+    expect(data(changed.html).presentation).toEqual(data(before).presentation);
+    expect(changed.html).toContain(SAAS_RUNTIME);
+  });
+
+  it("campo novo mantém a copy, direção explícita, textos do dono, tabelas e API", () => {
+    const before = create().replace("</head>", '<meta name="nx-app" content="projeto"><style id="ajuste-do-dono">.x{display:grid}</style></head>');
+    const changed = editV2(before, "adicione o campo Documento em Pacientes");
+    expect(changed.changed).toBe(true);
+    expect(data(changed.html).commercialCopy).toEqual(copy);
+    expect(data(changed.html).presentation.direction).toBe("operational");
+    expect(doc(changed.html).querySelector(".nx-commercial .nx-hero h2")?.textContent).toBe("Cuide de cada atendimento");
+    expect(doc(changed.html).querySelector(".nx-commercial .nx-lead")?.textContent).toBe("A rotina da sua clínica em um só lugar.");
+    expect(data(changed.html).tables).toEqual(data(before).tables);
+    expect(data(changed.html).key).toBe(data(before).key);
+    expect(changed.html).toContain('<meta name="nx-app" content="projeto">');
+    expect(changed.html).toContain('<style id="ajuste-do-dono">.x{display:grid}</style>');
+    expect(doc(changed.html).querySelector("#nx-runtime")?.textContent).toBe(SAAS_RUNTIME);
+  });
+
+  it("texto alterado pelo dono vence a copy e continua após outra edição", () => {
+    const first = editV2(create(), "mude o slogan da apresentação para Atendimento com cuidado e clareza");
+    expect(first.changed).toBe(true);
+    const second = editV2(first.html, "adicione o campo Documento em Pacientes");
+    expect(second.changed).toBe(true);
+    expect(doc(second.html).querySelector(".nx-commercial .nx-lead")?.textContent).toBe("Atendimento com cuidado e clareza");
+    expect(data(second.html).commercialCopy).toEqual(copy);
+  });
+
+  it("versão sem metadados novos ainda permite edição sem relaxar a auditoria", () => {
+    const legacy = create().replace(/(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/, (_m, a, raw, b) => {
+      const saved = JSON.parse(raw); delete saved.commercialCopy; delete saved.presentation;
+      return a + JSON.stringify(saved) + b;
+    });
+    const changed = editV2(legacy, "adicione o campo Documento em Pacientes");
+    expect(changed.changed).toBe(true);
+    expect(data(changed.html).tables).toEqual(data(legacy).tables);
+    expect(auditCompiledApp(changed.html, { semantic: data(changed.html).semantic, requirements: { ...req, entities: data(changed.html).ent } }, source)).toEqual([]);
+    const corrupt = legacy.replace(SAAS_RUNTIME, SAAS_RUNTIME + "\nalert('alterado')");
+    expect(editV2(corrupt, "mude o nome para Vida Plena").changed).toBe(false);
+  });
+
+  it("copy inválida nunca entra nos metadados persistidos", () => {
+    const compiled = compileSemanticApp({ brand: "Clínica Horizonte", prompt: source, plan, commercialCopy: { ...copy, headline: "Aumente sua receita em 30%" } });
+    if (!compiled) throw new Error("Compilação recusada");
+    expect(data(compiled)).not.toHaveProperty("commercialCopy");
+    expect(compiled).not.toContain("Aumente sua receita em 30%");
+  });
+});

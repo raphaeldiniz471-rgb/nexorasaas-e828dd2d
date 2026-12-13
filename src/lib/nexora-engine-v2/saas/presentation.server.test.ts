@@ -75,7 +75,11 @@ describe("Gemini para copy da vitrine", () => {
     const oldDoc = new JSDOM(before).window.document, doc = new JSDOM(after).window.document;
     expect(doc.querySelector("#s-sobre .nx-hero h2")?.textContent).toBe("A barbearia do dono");
     expect(doc.querySelector("#s-sobre .nx-lead")?.textContent).toBe("Texto exato do dono.");
-    expect(doc.getElementById("nx-data")?.textContent).toBe(oldDoc.getElementById("nx-data")?.textContent);
+    const beforeData = JSON.parse(oldDoc.getElementById("nx-data")?.textContent ?? "{}");
+    const afterData = JSON.parse(doc.getElementById("nx-data")?.textContent ?? "{}");
+    expect(afterData.commercialCopy).toEqual(copy());
+    delete afterData.commercialCopy;
+    expect(afterData).toEqual(beforeData);
     expect(doc.getElementById("nx-runtime")?.textContent).toBe(oldDoc.getElementById("nx-runtime")?.textContent);
     for (const s of oldDoc.querySelectorAll(".nx-ws")) expect(doc.getElementById(s.id)?.outerHTML).toBe(s.outerHTML);
     expect(auditCompiledApp(after, ownerPlan, ownerPrompt)).toEqual([]);

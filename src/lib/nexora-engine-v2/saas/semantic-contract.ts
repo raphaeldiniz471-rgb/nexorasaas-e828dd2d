@@ -404,6 +404,14 @@ export function repairSemanticDraft(raw: z.infer<typeof semanticPlanSchema>, pro
       repairs.push("unmapped_requirement_warning");
     }
   }
+  // The public presentation is native to every SaaS unless the owner forbade it: a reading that omitted it
+  // receives the same screen the native plan creates (owner texts only), never a product without its page.
+  if (!excludes(prompt, "presentation") && draft.screens.length < 40 && !draft.screens.some((s) => (s.kind === "presentation" && s.id !== "planos" && s.path !== "/planos") || s.id === "sobre" || s.path === "/")) {
+    const copy = presentationCopy(prompt), purpose = productPurpose(prompt);
+    draft.screens.unshift({ id: "sobre", path: "/", label: "Apresentação", purpose: "Apresentação", kind: "presentation", access: "public", entity: null, fields: [],
+      blocks: [...copy, ...(purpose && !copy.some((b) => b.kind === "paragraph") ? [{ kind: "paragraph" as const, text: purpose, source: "user_prompt" as const, evidence: purpose }] : [])], actions: [], composition: null });
+    repairs.push("presentation_native");
+  }
   return { raw: draft, repairs: [...new Set(repairs)] };
 }
 

@@ -70,3 +70,18 @@ describe("leitura curativa: formatação humana não reprova a leitura correta",
     expect(r.ok).toBe(false);
   });
 });
+
+describe("leitura curativa: apresentação pública", () => {
+  it("leitura sem página de apresentação recebe a tela nativa e segue válida", () => {
+    const repaired = repairSemanticDraft(semanticPlanSchema.parse(manifest()), prompt);
+    expect(repaired.repairs).toContain("presentation_native");
+    expect(repaired.raw.screens[0]).toMatchObject({ id: "sobre", path: "/", kind: "presentation", access: "public", entity: null });
+    expect(normalizeSemanticPlan(repaired.raw, prompt).ok).toBe(true);
+  });
+  it("não duplica a apresentação que a leitura trouxe nem cria quando o dono proibiu", () => {
+    const again = repairSemanticDraft(repairSemanticDraft(semanticPlanSchema.parse(manifest()), prompt).raw, prompt);
+    expect(again.raw.screens.filter((s) => s.kind === "presentation")).toHaveLength(1);
+    const forbidden = repairSemanticDraft(semanticPlanSchema.parse(manifest()), prompt + "\nSem landing page.");
+    expect(forbidden.raw.screens.some((s) => s.kind === "presentation")).toBe(false);
+  });
+});

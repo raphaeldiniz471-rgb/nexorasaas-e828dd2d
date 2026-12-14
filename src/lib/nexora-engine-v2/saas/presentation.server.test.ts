@@ -42,10 +42,20 @@ describe("Gemini para copy da vitrine", () => {
     expect(fetcher).not.toHaveBeenCalled();
     expect(compileSemanticApp({ brand: "BarberFlow", prompt, plan })).not.toBeNull();
   });
-  it.each([403, 404, 500, 503])("falha %s não repete nem usa provedor pago", async (status) => {
+  it.each([403, 404, 500])("falha %s não repete nem usa provedor pago", async (status) => {
     const fetcher = vi.fn().mockResolvedValue(new Response("", { status })); vi.stubGlobal("fetch", fetcher);
     expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("sobrecarga (503) ganha uma única nova tentativa e aceita a resposta válida", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response("", { status: 503 })).mockResolvedValueOnce(reply(copy())); vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).not.toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("sobrecarga repetida para na segunda chamada e cai no nativo", async () => {
+    const fetcher = vi.fn().mockImplementation(async () => new Response("", { status: 503 })); vi.stubGlobal("fetch", fetcher);
+    expect(await requestCommercialCopy("BarberFlow", prompt, plan.requirements, plan.semantic.screens)).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
   it("resposta truncada cai no nativo", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply(copy(), "MAX_TOKENS")));

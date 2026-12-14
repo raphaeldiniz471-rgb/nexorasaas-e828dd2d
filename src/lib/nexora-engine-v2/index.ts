@@ -3,6 +3,8 @@ import { guardPlan } from "./blocks/plan-guard";
 import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp, withAiFields, withDeclaredTabs, pickChameleonBrand } from "./chameleon";
 import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
+import { readShowcase } from "./site/showcase";
+import { renderShowcase } from "./site/showcase-render";
 /**
  * NEXORA ENGINE V2 — motor e pipeline blindados, estilo "Institucional Premium"
  * (top bar de contatos → header com menu → hero full-bleed com foto de fundo e
@@ -26,7 +28,7 @@ import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps"
 import { isModularAppPrompt, buildModularSpec, renderModularApp } from "./app-modular";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
+export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; userImages?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };
@@ -271,6 +273,13 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
+    // Vitrine rica de site: itens declarados em blocos compilam direto do pedido, cada um com a sua foto; falha → fluxo de site abaixo.
+    const sc = readShowcase(input.prompt);
+    if (sc) {
+      const html = renderShowcase(sc, { brand, lead, userImages: input.userImages ?? [], itemImages: input.itemImages ?? {}, contact: { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null } });
+      if (!auditHtmlLeaks(html).length) { stages.push("site:showcase", "gate"); return { ok: true, html, stages, repaired: [] }; }
+      stages.push("site:showcase_leak");
+    }
     // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
     const ar = input.architect;
     // Soberania de SaaS: pedido explícito de SaaS/CRM/sistema de gestão nunca é sequestrado por app pessoal/Camaleão/rotina.

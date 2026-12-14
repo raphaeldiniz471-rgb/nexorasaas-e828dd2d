@@ -1,3 +1,4 @@
+import { isShowcaseSite } from "./site/showcase";
 import { isMediaIntent, isDeliveryIntent } from "./intent-judge";
 import { onboardingScript } from "./onboarding";
 import { wantsLightTheme } from "./intent";
@@ -20,6 +21,8 @@ export type AppInput = { kind: AppKind; brand: string; lead?: string; items: App
 export type AppVisuals = { logo?: string | null; hero?: string | null; icons?: string[] };
 
 export function detectAppKind(prompt: string): AppKind | null {
+  // Site com itens declarados em blocos é vitrine de site — "vitrine" solta nunca vira loja.
+  if (isShowcaseSite(prompt)) return null;
   // "Qualidade/padrão/estilo de SaaS" é só referência visual — nunca vira tipo de produto.
   const p = prompt.toLowerCase().replace(/(qualidade|padr[aã]o|estilo|visual|cara|n[ií]vel|apar[eê]ncia|experi[eê]ncia)[^.\n]{0,40}?\bsaas\b(\s+premium)?/g, "$1 premium");
   const isApp = /\b(aplicativo|app)\b/.test(p) && !/\bsaas\b/.test(p);

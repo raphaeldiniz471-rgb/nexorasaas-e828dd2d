@@ -1,4 +1,4 @@
-/** One direct Gemini request, no workspace-credit fallback and no provider retries. */
+/** Direct Gemini request, no workspace-credit fallback; one extra attempt only when the provider answers 503 (overloaded), inside the same 12 s budget. */
 import type { Requirements } from "../structure";
 import type { SemanticContract } from "./semantic-contract";
 import { commercialContext, validateCommercialCopy, type CommercialCopy } from "./presentation-ai";
@@ -20,15 +20,22 @@ export async function requestCommercialCopy(brand: string, prompt: string, req: 
   const context = commercialContext(prompt, req, screens);
   if (!key || Date.now() < pausedUntil || !context.modules.length || !screens.some((s) => s.kind === "presentation" && s.access === "public" && s.id !== "planos")) return null;
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${COPY_MODEL}:generateContent`, {
+    const started = Date.now();
+    const call = (ms: number) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${COPY_MODEL}:generateContent`, {
       method: "POST", redirect: "manual",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(ms),
       body: JSON.stringify({ systemInstruction: { parts: [{ text: INSTRUCTION }] },
         contents: [{ role: "user", parts: [{ text: JSON.stringify({ brand, ownerRequest: prompt, ...context, modules: context.modules.slice(0, 6) }) }] }],
         generationConfig: { temperature: 0.6, responseMimeType: "application/json", maxOutputTokens: 4000 },
       }),
     });
+    let response = await call(12_000);
+    // Sobrecarga do provedor (503) não é resposta rejeitada: uma única nova tentativa, só se ainda couber no mesmo teto.
+    if (response.status === 503 && Date.now() - started < 5_000) {
+      await new Promise((r) => setTimeout(r, 800));
+      response = await call(12_000 - (Date.now() - started));
+    }
     if (response.status === 429) pausedUntil = Date.now() + 60_000;
     if (!response.ok) return null;
     const raw = await response.text();

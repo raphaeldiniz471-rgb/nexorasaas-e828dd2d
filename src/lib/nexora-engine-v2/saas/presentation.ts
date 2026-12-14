@@ -96,14 +96,14 @@ export function sampleRows(req: Requirements, entity: Entity, fields: Field[] = 
 }
 
 /** Copy comercial quando o dono não escreveu a sua: fala do resultado de cada função executável (cadastro, etapa, valor, painel) — nunca de função fora do contrato; frases sem artigo de gênero. */
-export function contextualCopy(prompt: string, req: Requirements, screens: Screen[]) {
+export function contextualCopy(prompt: string, req: Requirements, screens: Screen[], fixedSeed?: number) {
   // Só um campo rotulado como andamento (status/etapa/situação/fase) conta como fluxo; opções como forma de pagamento não são etapas.
   const modules = presentationModel(req, screens).modules.map((m) => /\b(status|etapas?|situacao|fase|andamento)\b/.test(norm(m.flowLabel)) ? m : { ...m, stages: [] as string[] }), dash = req.dash ?? [], names = modules.slice(0, 3).map((m) => low(m.entity.label));
   if (!modules.length) return { eyebrow: "", headline: "", mark: "", lead: "", pillars: [], section: { title: "", mark: "" }, steps: [], close: "", closeText: "", compare: { before: [] as string[], after: [] as string[] }, seals: [] as string[], faq: [] as { q: string; a: string }[] };
   // Etapas de desfecho negativo (cancelado, perdido…) existem no app, mas nunca viram o destino prometido na copy.
   const path = (st: string[]) => st.filter((t) => !/cancel|perdid|recus|rejeit|falt|inativ|atras|desist|reprov|vencid|devolv/i.test(norm(t)));
   const flow = modules.find((m) => path(m.stages).length >= 2), ends = (m: typeof flow) => { const st = path(m?.stages ?? []); return [low(st[0] ?? ""), low(st[st.length - 1] ?? "")] as const; };
-  const bare = (l: string) => low(l).replace(/\s*r\$\s*/gi, " ").trim(), seed = lightSeed(prompt);
+  const bare = (l: string) => low(l).replace(/\s*r\$\s*/gi, " ").trim(), seed = fixedSeed ?? lightSeed(prompt); // semente salva: a escolha da frase não muda quando o pedido cresce nas edições
   const cash = modules.find((m) => m !== flow && m.fields.some((f) => f.type === "money"));
   const shown = dash.filter((d) => modules.some((m) => m.entity.slug === d.entity)).map((d) => low(d.title)).slice(0, 2);
   const pillars = modules.slice(0, 6).map((m, i) => {

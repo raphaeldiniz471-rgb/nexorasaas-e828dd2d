@@ -30,7 +30,7 @@ import { ownerMayReadClients } from "../../app-records";
 
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
-export type SavedPresentation = { direction: PresentationDirection; blocks: Screen["blocks"] };
+export type SavedPresentation = { direction: PresentationDirection; blocks: Screen["blocks"]; seed?: number };
 type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
 export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable"; light?: number };
 
@@ -360,7 +360,7 @@ function commercialScreen(s: Screen, brand: string, req: Requirements, all: Scre
   const pub = all.filter((x) => x.access === "public" && x.kind !== "auth"), auth = all.find((x) => x.kind === "auth");
   const userBlocks = s.blocks.filter((b) => b.source === "user_prompt");
   const savedBlocks = (presentation?.blocks ?? presentationCopy(prompt)).filter((b) => !(b.kind === "list_item" && userBlocks.some((u) => u.kind === "list_item")));
-  const facts = [...userBlocks, ...savedBlocks].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all);
+  const facts = [...userBlocks, ...savedBlocks].filter((b, i, list) => list.findIndex((x) => x.text === b.text) === i), model = presentationModel(req, all), copy = generated ?? contextualCopy(prompt, req, all, presentation?.seed);
   const composition = presentationComposition(prompt, req, all, presentation?.direction ?? generated?.direction);
   const sentence = (t: string | undefined) => t ? t.charAt(0).toLocaleUpperCase("pt-BR") + t.slice(1) : t;
   // Trecho de destaque só em texto gerado; o que o dono escreveu sai literal.
@@ -392,7 +392,7 @@ function commercialScreen(s: Screen, brand: string, req: Requirements, all: Scre
   const benefits = !first && items.length ? `<section class="nx-product-section"><ul class="nx-feats">${items.map((b) => `<li class="nx-feat">${ico(b.text)}<p>${esc(b.text)}</p></li>`).join("")}</ul></section>` : "";
   const how = copy.steps.length ? `<section class="nx-product-section" aria-labelledby="${esc(s.id)}-how"><header><p class="nx-eyebrow">Passo a passo</p><h2 id="${esc(s.id)}-how">Como funciona</h2></header><ol class="nx-public-flow">${copy.steps.map((t) => `<li><h3>${esc(sentence(t.title) ?? "")}</h3><p>${esc(t.text)}</p></li>`).join("")}</ol></section>` : "";
   // Insígnia: moldura pela semente do pedido, glifo pelas palavras do pedido ou, sem elas, do primeiro rótulo (marca, depois cadastros) com ícone próprio; não depende da letra da marca.
-  const glyph = [brand, prominent?.entity.label ?? "", ...model.modules.map((m) => m.entity.label)].map(iconForLabel).find((n) => n !== "layers") ?? "layers", emblem = brandEmblem(lightSeed(prompt), `${brand} ${prompt}`, glyph);
+  const glyph = [brand, prominent?.entity.label ?? "", ...model.modules.map((m) => m.entity.label)].map(iconForLabel).find((n) => n !== "layers") ?? "layers", emblem = brandEmblem(presentation?.seed ?? lightSeed(prompt), `${brand} ${prompt}`, glyph);
   // Antes × Depois: pares da copy (IA validada ou nativa), lado a lado; a marca do lado "depois" segue renomeações.
   const pairs = copy.compare.before.map((b, i) => [b, copy.compare.after[i] ?? ""] as const).filter(([b, a]) => b && a);
   const compare = pairs.length ? `<section class="nx-product-section nx-compare" aria-labelledby="${esc(s.id)}-compare"><header><p class="nx-eyebrow">O que muda</p><h2 id="${esc(s.id)}-compare">Antes e <em>depois</em></h2></header><ol class="nx-compare-rows"><li class="nx-compare-head" aria-hidden="true"><span>Antes</span><span>Com <span data-nx-brand>${esc(brand)}</span></span></li>${pairs.map(([b, a]) => `<li><p data-side="before"><svg class="nx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><span><small>Antes</small>${esc(b)}</span></p><p data-side="after"><svg class="nx-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><small>Depois</small>${esc(a)}</span></p></li>`).join("")}</ol></section>` : "";
@@ -501,7 +501,8 @@ export function compileSemanticApp(input: CompileInput): string | null {
   if (!defaultScreen) return null;
   const def = defaultScreen.id, cover = safeCover(input.cover);
   const generated = input.commercialCopy ? validateCommercialCopy(input.commercialCopy, input.prompt, req, screens) ?? undefined : undefined;
-  const presentation: SavedPresentation = { direction: presentationComposition(input.prompt, req, screens, input.presentation?.direction ?? generated?.direction).direction, blocks: input.presentation?.blocks ?? presentationCopy(input.prompt) };
+  const rawSeed = input.presentation?.seed, savedSeed = typeof rawSeed === "number" && Number.isSafeInteger(rawSeed) && rawSeed >= 0 ? rawSeed : undefined;
+  const presentation: SavedPresentation = { direction: presentationComposition(input.prompt, req, screens, input.presentation?.direction ?? generated?.direction).direction, blocks: input.presentation?.blocks ?? presentationCopy(input.prompt), seed: savedSeed ?? lightSeed(input.prompt) };
   const description = defaultScreen.blocks.find((b) => b.kind === "paragraph" && b.source === "user_prompt")?.text ?? presentation.blocks.find((b) => b.kind === "paragraph")?.text ?? generated?.lead ?? brand;
   const warnings = planningWarnings(parsed.data);
   const auto = effectNotes(parsed.data.business, req);

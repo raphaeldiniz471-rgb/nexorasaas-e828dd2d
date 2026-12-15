@@ -87,3 +87,45 @@ describe('Vitrine de site — estrutura e anexos', () => {
     expect(runEngineV2({prompt:'Crie um site chamado "Imobiliária"'}).stages).not.toContain('site:showcase');
   });
 });
+
+describe('Vitrine de site — acabamento, movimento e seletor', () => {
+  const contact = { whatsapp: '5511999990000' };
+  const html = (p = showcasePrompt, c: { whatsapp?: string } | null = contact) => { const s = readShowcase(p); if (!s) throw new Error('Leitura recusada'); return renderShowcase(s, { brand: 'Coleção', userImages: photos, contact: c }); };
+  it('seletor Aluguel/Compra só existe quando todo item tem as duas modalidades', () => {
+    const h = html();
+    expect(h).toContain('data-mode-set="rent" aria-pressed="true">Aluguel<');
+    expect(h).toContain('data-mode-set="sale" aria-pressed="false">Compra<');
+    const semCompra = showcasePrompt.replace('   - Preço de Compra: R$ 500.000\n', '');
+    expect(readShowcase(semCompra)?.modes).toEqual([]);
+    expect(html(semCompra)).not.toContain('<div class="nx-sc-toggle"');
+  });
+  it('sem script os dois preços continuam visíveis e o seletor nasce oculto', () => {
+    const h = html().replace(/<script[\s\S]*?<\/script>/g, '');
+    expect(h).toMatch(/<div class="nx-sc-toggle"[^>]* hidden>/);
+    expect(h).not.toMatch(/<div class="nx-sc-price"[^>]* hidden/);
+    expect(h).toContain('data-text="R$ 10.000 / mês"');
+    expect(h).toContain('data-text="R$ 700.000"');
+  });
+  it('movimento é padrão, respeita redução de movimento e desliga com "sem animações"', () => {
+    const on = html();
+    expect(on).toContain('@media(prefers-reduced-motion:no-preference)');
+    expect(on).not.toContain('data-motion="off"');
+    const off = html(`${showcasePrompt}\nSem animações.`);
+    expect(off).toContain('data-motion="off"');
+    expect(off).not.toContain('@keyframes');
+  });
+  it('cor de destaque só muda quando o dono escreve em #rrggbb', () => {
+    expect(html()).not.toContain('style="--acc:');
+    expect(html(`${showcasePrompt}\nCor de destaque #0A84FF.`)).toContain('style="--acc:#0a84ff;--acc-fg:#ffffff"');
+    expect(html(`${showcasePrompt}\nCor de destaque #FFD700.`)).toContain('--acc-fg:#14110a');
+  });
+  it('botões de contato carregam a mensagem base do imóvel; sem contato não há mensagem', () => {
+    expect(html()).toContain('data-msg="Agendar Visita Exclusiva: Sky Residence Panoramic"');
+    expect(html(showcasePrompt, null)).not.toContain('data-msg=');
+  });
+  it('entrega pelo motor mantém script e acabamento', () => {
+    const r = runEngineV2({ prompt: `${showcasePrompt}\nWhatsApp: (11) 99999-0000`, projectName: 'Novo projeto', userImages: photos });
+    expect(r.ok && r.stages.includes('site:showcase')).toBe(true);
+    expect(r.ok ? r.html : '').toContain('id="nx-showcase-js"');
+  });
+});

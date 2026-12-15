@@ -8,7 +8,7 @@ import { USER_ASSETS_MARKER } from "../../user-assets";
 export type ShowcaseMode = "rent" | "sale" | "other";
 export type ShowcasePrice = { label: string; kind: ShowcaseMode; text: string; value: number; period: string | null };
 export type ShowcaseItem = { name: string; tag: string | null; note: string | null; photo: number | null; prices: ShowcasePrice[]; features: string[]; details: Array<{ label: string; text: string }> };
-export type ShowcaseSpec = { brand: string | null; heading: string | null; items: ShowcaseItem[]; statements: string[]; ctas: string[]; dark: boolean; modes: ShowcaseMode[] };
+export type ShowcaseSpec = { brand: string | null; heading: string | null; items: ShowcaseItem[]; statements: string[]; ctas: string[]; dark: boolean; modes: ShowcaseMode[]; motion: boolean; accent: string | null };
 
 const SITE = /\b(site|landing\s*page|p[aá]gina)\b/i;
 const NOT_SITE = /\b(aplicativos?|apps?|saas|crm|erp|loja|e-?commerce|carrinho|checkout|delivery|card[aá]pio|marketplace)\b/i;
@@ -121,7 +121,10 @@ export function readShowcase(prompt: string): ShowcaseSpec | null {
   const brand = text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? null;
   const dark = /\b(dark|escur[oa]|preto|noturn[oa])\b/i.test(text) && !/\b(tema\s+claro|fundo\s+(?:branco|claro))\b/i.test(text);
   const modes = (["rent", "sale"] as ShowcaseMode[]).filter((m) => items.every((x) => x.prices.some((p) => p.kind === m)));
-  return { brand, heading, items: items.slice(0, 24), statements: statements.slice(0, 4), ctas: ctas.slice(0, 3), dark, modes: modes.length === 2 ? modes : [] };
+  // Movimento é padrão da vitrine; o dono desliga escrevendo "sem animações". Cor de destaque só quando escrita em #rrggbb.
+  const motion = !/\bsem\s+(?:nenhum[a]?\s+)?(?:anima|movimento|efeito)/i.test(text);
+  const accent = text.match(/#[0-9a-f]{6}\b/i)?.[0] ?? null;
+  return { brand, heading, items: items.slice(0, 24), statements: statements.slice(0, 4), ctas: ctas.slice(0, 3), dark, modes: modes.length === 2 ? modes : [], motion, accent };
 }
 
 export const isShowcaseSite = (prompt: string): boolean => readShowcase(prompt) !== null;

@@ -1,7 +1,8 @@
 /**
  * VITRINE RICA DE SITE — montagem (puro). A página nasce da leitura: uma faixa por item, com sua foto,
- * seus preços por modalidade e seus destaques. Acabamento e interação ficam em camadas próprias.
+ * seus preços por modalidade e seus destaques. Acabamento, movimento e execução vêm de `showcase-finish.ts`.
  */
+import { accentOf, SHOWCASE_FINISH_CSS, SHOWCASE_MOTION_CSS, SHOWCASE_RUNTIME } from "./showcase-finish";
 import { mapShowcasePhotos, type ShowcaseItem, type ShowcasePrice, type ShowcaseSpec } from "./showcase";
 
 export type ShowcaseContact = { whatsapp?: string | null; email?: string | null; phone?: string | null };
@@ -18,19 +19,19 @@ function channel(c: ShowcaseContact | null | undefined, text: string): string | 
   return tel ? `tel:+${tel}` : null;
 }
 
-const link = (href: string, label: string, cls = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
+const link = (href: string, label: string, cls = "", msg = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${msg ? ` data-msg="${esc(msg)}"` : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
 
 function price(p: ShowcasePrice): string {
-  return `<div class="nx-sc-price" data-mode="${p.kind}" data-value="${p.value}"><span>${esc(MODE[p.kind] ?? p.label)}</span><strong>${esc(p.text)}${p.period ? `<small> / ${esc(p.period)}</small>` : ""}</strong></div>`;
+  return `<div class="nx-sc-price" data-mode="${p.kind}" data-value="${p.value}" data-text="${esc(`${p.text}${p.period ? ` / ${p.period}` : ""}`)}"><span>${esc(MODE[p.kind] ?? p.label)}</span><strong>${esc(p.text)}${p.period ? `<small> / ${esc(p.period)}</small>` : ""}</strong></div>`;
 }
 
 function itemBlock(it: ShowcaseItem, i: number, img: string | null, spec: ShowcaseSpec, o: ShowcaseRender): string {
   const media = img ? `<figure class="nx-sc-media"><img src="${esc(img)}" alt="${esc(it.note ? `${it.name} — ${it.note}` : it.name)}" loading="lazy" decoding="async" width="1200" height="900"></figure>` : "";
   const prices = it.prices.length ? `<div class="nx-sc-prices"${spec.modes.length ? ` data-modes="${spec.modes.join(" ")}"` : ""}>${it.prices.map(price).join("")}</div>` : "";
-  const feats = it.features.length ? `<ul class="nx-sc-badges">${it.features.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
+  const feats = it.features.length ? `<ul class="nx-sc-badges">${it.features.map((f, k) => `<li style="--i:${k}">${esc(f)}</li>`).join("")}</ul>` : "";
   const dets = it.details.length ? `<dl class="nx-sc-details">${it.details.map((d) => `<div><dt>${esc(d.label)}</dt><dd>${esc(d.text)}</dd></div>`).join("")}</dl>` : "";
-  const acts = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c}: ${it.name}`); return h ? link(h, c, k ? " ghost" : "") : ""; }).join("");
-  return `<article class="nx-sc-item${img ? "" : " no-media"}" id="item-${i + 1}" data-item="${esc(it.name)}" data-side="${i % 2 ? "right" : "left"}">${media}<div class="nx-sc-body">${it.tag ? `<span class="nx-sc-tag">${esc(it.tag)}</span>` : ""}<h3>${esc(it.name)}</h3>${prices}${feats}${dets}${acts ? `<div class="nx-sc-actions">${acts}</div>` : ""}</div></article>`;
+  const acts = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c}: ${it.name}`); return h ? link(h, c, k ? " ghost" : "", `${c}: ${it.name}`) : ""; }).join("");
+  return `<article class="nx-sc-item${img ? "" : " no-media"}" id="item-${i + 1}" data-reveal data-item="${esc(it.name)}" data-side="${i % 2 ? "right" : "left"}">${media}<div class="nx-sc-body">${it.tag ? `<span class="nx-sc-tag">${esc(it.tag)}</span>` : ""}<h3>${esc(it.name)}</h3>${prices}${feats}${dets}${acts ? `<div class="nx-sc-actions">${acts}</div>` : ""}</div></article>`;
 }
 
 export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
@@ -42,17 +43,20 @@ export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
   const main = spec.ctas[0] ? channel(o.contact, `${spec.ctas[0]} — ${brand}`) : null;
   const heroActs = `${main && spec.ctas[0] ? link(main, spec.ctas[0]) : ""}${link("#destaques", heading, main ? " ghost" : "")}`;
   const hero = `<section class="nx-sc-hero${cover ? " has-img" : ""}" data-section="hero">${cover ? `<img class="nx-sc-cover" src="${esc(cover)}" alt="" fetchpriority="high" decoding="async" width="1920" height="1080">` : ""}<div class="nx-sc-wrap"><h1>${esc(brand)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}<div class="nx-sc-actions">${heroActs}</div></div></section>`;
-  const facts = spec.statements.length > 1 ? `<section class="nx-sc-facts" data-section="about"><div class="nx-sc-wrap">${spec.statements.slice(1).map((s) => `<p>${esc(s)}</p>`).join("")}</div></section>` : "";
-  const list = `<section id="destaques" class="nx-sc-list" data-section="showcase"><div class="nx-sc-wrap"><h2>${esc(heading)}</h2>${spec.items.map((it, i) => itemBlock(it, i, photos[i] ?? null, spec, o)).join("")}</div></section>`;
+  const facts = spec.statements.length > 1 ? `<section class="nx-sc-facts" data-section="about" data-reveal><div class="nx-sc-wrap">${spec.statements.slice(1).map((s) => `<p>${esc(s)}</p>`).join("")}</div></section>` : "";
+  // Seletor só existe quando todo item tem as duas modalidades; nasce oculto e o script o revela (sem script, os dois preços ficam visíveis).
+  const toggle = spec.modes.length === 2 ? `<div class="nx-sc-toggle" role="group" aria-label="Modalidade" hidden>${spec.modes.map((m, k) => `<button type="button" data-mode-set="${m}" aria-pressed="${k ? "false" : "true"}">${esc(MODE[m] ?? m)}</button>`).join("")}</div>` : "";
+  const head2 = toggle ? `<div class="nx-sc-listhead" data-reveal><h2>${esc(heading)}</h2>${toggle}</div>` : `<h2>${esc(heading)}</h2>`;
+  const list = `<section id="destaques" class="nx-sc-list" data-section="showcase"><div class="nx-sc-wrap">${head2}${spec.items.map((it, i) => itemBlock(it, i, photos[i] ?? null, spec, o)).join("")}</div></section>`;
   const reach = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c} — ${brand}`); return h ? link(h, c, k ? " ghost" : "") : ""; }).join("");
-  const contact = reach ? `<section id="contato" class="nx-sc-contact" data-section="contact"><div class="nx-sc-wrap"><h2>${esc(brand)}</h2><div class="nx-sc-actions">${reach}</div></div></section>` : "";
+  const contact = reach ? `<section id="contato" class="nx-sc-contact" data-section="contact" data-reveal><div class="nx-sc-wrap"><h2>${esc(brand)}</h2><div class="nx-sc-actions">${reach}</div></div></section>` : "";
   const nav = `${spec.items.map((it, i) => `<a href="#item-${i + 1}">${esc(it.name)}</a>`).join("")}`;
   const head = `<header class="nx-sc-head" data-section="header"><div class="nx-sc-wrap"><strong class="nx-sc-logo">${esc(brand)}</strong><nav aria-label="Principal">${nav}</nav></div></header>`;
   const desc = lead || spec.items.map((x) => x.name).join(" · ");
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc.slice(0, 160))}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}">${cover ? `<meta property="og:image" content="${esc(cover)}">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="showcase">${head}<main>${hero}${facts}${list}${contact}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc.slice(0, 160))}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}">${cover ? `<meta property="og:image" content="${esc(cover)}">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${spec.motion ? SHOWCASE_MOTION_CSS : ""}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="showcase"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main>${hero}${facts}${list}${contact}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer><script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
 }
 
-/** Base estrutural (sem animação): o acabamento sob medida entra por cima destas classes. */
+/** Base estrutural (sem animação): o acabamento de `showcase-finish.ts` entra por cima destas classes. */
 export const SHOWCASE_CSS = `*{box-sizing:border-box}html{scroll-behavior:smooth}
 .nx-sc{--bg:#fbfaf7;--fg:#15171a;--mut:#5d636b;--card:#fff;--line:rgba(0,0,0,.1);--acc:#c8a24a;--acc-fg:#14110a;margin:0;font-family:"Manrope",system-ui,sans-serif;color:var(--fg);background:var(--bg);line-height:1.6;overflow-x:hidden}
 .nx-sc.is-dark{--bg:#0b0d10;--fg:#f3f1ec;--mut:#a9adb4;--card:rgba(255,255,255,.05);--line:rgba(255,255,255,.12)}

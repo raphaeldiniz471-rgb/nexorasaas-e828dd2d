@@ -35,13 +35,13 @@ function itemBlock(it: ShowcaseItem, i: number, img: string | null, spec: Showca
 
 export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
   const brand = spec.brand ?? o.brand;
-  const photos = mapShowcasePhotos(spec.items, o.userImages ?? []).map((u, i) => u ?? o.itemImages?.[spec.items[i]?.name ?? ""] ?? null);
+  const photos = mapShowcasePhotos(spec.items, o.userImages ?? []).map((u, i) => u ?? (spec.items[i]?.photo === null ? o.itemImages?.[spec.items[i]?.name ?? ""] ?? null : null));
   const cover = photos.find(Boolean) ?? null;
   const heading = spec.heading ?? brand;
   const lead = spec.statements[0] ?? o.lead ?? "";
   const main = spec.ctas[0] ? channel(o.contact, `${spec.ctas[0]} — ${brand}`) : null;
   const heroActs = `${main && spec.ctas[0] ? link(main, spec.ctas[0]) : ""}${link("#destaques", heading, main ? " ghost" : "")}`;
-  const hero = `<section class="nx-sc-hero${cover ? " has-img" : ""}" data-section="hero">${cover ? `<img class="nx-sc-cover" src="${esc(cover)}" alt="" fetchpriority="high" decoding="async">` : ""}<div class="nx-sc-wrap"><h1>${esc(brand)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}<div class="nx-sc-actions">${heroActs}</div></div></section>`;
+  const hero = `<section class="nx-sc-hero${cover ? " has-img" : ""}" data-section="hero">${cover ? `<img class="nx-sc-cover" src="${esc(cover)}" alt="" fetchpriority="high" decoding="async" width="1920" height="1080">` : ""}<div class="nx-sc-wrap"><h1>${esc(brand)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}<div class="nx-sc-actions">${heroActs}</div></div></section>`;
   const facts = spec.statements.length > 1 ? `<section class="nx-sc-facts" data-section="about"><div class="nx-sc-wrap">${spec.statements.slice(1).map((s) => `<p>${esc(s)}</p>`).join("")}</div></section>` : "";
   const list = `<section id="destaques" class="nx-sc-list" data-section="showcase"><div class="nx-sc-wrap"><h2>${esc(heading)}</h2>${spec.items.map((it, i) => itemBlock(it, i, photos[i] ?? null, spec, o)).join("")}</div></section>`;
   const reach = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c} — ${brand}`); return h ? link(h, c, k ? " ghost" : "") : ""; }).join("");

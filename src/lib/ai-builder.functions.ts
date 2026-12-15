@@ -1031,7 +1031,8 @@ export const chatBuilder = createServerFn({ method: "POST" })
     // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
     const v2App = process.env["NEXORA_ENGINE_V2"] === "1" &&
       !!(await import("./nexora-engine-v2/apps")).detectAppKind(data.message);
-    const needsImages = process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
+    const showcaseSite = (await import("./nexora-engine-v2/site/showcase")).isShowcaseSite(data.message);
+    const needsImages = !showcaseSite && process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
@@ -1363,7 +1364,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // PARALELO REAL: leitura/Arquiteto e fotos partem juntos no segundo zero, todos com o prompt original.
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
-        const readP = (async () => { if (kindV2 === "saas") return; try {
+        const readP = (async () => { if (kindV2 === "saas" || showcaseSite) return; try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
           // Agente Arquiteto roda em paralelo à leitura (0s extras); falha → fluxo antigo.
@@ -1374,10 +1375,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); } })();
         const aiKind: unknown = undefined; // IA chega em paralelo; tipo final vem da leitura abaixo
-        const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
+        const sovereignTabs = !showcaseSite && (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
         const modularV2 = !sovereignTabs && (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
         // Abas declaradas mandam; senão a IA decide; regex só se a IA falhou.
-        let bookingV2 = sovereignTabs ? false : typeof aiKind === "string" && aiKind ? aiKind === "booking" : (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
+        let bookingV2 = showcaseSite || sovereignTabs ? false : typeof aiKind === "string" && aiKind ? aiKind === "booking" : (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
@@ -1465,7 +1466,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
-        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.

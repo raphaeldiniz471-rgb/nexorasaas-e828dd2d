@@ -128,8 +128,8 @@ export const isShowcaseSite = (prompt: string): boolean => readShowcase(prompt) 
 
 /** Foto de cada item: a citada ("Foto 2") vence; as demais seguem a ordem dos anexos; sem anexo → sem foto (nunca aleatória). */
 export function mapShowcasePhotos(items: ShowcaseItem[], userImages: string[]): Array<string | null> {
-  const imgs = userImages.filter(Boolean);
+  const imgs = userImages.map((u) => /^https?:\/\//i.test(u) ? u : "");
   const out: Array<string | null> = items.map((x) => (x.photo !== null && imgs[x.photo] ? imgs[x.photo] ?? null : null));
-  const free = imgs.filter((u) => !out.includes(u));
-  return out.map((u) => u ?? free.shift() ?? null);
+  const free = imgs.filter((u) => u && !out.includes(u));
+  return out.map((u, i) => items[i]?.photo !== null ? u : u ?? free.shift() ?? null);
 }

@@ -276,12 +276,12 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
-    const contact = { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null };
+    const reach = { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null };
     // Site livre: as seções escritas pelo dono, na ordem dele, cada uma no formato do próprio conteúdo. Qualquer serviço
     // do pedido que ficasse de fora, ou falha no portão, devolve o pedido aos caminhos abaixo — nunca perde informação.
     const fs = readFreeSite(input.prompt);
     if (fs) {
-      const html = renderFreeSite({ ...fs, accent: fs.accent ?? pickAccentHex(colorHint(input.prompt)) }, { brand, lead, cover: input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { ...contact, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
+      const html = renderFreeSite({ ...fs, accent: fs.accent ?? pickAccentHex(colorHint(input.prompt)) }, { brand, lead, cover: input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { ...reach, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
       const kept = b.serviceFacts.every((s) => !cleanLabel(s.name) || html.includes(esc(cleanLabel(s.name))));
       if (kept && !auditFreeSite(html).length && !auditHtmlLeaks(html).length) { stages.push("site:free", ...(fs.sections.some((s) => s.kind === "rich") ? ["site:showcase"] : []), "gate"); return { ok: true, html, stages, repaired: [] }; }
       stages.push("site:free_skipped");
@@ -289,7 +289,7 @@ export function runEngineV2(input: V2Input): V2Result {
     // Vitrine rica de site: itens declarados em blocos compilam direto do pedido, cada um com a sua foto; falha → fluxo de site abaixo.
     const sc = readShowcase(input.prompt);
     if (sc) {
-      const html = renderShowcase(sc, { brand, lead, userImages: input.userImages ?? [], itemImages: input.itemImages ?? {}, contact });
+      const html = renderShowcase(sc, { brand, lead, userImages: input.userImages ?? [], itemImages: input.itemImages ?? {}, contact: reach });
       if (!auditHtmlLeaks(html).length) { stages.push("site:showcase", "gate"); return { ok: true, html, stages, repaired: [] }; }
       stages.push("site:showcase_leak");
     }

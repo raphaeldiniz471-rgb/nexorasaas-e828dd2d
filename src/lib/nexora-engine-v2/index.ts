@@ -281,7 +281,7 @@ export function runEngineV2(input: V2Input): V2Result {
     // do pedido que ficasse de fora, ou falha no portão, devolve o pedido aos caminhos abaixo — nunca perde informação.
     const fs = readFreeSite(input.prompt);
     if (fs) {
-      const html = renderFreeSite({ ...fs, accent: fs.accent ?? pickAccentHex(colorHint(input.prompt)) }, { brand, lead, cover: input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { ...contact, address: b.address ?? null, hours: b.hoursLines } });
+      const html = renderFreeSite({ ...fs, accent: fs.accent ?? pickAccentHex(colorHint(input.prompt)) }, { brand, lead, cover: input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { ...contact, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
       const kept = b.serviceFacts.every((s) => !cleanLabel(s.name) || html.includes(esc(cleanLabel(s.name))));
       if (kept && !auditFreeSite(html).length && !auditHtmlLeaks(html).length) { stages.push("site:free", ...(fs.sections.some((s) => s.kind === "rich") ? ["site:showcase"] : []), "gate"); return { ok: true, html, stages, repaired: [] }; }
       stages.push("site:free_skipped");

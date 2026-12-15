@@ -68,7 +68,7 @@ function cardOf(row: string): FreeCard | null {
   const kv = t.match(/^([^:]{2,70}):\s+(.{2,})$/) ?? t.match(/^(.{2,70}?)\s+[-–—]\s+(.{2,})$/);
   const title = cap(unq((kv ? kv[1] : t) ?? "").replace(/[-–—:\s]+$/, "")), text = kv ? cap(tidy(kv[2] ?? "").replace(/^[-–—:\s]+/, "")) : null;
   if (!title && !p.note) return null;
-  return { title: (title || p.note || "").slice(0, 160), text: text ? text.slice(0, 400) : p.note && title ? null : null, price, photo: p.photo };
+  return { title: (title || p.note || "").slice(0, 160), text: text ? text.slice(0, 400) : null, price, photo: p.photo };
 }
 
 type Row = { t: string; list: boolean; num: boolean };
@@ -84,7 +84,7 @@ function shape(rows: Row[]): { kind: FreeKind; cards: FreeCard[]; paras: string[
     else if (/\?$/.test(a) && b && !/\?$/.test(b)) { pairs.push({ title: a, text: b.replace(/^(?:r|resposta)\s*[:.-]\s*/i, ""), price: null, photo: null }); i++; }
   }
   if (pairs.length && pairs.length * 2 >= rows.length) return { kind: "faq", cards: pairs.slice(0, 12), paras: [] };
-  const src = list.length ? list : rows.length >= 2 && rows.every((r) => r.t.length <= 140) ? rows : [];
+  const src = list.length ? list : rows.length >= 2 && rows.every((r) => r.t.length <= 60) ? rows : [];
   if (!src.length) return paras.length ? { kind: "text", cards: [], paras } : null;
   if (src === rows) paras.length = 0;
   const quotes = src.map((r) => r.t.match(/^["“](.{8,400})["”]\s*[-–—,]\s*(.{2,80})$/));
@@ -104,14 +104,14 @@ function inlineRows(rest: string): Row[] {
   if (semi.length >= 2) return semi.map((t) => ({ t, list: true, num: false }));
   const parts = splitFeatures(rest);
   if (parts.length >= 3 && parts.every((x) => x.length <= 48) && !/[.!?]\s+[A-ZÀ-Ú]/.test(rest)) return parts.map((t) => ({ t, list: true, num: false }));
-  return rest.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú“"])/).length > 3 ? [{ t: tidy(rest), list: false, num: false }] : [{ t: tidy(rest), list: false, num: false }];
+  return [{ t: tidy(rest), list: false, num: false }];
 }
 
 const slug = (s: string) => flat(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
 
 /** Lê o site livre; null quando o pedido não descreve pelo menos duas seções com conteúdo. */
 export function readFreeSite(prompt: string): FreeSpec | null {
-  const text = ownText(prompt).replace(/([.!?])[ \t]+(?=[A-ZÀ-Ú][A-Za-zÀ-ú -]{1,30}:\s)/g, "$1\n");
+  const text = ownText(prompt).replace(/([^\d\s][.!?])[ \t]+(?=[A-ZÀ-Ú][A-Za-zÀ-ú -]{1,30}:\s)/g, "$1\n");
   if (!SITE.test(text) || NOT_FREE.test(text)) return null;
   const lines = text.split(/\r?\n/);
   const spec: FreeSpec = { v: 1, brand: text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? null, title: null, lead: null, heroPhoto: null, hero: "auto", sections: [], ctas: [], dark: false, motion: true, accent: null };

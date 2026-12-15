@@ -4,6 +4,7 @@
  */
 import { accentOf, SHOWCASE_FINISH_CSS, SHOWCASE_MOTION_CSS, SHOWCASE_RUNTIME } from "./showcase-finish";
 import { channel, esc, itemBlock, link, SHOWCASE_CSS, siteData, toggleOf, type ShowcaseContact } from "./showcase-render";
+import { prettyPhone } from "../core/facts";
 import { mapFreePhotos, type FreeCard, type FreeSection, type FreeSpec } from "./free";
 
 export type FreeContact = ShowcaseContact & { address?: string | null; hours?: string[] | null };
@@ -53,12 +54,13 @@ function contactOf(title: string, spec: FreeSpec, o: FreeRender, brand: string, 
   if (c?.address) rows.push(`<div><dt>Endereço</dt><dd>${esc(c.address)}</dd></div>`);
   if (c?.hours?.length) rows.push(`<div><dt>Horários</dt><dd>${c.hours.map(esc).join("<br>")}</dd></div>`);
   if (c?.email) rows.push(`<div><dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd></div>`);
-  if (tel) rows.push(`<div><dt>Telefone</dt><dd><a href="tel:+${tel}">${esc(String(c?.phone))}</a></dd></div>`);
+  if (tel && tel !== wa) rows.push(`<div><dt>Telefone</dt><dd><a href="tel:+${tel}">${esc(prettyPhone(tel))}</a></dd></div>`);
+  if (wa) rows.push(`<div><dt>WhatsApp</dt><dd><a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(prettyPhone(wa))}</a></dd></div>`);
   const labels = spec.ctas.length ? spec.ctas : [ctaLabel(spec, c)].filter((x): x is string => !!x);
   const acts = labels.map((l, k) => { const h = channel(c, `${l} — ${brand}`); return h ? link(h, l, k ? " ghost" : "") : ""; }).join("");
   if (!rows.length && !acts) return "";
   const form = wa ? `<form class="nx-fs-form" action="https://wa.me/${wa}" method="get" target="_blank" rel="noopener"><label>Mensagem<textarea name="text" rows="3" required></textarea></label><button class="nx-sc-btn" type="submit">Enviar pelo WhatsApp</button></form>` : "";
-  return `<section id="contato" class="nx-fs nx-fs-contact${alt ? " alt" : ""}" data-section="contact" data-spy><div class="nx-sc-wrap"><div class="nx-fs-intro" data-reveal><h2>${esc(title)}</h2></div>${rows.length ? `<dl class="nx-fs-rows" data-reveal>${rows.join("")}</dl>` : ""}${acts ? `<div class="nx-sc-actions" data-reveal>${acts}</div>` : ""}${form}</div></section>`;
+  return `<section id="contato" class="nx-fs is-contact${alt ? " alt" : ""}" data-section="contact" data-spy><div class="nx-sc-wrap"><div class="nx-fs-intro" data-reveal><h2>${esc(title)}</h2></div>${rows.length ? `<dl class="nx-fs-rows" data-reveal>${rows.join("")}</dl>` : ""}${acts ? `<div class="nx-sc-actions" data-reveal>${acts}</div>` : ""}${form}</div></section>`;
 }
 
 export function renderFreeSite(spec: FreeSpec, o: FreeRender): string {
@@ -76,7 +78,7 @@ export function renderFreeSite(spec: FreeSpec, o: FreeRender): string {
     if (!body && !s.paras.length && !slot.img) return;
     const text = `<h2>${esc(s.title)}</h2>${s.paras.map((p) => `<p>${esc(p)}</p>`).join("")}`;
     const intro = slot.img ? `<div class="nx-fs-split" data-side="${split++ % 2 ? "left" : "right"}" data-reveal><div>${text}</div>${fig(slot.img, s.title)}</div>` : willToggle ? `<div class="nx-sc-listhead" data-reveal><h2>${esc(s.title)}</h2>${toggleOf(s.show?.modes ?? [])}</div>${s.paras.length ? `<div class="nx-fs-intro">${s.paras.map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}` : `<div class="nx-fs-intro" data-reveal>${text}</div>`;
-    done.push({ id: s.id, title: s.title, html: `<section id="${esc(s.id)}" class="nx-fs nx-fs-${s.kind}${alt ? " alt" : ""}" data-section="${s.kind}" data-spy><div class="nx-sc-wrap">${intro}${body}</div></section>` });
+    done.push({ id: s.id, title: s.title, html: `<section id="${esc(s.id)}" class="nx-fs is-${s.kind}${alt ? " alt" : ""}" data-section="${s.kind}" data-spy><div class="nx-sc-wrap">${intro}${body}</div></section>` });
   });
   if (!declaredContact) { const html = contactOf("Contato", spec, o, brand, done.length % 2 === 1); if (html) done.push({ id: "contato", title: "Contato", html }); }
 

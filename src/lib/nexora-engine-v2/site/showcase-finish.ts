@@ -105,5 +105,5 @@ q("[data-reveal]").forEach(function(x){io.observe(x)});
 }
 var links=q(".nx-sc-head nav a");
 var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;links.forEach(function(a){if(a.getAttribute("href")==="#"+e.target.id)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current")})})},{rootMargin:"-45% 0px -50% 0px"});
-q(".nx-sc-item").forEach(function(x){spy.observe(x)});
+q(".nx-sc-item,[data-spy]").forEach(function(x){spy.observe(x)});
 })();`;

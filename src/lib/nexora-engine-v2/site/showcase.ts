@@ -10,7 +10,7 @@ export type ShowcasePrice = { label: string; kind: ShowcaseMode; text: string; v
 export type ShowcaseItem = { name: string; tag: string | null; note: string | null; photo: number | null; prices: ShowcasePrice[]; features: string[]; details: Array<{ label: string; text: string }> };
 export type ShowcaseSpec = { brand: string | null; heading: string | null; items: ShowcaseItem[]; statements: string[]; ctas: string[]; dark: boolean; modes: ShowcaseMode[]; motion: boolean; accent: string | null };
 
-const SITE = /\b(site|landing\s*page|p[aá]gina)\b/i;
+export const SITE = /\b(site|landing\s*page|p[aá]gina)\b/i;
 const NOT_SITE = /\b(aplicativos?|apps?|saas|crm|erp|loja|e-?commerce|carrinho|checkout|delivery|card[aá]pio|marketplace)\b/i;
 const HEAD = /^\s*(?:\d{1,2}[.)]\s+|(?=[A-Za-zÀ-ú]+\s+\d{1,2}\s*[:—–-]\s))(.+)$/;
 const SUB = /^\s*[-–•*]\s+(.+)$/;
@@ -19,11 +19,11 @@ const FEATURES = /destaques?|comodidades?|diferenciais|inclu[ií]|itens|caracter
 const INSTRUCTION = /^(use|usar|aplique|crie|criar|fa[cç]a|foque|adicione|inclua|coloque|quero|preciso|gere|mostre|exiba|deixe|mantenha|sem|com|n[aã]o|nunca|evite|utilize|apresente|escolha|bot[aã]o|bot[oõ]es|seletor|grade|hero|paleta|anima\w*|tipografia|vitrine|se[cç][aã]o|se[cç][oõ]es|layout|design|menu|rodap[eé]|cabe[cç]alho|p[aá]gina|site)\b/i;
 const STATES = /\b(s[aã]o|é|est[aã]o|possui|possuem|t[eê]m|oferece|oferecem|inclui|incluem|conta com|contam com|entregues?|localizad[oa]s?|ficam?)\b/i;
 
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const tidy = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").replace(/[.;,\s]+$/, "").trim();
+export const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+export const tidy = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").replace(/[.;,\s]+$/, "").trim();
 
 /** Texto do dono, sem o bloco técnico de anexos. */
-function ownText(prompt: string): string {
+export function ownText(prompt: string): string {
   const raw = String(prompt ?? "");
   const i = raw.indexOf(USER_ASSETS_MARKER);
   return i < 0 ? raw : raw.slice(0, i);
@@ -62,11 +62,8 @@ function headOf(text: string): Pick<ShowcaseItem, "name" | "tag" | "note" | "pho
   return { name, tag: tag ? tidy(tag[1] ?? "") : null, note: label || null, photo: ph ? Number(ph[1]) - 1 : null };
 }
 
-/** Lê a vitrine; null quando o pedido não é um site com itens declarados em blocos. */
-export function readShowcase(prompt: string): ShowcaseSpec | null {
-  const text = ownText(prompt);
-  if (!SITE.test(text) || NOT_SITE.test(text)) return null;
-  const lines = text.split(/\r?\n/);
+/** Itens declarados em blocos ("1. Nome (Foto 1)" + sub-linhas "Rótulo: valor"); só entra quem tem preço. */
+export function readItems(lines: string[]): { items: ShowcaseItem[]; used: Set<number>; first: number } {
   const items: ShowcaseItem[] = [];
   const used = new Set<number>();
   let first = -1;
@@ -95,8 +92,22 @@ export function readShowcase(prompt: string): ShowcaseSpec | null {
     items.push(it);
     i = mine[mine.length - 1] ?? i;
   }
-  const rich = items.filter((x) => x.prices.length >= 2 || x.features.length >= 1 || x.details.length >= 1);
-  if (items.length < 2 || rich.length < 2) return null;
+  return { items, used, first };
+}
+export const isRichList = (items: ShowcaseItem[]): boolean => items.length >= 2 && items.filter((x) => x.prices.length >= 2 || x.features.length >= 1 || x.details.length >= 1).length >= 2;
+/** Modalidades que todo item oferece; o seletor só existe com as duas. */
+export function modesOf(items: ShowcaseItem[]): ShowcaseMode[] {
+  const m = (["rent", "sale"] as ShowcaseMode[]).filter((k) => items.every((x) => x.prices.some((p) => p.kind === k)));
+  return m.length === 2 ? m : [];
+}
+
+/** Lê a vitrine; null quando o pedido não é um site com itens declarados em blocos. */
+export function readShowcase(prompt: string): ShowcaseSpec | null {
+  const text = ownText(prompt);
+  if (!SITE.test(text) || NOT_SITE.test(text)) return null;
+  const lines = text.split(/\r?\n/);
+  const { items, used, first } = readItems(lines);
+  if (!isRichList(items)) return null;
 
   let heading: string | null = null;
   for (let i = first - 1; i >= 0 && i >= first - 3; i--) {
@@ -120,11 +131,10 @@ export function readShowcase(prompt: string): ShowcaseSpec | null {
 
   const brand = text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? null;
   const dark = /\b(dark|escur[oa]|preto|noturn[oa])\b/i.test(text) && !/\b(tema\s+claro|fundo\s+(?:branco|claro))\b/i.test(text);
-  const modes = (["rent", "sale"] as ShowcaseMode[]).filter((m) => items.every((x) => x.prices.some((p) => p.kind === m)));
   // Movimento é padrão da vitrine; o dono desliga escrevendo "sem animações". Cor de destaque só quando escrita em #rrggbb.
   const motion = !/\bsem\s+(?:nenhum[a]?\s+)?(?:anima|movimento|efeito)/i.test(text);
   const accent = text.match(/#[0-9a-f]{6}\b/i)?.[0] ?? null;
-  return { brand, heading, items: items.slice(0, 24), statements: statements.slice(0, 4), ctas: ctas.slice(0, 3), dark, modes: modes.length === 2 ? modes : [], motion, accent };
+  return { brand, heading, items: items.slice(0, 24), statements: statements.slice(0, 4), ctas: ctas.slice(0, 3), dark, modes: modesOf(items), motion, accent };
 }
 
 export const isShowcaseSite = (prompt: string): boolean => readShowcase(prompt) !== null;

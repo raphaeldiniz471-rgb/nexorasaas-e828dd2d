@@ -8,10 +8,10 @@ import { mapShowcasePhotos, type ShowcaseItem, type ShowcasePrice, type Showcase
 export type ShowcaseContact = { whatsapp?: string | null; email?: string | null; phone?: string | null };
 export type ShowcaseRender = { brand: string; lead?: string | null; userImages?: string[]; itemImages?: Record<string, string>; contact?: ShowcaseContact | null };
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const MODE: Record<string, string> = { rent: "Aluguel", sale: "Compra" };
 
-function channel(c: ShowcaseContact | null | undefined, text: string): string | null {
+export function channel(c: ShowcaseContact | null | undefined, text: string): string | null {
   const wa = String(c?.whatsapp ?? "").replace(/\D/g, "");
   if (wa) return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
   if (c?.email) return `mailto:${c.email}?subject=${encodeURIComponent(text)}`;
@@ -19,13 +19,13 @@ function channel(c: ShowcaseContact | null | undefined, text: string): string | 
   return tel ? `tel:+${tel}` : null;
 }
 
-const link = (href: string, label: string, cls = "", msg = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${msg ? ` data-msg="${esc(msg)}"` : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
+export const link = (href: string, label: string, cls = "", msg = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${msg ? ` data-msg="${esc(msg)}"` : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
 
 function price(p: ShowcasePrice): string {
   return `<div class="nx-sc-price" data-mode="${p.kind}" data-value="${p.value}" data-text="${esc(`${p.text}${p.period ? ` / ${p.period}` : ""}`)}"><span>${esc(MODE[p.kind] ?? p.label)}</span><strong>${esc(p.text)}${p.period ? `<small> / ${esc(p.period)}</small>` : ""}</strong></div>`;
 }
 
-function itemBlock(it: ShowcaseItem, i: number, img: string | null, spec: ShowcaseSpec, o: ShowcaseRender): string {
+export function itemBlock(it: ShowcaseItem, i: number, img: string | null, spec: Pick<ShowcaseSpec, "modes" | "ctas">, o: Pick<ShowcaseRender, "contact">): string {
   const media = img ? `<figure class="nx-sc-media"><img src="${esc(img)}" alt="${esc(it.note ? `${it.name} — ${it.note}` : it.name)}" loading="lazy" decoding="async" width="1200" height="900"></figure>` : "";
   const prices = it.prices.length ? `<div class="nx-sc-prices"${spec.modes.length ? ` data-modes="${spec.modes.join(" ")}"` : ""}>${it.prices.map(price).join("")}</div>` : "";
   const feats = it.features.length ? `<ul class="nx-sc-badges">${it.features.map((f, k) => `<li style="--i:${k}">${esc(f)}</li>`).join("")}</ul>` : "";
@@ -33,6 +33,11 @@ function itemBlock(it: ShowcaseItem, i: number, img: string | null, spec: Showca
   const acts = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c}: ${it.name}`); return h ? link(h, c, k ? " ghost" : "", `${c}: ${it.name}`) : ""; }).join("");
   return `<article class="nx-sc-item${img ? "" : " no-media"}" id="item-${i + 1}" data-reveal data-item="${esc(it.name)}" data-side="${i % 2 ? "right" : "left"}">${media}<div class="nx-sc-body">${it.tag ? `<span class="nx-sc-tag">${esc(it.tag)}</span>` : ""}<h3>${esc(it.name)}</h3>${prices}${feats}${dets}${acts ? `<div class="nx-sc-actions">${acts}</div>` : ""}</div></article>`;
 }
+
+/** Seletor de modalidade: nasce oculto e o script o revela (sem script, os dois preços ficam visíveis). */
+export const toggleOf = (modes: ShowcaseSpec["modes"]): string => modes.length === 2 ? `<div class="nx-sc-toggle" role="group" aria-label="Modalidade" hidden>${modes.map((m, k) => `<button type="button" data-mode-set="${m}" aria-pressed="${k ? "false" : "true"}">${esc(MODE[m] ?? m)}</button>`).join("")}</div>` : "";
+/** Estado salvo para a edição pelo chat: a página é sempre remontada a partir dele, nunca remendada à mão. */
+export const siteData = (d: Record<string, unknown>): string => `<script type="application/json" id="nx-data">${JSON.stringify({ kind: "site", compiler: "nexora.site.v1", items: [], ...d }).replace(/</g, "\\u003c")}</script>`;
 
 export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
   const brand = spec.brand ?? o.brand;
@@ -44,8 +49,7 @@ export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
   const heroActs = `${main && spec.ctas[0] ? link(main, spec.ctas[0]) : ""}${link("#destaques", heading, main ? " ghost" : "")}`;
   const hero = `<section class="nx-sc-hero${cover ? " has-img" : ""}" data-section="hero">${cover ? `<img class="nx-sc-cover" src="${esc(cover)}" alt="" fetchpriority="high" decoding="async" width="1920" height="1080">` : ""}<div class="nx-sc-wrap"><h1>${esc(brand)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}<div class="nx-sc-actions">${heroActs}</div></div></section>`;
   const facts = spec.statements.length > 1 ? `<section class="nx-sc-facts" data-section="about" data-reveal><div class="nx-sc-wrap">${spec.statements.slice(1).map((s) => `<p>${esc(s)}</p>`).join("")}</div></section>` : "";
-  // Seletor só existe quando todo item tem as duas modalidades; nasce oculto e o script o revela (sem script, os dois preços ficam visíveis).
-  const toggle = spec.modes.length === 2 ? `<div class="nx-sc-toggle" role="group" aria-label="Modalidade" hidden>${spec.modes.map((m, k) => `<button type="button" data-mode-set="${m}" aria-pressed="${k ? "false" : "true"}">${esc(MODE[m] ?? m)}</button>`).join("")}</div>` : "";
+  const toggle = toggleOf(spec.modes);
   const head2 = toggle ? `<div class="nx-sc-listhead" data-reveal><h2>${esc(heading)}</h2>${toggle}</div>` : `<h2>${esc(heading)}</h2>`;
   const list = `<section id="destaques" class="nx-sc-list" data-section="showcase"><div class="nx-sc-wrap">${head2}${spec.items.map((it, i) => itemBlock(it, i, photos[i] ?? null, spec, o)).join("")}</div></section>`;
   const reach = spec.ctas.map((c, k) => { const h = channel(o.contact, `${c} — ${brand}`); return h ? link(h, c, k ? " ghost" : "") : ""; }).join("");
@@ -53,7 +57,7 @@ export function renderShowcase(spec: ShowcaseSpec, o: ShowcaseRender): string {
   const nav = `${spec.items.map((it, i) => `<a href="#item-${i + 1}">${esc(it.name)}</a>`).join("")}`;
   const head = `<header class="nx-sc-head" data-section="header"><div class="nx-sc-wrap"><strong class="nx-sc-logo">${esc(brand)}</strong><nav aria-label="Principal">${nav}</nav></div></header>`;
   const desc = lead || spec.items.map((x) => x.name).join(" · ");
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc.slice(0, 160))}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}">${cover ? `<meta property="og:image" content="${esc(cover)}">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${spec.motion ? SHOWCASE_MOTION_CSS : ""}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="showcase"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main>${hero}${facts}${list}${contact}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer><script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
+  return `<!doctype html><html lang="pt-BR" data-app="site"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc.slice(0, 160))}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc.slice(0, 160))}">${cover ? `<meta property="og:image" content="${esc(cover)}">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${spec.motion ? SHOWCASE_MOTION_CSS : ""}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="showcase"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main>${hero}${facts}${list}${contact}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer>${siteData({ brand, showcase: spec, o })}<script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
 }
 
 /** Base estrutural (sem animação): o acabamento de `showcase-finish.ts` entra por cima destas classes. */

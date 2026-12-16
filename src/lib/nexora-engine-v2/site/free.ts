@@ -16,7 +16,8 @@ const NOT_FREE = /\b(aplicativos?|apps?|saas|crm|erp|e-?commerce|carrinho|checko
 export const isSiteIntent = (prompt: string): boolean => {
   const text = ownText(prompt);
   const first = text.split(/[.!?\n]/)[0] ?? "";
-  return SITE.test(text) && !NOT_FREE.test(first);
+  const site = first.search(SITE), other = first.search(NOT_FREE);
+  return site >= 0 && (other < 0 || site < other);
 };
 const BULLET = /^\s*(?:[-–•*]|\d{1,2}[.)])\s+/;
 const NUMBERED = /^\s*(?:\d{1,2}[.)]|(?:passo|etapa)\s+\d{1,2}\s*[:—–-])\s*/i;
@@ -121,7 +122,7 @@ export function readFreeSite(prompt: string, allowImplicit = false): FreeSpec | 
   if (!text.trim() || (!allowImplicit && !isSiteIntent(text))) return null;
   const lines = text.split(/\r?\n/);
   const spec: FreeSpec = { v: 1, brand: text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? text.match(/^(?:nome(?:\s+do\s+(?:site|est[uú]dio|neg[oó]cio|projeto|marca))?|marca)\s*:\s*([^\n]{2,60})/im)?.[1]?.trim() ?? null, title: null, lead: null, heroPhoto: null, hero: "auto", sections: [], ctas: [], dark: false, motion: true, accent: null };
-  type Open = { title: string; raw: string[]; rest: string; at: number };
+  type Open = { title: string; heading?: string; raw: string[]; rest: string; at: number };
   const blocks: Open[] = [];
   let cur: Open | null = null, meta = -1;
   const loose: Row[] = [];
@@ -133,8 +134,13 @@ export function readFreeSite(prompt: string, allowImplicit = false): FreeSpec | 
     const body = tidy(l.replace(BULLET, ""));
     if (/bot[aã]o|bot[oõ]es|\bcta\b/i.test(body)) for (const q of body.matchAll(/["“]([^"”]{3,40})["”]/g)) { const c = tidy(q[1] ?? ""); if (c && !spec.ctas.includes(c)) spec.ctas.push(c); }
     const kv = body.match(/^([^:]{1,40}):\s*(.+)$/);
+    if (kv && /^bot[aã]o(?:\s+principal)?$/i.test(tidy(kv[1] ?? ""))) {
+      const label = unq(kv[2] ?? "").slice(0, 40);
+      if (label && !spec.ctas.includes(label)) spec.ctas.push(label);
+      continue;
+    }
     if (kv && TITLE_KEY.test(tidy(kv[1] ?? ""))) {
-      if (cur && !HERO.test(cur.title)) cur.title = unq(kv[2] ?? "");
+      if (cur && !HERO.test(cur.title)) cur.heading = unq(kv[2] ?? "");
       else spec.title = unq(kv[2] ?? "").slice(0, 140);
       continue;
     }
@@ -167,7 +173,7 @@ export function readFreeSite(prompt: string, allowImplicit = false): FreeSpec | 
   if (loose.length) blocks.splice(looseAt, 0, { title: "Perguntas frequentes", raw: [], rest: "", at: -1 });
   const ids = new Set<string>(["inicio", "destaques"]);
   for (const b of blocks) {
-    const ph = photoOf(tidy(b.title.replace(/\*\*/g, "")));
+    const ph = photoOf(tidy((b.heading ?? b.title).replace(/\*\*/g, "")));
     const quoted = ph.text.match(/["“]([^"”]{4,140})["”]/)?.[1] ?? null;
     let title = unq(ph.text.replace(/^(?:os|as|o|a)\s+(?=\d)/i, "")).replace(/^\d+\s+/, "");
     title = /[a-zà-ú]/.test(title) ? cap(title) : cap(title.toLowerCase());
@@ -183,7 +189,7 @@ export function readFreeSite(prompt: string, allowImplicit = false): FreeSpec | 
     let id = slug(title) || `secao-${spec.sections.length + 1}`;
     while (ids.has(id) || /^item-\d+$/.test(id)) id = `${id}-2`;
     const base = { id, title, photo: ph.photo, paras: [] as string[], cards: [] as FreeCard[], show: null };
-    if (CONTACT.test(title)) { if (!spec.sections.some((s) => s.kind === "contact")) { ids.add(id); spec.sections.push({ ...base, kind: "contact" }); } continue; }
+    if (CONTACT.test(b.title)) { if (!spec.sections.some((s) => s.kind === "contact")) { ids.add(id); spec.sections.push({ ...base, kind: "contact" }); } continue; }
     const rich = readItems(b.raw);
     const got: FreeSection | null = isRichList(rich.items) ? { ...base, kind: "rich", show: { items: rich.items.slice(0, 24), modes: modesOf(rich.items) } } : (() => { const s = shape(rows); return s && (s.cards.length || s.paras.length) ? { ...base, ...s } : null; })();
     if (!got) continue;

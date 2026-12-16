@@ -100,6 +100,8 @@ export function editSite(html: string, prompt: string, pickColor: (t: string) =>
   if (em && em !== c.email) { c.email = em; say(`E-mail de contato atualizado para ${em}.`); }
   const tel = !wa && /\b(telefone|fone|celular)\b/.test(t) ? prompt.match(/(?:\+?55\s*)?\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}/)?.[0]?.replace(/\D/g, "") : null;
   if (tel) { c.phone = tel.length <= 11 ? `55${tel}` : tel; say("Telefone de contato atualizado."); }
+  const msg = prompt.match(/mensagem(?:\s+pronta)?\s*(?:para|pra|por|como|:)\s*["“]?([^"”\n]{3,400})/i)?.[1]?.trim();
+  if (msg && msg !== c.message) { c.message = msg; say("Mensagem pronta de contato atualizada."); }
 
   // Foto anexada: capa, seção ou item citado pelo nome.
   const photo = assetUrls.find((u) => /^https?:\/\//i.test(u));

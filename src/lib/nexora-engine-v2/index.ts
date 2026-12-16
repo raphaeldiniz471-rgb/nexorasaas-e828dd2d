@@ -142,9 +142,9 @@ function compileWebsite(input: V2Input, b: Briefing, fallbackBrand: string, lead
   const explicitMode = /tema\s+(?:claro|escuro)|fundo\s+(?:branco|preto|claro|escuro)|dark\s*mode|light\s*mode/i.test(input.prompt);
   if (bp && !explicitMode) spec.dark = bp.theme === "dark";
   if (bp && spec.hero === "auto" && bp.hero.kind === "split") spec.hero = "split";
-  spec.accent = spec.accent ?? pickAccentHex(colorHint(input.prompt)) ?? bp?.palette.accent ?? null;
+  spec.accent = spec.accent ?? pickAccentHex(colorHint(input.prompt).replace(/\b(dourad[oa]|pratead[oa]|vermelh[oa]|amarel[oa]|ros[ae]|azul|verde|roxo)s\b/gi, "$1")) ?? bp?.palette.accent ?? null;
   const message = input.prompt.match(/mensagem(?:\s+pronta)?\s*:\s*["“]?([^"”\n]{3,400})/i)?.[1]?.trim() ?? null;
-  const html = renderFreeSite(spec, { brand, lead, design: siteDesign(brand, input.prompt, bp), cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null, message, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
+  const html = renderFreeSite(spec, { brand, lead, design: siteDesign(brand, input.prompt, explicitMode && bp && (bp.theme === "dark") !== spec.dark ? null : bp), cover: sc ? null : input.visuals?.hero ?? input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null, message, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
   if (auditFreeSite(html).length || auditHtmlLeaks(html).length) return { ok: false, reason: "INVALID_SITE", stages };
   stages.push("site:free", ...(spec.sections.some((s) => s.kind === "rich") ? ["site:showcase"] : []), "gate");
   return { ok: true, html, stages, repaired: [] };

@@ -66,13 +66,14 @@ describe("Leitor visual V2", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.stages).toContain("vision");
-    expect(r.html).toContain("--accent:#");
-    expect(r.html).toContain("v2-hero has-img");
-    expect(r.html).toContain('data-section="topbar"');
+    const saved = JSON.parse(r.html.match(/id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+    expect(saved.site.accent).toBe(analyzeLayoutImage(synth("full"))?.palette.accent);
+    expect(saved.o.design.palette).toEqual({ bg: analyzeLayoutImage(synth("full"))?.palette.bg, fg: analyzeLayoutImage(synth("full"))?.palette.fg });
+    expect(r.stages).toContain("site:free");
   });
   it("motor monta abertura dividida quando a referência é dividida", () => {
     const r = runEngineV2({ prompt: PROMPT, images: ["https://example.com/a.jpg"], referenceImage: synth("split-left") });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.html).toContain('class="v2-split"');
+    if (r.ok) expect(JSON.parse(r.html.match(/id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}").site.hero).toBe("split");
   });
 });

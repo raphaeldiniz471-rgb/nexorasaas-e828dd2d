@@ -41,11 +41,12 @@ describe("Single modern website compiler", () => {
   });
   it("keeps title/body fields inside their sections rather than manufacturing sections", () => {
     const h = html(lumina), state = readSiteState(h);
+    expect(state?.site?.accent).toBe("#d4af37");
     expect(state?.site?.title).toBe("A essência da beleza natural");
     expect(state?.site?.sections.map((s) => s.title)).toContain("O conceito Lumina");
     expect(state?.site?.sections.some((s) => /^(Título|Subtítulo|Texto|Mensagem pronta)$/.test(s.title))).toBe(false);
-    expect(h).toContain("Limpeza de pele</h3><p>Cuidado facial personalizado.");
-    expect(h).toContain("Um estúdio dedicado ao cuidado individual.");
+    expect(state?.site?.sections.find((s) => s.title === "Procedimentos")?.cards[0]).toMatchObject({ title: "Limpeza de pele", text: "Cuidado facial personalizado" });
+    expect(state?.site?.sections.find((s) => s.title === "O conceito Lumina")?.paras).toEqual(["Um estúdio dedicado ao cuidado individual"]);
   });
   it("links the owner's ready message to the real WhatsApp", () => {
     const h = html(lumina);
@@ -68,6 +69,8 @@ describe("Single modern website compiler", () => {
     expect(edit.changes.length).toBeGreaterThan(0);
     expect(readSiteState(edit.html)?.site?.title).toBe("Cuidado com você");
     expect(readSiteState(edit.html)?.o.design).toEqual(readSiteState(h)?.o.design);
+    const messageEdit = editSite(h, 'mude a mensagem pronta para "Quero agendar uma avaliação"', () => null);
+    expect(readSiteState(messageEdit.html)?.o.contact?.message).toBe("Quero agendar uma avaliação");
     expect(readSiteState(html('Site chamado "Logi". Visual técnico sem serifa, tema claro.'))?.o.design?.editorial).toBe(false);
   });
 });

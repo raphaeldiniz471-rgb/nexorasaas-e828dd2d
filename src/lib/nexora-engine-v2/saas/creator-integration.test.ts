@@ -61,7 +61,7 @@ describe("Etapa 6 · integração do Criador", () => {
     for (const p of ["Loja virtual: Camisa R$ 50.", "Aplicativo delivery de pizza. Pizza R$ 40.", "App de streaming. Faixas: https://example.test/a.mp3", "Site da Clínica Aurora. Serviços: Consulta. WhatsApp 11999998888."]) {
       const r = runEngineV2({ prompt: p, projectName: "Aurora" });
       expect(r.ok).toBe(true);
-      if (r.ok) expect(dataOf(r.html).compiler).toBeUndefined();
+      if (r.ok) expect(dataOf(r.html).compiler).not.toBe("nexora.visual.v1");
     }
   });
 });

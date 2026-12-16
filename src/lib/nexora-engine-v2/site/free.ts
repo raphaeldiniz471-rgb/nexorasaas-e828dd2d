@@ -12,6 +12,12 @@ export type FreeSection = { id: string; title: string; kind: FreeKind; photo: nu
 export type FreeSpec = { v: 1; brand: string | null; title: string | null; lead: string | null; heroPhoto: number | null; hero: "auto" | "split"; sections: FreeSection[]; ctas: string[]; dark: boolean; motion: boolean; accent: string | null };
 
 const NOT_FREE = /\b(aplicativos?|apps?|saas|crm|erp|e-?commerce|carrinho|checkout|delivery|marketplace|loja\s+(?:virtual|online))\b/i;
+/** Explicit site intent wins over a business noun such as catálogo; app requests stay outside this reader. */
+export const isSiteIntent = (prompt: string): boolean => {
+  const text = ownText(prompt);
+  const first = text.split(/[.!?\n]/)[0] ?? "";
+  return SITE.test(text) && !NOT_FREE.test(first);
+};
 const BULLET = /^\s*(?:[-–•*]|\d{1,2}[.)])\s+/;
 const NUMBERED = /^\s*(?:\d{1,2}[.)]|(?:passo|etapa)\s+\d{1,2}\s*[:—–-])\s*/i;
 const PHOTO = /\(?\b(?:foto|imagem)\s*(\d{1,2})\b\s*(?:[-–—:]\s*([^)\n]{2,80}))?\)?/i;
@@ -109,12 +115,12 @@ function inlineRows(rest: string): Row[] {
 
 const slug = (s: string) => flat(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
 
-/** Lê o site livre; null quando o pedido não descreve pelo menos duas seções com conteúdo. */
-export function readFreeSite(prompt: string): FreeSpec | null {
+/** A short site is valid too. allowImplicit is only used after all application paths were excluded. */
+export function readFreeSite(prompt: string, allowImplicit = false): FreeSpec | null {
   const text = ownText(prompt).replace(/([^\d\s][.!?])[ \t]+(?=[A-ZÀ-Ú][A-Za-zÀ-ú -]{1,30}:\s)/g, "$1\n");
-  if (!SITE.test(text) || NOT_FREE.test(text)) return null;
+  if (!text.trim() || (!allowImplicit && !isSiteIntent(text))) return null;
   const lines = text.split(/\r?\n/);
-  const spec: FreeSpec = { v: 1, brand: text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? null, title: null, lead: null, heroPhoto: null, hero: "auto", sections: [], ctas: [], dark: false, motion: true, accent: null };
+  const spec: FreeSpec = { v: 1, brand: text.match(/chamad[oa]\s+["“]([^"”\n]{2,60})["”]/i)?.[1]?.trim() ?? text.match(/^(?:nome(?:\s+do\s+(?:site|est[uú]dio|neg[oó]cio|projeto|marca))?|marca)\s*:\s*([^\n]{2,60})/im)?.[1]?.trim() ?? null, title: null, lead: null, heroPhoto: null, hero: "auto", sections: [], ctas: [], dark: false, motion: true, accent: null };
   type Open = { title: string; raw: string[]; rest: string; at: number };
   const blocks: Open[] = [];
   let cur: Open | null = null, meta = -1;
@@ -127,8 +133,17 @@ export function readFreeSite(prompt: string): FreeSpec | null {
     const body = tidy(l.replace(BULLET, ""));
     if (/bot[aã]o|bot[oõ]es|\bcta\b/i.test(body)) for (const q of body.matchAll(/["“]([^"”]{3,40})["”]/g)) { const c = tidy(q[1] ?? ""); if (c && !spec.ctas.includes(c)) spec.ctas.push(c); }
     const kv = body.match(/^([^:]{1,40}):\s*(.+)$/);
-    if (kv && TITLE_KEY.test(tidy(kv[1] ?? ""))) { spec.title = unq(kv[2] ?? "").slice(0, 140); continue; }
-    if (kv && LEAD_KEY.test(tidy(kv[1] ?? "")) && (!cur || HERO.test(cur.title))) { spec.lead = unq(kv[2] ?? "").slice(0, 280); continue; }
+    if (kv && TITLE_KEY.test(tidy(kv[1] ?? ""))) {
+      if (cur && !HERO.test(cur.title)) cur.title = unq(kv[2] ?? "");
+      else spec.title = unq(kv[2] ?? "").slice(0, 140);
+      continue;
+    }
+    if (kv && LEAD_KEY.test(tidy(kv[1] ?? ""))) {
+      if (cur && !HERO.test(cur.title)) cur.raw.push(unq(kv[2] ?? ""));
+      else spec.lead = unq(kv[2] ?? "").slice(0, 280);
+      continue;
+    }
+    if (kv && /^mensagem(?:\s+pronta)?$/i.test(tidy(kv[1] ?? ""))) continue;
     if (kv && CONFIG.test(tidy(kv[1] ?? ""))) continue;
     if (/^(?:p|pergunta|r|resposta)\s*:/i.test(body) && !cur) { if (looseAt < 0) looseAt = blocks.length; loose.push({ t: body, list: false, num: false }); continue; }
     // Lista de seções ("SEÇÕES: 1. Sobre: … 2. Diferenciais: …"): cada item do primeiro nível abre uma seção.
@@ -139,7 +154,7 @@ export function readFreeSite(prompt: string): FreeSpec | null {
       continue;
     }
     const h = headerOf(raw, lines[i + 1] ?? "");
-    if (h && !CONFIG.test(tidy(h.title))) {
+    if (h && !CONFIG.test(tidy(h.title)) && !(cur && /^(?:p|pergunta|r|resposta)$/i.test(h.title))) {
       meta = -1;
       if (META.test(tidy(h.title)) && !h.rest) { const nx = lines.slice(i + 1).find((x) => x.trim()); meta = nx && BULLET.test(nx) ? indent(nx) : -1; cur = null; if (meta >= 0) continue; }
       cur = { title: h.title, raw: [], rest: h.rest, at: i };
@@ -176,7 +191,6 @@ export function readFreeSite(prompt: string): FreeSpec | null {
     spec.sections.push(got);
   }
   spec.sections = spec.sections.slice(0, 14);
-  if (spec.sections.filter((s) => s.kind !== "contact").length < 2) return null;
   if (!spec.lead && statements[0]) spec.lead = statements[0];
   spec.ctas = spec.ctas.slice(0, 3);
   spec.dark = /\b(dark|escur[oa]|preto|noturn[oa])\b/i.test(text) && !/\b(tema\s+claro|fundo\s+(?:branco|claro))\b/i.test(text);

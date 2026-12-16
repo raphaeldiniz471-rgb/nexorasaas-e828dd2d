@@ -19,8 +19,8 @@ describe("Nexora Engine V2", () => {
     const r = runEngineV2({ prompt: CONTAB, projectName: "Contabilidade Demonstração", images: ["https://example.com/a.jpg"] });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.html).toContain('data-section="topbar"');
-    expect(r.html).toContain("v2-hero has-img");
+    expect(r.stages).toContain("site:free");
+    expect(r.html).toContain("nx-sc-hero has-img");
     expect(r.html).toContain("SOLUÇÕES CONTÁBEIS");
     expect(r.html).toContain("wa.me/");
     expect(r.html).not.toMatch(/IDENTIDADE|href="#"/);
@@ -59,8 +59,7 @@ R: Sim, os principais convênios odontológicos.`, images: ["https://x.test/a.jp
     expect(r.html).toContain('id="sobre"');
     expect(r.html).toContain("Aceitam convênio?");
     expect(r.html).toContain('data-section="form"');
-    expect(r.html).toContain("v2-fab");
-    expect(r.html).toContain("b.jpg");
+    expect(r.html).toContain("nx-sc-btn");
     expect(r.html).not.toContain('id="depoimentos"');
   });
 });

@@ -2,13 +2,14 @@
  * SITE LIVRE — montagem (puro). Compila as seções lidas em `free.ts`, na ordem do pedido, sobre o mesmo
  * acabamento e o mesmo script da vitrine (`showcase-finish.ts`). Seção sem conteúdo ou sem foto real não é desenhada.
  */
+import { designCss, designFonts, siteDesign, type SiteDesign } from "./design";
 import { accentOf, SHOWCASE_FINISH_CSS, SHOWCASE_MOTION_CSS, SHOWCASE_RUNTIME } from "./showcase-finish";
 import { channel, esc, itemBlock, link, SHOWCASE_CSS, siteData, toggleOf, type ShowcaseContact } from "./showcase-render";
 import { prettyPhone } from "../core/facts";
 import { mapFreePhotos, type FreeCard, type FreeSection, type FreeSpec } from "./free";
 
-export type FreeContact = ShowcaseContact & { address?: string | null; hours?: string[] | null };
-export type FreeRender = { brand: string; lead?: string | null; cover?: string | null; userImages?: string[]; contact?: FreeContact | null };
+export type FreeContact = ShowcaseContact & { address?: string | null; hours?: string[] | null; message?: string | null };
+export type FreeRender = { brand: string; lead?: string | null; cover?: string | null; userImages?: string[]; contact?: FreeContact | null; design?: SiteDesign | null };
 
 const fig = (src: string, alt: string, eager = false) => `<figure class="nx-sc-media"><img src="${esc(src)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" width="1200" height="900"></figure>`;
 const rv = (k: number) => ` data-reveal style="--i:${k % 6}"`;
@@ -57,9 +58,9 @@ function contactOf(title: string, spec: FreeSpec, o: FreeRender, brand: string, 
   if (tel && tel !== wa) rows.push(`<div><dt>Telefone</dt><dd><a href="tel:+${tel}">${esc(prettyPhone(tel))}</a></dd></div>`);
   if (wa) rows.push(`<div><dt>WhatsApp</dt><dd><a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(prettyPhone(wa))}</a></dd></div>`);
   const labels = spec.ctas.length ? spec.ctas : [ctaLabel(spec, c)].filter((x): x is string => !!x);
-  const acts = labels.map((l, k) => { const h = channel(c, `${l} — ${brand}`); return h ? link(h, l, k ? " ghost" : "") : ""; }).join("");
+  const acts = labels.map((l, k) => { const h = channel(c, c?.message || `${l} — ${brand}`); return h ? link(h, l, k ? " ghost" : "") : ""; }).join("");
   if (!rows.length && !acts) return "";
-  const form = wa ? `<form class="nx-fs-form" action="https://wa.me/${wa}" method="get" target="_blank" rel="noopener"><label>Mensagem<textarea name="text" rows="3" required></textarea></label><button class="nx-sc-btn" type="submit">Enviar pelo WhatsApp</button></form>` : "";
+  const form = wa ? `<form class="nx-fs-form" data-section="form" action="https://wa.me/${wa}" method="get" target="_blank" rel="noopener"><label>Mensagem<textarea name="text" rows="3" required>${esc(c?.message ?? "")}</textarea></label><button class="nx-sc-btn" type="submit">Enviar pelo WhatsApp</button></form>` : "";
   return `<section id="contato" class="nx-fs is-contact${alt ? " alt" : ""}" data-section="contact" data-spy><div class="nx-sc-wrap"><div class="nx-fs-intro" data-reveal><h2>${esc(title)}</h2></div>${rows.length ? `<dl class="nx-fs-rows" data-reveal>${rows.join("")}</dl>` : ""}${acts ? `<div class="nx-sc-actions" data-reveal>${acts}</div>` : ""}${form}</div></section>`;
 }
 
@@ -82,9 +83,10 @@ export function renderFreeSite(spec: FreeSpec, o: FreeRender): string {
   });
   if (!declaredContact) { const html = contactOf("Contato", spec, o, brand, done.length % 2 === 1); if (html) done.push({ id: "contato", title: "Contato", html }); }
 
-  const cover = ph.hero ?? o.cover ?? null;
+  const cover = spec.heroPhoto !== null ? ph.hero : ph.hero ?? o.cover ?? null;
+  const design = o.design ?? siteDesign(brand, "");
   const title = spec.title ?? brand, lead = spec.lead ?? o.lead ?? "";
-  const label = ctaLabel(spec, o.contact), main = label ? channel(o.contact, `${label} — ${brand}`) : null;
+  const label = ctaLabel(spec, o.contact), main = label ? channel(o.contact, o.contact?.message || `${label} — ${brand}`) : null;
   const first = done[0];
   const acts = `${main && label ? link(main, label) : ""}${first ? link(`#${first.id}`, first.title, main ? " ghost" : "") : ""}`;
   const copy = `${spec.title && spec.title !== brand ? `<span class="nx-sc-tag">${esc(brand)}</span>` : ""}<h1>${esc(title)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}${acts ? `<div class="nx-sc-actions">${acts}</div>` : ""}`;
@@ -94,7 +96,7 @@ export function renderFreeSite(spec: FreeSpec, o: FreeRender): string {
   const nav = done.slice(0, 7).map((d) => `<a href="#${esc(d.id)}">${esc(d.title)}</a>`).join("");
   const head = `<header class="nx-sc-head" data-section="header"><div class="nx-sc-wrap"><strong class="nx-sc-logo">${esc(brand)}</strong><nav aria-label="Principal">${nav}</nav></div></header>`;
   const desc = (lead || done.map((d) => d.title).join(" · ")).slice(0, 160);
-  return `<!doctype html><html lang="pt-BR" data-app="site"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${cover ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:card" content="summary_large_image">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${FREE_CSS}${spec.motion ? SHOWCASE_MOTION_CSS + FREE_MOTION_CSS : ""}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="free"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main id="inicio">${hero}${done.map((d) => d.html).join("")}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer>${siteData({ brand, site: spec, o })}<script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
+  return `<!doctype html><html lang="pt-BR" data-app="site"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${cover ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:card" content="summary_large_image">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${designFonts(design)}&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${FREE_CSS}${spec.motion ? SHOWCASE_MOTION_CSS + FREE_MOTION_CSS : ""}${designCss(design)}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="free"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main id="inicio">${hero}${done.map((d) => d.html).join("")}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer>${siteData({ brand, site: spec, o })}<script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
 }
 
 /** Portão da entrega: um título principal, nenhum link morto ou executável e todo atalho com destino na página. */

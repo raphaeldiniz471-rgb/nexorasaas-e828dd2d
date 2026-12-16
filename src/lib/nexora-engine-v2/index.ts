@@ -4,22 +4,13 @@ import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp, withAiFields
 import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
 import { readShowcase } from "./site/showcase";
-import { renderShowcase } from "./site/showcase-render";
-import { colorHint, readFreeSite } from "./site/free";
+import { siteDesign } from "./site/design";
+import { colorHint, isSiteIntent, readFreeSite } from "./site/free";
 import { auditFreeSite, renderFreeSite } from "./site/free-render";
 import { pickAccentHex } from "./app-blueprint";
-/**
- * NEXORA ENGINE V2 — motor e pipeline blindados, estilo "Institucional Premium"
- * (top bar de contatos → header com menu → hero full-bleed com foto de fundo e
- * texto centralizado → serviços em cards → diferenciais em copy → contato).
- *
- * ADORMECIDO: só roda quando NEXORA_ENGINE_V2 === "1". Nunca lança exceção;
- * se qualquer etapa falhar no portão, devolve ok:false e o motor atual assume.
- * Determinístico, sem IA externa, sem dado inventado.
- */
+/** Single native compiler for websites and the existing application executors. */
 import { buildBriefing } from "./core/briefing";
 import { auditHtmlLeaks } from "./core/sanitizer";
-import { prettyPhone } from "./core/facts";
 import type { Briefing } from "./core/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { parseRequirements } from "./structure";
@@ -63,14 +54,10 @@ export function repairHtmlV2(html: string): { html: string; fixes: string[] } {
   return { html: out, fixes };
 }
 
-const isStore = (p: string) => /\b(loja|e-?commerce|produtos?|cat[aá]logo|carrinho|delivery|card[aá]pio)\b/i.test(p);
 
 export function isEngineV2Active(): boolean {
   return (typeof process !== "undefined" ? process.env?.NEXORA_ENGINE_V2 : "") !== "0";
 }
-
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Remove rótulos de instrução que vazam para o nome/texto (ex.: "IDENTIDADE"). */
 const INSTRUCTION_WORDS = /\b(IDENTIDADE|OBJETIVO|BRIEFING|SEÇÃO|SECAO|ESTRUTURA|PÚBLICO|PUBLICO|CTA|COPY|TOM DE VOZ)\b.*$/i;
@@ -84,136 +71,6 @@ export function pickHeadline(prompt: string): string | null {
   if (lab) return lab[1].trim();
   const q = prompt.match(/["“]([^"”\n]{10,120})["”]/);
   return q ? q[1].trim() : null;
-}
-
-type Ctx = { b: Briefing; brand: string; headline: string; lead: string; wa: string; image: string | null; images: string[]; bp: Blueprint | null };
-
-function topBar(c: Ctx): string {
-  const items: string[] = [];
-  if (c.b.address) items.push(`<span>${esc(c.b.address)}</span>`);
-  if (c.b.contacts.email) items.push(`<a href="mailto:${esc(c.b.contacts.email)}">${esc(c.b.contacts.email)}</a>`);
-  const tel = c.b.contacts.phone || c.b.contacts.whatsapp;
-  if (tel) items.push(`<a href="tel:+${tel.replace(/\D/g, "")}">${esc(prettyPhone(tel.replace(/\D/g, "")))}</a>`);
-  return items.length ? `<div class="v2-top" data-section="topbar"><div class="v2-wrap">${items.join("")}</div></div>` : "";
-}
-
-function header(c: Ctx, nav: Array<[string, string]>): string {
-  const links = nav.map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join("");
-  return `<header class="v2-head" data-section="header"><div class="v2-wrap"><strong class="v2-logo">${esc(c.brand)}</strong><nav aria-label="Principal">${links}</nav></div></header>`;
-}
-
-function hero(c: Ctx): string {
-  if (c.bp?.hero.kind === "split" && c.image) {
-    const side = c.bp.hero.mediaSide === "right" ? " media-right" : "";
-    const cta0 = c.wa ? `<a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Fale conosco</a>` : `<a class="v2-btn" href="#contato">Fale conosco</a>`;
-    return `<section class="v2-split${side}" data-section="hero"><div class="v2-wrap"><img src="${esc(c.image)}" alt="${esc(c.brand)}" loading="eager"><div><h1>${esc(c.headline)}</h1>${c.lead ? `<p>${esc(c.lead)}</p>` : ""}<div class="v2-actions">${cta0}</div></div></div></section>`;
-  }
-  const left = c.bp?.hero.align === "left" ? " align-left" : "";
-  const bg = c.image ? ` style="--v2-hero:url('${esc(c.image)}')"` : "";
-  const cta = c.wa
-    ? `<a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Fale conosco</a>`
-    : `<a class="v2-btn" href="#contato">Fale conosco</a>`;
-  return `<section class="v2-hero${c.image ? " has-img" : ""}${left}" data-section="hero"${bg}><div class="v2-wrap"><h1>${esc(c.headline)}</h1>${c.lead ? `<p>${esc(c.lead)}</p>` : ""}<div class="v2-actions">${cta}<a class="v2-btn ghost" href="#servicos">Nossos serviços</a></div></div></section>`;
-}
-
-function services(c: Ctx): string {
-  const facts = c.b.serviceFacts.length ? c.b.serviceFacts : c.b.services.map((name) => ({ name, price: null, description: null }));
-  const cards = facts
-    .map((s) => cleanLabel(s.name) ? `<article class="v2-card"><h3>${esc(cleanLabel(s.name))}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ""}${s.price ? `<strong class="v2-price">${esc(s.price)}</strong>` : ""}</article>` : "")
-    .filter(Boolean);
-  return cards.length ? `<section id="servicos" class="v2-sec" data-section="services"><div class="v2-wrap"><h2>Serviços</h2><div class="v2-grid">${cards.join("")}</div></div></section>` : "";
-}
-
-function store(c: Ctx): string {
-  const items = c.b.serviceFacts.filter((s) => cleanLabel(s.name) && s.price);
-  if (!items.length || !c.wa) return "";
-  const cards = items.map((s, i) => `<article class="v2-card"><h3>${esc(cleanLabel(s.name))}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ""}<strong class="v2-price">${esc(String(s.price))}</strong><button type="button" class="v2-btn" data-add="${i}" data-name="${esc(cleanLabel(s.name))}" data-price="${esc(String(s.price))}">Adicionar</button></article>`).join("");
-  return `<section id="servicos" class="v2-sec" data-section="products"><div class="v2-wrap"><h2>Produtos</h2><div class="v2-grid">${cards}</div><aside class="v2-cart" aria-live="polite"><h3>Seu pedido</h3><ul id="v2-cart-list"></ul><a id="v2-checkout" class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Finalizar pelo WhatsApp</a></aside></div></section>
-<script>(function(){var c=[],l=document.getElementById("v2-cart-list"),k=document.getElementById("v2-checkout"),base=${JSON.stringify(c.wa)};function r(){l.innerHTML=c.map(function(x,i){return "<li>"+x.n+" — "+x.p+' <button type="button" data-rm="'+i+'">remover</button></li>'}).join("")||"<li>Nenhum item ainda.</li>";k.href=base+"?text="+encodeURIComponent("Olá! Quero pedir: "+c.map(function(x){return x.n+" ("+x.p+")"}).join(", "))}document.addEventListener("click",function(e){var t=e.target;if(t.dataset&&t.dataset.add!==undefined){c.push({n:t.dataset.name,p:t.dataset.price});r()}if(t.dataset&&t.dataset.rm!==undefined){c.splice(+t.dataset.rm,1);r()}});r()})();</script>`;
-}
-
-function why(c: Ctx): string {
-  const d = c.b.differentials.map(cleanLabel).filter((x) => x.length > 3);
-  if (!d.length) return "";
-  const items = d.map((x) => `<article class="v2-card"><h3>${esc(x)}</h3></article>`).join("");
-  return `<section id="diferenciais" class="v2-sec alt" data-section="benefits"><div class="v2-wrap"><h2>Por que escolher a ${esc(c.brand)}</h2><div class="v2-grid">${items}</div></div></section>`;
-}
-
-
-/** Texto "Sobre" literal do cliente (sobre/história/quem somos: ...). Nunca inventa. */
-export function pickAbout(prompt: string): string | null {
-  const m = prompt.match(/(?:sobre(?:\s+n[oó]s)?|hist[oó]ria|quem\s+somos)\s*[:=]\s*([^\n]{20,600})/i);
-  return m ? cleanLabel(m[1].trim()) || null : null;
-}
-
-/** FAQ literal: linhas "P: ... R: ..." ou "Pergunta? Resposta". */
-export function pickFaq(prompt: string): Array<{ q: string; a: string }> {
-  const out: Array<{ q: string; a: string }> = [];
-  const re = /(?:^|\n)\s*(?:P|Pergunta)\s*[:\-]\s*([^\n]+?\?)\s*(?:\n\s*)?(?:R|Resposta)\s*[:\-]\s*([^\n]+)/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(prompt))) out.push({ q: m[1].trim(), a: m[2].trim() });
-  return out.slice(0, 8);
-}
-
-function about(c: Ctx, text: string | null): string {
-  if (!text) return "";
-  const img = c.images[1] ?? null;
-  const media = img ? `<img src="${esc(img)}" alt="${esc(c.brand)}" loading="lazy">` : "";
-  return `<section id="sobre" class="v2-sec${img ? " v2-split media-right" : ""}" data-section="about"><div class="v2-wrap">${media}<div><h2 style="text-align:left">Sobre a ${esc(c.brand)}</h2><p>${esc(text)}</p></div></div></section>`;
-}
-
-function proof(c: Ctx): string {
-  const t = c.b.testimonials.filter((x) => x.quote && x.author);
-  if (!t.length) return "";
-  const items = t.map((x) => `<figure class="v2-card"><blockquote>“${esc(x.quote)}”</blockquote><figcaption>— ${esc(x.author)}</figcaption></figure>`).join("");
-  return `<section id="depoimentos" class="v2-sec alt" data-section="testimonials"><div class="v2-wrap"><h2>O que dizem nossos clientes</h2><div class="v2-grid">${items}</div></div></section>`;
-}
-
-function faq(items: Array<{ q: string; a: string }>): string {
-  if (!items.length) return "";
-  const rows = items.map((x) => `<details class="v2-card"><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("");
-  return `<section id="faq" class="v2-sec" data-section="faq"><div class="v2-wrap v2-narrow"><h2>Perguntas frequentes</h2>${rows}</div></section>`;
-}
-
-function form(c: Ctx): string {
-  if (!c.wa) return "";
-  return `<form class="v2-form v2-card" data-section="form" onsubmit="event.preventDefault();var f=this;window.open(${JSON.stringify(c.wa)}+'?text='+encodeURIComponent('Olá! Sou '+f.nome.value+' ('+f.tel.value+'). '+f.msg.value),'_blank')"><label>Nome<input name="nome" required autocomplete="name"></label><label>WhatsApp<input name="tel" required inputmode="tel" autocomplete="tel"></label><label>Mensagem<textarea name="msg" rows="3" required></textarea></label><button class="v2-btn" type="submit">Enviar pelo WhatsApp</button></form>`;
-}
-
-function contact(c: Ctx): string {
-
-  const rows: string[] = [];
-  if (c.b.address) rows.push(`<p><strong>Endereço:</strong> ${esc(c.b.address)}</p>`);
-  if (c.b.hoursLines.length) rows.push(`<p><strong>Horários:</strong> ${c.b.hoursLines.map(esc).join(" · ")}</p>`);
-  if (c.b.contacts.email) rows.push(`<p><strong>E-mail:</strong> <a href="mailto:${esc(c.b.contacts.email)}">${esc(c.b.contacts.email)}</a></p>`);
-  if (c.wa) rows.push(`<p><a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a></p>`);
-  const f = form(c);
-  return rows.length ? `<section id="contato" class="v2-sec" data-section="contact"><div class="v2-wrap"><h2>Fale com a ${esc(c.brand)}</h2>${rows.join("")}${f}</div></section>` : "";
-}
-
-const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-ui,sans-serif;color:var(--fg,#16202e);background:var(--bg,#fff);line-height:1.6}
-.v2-wrap{width:min(1180px,100% - 2.5rem);margin-inline:auto}
-.v2-top{background:var(--primary,#0f2a44);color:var(--primary-fg,#fff);font-size:.85rem}.v2-top .v2-wrap{display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;justify-content:flex-end;padding:.5rem 0}.v2-top a{color:inherit;text-decoration:none}
-.v2-head{position:sticky;top:0;z-index:10;background:var(--bg,#fff);box-shadow:0 1px 0 rgba(0,0,0,.08)}.v2-head .v2-wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;flex-wrap:wrap}.v2-logo{font-size:1.25rem;letter-spacing:.02em}.v2-head nav{display:flex;gap:1.25rem;flex-wrap:wrap}.v2-head nav a{color:inherit;text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
-.v2-hero{position:relative;min-height:clamp(420px,70vh,680px);display:grid;place-items:center;text-align:center;color:#fff;background:linear-gradient(135deg,var(--primary,#0f2a44),#000)}
-.v2-hero.has-img{background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),var(--v2-hero) center/cover no-repeat}
-.v2-hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;text-transform:uppercase;margin:0 auto 1rem;max-width:18ch;overflow-wrap:normal;word-break:normal}.v2-hero p{max-width:60ch;margin:0 auto 2rem;font-size:1.1rem;opacity:.92}
-.v2-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}.v2-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 1.6rem;border-radius:6px;background:var(--accent,#c8a24a);color:#111;font-weight:700;text-decoration:none}.v2-btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
-.v2-sec{padding:clamp(3rem,8vw,6rem) 0}.v2-sec.alt{background:var(--muted,#f4f6f9)}.v2-sec h2{font-size:clamp(1.6rem,3.5vw,2.4rem);margin:0 0 2rem;text-align:center}
-.v2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.25rem}.v2-card{min-width:0;background:var(--bg,#fff);border-radius:10px;padding:1.5rem;box-shadow:0 8px 24px rgba(0,0,0,.07)}.v2-card h3{margin:0 0 .5rem;font-size:1.1rem}.v2-price{display:block;margin-top:.75rem;font-size:1.2rem}
-#contato p{text-align:center}.v2-card .v2-btn{margin-top:1rem}.v2-cart{margin-top:2rem;padding:1.5rem;border-radius:10px;background:var(--muted,#f4f6f9)}.v2-cart ul{padding-left:1.2rem}
-.v2-hero.align-left{text-align:left;place-items:center start}.v2-hero.align-left h1,.v2-hero.align-left p{margin-left:0}.v2-hero.align-left .v2-actions{justify-content:flex-start}
-.v2-split{padding:clamp(2rem,6vw,5rem) 0}.v2-split .v2-wrap{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center}.v2-split img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.v2-split h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.1;margin:0 0 1rem}.v2-split .v2-actions{justify-content:flex-start}
-.v2-narrow{max-width:760px}details.v2-card{margin-bottom:.75rem}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}blockquote{margin:0 0 .75rem;font-style:italic}figure{margin:0}
-.v2-form{display:grid;gap:.9rem;max-width:520px;margin:2rem auto 0;text-align:left}.v2-form label{display:grid;gap:.3rem;font-weight:600}.v2-form input,.v2-form textarea{font:inherit;padding:.75rem;border:1px solid rgba(0,0,0,.18);border-radius:6px;min-height:44px}
-.v2-fab{position:fixed;right:1rem;bottom:1rem;z-index:20;background:#25d366;color:#08301a;font-weight:800;padding:.85rem 1.2rem;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}@media(min-width:900px){.v2-fab{display:none}}
-.v2-sec.v2-split{padding:clamp(3rem,8vw,6rem) 0}
-@media(min-width:900px){.v2-split .v2-wrap{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr)}.v2-split.media-right img{order:2}}`;
-
-function themeVars(bp: Blueprint | null): string {
-  if (!bp) return "";
-  const p = bp.palette;
-  return `:root{--bg:${p.bg};--fg:${p.fg};--primary:${p.primary};--accent:${p.accent};--muted:color-mix(in srgb,${p.bg} 92%,${p.fg})}`;
 }
 
 /** Slogan sem aspas: "use o slogan X e tbm cria..." — corta antes da próxima instrução. */
@@ -266,6 +123,33 @@ export function promptBullets(prompt: string): string[] {
 /** Shown instead of a website when a SaaS request cannot be compiled; credits are refunded by the caller. */
 export const SAAS_NOT_BUILT = "Não consegui montar este sistema e não vou entregar um site no lugar. Seus créditos foram estornados. Envie de novo listando cada cadastro no formato Nome (campo, campo, campo).";
 
+/** Every website is persisted by the same compiler; a failed audit never falls back to an older page. */
+function compileWebsite(input: V2Input, b: Briefing, fallbackBrand: string, lead: string, stages: string[]): V2Result {
+  const spec = readFreeSite(input.prompt, true);
+  if (!spec) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
+  const sc = readShowcase(input.prompt);
+  if (sc && !spec.sections.some((s) => s.kind === "rich")) {
+    spec.sections.push({ id: "destaques", title: sc.heading ?? "Destaques", kind: "rich", photo: null, paras: sc.statements, cards: [], show: { items: sc.items, modes: sc.modes } });
+    spec.ctas = spec.ctas.length ? spec.ctas : sc.ctas;
+  }
+  const brand = spec.brand ?? (cleanLabel(input.projectName === "Novo projeto" ? "" : input.projectName) || fallbackBrand);
+  let bp = input.blueprint ?? null;
+  if (!bp && input.referenceImage) {
+    const bytes = typeof input.referenceImage === "string" ? dataUrlToBytes(input.referenceImage) : input.referenceImage;
+    bp = bytes ? analyzeLayoutImage(bytes) : null;
+    stages.push(bp ? "vision" : "vision_skipped");
+  }
+  const explicitMode = /tema\s+(?:claro|escuro)|fundo\s+(?:branco|preto|claro|escuro)|dark\s*mode|light\s*mode/i.test(input.prompt);
+  if (bp && !explicitMode) spec.dark = bp.theme === "dark";
+  if (bp && spec.hero === "auto" && bp.hero.kind === "split") spec.hero = "split";
+  spec.accent = spec.accent ?? pickAccentHex(colorHint(input.prompt)) ?? bp?.palette.accent ?? null;
+  const message = input.prompt.match(/mensagem(?:\s+pronta)?\s*:\s*["“]?([^"”\n]{3,400})/i)?.[1]?.trim() ?? null;
+  const html = renderFreeSite(spec, { brand, lead, design: siteDesign(brand, input.prompt, bp), cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null, message, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
+  if (auditFreeSite(html).length || auditHtmlLeaks(html).length) return { ok: false, reason: "INVALID_SITE", stages };
+  stages.push("site:free", ...(spec.sections.some((s) => s.kind === "rich") ? ["site:showcase"] : []), "gate");
+  return { ok: true, html, stages, repaired: [] };
+}
+
 export function runEngineV2(input: V2Input): V2Result {
   const stages: string[] = [];
   try {
@@ -273,26 +157,10 @@ export function runEngineV2(input: V2Input): V2Result {
     stages.push("briefing");
     const brand0 = cleanLabel(b.businessName) || cleanLabel(input.projectName === "Novo projeto" ? "" : input.projectName);
     const brand = brand0 || cleanLabel(pickHeaderBrand(input.prompt)) || cleanLabel(input.prompt.match(/\b(?:[Aa]pp|[Aa]plicativo)\s+(?:d[aoe]s?\s+)?([A-ZÀ-Ú][^,.;:\n]{2,40})/)?.[1]?.replace(/\s+(?:tema|com|para|que)\b.*$/i, "")) || "Seu Negócio"; // não bloqueia: o chat pergunta e o projeto é refeito com o nome real
-    const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
     const reach = { whatsapp: b.contacts.whatsapp ?? null, email: b.contacts.email ?? null, phone: b.contacts.phone ?? null };
-    // Site livre: as seções escritas pelo dono, na ordem dele, cada uma no formato do próprio conteúdo. Qualquer serviço
-    // do pedido que ficasse de fora, ou falha no portão, devolve o pedido aos caminhos abaixo — nunca perde informação.
-    const fs = readFreeSite(input.prompt);
-    if (fs) {
-      const html = renderFreeSite({ ...fs, accent: fs.accent ?? pickAccentHex(colorHint(input.prompt)) }, { brand, lead, cover: input.images?.find(Boolean) ?? null, userImages: input.userImages ?? [], contact: { ...reach, address: cleanLabel(input.prompt.match(/endere[cç]o\s*:\s*([^\n]{6,160})/i)?.[1]) || ((b.address ?? "").length <= 120 ? b.address ?? null : null), hours: b.hoursLines } });
-      const kept = b.serviceFacts.every((s) => !cleanLabel(s.name) || html.includes(esc(cleanLabel(s.name))));
-      if (kept && !auditFreeSite(html).length && !auditHtmlLeaks(html).length) { stages.push("site:free", ...(fs.sections.some((s) => s.kind === "rich") ? ["site:showcase"] : []), "gate"); return { ok: true, html, stages, repaired: [] }; }
-      stages.push("site:free_skipped");
-    }
-    // Vitrine rica de site: itens declarados em blocos compilam direto do pedido, cada um com a sua foto; falha → fluxo de site abaixo.
-    const sc = readShowcase(input.prompt);
-    if (sc) {
-      const html = renderShowcase(sc, { brand, lead, userImages: input.userImages ?? [], itemImages: input.itemImages ?? {}, contact: reach });
-      if (!auditHtmlLeaks(html).length) { stages.push("site:showcase", "gate"); return { ok: true, html, stages, repaired: [] }; }
-      stages.push("site:showcase_leak");
-    }
+    if (isSiteIntent(input.prompt)) return compileWebsite(input, b, brand, lead, stages);
     // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
     const ar = input.architect;
     // Soberania de SaaS: pedido explícito de SaaS/CRM/sistema de gestão nunca é sequestrado por app pessoal/Camaleão/rotina.
@@ -400,36 +268,8 @@ export function runEngineV2(input: V2Input): V2Result {
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
     }
-    let bp = input.blueprint ?? null;
-    if (!bp && input.referenceImage) {
-      const bytes = typeof input.referenceImage === "string" ? dataUrlToBytes(input.referenceImage) : input.referenceImage;
-      bp = bytes ? analyzeLayoutImage(bytes) : null;
-      stages.push(bp ? "vision" : "vision_skipped");
-    }
-    const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null, images: (input.images ?? []).filter(Boolean), bp };
-    stages.push("sanitize");
-
-    const parts = { about: about(c, pickAbout(input.prompt)), services: (isStore(input.prompt) && store(c)) || services(c), benefits: why(c), proof: proof(c), faq: faq(pickFaq(input.prompt)), contact: contact(c) };
-    const nav: Array<[string, string]> = [["inicio", "Início"]];
-    if (parts.about) nav.push(["sobre", "Sobre"]);
-    if (parts.services) nav.push(["servicos", "Serviços"]);
-    if (parts.benefits) nav.push(["diferenciais", "Diferenciais"]);
-    if (parts.faq) nav.push(["faq", "Dúvidas"]);
-    if (parts.contact) nav.push(["contato", "Contato"]);
-    const body = `${bp && !bp.topbar.present ? "" : topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.about}${parts.services}${parts.benefits}${parts.proof}${parts.faq}${parts.contact}</main>${c.wa ? `<a class="v2-fab" href="${c.wa}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>` : ""}<footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
-    let html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}${themeVars(bp)}</style></head><body>${body}</body></html>`;
-    stages.push("render");
-
-    // PORTÃO BLINDADO — tenta reparar antes de reprovar
-    const rep = repairHtmlV2(html);
-    if (rep.fixes.length) { html = rep.html; stages.push("repair"); }
-    if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
-    if (/href="#"|href=""/.test(html)) return { ok: false, reason: "DEAD_LINK", stages };
-    for (const [id] of nav.slice(1)) if (!html.includes(`id="${id}"`)) return { ok: false, reason: `NAV_${id}`, stages };
-    // Nunca bloqueia: dados faltantes viram pergunta no chat e são integrados depois (só prompt vazio falha).
-    if (!String(input.prompt ?? "").trim()) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
-    stages.push("gate");
-    return { ok: true, html, stages, repaired: rep.fixes };
+    // No application matched: even a brief business request uses the modern website compiler.
+    return compileWebsite(input, b, brand, lead, stages);
   } catch (e) {
     return { ok: false, reason: `CRASH:${(e as Error)?.message ?? "?"}`, stages };
   }

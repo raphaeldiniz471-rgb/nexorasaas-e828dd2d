@@ -1034,7 +1034,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const showcaseSite = (await import("./nexora-engine-v2/site/showcase")).isShowcaseSite(data.message);
     // Site com seções descritas pelo dono: montado direto do pedido, sem leitura de aplicativo nem agenda.
     const freeSite = (await import("./nexora-engine-v2/site/free")).isFreeSite(data.message);
-    const needsImages = !showcaseSite && process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
+    const needsImages = !freeSite && !showcaseSite && process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
@@ -1328,21 +1328,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // ── ESCRITA 100% NATIVA (sem IA externa) ─────────────────────────────
     // O motor determinístico da Nexora recebe prompt + intenção e escreve toda
     // a copy do site. Nenhuma chamada a provedor externo é feita nesse caminho.
-    const nativeCopyOnly = (process.env.NEXORA_SITE_AI ?? "") !== "1";
+    const nativeCopyOnly = freeSite || (process.env.NEXORA_SITE_AI ?? "") !== "1";
     if (nativeCopyOnly) {
       // AUTORIDADE DE ORGANIZAÇÃO: o organizador editorial (hero dividido,
       // alternância texto/imagem, cards com preço, fundos visíveis) é o padrão.
       // O HTML do motor só entra quando o organizador não produz página válida.
-      const editorial = buildSemanticSiteHtml(siteCtx, siteContract);
+      const editorial = freeSite ? "" : buildSemanticSiteHtml(siteCtx, siteContract);
       const editorialReport = editorial ? evaluateProjectHtml(editorial) : null;
-      const candidate = engineRun?.html ?? "";
+      const candidate = freeSite ? "" : engineRun?.html ?? "";
       const report = candidate ? evaluateProjectHtml(candidate) : null;
       const editorialOk = !!editorialReport && editorialReport.score >= 70;
       const useEngine = !editorialOk && !!report && report.score >= 70;
       raw = useEngine ? candidate : editorial;
       // NEXORA ENGINE V2 — adormecido; só assume com NEXORA_ENGINE_V2="1" e portão aprovado.
       const { isEngineV2Active, runEngineV2, appItemNamesV2 } = await import("./nexora-engine-v2");
-      if (isEngineV2Active()) {
+      if (freeSite || isEngineV2Active()) {
         // Foto anexada (só do nosso armazenamento) vira referência visual do layout.
         let referenceImage: Uint8Array | null = null;
         try {
@@ -1389,7 +1389,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const imgBudget = 18_000; // lote paralelo (~12–15s) cabe inteiro; teto global de 22s segue valendo
         await Promise.all([
           (async () => {
-            if (kindV2 === "saas") return;
+            if (freeSite || kindV2 === "saas") return;
             if (sovereignTabs || screensV2) {
               const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 20);
               const chm = await import("./nexora-engine-v2/chameleon");
@@ -1403,6 +1403,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 20 : 12) });
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
+            if (freeSite) {
+              const { shouldGenerateSiteCover } = await import("./nexora-engine-v2/image-policy");
+              if (shouldGenerateSiteCover(data.message, userAssets.length)) visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", modules: [], deadlineMs: imgBudget });
+              return;
+            }
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
             if (kindV2 !== "saas" && (sovereignTabs || screensV2 || modularV2 || bookingV2)) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: null, deadlineMs: imgBudget }); return; }
             if (!kindV2) return;
@@ -1524,7 +1529,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           await refund("Estorno · sistema não pôde ser montado");
           throw new Error((await import("./nexora-engine-v2")).SAAS_NOT_BUILT);
         }
-        else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
+        else if (freeSite) {
+          await refund("Estorno · site não pôde ser montado");
+          throw new Error("Não consegui validar este site e não vou substituir seu pedido por uma página antiga. Seus créditos foram estornados. Revise os textos e contatos e tente novamente.");
+        } else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }
       qualityStatus = "passed";
       qualityMeta = {

@@ -1,16 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { looksLikePromptSentence, extractExplicitBrandName } from "./prompt-segmentation";
-import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
+import { extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
+import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml, resolveSitePalette, applyCanonicalPalette, paletteDirective, relativeLuminance, type SemanticPalette } from "./site-state";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
-import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
-import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
 import { guardCompiledVisualEdit } from "./nexora-engine-v2/saas/visual-edit-guard";
 
@@ -1124,7 +1122,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // O prompt é a fonte de verdade: intenção → direção criativa → arquitetura
     // da experiência → composição. Nicho NÃO é template.
     // Existe UM ÚNICO plano visual por geração; todos os motores derivam dele.
-    const { auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
+    const { auditPromptFidelity } = await import("@/lib/visual-intent");
     const { resolveCanonicalVisualPlan, visualPlanTelemetry, endVisualGeneration, canonicalGenerationId } = await import(
       "@/lib/visual-intent/visual-generation-plan"
     );
@@ -1248,12 +1246,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const journeyServiceLabel = serviceLabelFor(copyNiche, data.message);
     const journeyDir = journeyDirective(journeyPlan, journeyServiceLabel);
     // Motor V1 removido: só o Motor V2 gera projetos.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const engineRun = null as any;
     const engineDirective = "";
     const reqDirective = "";
     const fidelityDirective = "";
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${paletteDirective(sitePalette, paletteResolution.source)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}${stateDirective(siteState)}`;
 
 
     const refund = async (reason: string) => {
@@ -1261,63 +1256,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       await releaseCredits(creditOperationId, reason);
     };
 
-    // Nexora AI Gateway — infra própria (OpenAI/Claude), zero dependência do Lovable.
-    const { aiGateway } = await import("@/lib/ai/gateway.server");
-    const taskType =
-      intent === "premium" || intent === "full"
-        ? "complex"
-        : intent === "big" || intent === "medium"
-          ? "medium"
-          : "simple";
-
     let raw = "";
     let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
     let saasDefer: { prompt: string; cover: string | null } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
 
-    // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
-    const siteCtx: SiteContext = {
-      brand: copyBrand,
-      brandLocked: stateBrand.locked,
-      niche: copyNiche,
-      businessType: detectNicheLocal(data.message),
-      copy: copyStrategy,
-      // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
-      sectionCopy: engineRun?.copy.sectionCopy,
-      // CONTEÚDO NATIVO: itens de cada seção escritos a partir do pedido.
-      sectionItems: undefined,
-
-
-      journeyRoles: journeyPlan.roles,
-      contacts: journeyPlan.contacts,
-      serviceLabel: journeyServiceLabel,
-      pageType: "home",
-      images: availableImages ?? [],
-
-      // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
-      palette:
-        {
-          bg: projectTokens.color.background,
-          surface: projectTokens.color.surface,
-          text: projectTokens.color.foreground,
-          muted: projectTokens.color.muted,
-          accent: projectTokens.color.accent,
-          accent2: projectTokens.color.accent2,
-        },
-      // A fonte vem da DIREÇÃO VISUAL (Creative Director → Design Tokens).
-      font: projectTokens.typography.displayFamily,
-      tokens: projectTokens,
-      // Estrutura soberana: seções derivadas do plano canônico (não do contrato universal).
-      plannedSections: Array.from(new Set([
-        ...visualPlan.architecture.sections.map((sec) => sec.kind),
-      ])),
-      userTestimonials: extractLockedTestimonials(data.message),
-    };
     // CONTRATO DINÂMICO: a autoridade estrutural é o plano canônico da geração
     // (arquitetura derivada da intenção), nunca uma lista fixa de seções.
     // A lista legada só entra quando o plano não produziu arquitetura suficiente.
-    const plannedKinds = (siteCtx.plannedSections ?? []).filter(Boolean);
+    const plannedKinds = Array.from(new Set(visualPlan.architecture.sections.map((sec) => sec.kind))).filter(Boolean);
     const siteContract =
       plannedKinds.length >= 5
         ? contractForPage(
@@ -1325,24 +1273,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             { pageType: "home", sections: plannedKinds, purpose: String(visualPlan.interpretation.goalIntent || "Página inicial") },
           )
         : contractForPage({ slug: "home" });
-    // ── ESCRITA 100% NATIVA (sem IA externa) ─────────────────────────────
-    // O motor determinístico da Nexora recebe prompt + intenção e escreve toda
-    // a copy do site. Nenhuma chamada a provedor externo é feita nesse caminho.
-    const nativeCopyOnly = freeSite || (process.env.NEXORA_SITE_AI ?? "") !== "1";
-    if (nativeCopyOnly) {
-      // AUTORIDADE DE ORGANIZAÇÃO: o organizador editorial (hero dividido,
-      // alternância texto/imagem, cards com preço, fundos visíveis) é o padrão.
-      // O HTML do motor só entra quando o organizador não produz página válida.
-      const editorial = freeSite ? "" : buildSemanticSiteHtml(siteCtx, siteContract);
-      const editorialReport = editorial ? evaluateProjectHtml(editorial) : null;
-      const candidate = freeSite ? "" : engineRun?.html ?? "";
-      const report = candidate ? evaluateProjectHtml(candidate) : null;
-      const editorialOk = !!editorialReport && editorialReport.score >= 70;
-      const useEngine = !editorialOk && !!report && report.score >= 70;
-      raw = useEngine ? candidate : editorial;
-      // NEXORA ENGINE V2 — adormecido; só assume com NEXORA_ENGINE_V2="1" e portão aprovado.
-      const { isEngineV2Active, runEngineV2, appItemNamesV2 } = await import("./nexora-engine-v2");
-      if (freeSite || isEngineV2Active()) {
+    // MOTOR ÚNICO: toda criação passa pelo Motor V2; reprovação estorna, nunca entrega página antiga.
+    {
+      const { runEngineV2, appItemNamesV2 } = await import("./nexora-engine-v2");
+      {
         // Foto anexada (só do nosso armazenamento) vira referência visual do layout.
         let referenceImage: Uint8Array | null = null;
         try {
@@ -1532,148 +1466,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         else if (freeSite) {
           await refund("Estorno · site não pôde ser montado");
           throw new Error("Não consegui validar este site e não vou substituir seu pedido por uma página antiga. Seus créditos foram estornados. Revise os textos e contatos e tente novamente.");
-        } else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
-      }
-      qualityStatus = "passed";
-      qualityMeta = {
-        score: useEngine ? report?.score : editorialReport?.score,
-        attempts: 1,
-        durationMs: 0,
-        reason: useEngine ? "native_engine" : "native_editorial",
-      };
-      console.log("[ai-builder][native-copy]", {
-        projectId: data.projectId,
-        reason: qualityMeta.reason,
-        score: report?.score ?? null,
-        sections: engineRun?.composition.pages[0]?.sections.length ?? null,
-      });
-    }
-    if (!nativeCopyOnly) try {
-
-      const gate = await runWithQualityGate<string>({
-        flow: "projects",
-        userId,
-        projectId: data.projectId,
-        minScore: 70,
-        maxAttempts: 2,
-        meta: { intent, taskType },
-        semantic: {
-          brain: "project-creator",
-          objective: data.message ?? "",
-          serialize: (t) => {
-            const s = String(t ?? "");
-            // Amostra: primeiro texto visível + comprimento para o brain avaliar clareza/profundidade.
-            const stripped = s.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-            return `htmlLen=${s.length}\ntextSample="""${stripped.slice(0, 3000)}"""`;
-          },
-        },
-        generate: async (attempt, previous) => {
-          const semDir = previous?.semantic ? "\n\n" + buildSemanticRetryDirective(previous.semantic) : "";
-          const reinforcement = previous
-            ? `\n\nGERAÇÃO ANTERIOR REPROVADA (score ${previous.report.score}). Corrija: ${previous.report.issues.map((i) => i.message).join("; ")}. Refaça mantendo briefing e dados do usuário.${semDir}`
-            : "";
-          const result = await aiGateway.generate({
-            userId,
-            taskType,
-            ruleCategory: "brain:projects",
-            brainName: "project_creator",
-            flow: "project_generation",
-            projectId: data.projectId,
-            useMemory: true,
-            costCredits: attempt === 1 ? cost : 0,
-            request: {
-              messages: [
-                { role: "system", content: SYSTEM_PROMPT },
-                { role: "user", content: strictUserPrompt + reinforcement },
-              ],
-            },
-          });
-          console.log("[ai-builder][ai] ok", {
-            provider: result.provider,
-            model: result.model,
-            attempts: result.attempts,
-            latencyMs: result.latencyMs,
-          });
-          return result.text ?? "";
-        },
-        evaluate: (text) => {
-          const { html } = extractHtml(text);
-          // Técnico + FIDELIDADE AO PROMPT: se a entrega trair a intenção lida,
-          // o gate reprova e a geração é refeita automaticamente.
-          return mergeReports(evaluateProjectHtml(html || ""), auditPromptFidelity(html || "", visualPlan));
-        },
-
-      });
-      raw = gate.output;
-      qualityStatus = "passed";
-      qualityMeta = { score: gate.report.score, attempts: gate.attempts, durationMs: gate.durationMs };
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (error instanceof QualityGateFailure) {
-        // Quality Gate reprovou após maxAttempts.
-        // NÃO destruímos a geração: tentamos AUTO-REPAIR estrutural da melhor
-        // tentativa (mantendo conteúdo real do briefing) e só reconstruímos por
-        // completo quando não há HTML aproveitável.
-        const salvage = extractHtml(String(error.lastOutput ?? "")).html;
-        if (salvage && analyzeSiteHtml(salvage).sectionCount >= 3) {
-          const actual = analyzeSiteHtml(salvage);
-          raw = repairSiteStructure(salvage, siteCtx, siteContract, actual.kinds).html;
         } else {
-          raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
+          console.warn("[ai-builder][v2] reprovado — estornado, sem página antiga", v2.reason);
+          await refund("Estorno · projeto não pôde ser montado");
+          throw new Error("Não consegui montar este projeto com o seu pedido e não vou entregar uma página antiga no lugar. Seus créditos foram estornados. Revise o pedido e tente novamente.");
         }
-        qualityStatus = "fallback";
-        qualityMeta = {
-          score: error.report.score,
-          attempts: error.attempts,
-          issues: error.report.issues,
-          durationMs: error.durationMs,
-          reason: "quality_gate_failed",
-        };
-        // Log específico do fallback (o log de reprovação já foi gravado pelo gate).
-        try {
-          await supabaseAdmin.from("nexora_quality_logs").insert({
-            user_id: userId,
-            flow: "projects",
-            project_id: data.projectId,
-            score: error.report.score,
-            passed: false,
-            attempts: error.attempts,
-            duration_ms: error.durationMs,
-            issues: error.report.issues as never,
-            quality_status: "fallback",
-            meta: { intent, taskType, qualityStatus: "fallback" } as never,
-          });
-        } catch (e) {
-          console.warn("[ai-builder][fallback][log] falhou", (e as Error)?.message);
-        }
-        console.warn("[ai-builder][fallback-local] Quality Gate reprovou; usando builder local", {
-          userId,
-          projectId: data.projectId,
-          score: error.report.score,
-          attempts: error.attempts,
-        });
-      } else {
-        console.error("[ai-builder][ai] failed", msg);
-        if (/RATE_LIMIT/i.test(msg)) {
-          await refund("Estorno · limite temporário da IA Nexora");
-          throw new Error("Limite de IA atingido, tente em instantes.");
-        }
-        raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
-        qualityStatus = "fallback";
-        qualityMeta = { reason: "provider_error", durationMs: 0 };
-        console.warn(
-          "[ai-builder][fallback-local] provedores próprios indisponíveis; versão local gerada",
-          {
-            userId,
-            projectId: data.projectId,
-            intent,
-            providerError: msg.slice(0, 220),
-          },
-        );
       }
+      qualityStatus = "passed";
+      qualityMeta = { attempts: 1, durationMs: 0, reason: "native_engine" };
     }
-
-
     const { html, rest } = extractHtml(raw);
     if (!html) {
       await refund("Estorno · resposta da IA sem site válido");
@@ -1705,18 +1506,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .eq("id", userId)
         .maybeSingle();
       // V2: entrega pura — sem fotos de nicho, paleta travada ou depoimentos injetados da V1.
-      const repairedHtml = v2Html ? v2Html : applyUserAssetsToHtml(replaceGenericBrandText(applyProductLinkToCtas(
-        enforceLockedPaletteHtml(
-          injectBriefingTestimonials(
-            repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message),
-            data.message,
-            projectTokens,
-          ),
-          projectTokens,
-          sitePalette,
-        ),
-        data.message,
-      ), siteCtx.brand), data.message, userAssets);
+      const repairedHtml = v2Html ?? html;
 
       // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
       // A estrutura real é medida no HTML, não declarada pela IA.
@@ -1740,12 +1530,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       let structuredHtml = repairedHtml;
       let repairedRoles: string[] = [];
       let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(v2Html ? "" : structuredHtml));
-      if (!v2Html && !compliance.ok) {
-        const fix = repairSiteStructure(structuredHtml, siteCtx, siteContract, analyzeSiteHtml(structuredHtml).kinds);
-        structuredHtml = fix.html;
-        repairedRoles = fix.repaired;
-        compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
-      }
       // VALIDAÇÃO FINAL DE IDENTIDADE (regra 34): header, hero, footer e SEO
       // precisam usar exatamente o mesmo nome informado pelo usuário.
       structuredHtml = enforceBrandConsistency(structuredHtml, copyBrand);

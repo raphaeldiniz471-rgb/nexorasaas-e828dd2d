@@ -19,7 +19,7 @@ export function channel(c: ShowcaseContact | null | undefined, text: string): st
   return tel ? `tel:+${tel}` : null;
 }
 
-export const link = (href: string, label: string, cls = "", msg = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${msg ? ` data-msg="${esc(msg)}"` : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ""}>${esc(label)}</a>`;
+export const link = (href: string, label: string, cls = "", msg = "") => `<a class="nx-sc-btn${cls}" href="${esc(href)}"${msg ? ` data-msg="${esc(msg)}"` : ""}${/^https?:/.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(label)}</a>`;
 
 function price(p: ShowcasePrice): string {
   return `<div class="nx-sc-price" data-mode="${p.kind}" data-value="${p.value}" data-text="${esc(`${p.text}${p.period ? ` / ${p.period}` : ""}`)}"><span>${esc(MODE[p.kind] ?? p.label)}</span><strong>${esc(p.text)}${p.period ? `<small> / ${esc(p.period)}</small>` : ""}</strong></div>`;

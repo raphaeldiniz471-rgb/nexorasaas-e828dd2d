@@ -56,11 +56,11 @@ function contactOf(title: string, spec: FreeSpec, o: FreeRender, brand: string, 
   if (c?.hours?.length) rows.push(`<div><dt>Horários</dt><dd>${c.hours.map(esc).join("<br>")}</dd></div>`);
   if (c?.email) rows.push(`<div><dt>E-mail</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd></div>`);
   if (tel && tel !== wa) rows.push(`<div><dt>Telefone</dt><dd><a href="tel:+${tel}">${esc(prettyPhone(tel))}</a></dd></div>`);
-  if (wa) rows.push(`<div><dt>WhatsApp</dt><dd><a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(prettyPhone(wa))}</a></dd></div>`);
+  if (wa) rows.push(`<div><dt>WhatsApp</dt><dd><a href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer">${esc(prettyPhone(wa))}</a></dd></div>`);
   const labels = spec.ctas.length ? spec.ctas : [ctaLabel(spec, c)].filter((x): x is string => !!x);
   const acts = labels.map((l, k) => { const h = channel(c, c?.message || `${l} — ${brand}`); return h ? link(h, l, k ? " ghost" : "") : ""; }).join("");
   if (!rows.length && !acts) return "";
-  const form = wa ? `<form class="nx-fs-form" data-section="form" action="https://wa.me/${wa}" method="get" target="_blank" rel="noopener"><label>Mensagem<textarea name="text" rows="3" required>${esc(c?.message ?? "")}</textarea></label><button class="nx-sc-btn" type="submit">Enviar pelo WhatsApp</button></form>` : "";
+  const form = wa ? `<form class="nx-fs-form" data-section="form" action="https://wa.me/${wa}" method="get" target="_blank" rel="noopener noreferrer"><label>Mensagem<textarea name="text" rows="3" required>${esc(c?.message ?? "")}</textarea></label><button class="nx-sc-btn" type="submit">Enviar pelo WhatsApp</button></form>` : "";
   return `<section id="contato" class="nx-fs is-contact${alt ? " alt" : ""}" data-section="contact" data-spy><div class="nx-sc-wrap"><div class="nx-fs-intro" data-reveal><h2>${esc(title)}</h2></div>${rows.length ? `<dl class="nx-fs-rows" data-reveal>${rows.join("")}</dl>` : ""}${acts ? `<div class="nx-sc-actions" data-reveal>${acts}</div>` : ""}${form}</div></section>`;
 }
 
@@ -95,7 +95,7 @@ export function renderFreeSite(spec: FreeSpec, o: FreeRender): string {
     : `<section class="nx-sc-hero${cover ? " has-img" : " is-center"}" data-section="hero">${cover ? `<img class="nx-sc-cover" src="${esc(cover)}" alt="" fetchpriority="high" decoding="async" width="1920" height="1080">` : ""}<div class="nx-sc-wrap">${copy}</div></section>`;
   const nav = done.slice(0, 7).map((d) => `<a href="#${esc(d.id)}">${esc(d.title)}</a>`).join("");
   const head = `<header class="nx-sc-head" data-section="header"><div class="nx-sc-wrap"><strong class="nx-sc-logo">${esc(brand)}</strong><nav aria-label="Principal">${nav}</nav></div></header>`;
-  const desc = (lead || done.map((d) => d.title).join(" · ")).slice(0, 160);
+  const desc = (lead || done.map((d) => d.title).join(" · ") || brand).slice(0, 160);
   return `<!doctype html><html lang="pt-BR" data-app="site"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(desc)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">${cover ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:card" content="summary_large_image">` : ""}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${designFonts(design)}&display=swap"><style id="nx-showcase-css">${SHOWCASE_CSS}${SHOWCASE_FINISH_CSS}${FREE_CSS}${spec.motion ? SHOWCASE_MOTION_CSS + FREE_MOTION_CSS : ""}${designCss(design)}</style></head><body class="nx-sc${spec.dark ? " is-dark" : ""}" data-nx-site="free"${spec.motion ? "" : ' data-motion="off"'}${accentOf(spec.accent) ? ` style="${accentOf(spec.accent)}"` : ""}>${head}<main id="inicio">${hero}${done.map((d) => d.html).join("")}</main><footer class="nx-sc-foot"><div class="nx-sc-wrap">© ${esc(brand)}</div></footer>${siteData({ brand, site: spec, o })}<script id="nx-showcase-js">${SHOWCASE_RUNTIME}</script></body></html>`;
 }
 

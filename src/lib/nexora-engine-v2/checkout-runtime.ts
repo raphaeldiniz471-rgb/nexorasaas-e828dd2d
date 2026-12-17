@@ -32,8 +32,8 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
 if(ev.target===SH)return close();var k=ev.target.closest&&ev.target.closest('[data-ck]');if(!k||!cur)return;var c=k.dataset.ck;
 if(c==='x')return close();if(c==='+'||c==='-'){var C2=ld(KC),x=C2[+k.dataset.ix];if(x){x.q+=c==='+'?1:-1;if(x.q<1)C2.splice(+k.dataset.ix,1)}sv(KC,C2);bar();return C2.length?open('order',C2):close()}
 if(c==='pix')return pix();if(c==='copy'){var ta=PN.querySelector('.nx-cd');try{navigator.clipboard.writeText(ta.value)}catch(_){ta.select();document.execCommand('copy')}return toast('Código Pix copiado')}
-if(c==='sent'){window.open('https://wa.me/'+W+'?text='+encodeURIComponent(msg(cur.o)+'\\nPagamento via Pix enviado.'),'_blank');return close()}
-if(c==='wa'){var o=rec('enviado');window.open('https://wa.me/'+W+'?text='+encodeURIComponent(msg(o)),'_blank');toast('Pedido '+o.id+' enviado');return close()}
+if(c==='sent'){window.open('https://wa.me/'+W+'?text='+encodeURIComponent(msg(cur.o)+'\\nPagamento via Pix enviado.'),'_blank','noopener,noreferrer');return close()}
+if(c==='wa'){var o=rec('enviado');window.open('https://wa.me/'+W+'?text='+encodeURIComponent(msg(o)),'_blank','noopener,noreferrer');toast('Pedido '+o.id+' enviado');return close()}
 if(c==='save'){var o2=rec('pendente');toast('Pedido '+o2.id+' registrado');return close()}});
 BAR.onclick=function(){var C=ld(KC);if(C.length)open('order',C)};bar()})();`;
   return `${css}${html}<script>${qrJs}\n${pixJs}</script><script>${run}</script>`;

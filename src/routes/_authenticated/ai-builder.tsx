@@ -106,6 +106,7 @@ import { generateAndPersistSystem } from "@/lib/system-spec.functions";
 import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
+import { editLane } from "@/lib/nexora-engine-v2/editor/route";
 import { editSiteByChat } from "@/lib/site-chat-edit.functions";
 import { editAppV2ByChat, submitIntegrationCardV2 } from "@/lib/nexora-engine-v2/editor/editor-v2.functions";
 import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
@@ -1120,7 +1121,8 @@ export function BuilderPage() {
     // Roteador universal: sem build de código, o pedido segue para o editor
     // de app/site pelo HTML — nunca trava em "gere o código antes".
     let codeFallthrough = false;
-    if (activeId && isApplicationProject && versionsCount > 0 && !/nx-data|nx-cham/.test(html ?? "")) {
+    const editDoc = { html, versions: versionsCount, application: isApplicationProject, active: !!activeId };
+    if (activeId && editLane(editDoc) === "code") {
       setSending(true);
       setInput("");
       startLiveTurn(t);
@@ -1151,7 +1153,7 @@ export function BuilderPage() {
     // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
     // grava nova versão e pede republicação para o link público atualizar.
     // MOTOR DE EDIÇÃO V2 — apps/lojas do Motor V2 (#nx-data) editados pelo estado.
-    if (activeId && versionsCount > 0 && /nx-data|nx-cham/.test(html ?? "")) {
+    if (activeId && editLane(editDoc) === "state") {
       setSending(true);
       setInput("");
       startLiveTurn(t);
@@ -1197,7 +1199,7 @@ export function BuilderPage() {
     // Roteador único: qualquer projeto com HTML já gerado (com ou sem spec)
     // é editado cirurgicamente pelo HTML; o orquestrador de componentes fica
     // só para projetos sem HTML — evita "sem alterações executáveis".
-    if (activeId && versionsCount > 0 && (html ?? "").trim().length > 0 && !/nx-data|nx-cham/.test(html ?? "")) {
+    if (activeId && editLane({ ...editDoc, skipCode: codeFallthrough }) === "html") {
       setSending(true);
       setInput("");
       startLiveTurn(t);

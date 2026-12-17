@@ -1,4 +1,5 @@
 import { editChameleon } from "../chameleon";
+import { isV2Doc } from "./route";
 /**
  * MOTOR DE EDIÇÃO V2 (puro) — edita apps/lojas do Motor de Criação V2 pelo
  * estado serializado em `#nx-data`, sem tocar no gerador (`apps.ts`).
@@ -37,9 +38,7 @@ const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const unq = (s: string) => s.trim().replace(/^["“'«]+|["”'».!]+$/g, "").trim();
 
-export function isV2App(html: string): boolean {
-  return DATA_RE.test(html) || html.includes('id="nx-cham"');
-}
+export const isV2App = isV2Doc;
 
 export function readData(html: string): V2Data | null {
   const m = html.match(DATA_RE);

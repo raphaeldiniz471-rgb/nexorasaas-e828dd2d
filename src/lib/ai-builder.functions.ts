@@ -1027,11 +1027,12 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .join("\n")}\nUse estas imagens nos elementos <img> (hero, galeria, destaques) antes de qualquer outra. Nunca as substitua por fotos de banco.`;
     }
     // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
-    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" &&
-      !!(await import("./nexora-engine-v2/apps")).detectAppKind(data.message);
-    const showcaseSite = (await import("./nexora-engine-v2/site/showcase")).isShowcaseSite(data.message);
+    // Leitura única do pedido: tipo, site, abas, agenda e telas saem do mesmo veredito usado pelo motor.
+    const intent = (await import("./nexora-engine-v2/universal-intent")).readIntent(data.message);
+    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" && !!intent.kind;
+    const showcaseSite = intent.showcaseSite;
     // Site com seções descritas pelo dono: montado direto do pedido, sem leitura de aplicativo nem agenda.
-    const freeSite = (await import("./nexora-engine-v2/site/free")).isFreeSite(data.message);
+    const freeSite = intent.freeSite;
     const needsImages = !freeSite && !showcaseSite && process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
@@ -1298,8 +1299,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
         const tRead = Date.now(); // orçamento total: leitura + fotos sempre abaixo dos 30s da borda
         // PARALELO REAL: leitura/Arquiteto e fotos partem juntos no segundo zero, todos com o prompt original.
-        const { detectAppKind } = await import("./nexora-engine-v2/apps");
-        const kindV2 = detectAppKind(data.message);
+        const kindV2 = intent.kind;
         const readP = (async () => { if (kindV2 === "saas" || showcaseSite || freeSite) return; try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
@@ -1310,16 +1310,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           ]);
           console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); } })();
-        const aiKind: unknown = undefined; // IA chega em paralelo; tipo final vem da leitura abaixo
-        const sovereignTabs = !showcaseSite && !freeSite && (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
-        const modularV2 = !sovereignTabs && (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
+        const sovereignTabs = intent.tabs;
+        const modularV2 = intent.modular;
         // Abas declaradas mandam; senão a IA decide; regex só se a IA falhou.
-        let bookingV2 = showcaseSite || freeSite || sovereignTabs ? false : typeof aiKind === "string" && aiKind ? aiKind === "booking" : (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
+        let bookingV2 = intent.booking;
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
-        const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
+        const screensV2 = intent.screens;
         const imgBudget = 18_000; // lote paralelo (~12–15s) cabe inteiro; teto global de 22s segue valendo
         await Promise.all([
           (async () => {

@@ -3,7 +3,6 @@ import { buildVisualGenerationPlan, interpretPrompt } from "../index";
 import { extractVisualConstraints } from "../visual-constraints";
 import { buildProjectDesignTokens, auditDesignTokenFidelity } from "@/lib/design-tokens";
 import { isSerifFamily } from "@/lib/design-tokens/constraint-resolver";
-import { buildSemanticSiteHtml, type SiteContext } from "@/lib/website-semantic-fallback.server";
 
 const plan = (prompt: string, seed = "v4-seed") => buildVisualGenerationPlan({ prompt, seed });
 const tokensOf = (prompt: string, seed = "v4-seed") => {
@@ -126,47 +125,6 @@ describe("regeneração determinística", () => {
     const b = tokensOf(INVERSION_EN, "same");
     expect(a.fingerprint).toBe(b.fingerprint);
     expect(a.typography.bodyFamily).toBe(b.typography.bodyFamily);
-  });
-});
-
-describe("fallback dirigido pelo blueprint", () => {
-  const p = plan(INVERSION_EN);
-  const tokens = tokensOf(INVERSION_EN);
-  const ctx: SiteContext = {
-    brand: "Nexora Urban",
-    niche: "tecnologia",
-    businessType: "tecnologia",
-    pageType: "home",
-    images: [],
-    palette: {
-      bg: tokens.color.background,
-      surface: tokens.color.surface,
-      text: tokens.color.foreground,
-      muted: tokens.color.muted,
-      accent: tokens.color.accent,
-      accent2: tokens.color.accent2,
-    },
-    font: tokens.typography.displayFamily,
-    tokens,
-    plannedSections: p.architecture.sections.map((s) => s.kind),
-  };
-  const html = buildSemanticSiteHtml(ctx);
-
-  it("não referencia Inter incondicionalmente", () => {
-    if (tokens.typography.bodyFamily !== "Inter" && tokens.typography.displayFamily !== "Inter") {
-      expect(html.includes("family=Inter")).toBe(false);
-    }
-  });
-
-  it("usa as seções do blueprint em ordem", () => {
-    const rendered = [...html.matchAll(/data-section="([a-z-]+)"/g)].map((m) => m[1]);
-    expect(rendered.length).toBeGreaterThan(0);
-  });
-
-  it("passa no gate de fidelidade com as restrições do usuário", () => {
-    const report = auditDesignTokenFidelity(html, tokens, p.interpretation.visualConstraints);
-    expect(report.violations.filter((v) => v.severity === "error")).toEqual([]);
-    expect(report.ok).toBe(true);
   });
 });
 

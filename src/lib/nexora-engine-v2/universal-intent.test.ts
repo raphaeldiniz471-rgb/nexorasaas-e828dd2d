@@ -37,6 +37,13 @@ describe("leitor único de intenção", () => {
     expect(readIntent(PROMPTS[4] ?? "").lane).toBe("saas");
     expect(readIntent(PROMPTS[5] ?? "").lane).toBe("saas");
   });
+  it("aplicativo que cita CRM ou assinatura é decidido pelo contexto inteiro", () => {
+    expect(readIntent("Crie um app de CRM para minha equipe de vendas com assinatura mensal").lane).toBe("saas");
+    expect(readIntent("Crie um aplicativo de CRM com funil de leads e permissões por vendedor").lane).toBe("saas");
+    const own = readIntent("Crie um aplicativo de CRM pessoal para usar no celular, com notificações dos meus contatos");
+    expect(own.kind).toBeNull(); expect(own.lane).not.toBe("saas");
+    expect(readIntent("Crie um aplicativo de hábitos pessoal para o celular com assinatura mensal premium").lane).not.toBe("saas");
+  });
   it("site que cita sistema de gestão continua site, sem abas nem agenda de aplicativo", () => {
     const i = readIntent(PROMPTS[6] ?? "");
     expect(i.lane).toBe("site"); expect(i.tabs).toBe(false); expect(i.booking).toBe(false); expect(i.screens).toBe(false);

@@ -19,3 +19,12 @@ export function judgeIntent(p: string): JudgedKind {
   if (isRoutineAsk(p)) return "routine";
   return null;
 }
+
+/** "Aplicativo" que cita CRM/assinatura: o pedido inteiro decide. Sinais de operação de empresa (equipe, funil, permissões, cadastros declarados) pesam para sistema; sinais de uso próprio no celular pesam para aplicativo. Empate fica com sistema só quando CRM é citado. */
+const SAAS_CTX = /\b(crm|equipes?|empresas?|funcion[aá]rios?|vendedores|colaboradores|multi-?(?:empresas?|usu[aá]rios?|tenant)|assinantes|sistema\s+de\s+gest[aã]o|plataforma|painel\s+administrativo|funil|pipeline|leads?|permiss[oõ]es|n[ií]veis\s+de\s+acesso)\b/gi;
+const APP_CTX = /\b(celular|smartphone|mobile|pwa|pessoal|pessoais|para\s+mim|uso\s+pr[oó]prio|minha\s+rotina|meu\s+dia|abas?|notifica[cç][oõ]es|offline|h[aá]bitos?)\b/gi;
+const signals = (p: string, re: RegExp): number => new Set([...p.matchAll(re)].map((m) => (m[0] ?? "").toLowerCase())).size;
+export function appOrSystem(p: string): "app" | "system" {
+  const declared = (p.match(/[A-Za-zÀ-ú][\wÀ-ú ]{2,40}\s*\([^()\n]*,[^()\n]*\)/g) ?? []).length >= 2 ? 2 : 0;
+  return signals(p, APP_CTX) > signals(p, SAAS_CTX) + declared ? "app" : "system";
+}

@@ -1028,11 +1028,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
     }
     // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
     // Leitura única do pedido: tipo, site, abas, agenda e telas saem do mesmo veredito usado pelo motor.
-    const intent = (await import("./nexora-engine-v2/universal-intent")).readIntent(data.message);
-    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" && !!intent.kind;
-    const showcaseSite = intent.showcaseSite;
+    const reading = (await import("./nexora-engine-v2/universal-intent")).readIntent(data.message);
+    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" && !!reading.kind;
+    const showcaseSite = reading.showcaseSite;
     // Site com seções descritas pelo dono: montado direto do pedido, sem leitura de aplicativo nem agenda.
-    const freeSite = intent.freeSite;
+    const freeSite = reading.freeSite;
     const needsImages = !freeSite && !showcaseSite && process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
@@ -1299,7 +1299,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
         const tRead = Date.now(); // orçamento total: leitura + fotos sempre abaixo dos 30s da borda
         // PARALELO REAL: leitura/Arquiteto e fotos partem juntos no segundo zero, todos com o prompt original.
-        const kindV2 = intent.kind;
+        const kindV2 = reading.kind;
         const readP = (async () => { if (kindV2 === "saas" || showcaseSite || freeSite) return; try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
@@ -1310,15 +1310,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           ]);
           console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); } })();
-        const sovereignTabs = intent.tabs;
-        const modularV2 = intent.modular;
+        const sovereignTabs = reading.tabs;
+        const modularV2 = reading.modular;
         // Abas declaradas mandam; senão a IA decide; regex só se a IA falhou.
-        let bookingV2 = intent.booking;
+        let bookingV2 = reading.booking;
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
-        const screensV2 = intent.screens;
+        const screensV2 = reading.screens;
         const imgBudget = 18_000; // lote paralelo (~12–15s) cabe inteiro; teto global de 22s segue valendo
         await Promise.all([
           (async () => {

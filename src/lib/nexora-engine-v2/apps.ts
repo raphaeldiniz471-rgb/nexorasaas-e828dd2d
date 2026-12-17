@@ -1,6 +1,6 @@
 import { isShowcaseSite } from "./site/showcase";
 import { isFreeSite } from "./site/free";
-import { isMediaIntent, isDeliveryIntent } from "./intent-judge";
+import { isMediaIntent, isDeliveryIntent, appOrSystem } from "./intent-judge";
 import { onboardingScript } from "./onboarding";
 import { wantsLightTheme } from "./intent";
 import type { Requirements } from "./structure";
@@ -39,6 +39,8 @@ export function detectAppKind(prompt: string): AppKind | null {
   if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && isDeliveryIntent(prompt)) return "store";
   // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
   if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(pm)) return null;
+  // Com CRM/assinatura citados, o contexto inteiro do pedido decide entre aplicativo e sistema.
+  if (isApp && appOrSystem(prompt) === "app") return null;
   // Só pedido explícito de plataforma vira SaaS; "painel", "dashboard" ou "assinatura" soltos não decidem o tipo.
   if (/\b(saas|sistema\s+de\s+gest[aã]o|crm|plataforma\s+(?:web\s+)?de\s+gest[aã]o)\b/.test(p)) return "saas";
   return null;

@@ -59,7 +59,8 @@ describe.each(CASES)("qualidade global — %s", (_name, prompt) => {
     expect(tags(html, /\beval\(|new Function\(|document\.write\(/g)).toEqual([]);
   });
   it("acessibilidade: toda imagem declara texto alternativo", () => {
-    for (const t of tags(html, /<img\b[^>]*>/g)) expect(t).toMatch(/\salt=/);
+    // Só a marcação da página: o texto dentro dos scripts é código, não imagem.
+    for (const t of tags(html.replace(/<script\b[\s\S]*?<\/script>/g, ""), /<img\b[^>]*>/g)) expect(t).toMatch(/\salt=/);
   });
 });
 

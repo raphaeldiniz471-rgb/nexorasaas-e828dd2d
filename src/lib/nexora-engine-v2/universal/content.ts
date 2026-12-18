@@ -8,6 +8,8 @@ const item = z.object({ id: key, title: text, description: text.optional(), pric
 const section = z.object({ id: key, title: text, paragraphs: z.array(text).max(40).default([]), faq: z.array(z.object({ question: text, answer: text }).strict()).max(40).default([]) }).strict();
 export const publicContentSchema = z.object({
   title: text.optional(), description: text.optional(), whatsappMessage: text.optional(),
+  /** Public receiving key shown to payers; never a provider secret. */
+  pixKey: z.string().regex(/^[A-Za-z0-9@.+_-]{3,77}$/).optional(),
   sections: z.array(section).max(80).default([]),
   catalog: z.array(item).max(200).default([]), services: z.array(item).max(200).default([]),
   tasks: z.array(z.object({ id: key, title: text }).strict()).max(200).default([]),

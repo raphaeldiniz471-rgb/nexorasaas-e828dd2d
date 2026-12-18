@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { runEngineV2 } from "./index";
+import { buildUniversalIR } from "./ir/builder";
+import { compileUniversalProject } from "./universal-compiler";
 import { preparePublishedHtml } from "../published-site";
 
 // Bloco 4: o que todo projeto gerado precisa cumprir, seja qual for a faixa que o monta.
@@ -76,4 +78,30 @@ describe.each(HOSTILE)("pedido hostil não vira código na página — %s", (_na
     expect(html).not.toContain("<script>window.__xss=1</script>");
     expect(html).not.toMatch(/window\.__xss=1<\/script>\s*"/);
   });
+});
+
+
+describe("qualidade global — compilador universal isolado", () => {
+  const ir = buildUniversalIR({ prompt: "Crie um site institucional para Aurora. WhatsApp: 21997002538" });
+  const result = compileUniversalProject({ ir, content: { title: `Aurora${X}`, description: "Apresentação institucional", whatsappMessage: `Olá ${X}` } });
+  if (!result.ok) throw new Error(result.issues.join("; "));
+  for (const screen of result.project.screens) {
+    it(`${screen.id}: metadados preenchidos e publicação canônica compatível`, () => {
+      expect(meta(screen.html, "description")).not.toBe("");
+      expect(meta(screen.html, "og:title")).not.toBe("");
+      expect(meta(screen.html, "viewport")).toContain("width=device-width");
+      const pub = preparePublishedHtml(screen.html, "teste", "https://teste.mynexora.org");
+      expect(pub).toContain('<link rel="canonical" href="https://teste.mynexora.org/">');
+      // Compatibility check only: compile-only previews are NOT approved for publishing.
+      expect(screen.html).toContain('content="noindex,nofollow"');
+    });
+    it(`${screen.id}: conteúdo hostil escapado e links seguros, sem script executável`, () => {
+      expect(screen.html).not.toContain("<img src=x");
+      expect(screen.html).not.toContain("<script>window.__xss");
+      expect(tags(screen.html, /<script[^>]+src=/g)).toEqual([]);
+      expect(tags(screen.html, /href="\s*javascript:/gi)).toEqual([]);
+      for (const t of tags(screen.html, /<a\b[^>]*target="_blank"[^>]*>/g)) expect(t).toContain('rel="noopener noreferrer"');
+      expect(result.project.executable).toBe(false);
+    });
+  }
 });

@@ -1,0 +1,300 @@
+/**
+ * Construtor determinístico da Universal IR (puro, sem HTML, <5ms).
+ * Recebe o pedido do usuário, consulta `readIntent` uma única vez e reaproveita os
+ * leitores factuais existentes para produzir uma especificação verificável e extensível.
+ */
+import { readIntent, type Intent } from "../universal-intent";
+import {
+  CAPABILITY_REGISTRY,
+  checkCapabilityConditions,
+  resolveCapabilities,
+  type BlockFamily,
+  type CapabilityId,
+} from "../capabilities/registry";
+import { IR_VERSION, validateIR, type IREntity, type IRFlow, type IRModule, type IRRelation, type IRScreen, type UniversalIR } from "./schema";
+import { parseRequirements, slugify, type Entity, type Field } from "../structure";
+import { readFreeSite } from "../site/free";
+import { readShowcase } from "../site/showcase";
+import { siteDesign } from "../site/design";
+import { nativeBookingSpec } from "../booking";
+import { extractOps, fallbackBlueprint, pickAccentHex } from "../app-blueprint";
+import { extractDeclaredTabs, pickAddress, pickHeaderBrand, WA } from "../prompt-tabs";
+import { buildChameleonSpec, pickChameleonBrand } from "../chameleon";
+import { extractFeatures } from "../app-modular";
+import { extractMediaItems } from "../media-app";
+import { parseCatalogIntent, wantsLightTheme } from "../intent";
+import type { Blueprint } from "../vision";
+
+export interface BuildIRInput {
+  prompt: string;
+  brand?: string;
+  userImages?: readonly string[];
+  reference?: Blueprint | null;
+}
+
+const BLOCK_LABELS: Record<BlockFamily, string> = {
+  presentation: "Apresentação institucional",
+  commerce: "Vitrine e comércio",
+  booking: "Agendamento de horários",
+  records: "Registros e coleções",
+  routine: "Acompanhamento e rotina",
+  dashboard: "Dashboard e indicadores",
+  finance: "Gestão financeira",
+  auth: "Usuários e permissões",
+  media: "Catálogo e player de mídia",
+};
+
+const COMMERCE_SIG = /\b(loja\s+virtual|e-?commerce|carrinho|frete|cupom|cupons|venda\s+de|vender\s+\w+|estoque|checkout|pix)\b/i;
+const BOOKING_SIG = /\b(agendamento\s+de|agendar\s+(?:aulas?|hor[aá]rios?|consultas?|sess[oõ]es)|marcar\s+hor[aá]rio|reservar\s+aulas?|grade\s+de\s+hor[aá]rios)\b/i;
+const ROUTINE_SIG = /\b(rotina\s+semanal|marcar\s+presen[cç]a|checklist\s+di[aá]rio|h[aá]bitos|acompanhamento\s+semanal|meu\s+progresso|cron[oô]metro|timer|pomodoro)\b/i;
+const FINANCE_SIG = /\b(receitas?\s+e\s+despesas?|fluxo\s+de\s+caixa|gest[aã]o\s+financeira|lan[cç]amentos?\s+financeiros?|faturas?|cobran[cç]as?)\b/i;
+const DASH_SIG = /\b(dashboard|painel\s+de\s+indicadores|gr[aá]ficos?|m[eé]tricas|relat[oó]rios?)\b/i;
+const AUTH_SIG = /\b(login|entrar|criar\s+conta|multiusu[aá]rio|permiss[oõ]es|perfis?\s+de\s+acesso|assinantes?|planos?\s+mensais?)\b/i;
+const ATTACH_SIG = /\b(anexos?|upload\s+de|enviar\s+arquivo|comprovantes?|documentos?\s+em\s+pdf)\b/i;
+
+function toIRField(f: Field): IREntity["fields"][number] {
+  const out: IREntity["fields"][number] = { name: f.name, label: f.label, type: f.type, required: f.required };
+  if (f.options && f.options.length > 0) out.options = f.options;
+  if (f.expr) out.expr = f.expr;
+  return out;
+}
+
+function detectRelations(entities: readonly Entity[]): Map<string, IRRelation[]> {
+  const map = new Map<string, IRRelation[]>();
+  const byKey = new Map<string, string>();
+  for (const e of entities) {
+    byKey.set(e.slug, e.slug);
+    byKey.set(slugify(e.singular), e.slug);
+  }
+  for (const e of entities) {
+    const rels: IRRelation[] = [];
+    for (const f of e.fields) {
+      const target = byKey.get(f.name) ?? byKey.get(f.name.replace(/_id$/, ""));
+      if (target && target !== e.slug && !rels.some((r) => r.field === f.name)) {
+        rels.push({ field: f.name, targetEntity: target, cardinality: "many_to_one", onDelete: "restrict" });
+      }
+    }
+    map.set(e.slug, rels);
+  }
+  return map;
+}
+
+function resolveBrand(prompt: string, explicit?: string, freeBrand?: string | null, showBrand?: string | null): string {
+  const candidate = explicit?.trim() || freeBrand?.trim() || showBrand?.trim() || pickHeaderBrand(prompt) || pickChameleonBrand(prompt);
+  return candidate && candidate.length >= 2 ? candidate.slice(0, 80) : "Projeto Nexora";
+}
+
+function primaryKindOf(intent: Intent, blocks: readonly BlockFamily[]): UniversalIR["meta"]["primaryKind"] {
+  const functional = blocks.filter((b) => b !== "auth");
+  if (functional.length >= 3 && !intent.site && intent.kind !== "saas") return "hybrid";
+  if (intent.kind === "saas") return "saas";
+  if (intent.kind === "store" || intent.delivery) return "commerce";
+  if (intent.site && functional.length <= 1) return "website";
+  if (intent.site && functional.length > 1) return "hybrid";
+  return "application";
+}
+
+export function buildUniversalIR(input: BuildIRInput): UniversalIR {
+  const prompt = String(input.prompt ?? "").trim();
+  const intent = readIntent(prompt);
+  const free = readFreeSite(prompt, true);
+  const showcase = readShowcase(prompt);
+  const brand = resolveBrand(prompt, input.brand, free?.brand, showcase?.brand);
+
+  const wantsCommerce = intent.kind === "store" || intent.delivery || COMMERCE_SIG.test(prompt);
+  const wantsBooking = intent.booking || BOOKING_SIG.test(prompt);
+  const wantsRoutine = intent.modular || ROUTINE_SIG.test(prompt);
+  const wantsFinance = FINANCE_SIG.test(prompt);
+  const wantsMedia = intent.kind === "media";
+  const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance;
+  const wantsPresentation = intent.site || intent.freeSite || intent.showcaseSite || Boolean(showcase) || /\b(vitrine|institucional|p[aá]gina\s+inicial|sobre\s+n[oó]s|faq)\b/i.test(prompt);
+
+  const req = wantsRecords ? parseRequirements(prompt) : { entities: [], routes: [], dash: [] };
+  const bookingSpec = wantsBooking ? nativeBookingSpec(prompt) : null;
+  const bp = wantsCommerce ? fallbackBlueprint(prompt) : null;
+  const ops = wantsCommerce ? extractOps(prompt) : null;
+  const catIntent = wantsCommerce ? parseCatalogIntent(prompt) : null;
+  const chamSpec = intent.chameleon && !req.entities.length ? buildChameleonSpec(prompt, brand) : null;
+  const routineFeatures = wantsRoutine ? extractFeatures(prompt) : [];
+  const tabs = intent.tabsDeclared ? extractDeclaredTabs(prompt) : [];
+  const mediaItems = wantsMedia ? extractMediaItems(prompt) : [];
+
+  // Entidades estruturadas (sem inventar quando não pedidas)
+  const rawEntities: Entity[] = [...req.entities];
+  if (chamSpec && rawEntities.length === 0) {
+    const fMap: Record<string, Field["type"]> = { text: "text", long: "longtext", date: "date", number: "number", select: "status", check: "status" };
+    rawEntities.push({
+      slug: slugify(chamSpec.plural || "itens"),
+      label: chamSpec.plural || "Itens",
+      singular: chamSpec.noun || "Item",
+      view: "cards",
+      fields: chamSpec.fields.map((f) => ({
+        name: slugify(f.key || f.label),
+        label: f.label,
+        type: fMap[f.type] ?? "text",
+        required: f.key === "title",
+        ...(f.options?.length ? { options: f.options } : {}),
+      })),
+    });
+  }
+  const relMap = detectRelations(rawEntities);
+  const entities: IREntity[] = rawEntities.map((e) => ({
+    slug: e.slug,
+    label: e.label,
+    singular: e.singular,
+    fields: e.fields.map(toIRField),
+    view: e.view ?? "table",
+    relations: relMap.get(e.slug) ?? [],
+  }));
+
+  // Capacidades pedidas explicitamente pelo contexto
+  const requested: CapabilityId[] = [];
+  const ask = (id: CapabilityId) => { if (!requested.includes(id)) requested.push(id); };
+
+  if (wantsPresentation) {
+    ask("presentation.pages");
+    if (free?.sections.some((s) => s.kind === "faq") || /\bfaq|perguntas?\s+frequentes?\b/i.test(prompt)) ask("presentation.faq");
+    if (WA(prompt) || pickAddress(prompt) || free?.sections.some((s) => s.kind === "contact")) ask("presentation.contact");
+    if (free?.sections.some((s) => s.kind === "gallery") || (input.userImages?.length ?? 0) > 0) ask("presentation.gallery");
+  }
+  if (wantsCommerce) {
+    ask("commerce.catalog");
+    ask("commerce.cart");
+    if (/\bfrete|entrega|delivery|envio\b/i.test(prompt) || intent.delivery || intent.kind === "store") ask("commerce.shipping");
+    if (/\bpix|pagamento|checkout|cart[aã]o|comprar\b/i.test(prompt) || Boolean(ops?.pixKey) || intent.kind === "store") ask("commerce.payment");
+    if (/\bestoque|invent[aá]rio\b/i.test(prompt)) ask("commerce.inventory");
+    if (/\bcupom|cupons|desconto\b/i.test(prompt) || (ops?.coupons.length ?? 0) > 0) ask("commerce.coupons");
+  }
+  if (wantsBooking) {
+    ask("booking.services");
+    ask("booking.slots");
+    if ((bookingSpec?.staff.length ?? 0) > 0 || /\bprofissionais?|barbeiros?|m[eé]dicos?|instrutor/i.test(prompt)) ask("booking.staff");
+  }
+  if (entities.length > 0) {
+    ask("records.crud");
+    ask("records.search");
+    if (entities.some((e) => e.relations.length > 0)) ask("records.relations");
+    if (ATTACH_SIG.test(prompt)) ask("records.attachments");
+  }
+  if (wantsRoutine) {
+    ask("routine.checklist");
+    ask("routine.progress");
+    if (/\bhist[oó]rico|evolu[cç][aã]o|semanal|dias\b/i.test(prompt)) ask("routine.history");
+    if (/\btimer|cron[oô]metro|pomodoro|descanso\b/i.test(prompt)) ask("routine.timer");
+  }
+  if (wantsFinance) {
+    ask("finance.ledger");
+    if (/\bsaldo|fluxo\s+de\s+caixa|resumo\b/i.test(prompt)) ask("finance.cashflow");
+    if (/\bfaturas?|cobran[cç]as?|assinaturas?\b/i.test(prompt)) ask("finance.billing");
+  }
+  if ((req.dash?.length ?? 0) > 0 || DASH_SIG.test(prompt)) {
+    ask("dashboard.metrics");
+    if (/\bgr[aá]ficos?|charts?|visualiza[cç][aã]o\b/i.test(prompt) || (req.dash?.length ?? 0) > 0) ask("dashboard.charts");
+    if (/\brelat[oó]rios?|exportar|csv|pdf\b/i.test(prompt)) ask("dashboard.reports");
+  }
+  if (wantsMedia) {
+    ask("media.catalog");
+    ask("media.player");
+  }
+  if (intent.kind === "saas" || AUTH_SIG.test(prompt)) {
+    ask("auth.accounts");
+    if (/\bpermiss[oõ]es|pap[eé]is|perfis?\s+de\s+acesso|administrador|equipe|vendedores?\b/i.test(prompt) || intent.kind === "saas") {
+      ask("auth.roles");
+    }
+  }
+  if (requested.length === 0) ask("presentation.pages");
+
+  const capRes = resolveCapabilities(requested);
+  const itemsCount = (bp?.items.length ?? 0) || (showcase?.items.length ?? 0) || (catIntent?.count ?? 0);
+  const servicesCount = bookingSpec?.services.length ?? 0;
+  const hasNumericField = entities.some((e) => e.fields.some((f) => f.type === "number" || f.type === "money" || f.type === "calc"));
+  const cond = checkCapabilityConditions(capRes.resolved, {
+    itemsCount,
+    servicesCount,
+    entitiesCount: entities.length,
+    sectionsCount: free?.sections.length ?? 0,
+    featuresCount: routineFeatures.length,
+    mediaCount: mediaItems.length,
+    hasNumericField,
+    hasRelation: entities.some((e) => e.relations.length > 0),
+  });
+
+  // Telas e rotas derivadas dos blocos/entidades/abas declaradas
+  const screens: IRScreen[] = [];
+  const addScreen = (s: IRScreen) => { if (!screens.some((x) => x.id === s.id)) screens.push(s); };
+  const isPrivateDefault = intent.kind === "saas" || capRes.resolved.includes("auth.accounts");
+
+  if (wantsPresentation) addScreen({ id: "inicio", path: "/", label: "Início", access: "public", blocks: ["presentation"], entitySlug: null });
+  if (wantsCommerce) addScreen({ id: "loja", path: screens.length ? "/loja" : "/", label: "Loja", access: "public", blocks: ["commerce"], entitySlug: null });
+  if (wantsBooking) addScreen({ id: "agenda", path: screens.length ? "/agenda" : "/", label: "Agendamento", access: "public", blocks: ["booking"], entitySlug: null });
+  if (wantsRoutine) addScreen({ id: "rotina", path: screens.length ? "/rotina" : "/", label: "Rotina", access: isPrivateDefault ? "authenticated" : "public", blocks: ["routine"], entitySlug: null });
+  if (wantsMedia) addScreen({ id: "midia", path: screens.length ? "/midia" : "/", label: "Mídia", access: "public", blocks: ["media"], entitySlug: null });
+  if (capRes.blocks.includes("dashboard")) addScreen({ id: "dashboard", path: screens.length ? "/dashboard" : "/", label: "Dashboard", access: isPrivateDefault ? "authenticated" : "public", blocks: ["dashboard"], entitySlug: null });
+  for (const e of entities) {
+    addScreen({ id: e.slug, path: `/${e.slug}`, label: e.label, access: isPrivateDefault ? "authenticated" : "public", blocks: ["records"], entitySlug: e.slug });
+  }
+  for (const t of tabs) {
+    const id = slugify(t.title);
+    const mainBlock = capRes.blocks.find((b) => b !== "auth") ?? "presentation";
+    addScreen({ id, path: screens.length ? `/${id}` : "/", label: t.title, access: "public", blocks: [mainBlock], entitySlug: null });
+  }
+  if (screens.length === 0) addScreen({ id: "inicio", path: "/", label: "Início", access: "public", blocks: [capRes.blocks[0] ?? "presentation"], entitySlug: null });
+
+  // Módulos agrupados por família de bloco
+  const modules: IRModule[] = capRes.blocks.map((block) => ({
+    id: `mod_${block}`,
+    block,
+    label: BLOCK_LABELS[block],
+    capabilities: capRes.resolved.filter((c) => CAPABILITY_REGISTRY[c].block === block),
+    entitySlugs: block === "records" || block === "finance" ? entities.map((e) => e.slug) : [],
+    screenIds: screens.filter((s) => s.blocks.includes(block)).map((s) => s.id),
+  }));
+
+  // Fluxos principais derivados das capacidades reais
+  const flows: IRFlow[] = [];
+  const firstScreen = screens[0]?.id ?? "inicio";
+  if (capRes.resolved.includes("commerce.payment")) {
+    flows.push({ id: "checkout", label: "Finalizar compra", trigger: "submit_order", fromScreen: screens.find((s) => s.blocks.includes("commerce"))?.id ?? firstScreen, toScreen: null, capabilities: ["commerce.catalog", "commerce.cart", "commerce.payment"], serverEnforced: true });
+  }
+  if (capRes.resolved.includes("booking.slots")) {
+    flows.push({ id: "book_slot", label: "Confirmar agendamento", trigger: "confirm_booking", fromScreen: screens.find((s) => s.blocks.includes("booking"))?.id ?? firstScreen, toScreen: null, capabilities: ["booking.services", "booking.slots", "booking.anticollision"], serverEnforced: true });
+  }
+  if (capRes.resolved.includes("records.crud") && entities[0]) {
+    flows.push({ id: "save_record", label: "Salvar registro", trigger: "save_entity", fromScreen: screens.find((s) => s.entitySlug === entities[0]?.slug)?.id ?? firstScreen, toScreen: null, capabilities: ["records.crud", "data.isolation"], serverEnforced: true });
+  }
+  if (capRes.resolved.includes("routine.checklist")) {
+    flows.push({ id: "toggle_routine", label: "Marcar progresso", trigger: "toggle_check", fromScreen: screens.find((s) => s.blocks.includes("routine"))?.id ?? firstScreen, toScreen: null, capabilities: ["routine.checklist", "routine.progress"], serverEnforced: false });
+  }
+
+  // Permissões e segurança estrutural
+  const hasRoles = capRes.resolved.includes("auth.roles");
+  const hasAccounts = capRes.resolved.includes("auth.accounts");
+  const permissions: UniversalIR["permissions"] = {
+    mode: hasRoles ? "role_based" : hasAccounts ? "account_scoped" : "public",
+    roles: hasRoles ? ["public", "client", "staff", "owner"] : hasAccounts ? ["public", "client", "owner"] : ["public"],
+    tenantIsolation: capRes.resolved.includes("data.isolation"),
+    privateRecordsByDefault: entities.length > 0 || hasAccounts,
+    serverAuthRequired: capRes.serverEnforced.length > 0,
+  };
+
+  // Identidade visual determinística (herda imagem de referência quando fornecida)
+  const design = siteDesign(brand, prompt, input.reference ?? null);
+  const refAccent = input.reference?.palette.accent && /^#[0-9a-f]{6}$/i.test(input.reference.palette.accent) ? input.reference.palette.accent : null;
+  const dark = Boolean(free?.dark || showcase?.dark || input.reference?.theme === "dark" || /\b(dark\s*mode|tema\s+escuro|fundo\s+escuro|preto\s+aveludado)\b/i.test(prompt)) && !wantsLightTheme(prompt);
+  const ir: UniversalIR = {
+    version: IR_VERSION,
+    meta: { brand, tagline: free?.lead ?? bookingSpec?.tagline ?? null, intentLane: intent.lane, primaryKind: primaryKindOf(intent, capRes.blocks), sourceLength: prompt.length },
+    modules,
+    entities,
+    screens,
+    flows,
+    permissions,
+    capabilities: { requested: capRes.requested, resolved: capRes.resolved, autoAdded: capRes.autoAdded, serverEnforced: capRes.serverEnforced, unmetConditions: cond.unmet },
+    visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: pickAccentHex(prompt) ?? showcase?.accent ?? refAccent, fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette, userImageCount: input.userImages?.length ?? 0 },
+    facts: { sectionsCount: free?.sections.length ?? 0, itemsCount, servicesCount, staffCount: bookingSpec?.staff.length ?? 0, featuresCount: routineFeatures.length, mediaCount: mediaItems.length, whatsapp: WA(prompt) || null, address: pickAddress(prompt) || null, pixConfigured: Boolean(ops?.pixKey) },
+  };
+
+  const checked = validateIR(ir);
+  if (!checked.ok) throw new Error(`UniversalIR inválida: ${checked.issues.join("; ")}`);
+  return checked.ir;
+}

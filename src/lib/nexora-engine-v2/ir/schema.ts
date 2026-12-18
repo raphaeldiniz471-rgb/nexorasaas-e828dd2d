@@ -1,0 +1,193 @@
+/**
+ * Universal IR (Representação Intermediária) — contrato neutro e versionado
+ * entre a leitura de intenção (`universal-intent.ts`) e o compilador universal.
+ * Independente de HTML/CSS: descreve módulos, entidades, telas, fluxos, permissões e capacidades.
+ */
+import { z } from "zod";
+import { CAPABILITY_REGISTRY, type BlockFamily, type CapabilityId } from "../capabilities/registry";
+import type { EntityView, FieldType } from "../structure";
+import type { Lane } from "../universal-intent";
+
+export const IR_VERSION = "nexora.ir.v1" as const;
+
+const BLOCK_FAMILIES = [
+  "presentation", "commerce", "booking", "records", "routine", "dashboard", "finance", "auth", "media",
+] as const satisfies readonly BlockFamily[];
+
+const FIELD_TYPES = [
+  "text", "email", "phone", "number", "money", "date", "datetime", "status", "longtext", "calc",
+] as const satisfies readonly FieldType[];
+
+const ENTITY_VIEWS = [
+  "table", "kanban", "cards", "master_detail", "timeline", "calendar", "pos",
+] as const satisfies readonly EntityView[];
+
+const capabilityIdSchema = z.string().refine((v): v is CapabilityId => v in CAPABILITY_REGISTRY, {
+  message: "Capacidade desconhecida no registro.",
+});
+
+export const irFieldSchema = z.object({
+  name: z.string().min(1),
+  label: z.string().min(1),
+  type: z.enum(FIELD_TYPES),
+  required: z.boolean(),
+  options: z.array(z.string().min(1)).optional(),
+  expr: z.string().min(1).optional(),
+});
+
+export const irRelationSchema = z.object({
+  field: z.string().min(1),
+  targetEntity: z.string().min(1),
+  cardinality: z.enum(["many_to_one", "one_to_many"]),
+  onDelete: z.enum(["restrict", "set_null"]),
+});
+
+export const irEntitySchema = z.object({
+  slug: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  label: z.string().min(1),
+  singular: z.string().min(1),
+  fields: z.array(irFieldSchema).min(1),
+  view: z.enum(ENTITY_VIEWS),
+  relations: z.array(irRelationSchema),
+});
+
+export const irScreenSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  path: z.string().min(1),
+  label: z.string().min(1),
+  access: z.enum(["public", "authenticated", "owner"]),
+  blocks: z.array(z.enum(BLOCK_FAMILIES)).min(1),
+  entitySlug: z.string().min(1).nullable(),
+});
+
+export const irModuleSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  block: z.enum(BLOCK_FAMILIES),
+  label: z.string().min(1),
+  capabilities: z.array(capabilityIdSchema).min(1),
+  entitySlugs: z.array(z.string().min(1)),
+  screenIds: z.array(z.string().min(1)),
+});
+
+export const irFlowSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  trigger: z.string().min(1),
+  fromScreen: z.string().min(1),
+  toScreen: z.string().min(1).nullable(),
+  capabilities: z.array(capabilityIdSchema).min(1),
+  serverEnforced: z.boolean(),
+});
+
+export const universalIRSchema = z.object({
+  version: z.literal(IR_VERSION),
+  meta: z.object({
+    brand: z.string().min(1),
+    tagline: z.string().nullable(),
+    intentLane: z.string().min(1) as z.ZodType<Lane>,
+    primaryKind: z.enum(["website", "application", "saas", "commerce", "hybrid"]),
+    sourceLength: z.number().int().nonnegative(),
+  }),
+  modules: z.array(irModuleSchema).min(1),
+  entities: z.array(irEntitySchema),
+  screens: z.array(irScreenSchema).min(1),
+  flows: z.array(irFlowSchema),
+  permissions: z.object({
+    mode: z.enum(["public", "account_scoped", "role_based"]),
+    roles: z.array(z.enum(["public", "client", "staff", "owner"])).min(1),
+    tenantIsolation: z.boolean(),
+    privateRecordsByDefault: z.boolean(),
+    serverAuthRequired: z.boolean(),
+  }),
+  capabilities: z.object({
+    requested: z.array(capabilityIdSchema),
+    resolved: z.array(capabilityIdSchema).min(1),
+    autoAdded: z.array(capabilityIdSchema),
+    serverEnforced: z.array(capabilityIdSchema),
+    unmetConditions: z.array(z.object({ capability: capabilityIdSchema, reason: z.string().min(1) })),
+  }),
+  visual: z.object({
+    theme: z.enum(["light", "dark"]),
+    editorial: z.boolean(),
+    glass: z.boolean(),
+    accent: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
+    fontFamily: z.string().min(1),
+    displayFont: z.string().min(1),
+    radius: z.number().int().min(0).max(32),
+    palette: z.object({ bg: z.string().regex(/^#[0-9a-f]{6}$/i), fg: z.string().regex(/^#[0-9a-f]{6}$/i) }).nullable(),
+    userImageCount: z.number().int().nonnegative(),
+  }),
+  facts: z.object({
+    sectionsCount: z.number().int().nonnegative(),
+    itemsCount: z.number().int().nonnegative(),
+    servicesCount: z.number().int().nonnegative(),
+    staffCount: z.number().int().nonnegative(),
+    featuresCount: z.number().int().nonnegative(),
+    mediaCount: z.number().int().nonnegative(),
+    whatsapp: z.string().nullable(),
+    address: z.string().nullable(),
+    pixConfigured: z.boolean(),
+  }),
+});
+
+export type IRField = z.infer<typeof irFieldSchema>;
+export type IRRelation = z.infer<typeof irRelationSchema>;
+export type IREntity = z.infer<typeof irEntitySchema>;
+export type IRScreen = z.infer<typeof irScreenSchema>;
+export type IRModule = z.infer<typeof irModuleSchema>;
+export type IRFlow = z.infer<typeof irFlowSchema>;
+export type UniversalIR = z.infer<typeof universalIRSchema>;
+
+/** Valida estrutura Zod + integridade referencial da IR (entidades, telas, fluxos e dependências). */
+export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: false; issues: string[] } {
+  const parsed = universalIRSchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.map((i) => `${i.path.join(".") || "ir"}: ${i.message}`),
+    };
+  }
+  const ir = parsed.data;
+  const issues: string[] = [];
+  const entitySlugs = new Set(ir.entities.map((e) => e.slug));
+  const screenIds = new Set(ir.screens.map((s) => s.id));
+  const resolvedCaps = new Set(ir.capabilities.resolved);
+
+  for (const ent of ir.entities) {
+    for (const rel of ent.relations) {
+      if (!entitySlugs.has(rel.targetEntity)) {
+        issues.push(`entity.${ent.slug}.relations: alvo desconhecido "${rel.targetEntity}"`);
+      }
+      if (rel.targetEntity === ent.slug) {
+        issues.push(`entity.${ent.slug}.relations: autorreferência não suportada`);
+      }
+    }
+  }
+  for (const mod of ir.modules) {
+    for (const slug of mod.entitySlugs) {
+      if (!entitySlugs.has(slug)) issues.push(`module.${mod.id}: entidade inexistente "${slug}"`);
+    }
+    for (const sid of mod.screenIds) {
+      if (!screenIds.has(sid)) issues.push(`module.${mod.id}: tela inexistente "${sid}"`);
+    }
+  }
+  for (const scr of ir.screens) {
+    if (scr.entitySlug && !entitySlugs.has(scr.entitySlug)) {
+      issues.push(`screen.${scr.id}: entidade inexistente "${scr.entitySlug}"`);
+    }
+  }
+  for (const flow of ir.flows) {
+    if (!screenIds.has(flow.fromScreen)) issues.push(`flow.${flow.id}: tela de origem "${flow.fromScreen}" inexistente`);
+    if (flow.toScreen && !screenIds.has(flow.toScreen)) {
+      issues.push(`flow.${flow.id}: tela de destino "${flow.toScreen}" inexistente`);
+    }
+  }
+  for (const capId of ir.capabilities.resolved) {
+    for (const dep of CAPABILITY_REGISTRY[capId].requires) {
+      if (!resolvedCaps.has(dep)) {
+        issues.push(`capabilities: "${capId}" exige dependência ausente "${dep}"`);
+      }
+    }
+  }
+  return issues.length ? { ok: false, issues } : { ok: true, ir };
+}

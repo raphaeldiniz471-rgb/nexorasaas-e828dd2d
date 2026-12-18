@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import {
+  CAPABILITY_REGISTRY,
+  checkCapabilityConditions,
+  listCapabilitiesByBlock,
+  resolveCapabilities,
+} from "../capabilities/registry";
+import { buildUniversalIR } from "./builder";
+import { IR_VERSION, validateIR } from "./schema";
+
+describe("Registro Central de Capacidades", () => {
+  it("resolve dependências transitivas em ordem topológica (comércio)", () => {
+    const res = resolveCapabilities(["commerce.payment", "commerce.shipping"]);
+    expect(res.unknown).toEqual([]);
+    expect(res.resolved).toContain("commerce.catalog");
+    expect(res.resolved).toContain("commerce.cart");
+    expect(res.resolved).toContain("data.persistence");
+    expect(res.resolved).toContain("data.isolation");
+    expect(res.resolved.indexOf("commerce.catalog")).toBeLessThan(res.resolved.indexOf("commerce.cart"));
+    expect(res.resolved.indexOf("commerce.cart")).toBeLessThan(res.resolved.indexOf("commerce.payment"));
+    expect(res.serverEnforced).toContain("commerce.payment");
+    expect(res.serverEnforced).toContain("commerce.shipping");
+  });
+
+  it("resolve agendamento com trava contra sobreposição obrigatória no servidor", () => {
+    const res = resolveCapabilities(["booking.slots"]);
+    expect(res.resolved).toContain("booking.services");
+    expect(res.resolved).toContain("booking.anticollision");
+    expect(res.resolved).toContain("data.isolation");
+    expect(res.serverEnforced).toContain("booking.anticollision");
+    expect(res.serverEnforced).toContain("booking.slots");
+  });
+
+  it("isola capacidades desconhecidas sem quebrar o resolvedor", () => {
+    const res = resolveCapabilities(["presentation.pages", "inexistente.foo"]);
+    expect(res.resolved).toEqual(["presentation.pages"]);
+    expect(res.unknown).toEqual(["inexistente.foo"]);
+  });
+
+  it("lista capacidades por bloco nativo e detecta condições não atendidas", () => {
+    expect(listCapabilitiesByBlock("finance").map((c) => c.id)).toEqual(
+      expect.arrayContaining(["finance.ledger", "finance.cashflow", "finance.billing"]),
+    );
+    const check = checkCapabilityConditions(["records.crud", "booking.services", "commerce.catalog"], {
+      itemsCount: 0,
+      servicesCount: 0,
+      entitiesCount: 0,
+      sectionsCount: 1,
+      featuresCount: 0,
+      mediaCount: 0,
+      hasNumericField: false,
+      hasRelation: false,
+    });
+    expect(check.ok).toBe(false);
+    expect(check.unmet.map((u) => u.capability)).toEqual(["records.crud", "booking.services", "commerce.catalog"]);
+  });
+});
+
+describe("Universal IR Builder (especificação neutra)", () => {
+  it("compila site editorial de luxo com identidade visual e sem inventar cadastros", () => {
+    const ir = buildUniversalIR({
+      prompt:
+        "Crie um site institucional de luxo para Lumina Estética Avançada em dark mode com dourado #c8a24a.\nWhatsApp: 21997002538\nEndereço: Av. das Américas, Barra da Tijuca - RJ",
+      userImages: ["https://example.com/capa.jpg"],
+    });
+    expect(ir.version).toBe(IR_VERSION);
+    expect(ir.meta.primaryKind).toBe("website");
+    expect(ir.visual.theme).toBe("dark");
+    expect(ir.visual.editorial).toBe(true);
+    expect(ir.visual.accent).toBe("#c8a24a");
+    expect(ir.visual.userImageCount).toBe(1);
+    expect(ir.facts.whatsapp).toBeTruthy();
+    expect(ir.entities).toEqual([]);
+    expect(ir.capabilities.resolved).toContain("presentation.pages");
+    expect(ir.capabilities.resolved).toContain("presentation.contact");
+    expect(ir.capabilities.resolved).not.toContain("commerce.cart");
+  });
+
+  it("combina múltiplos blocos em um pedido híbrido (estúdio de yoga)", () => {
+    const ir = buildUniversalIR({
+      prompt:
+        "Crie um app para Estúdio Aura Yoga com vitrine institucional, agendamento de aulas com instrutores (Yoga Vinyasa R$ 80 - 60min), loja virtual de tapetes e roupas com carrinho e Pix (Tapete Eco R$ 190), e área para o aluno marcar presença na rotina semanal.",
+    });
+    expect(ir.meta.primaryKind).toBe("hybrid");
+    const blocks = ir.modules.map((m) => m.block);
+    expect(blocks).toEqual(expect.arrayContaining(["presentation", "booking", "commerce", "routine"]));
+    expect(ir.capabilities.resolved).toEqual(
+      expect.arrayContaining([
+        "presentation.pages",
+        "booking.slots",
+        "booking.anticollision",
+        "commerce.cart",
+        "commerce.payment",
+        "routine.checklist",
+        "routine.progress",
+      ]),
+    );
+    expect(ir.flows.map((f) => f.id)).toEqual(expect.arrayContaining(["checkout", "book_slot", "toggle_routine"]));
+  });
+
+  it("extrai entidades, relacionamentos, permissões por papel e dashboard em um SaaS", () => {
+    const ir = buildUniversalIR({
+      prompt:
+        "Crie um SaaS de gestão para clínica veterinária.\nCadastros:\n- Clientes (Nome, Telefone, E-mail)\n- Pets (Nome, Cliente, Espécie, Idade)\n- Consultas (Pet, Data, Valor, Status)\nCom dashboard de indicadores, relatórios e permissões para equipe.",
+    });
+    expect(ir.meta.primaryKind).toBe("saas");
+    expect(ir.entities.map((e) => e.slug)).toEqual(expect.arrayContaining(["clientes", "pets", "consultas"]));
+    const pets = ir.entities.find((e) => e.slug === "pets");
+    expect(pets?.relations).toEqual(
+      expect.arrayContaining([expect.objectContaining({ targetEntity: "clientes", onDelete: "restrict" })]),
+    );
+    expect(ir.permissions.mode).toBe("role_based");
+    expect(ir.permissions.tenantIsolation).toBe(true);
+    expect(ir.permissions.privateRecordsByDefault).toBe(true);
+    expect(ir.capabilities.resolved).toEqual(
+      expect.arrayContaining(["records.crud", "records.relations", "dashboard.metrics", "auth.roles"]),
+    );
+  });
+
+  it("propaga paleta extraída de imagem de referência para a camada visual da IR", () => {
+    const ir = buildUniversalIR({
+      prompt: "Crie um site institucional para Atelier Solare",
+      reference: {
+        width: 1024,
+        height: 1536,
+        theme: "dark",
+        palette: { bg: "#0b0d10", fg: "#f5efe6", primary: "#c8a24a", accent: "#c8a24a" },
+        topbar: { present: true, color: "#0b0d10" },
+        hero: { kind: "full-bleed", align: "left", mediaSide: "right", overlayDark: true },
+        confidence: 0.92,
+      },
+    });
+    expect(ir.visual.theme).toBe("dark");
+    expect(ir.visual.accent).toBe("#c8a24a");
+    expect(ir.visual.palette).toEqual({ bg: "#0b0d10", fg: "#f5efe6" });
+    expect(validateIR(ir).ok).toBe(true);
+  });
+
+  it("gera IR de gestão financeira com isolamento e fluxo de caixa sem perder entidades", () => {
+    const ir = buildUniversalIR({
+      prompt:
+        "Crie um sistema de gestão financeira com lançamentos de receitas e despesas, saldo e fluxo de caixa, faturas e cobranças com login por conta.",
+    });
+    expect(ir.capabilities.resolved).toEqual(
+      expect.arrayContaining(["finance.ledger", "finance.cashflow", "finance.billing", "auth.accounts", "data.isolation"]),
+    );
+    expect(ir.permissions.tenantIsolation).toBe(true);
+    expect(ir.permissions.serverAuthRequired).toBe(true);
+    expect(ir.entities.length).toBeGreaterThan(0);
+  });
+
+  it("gera IR de loja virtual com catálogo, carrinho, frete, cupom e Pix", () => {
+    const ir = buildUniversalIR({
+      prompt:
+        "Crie uma loja virtual de moda chamada Vértice Store com cupom BEMVINDO 10%, frete por UF e pagamento via Pix.\n- Camiseta Linho R$ 149\n- Calça Alfaiataria R$ 289",
+    });
+    expect(ir.meta.primaryKind).toBe("commerce");
+    expect(ir.capabilities.resolved).toEqual(
+      expect.arrayContaining(["commerce.catalog", "commerce.cart", "commerce.shipping", "commerce.payment", "commerce.coupons"]),
+    );
+    expect(ir.flows.some((f) => f.id === "checkout" && f.serverEnforced)).toBe(true);
+  });
+
+  it("rejeita IR corrompida com referência quebrada ou dependência ausente", () => {
+    const valid = buildUniversalIR({ prompt: "Crie um site para Padaria Pão Quente" });
+    const broken = {
+      ...valid,
+      capabilities: {
+        ...valid.capabilities,
+        resolved: ["commerce.payment"],
+      },
+    };
+    const res = validateIR(broken);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.issues.some((i) => i.includes("commerce.cart"))).toBe(true);
+    }
+    expect(CAPABILITY_REGISTRY["commerce.payment"].requires).toContain("commerce.cart");
+  });
+});

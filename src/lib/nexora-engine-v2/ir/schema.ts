@@ -4,7 +4,7 @@
  * Independente de HTML/CSS: descreve módulos, entidades, telas, fluxos, permissões e capacidades.
  */
 import { z } from "zod";
-import { CAPABILITY_REGISTRY, type BlockFamily, type CapabilityId } from "../capabilities/registry";
+import { CAPABILITY_REGISTRY, isCapabilityId, type BlockFamily, type CapabilityId } from "../capabilities/registry";
 import type { EntityView, FieldType } from "../structure";
 import type { Lane } from "../universal-intent";
 
@@ -22,7 +22,7 @@ const ENTITY_VIEWS = [
   "table", "kanban", "cards", "master_detail", "timeline", "calendar", "pos",
 ] as const satisfies readonly EntityView[];
 
-const capabilityIdSchema = z.string().refine((v): v is CapabilityId => v in CAPABILITY_REGISTRY, {
+const capabilityIdSchema = z.string().refine((v): v is CapabilityId => isCapabilityId(v), {
   message: "Capacidade desconhecida no registro.",
 });
 
@@ -84,7 +84,7 @@ export const universalIRSchema = z.object({
   meta: z.object({
     brand: z.string().min(1),
     tagline: z.string().nullable(),
-    intentLane: z.string().min(1) as z.ZodType<Lane>,
+    intentLane: z.enum(["site", "booking", "delivery", "chameleon-tabs", "tabs", "modular", "chameleon", "screens", "store", "saas", "marketplace", "media", "auction"]) as z.ZodType<Lane>,
     primaryKind: z.enum(["website", "application", "saas", "commerce", "hybrid"]),
     sourceLength: z.number().int().nonnegative(),
   }),
@@ -153,8 +153,26 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   const screenIds = new Set(ir.screens.map((s) => s.id));
   const resolvedCaps = new Set(ir.capabilities.resolved);
 
+  const unique = (values: string[], path: string) => {
+    if (new Set(values).size !== values.length) issues.push(`${path}: identificadores duplicados`);
+  };
+  unique(ir.entities.map((e) => e.slug), "entities");
+  unique(ir.screens.map((s) => s.id), "screens");
+  unique(ir.screens.map((s) => s.path), "screens.paths");
+  unique(ir.modules.map((m) => m.id), "modules");
+  unique(ir.flows.map((f) => f.id), "flows");
+  unique(ir.capabilities.resolved, "capabilities.resolved");
+  const checkCaps = (ids: CapabilityId[], path: string) => {
+    for (const id of ids) if (!resolvedCaps.has(id)) issues.push(`${path}: capacidade não resolvida "${id}"`);
+  };
+  checkCaps(ir.capabilities.requested, "capabilities.requested");
+  checkCaps(ir.capabilities.autoAdded, "capabilities.autoAdded");
+  checkCaps(ir.capabilities.serverEnforced, "capabilities.serverEnforced");
+
   for (const ent of ir.entities) {
+    unique(ent.fields.map((f) => f.name), `entity.${ent.slug}.fields`);
     for (const rel of ent.relations) {
+      if (!ent.fields.some((f) => f.name === rel.field)) issues.push(`entity.${ent.slug}.relations: campo inexistente "${rel.field}"`);
       if (!entitySlugs.has(rel.targetEntity)) {
         issues.push(`entity.${ent.slug}.relations: alvo desconhecido "${rel.targetEntity}"`);
       }
@@ -164,6 +182,10 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
     }
   }
   for (const mod of ir.modules) {
+    checkCaps(mod.capabilities, `module.${mod.id}`);
+    for (const cap of mod.capabilities) {
+      if (CAPABILITY_REGISTRY[cap].block !== mod.block) issues.push(`module.${mod.id}: capacidade de outra família "${cap}"`);
+    }
     for (const slug of mod.entitySlugs) {
       if (!entitySlugs.has(slug)) issues.push(`module.${mod.id}: entidade inexistente "${slug}"`);
     }
@@ -177,17 +199,22 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
     }
   }
   for (const flow of ir.flows) {
+    checkCaps(flow.capabilities, `flow.${flow.id}`);
+    if (flow.capabilities.some((c) => CAPABILITY_REGISTRY[c].serverEnforced) && !flow.serverEnforced) issues.push(`flow.${flow.id}: exige validação no servidor`);
     if (!screenIds.has(flow.fromScreen)) issues.push(`flow.${flow.id}: tela de origem "${flow.fromScreen}" inexistente`);
     if (flow.toScreen && !screenIds.has(flow.toScreen)) {
       issues.push(`flow.${flow.id}: tela de destino "${flow.toScreen}" inexistente`);
     }
   }
   for (const capId of ir.capabilities.resolved) {
+    if (CAPABILITY_REGISTRY[capId].serverEnforced && !ir.capabilities.serverEnforced.includes(capId)) issues.push(`capabilities: validação no servidor omitida para "${capId}"`);
     for (const dep of CAPABILITY_REGISTRY[capId].requires) {
       if (!resolvedCaps.has(dep)) {
         issues.push(`capabilities: "${capId}" exige dependência ausente "${dep}"`);
       }
     }
   }
+  if (resolvedCaps.has("data.isolation") && !ir.permissions.tenantIsolation) issues.push("permissions: isolamento obrigatório omitido");
+  if (ir.entities.length > 0 && !ir.permissions.privateRecordsByDefault) issues.push("permissions: registros privados por padrão obrigatórios");
   return issues.length ? { ok: false, issues } : { ok: true, ir };
 }

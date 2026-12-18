@@ -1,5 +1,5 @@
 /**
- * Construtor determinístico da Universal IR (puro, sem HTML, <5ms).
+ * Construtor determinístico da Universal IR (puro, sem HTML).
  * Recebe o pedido do usuário, consulta `readIntent` uma única vez e reaproveita os
  * leitores factuais existentes para produzir uma especificação verificável e extensível.
  */

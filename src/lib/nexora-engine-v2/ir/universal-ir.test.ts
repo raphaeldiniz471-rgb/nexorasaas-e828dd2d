@@ -32,9 +32,9 @@ describe("Registro Central de Capacidades", () => {
   });
 
   it("isola capacidades desconhecidas sem quebrar o resolvedor", () => {
-    const res = resolveCapabilities(["presentation.pages", "inexistente.foo"]);
+    const res = resolveCapabilities(["presentation.pages", "inexistente.foo", "__proto__", "constructor", "toString"]);
     expect(res.resolved).toEqual(["presentation.pages"]);
-    expect(res.unknown).toEqual(["inexistente.foo"]);
+    expect(res.unknown).toEqual(["inexistente.foo", "__proto__", "constructor", "toString"]);
   });
 
   it("lista capacidades por bloco nativo e detecta condições não atendidas", () => {
@@ -57,6 +57,18 @@ describe("Registro Central de Capacidades", () => {
 });
 
 describe("Universal IR Builder (especificação neutra)", () => {
+  it("recusa nomes herdados como capacidades, duplicação e referência quebrada", () => {
+    const ir = buildUniversalIR({ prompt: "Crie um site para Padaria Pão Quente" });
+    expect(validateIR({ ...ir, capabilities: { ...ir.capabilities, resolved: ["__proto__"] } }).ok).toBe(false);
+    expect(validateIR({ ...ir, screens: [...ir.screens, ir.screens[0]] }).ok).toBe(false);
+    expect(validateIR({ ...ir, modules: [{ ...ir.modules[0], screenIds: ["nao_existe"] }] }).ok).toBe(false);
+  });
+
+  it("recusa retirada de isolamento e validação de fluxo no servidor", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual com Pix.\n- Camiseta R$ 100" });
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, tenantIsolation: false } }).ok).toBe(false);
+    expect(validateIR({ ...ir, flows: ir.flows.map((f) => ({ ...f, serverEnforced: false })) }).ok).toBe(false);
+  });
   it("compila site editorial de luxo com identidade visual e sem inventar cadastros", () => {
     const ir = buildUniversalIR({
       prompt:

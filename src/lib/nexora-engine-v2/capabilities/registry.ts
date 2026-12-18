@@ -134,6 +134,10 @@ export const CAPABILITY_REGISTRY: Readonly<Record<CapabilityId, CapabilitySpec>>
 
 export const ALL_CAPABILITY_IDS = Object.keys(CAPABILITY_REGISTRY) as readonly CapabilityId[];
 
+export function isCapabilityId(id: string): id is CapabilityId {
+  return Object.hasOwn(CAPABILITY_REGISTRY, id);
+}
+
 export function getCapability(id: CapabilityId): CapabilitySpec {
   return CAPABILITY_REGISTRY[id];
 }
@@ -159,7 +163,7 @@ export function resolveCapabilities(requested: readonly string[]): CapabilityRes
   const reqValid: CapabilityId[] = [];
   const unknown: string[] = [];
   for (const raw of requested) {
-    if (raw in CAPABILITY_REGISTRY) {
+    if (isCapabilityId(raw)) {
       const id = raw as CapabilityId;
       if (!reqValid.includes(id)) reqValid.push(id);
     } else if (!unknown.includes(raw)) {

@@ -1,0 +1,52 @@
+/** Native presentation blocks, no niche renderers and no execution authority. */
+import type { BlockFamily, CapabilityId } from "../capabilities/registry";
+import { CAPABILITY_REGISTRY } from "../capabilities/registry";
+import type { IRScreen, UniversalIR } from "../ir/schema";
+import { escapeText as e, type PublicContent } from "./content";
+
+export interface BlockContext { ir: UniversalIR; screen: IRScreen; content: PublicContent }
+export interface NativeBlock { label: string; render: (context: BlockContext) => string }
+const empty = (text: string) => `<p class="nu-empty">${e(text)}</p>`;
+const action = (name: string, label: string) => `<button type="button" data-nx-action="${name}" disabled>${e(label)}</button>`;
+const money = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n);
+function records({ ir, screen }: BlockContext): string {
+  const ent = ir.entities.find(x => x.slug === screen.entitySlug);
+  if (!ent) return empty("Nenhum cadastro vinculado a esta tela.");
+  const controls = ent.fields.map(f => {
+    const id = `field_${screen.id}_${f.name}`;
+    const attrs = `id="${e(id)}" name="${e(f.name)}"${f.required ? " required" : ""}`;
+    if (f.options?.length) return `<label for="${e(id)}">${e(f.label)}</label><select ${attrs}>${f.options.map(o => `<option>${e(o)}</option>`).join("")}</select>`;
+    if (f.type === "longtext") return `<label for="${e(id)}">${e(f.label)}</label><textarea ${attrs}></textarea>`;
+    const type = ({ email: "email", phone: "tel", number: "number", money: "number", date: "date", datetime: "datetime-local" } as Record<string, string>)[f.type] ?? "text";
+    return `<label for="${e(id)}">${e(f.label)}</label><input type="${type}" ${attrs}${f.type === "money" ? ' step="0.01"' : ""}>`;
+  }).join("");
+  return `<fieldset disabled><legend>${e(ent.singular)}</legend>${controls}${action("save_record", "Salvar registro")}</fieldset>${empty("Os registros privados não são incluídos nesta prévia.")}`;
+}
+function catalog(ctx: BlockContext): string {
+  const items = ctx.content.catalog;
+  return (items.length ? `<div class="nu-cards">${items.map(i => `<article class="nu-card"><h3>${e(i.title)}</h3>${i.description ? `<p>${e(i.description)}</p>` : ""}${i.price !== undefined ? `<strong>${e(money(i.price))}</strong>` : ""}${action("add_cart", "Adicionar ao carrinho")}</article>`).join("")}</div>` : empty("Nenhum produto fornecido.")) + `<aside class="nu-card"><h3>Carrinho</h3>${empty("Carrinho indisponível nesta prévia estrutural.")}${action("checkout", "Finalizar compra")}</aside>`;
+}
+function presentation({ ir, content }: BlockContext): string {
+  const contact = ir.capabilities.resolved.includes("presentation.contact");
+  const number = ir.facts.whatsapp?.replace(/\D/g, "");
+  const wa = number && /^(?:55)?\d{10,11}$/.test(number) ? `https://wa.me/${number.length <= 11 ? "55" : ""}${number}?text=${encodeURIComponent(content.whatsappMessage ?? "")}` : null;
+  return `${content.description ? `<p class="nu-lead">${e(content.description)}</p>` : ""}${content.sections.map(s => `<section id="section_${s.id}" class="nu-card"><h3>${e(s.title)}</h3>${s.paragraphs.map(p => `<p>${e(p)}</p>`).join("")}${s.faq.map(f => `<details><summary>${e(f.question)}</summary><p>${e(f.answer)}</p></details>`).join("")}</section>`).join("")}${contact && ir.facts.address ? `<address>${e(ir.facts.address)}</address>` : ""}${contact && wa ? `<a class="nu-cta" href="${e(wa)}" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>` : ""}`;
+}
+export const NATIVE_BLOCKS: Readonly<Record<BlockFamily, NativeBlock>> = {
+  presentation: { label: "Apresentação", render: presentation },
+  commerce: { label: "Catálogo e carrinho", render: catalog },
+  booking: { label: "Agendamento", render: ({ content }) => `${content.services.length ? `<ul>${content.services.map(s => `<li><strong>${e(s.title)}</strong>${s.price !== undefined ? ` · ${e(money(s.price))}` : ""}</li>`).join("")}</ul>` : empty("Nenhum serviço fornecido.")}<fieldset disabled><legend>Escolher horário</legend><label>Data<input type="date" name="booking_date"></label>${action("book_slot", "Confirmar agendamento")}</fieldset>${empty("Disponibilidade e conflitos dependem do serviço de agenda, ainda não conectado.")}` },
+  records: { label: "Registros", render: records },
+  routine: { label: "Rotina e acompanhamento", render: ({ content }) => content.tasks.length ? `<fieldset disabled><legend>Atividades</legend>${content.tasks.map(t => `<label><input type="checkbox" data-task="${t.id}">${e(t.title)}</label>`).join("")}</fieldset>${empty("Progresso e histórico dependem da execução do Bloco 3.")}` : empty("Nenhuma atividade fornecida.") },
+  dashboard: { label: "Indicadores", render: () => empty("Sem dados carregados: nenhum indicador ou gráfico é calculado nesta prévia.") },
+  finance: { label: "Movimentações financeiras", render: () => `${empty("Nenhuma movimentação carregada; saldos e cobranças não são simulados.")}${action("create_transaction", "Adicionar movimentação")}` },
+  auth: { label: "Acesso e permissões", render: () => empty("Contas e permissões dependem de sessão verificada no servidor. A prévia não autentica usuários.") },
+  media: { label: "Mídia", render: () => empty("A reprodução depende dos arquivos e do player, ainda não conectados ao compilador universal.") },
+};
+export interface CapabilityBinding { capability: CapabilityId; block: BlockFamily; requires: readonly CapabilityId[]; execution: "pending_runtime" | "pending_server" }
+export function capabilityBindings(ir: UniversalIR): CapabilityBinding[] {
+  return ir.capabilities.resolved.map(capability => {
+    const spec = CAPABILITY_REGISTRY[capability];
+    return { capability, block: spec.block, requires: [...spec.requires], execution: spec.serverEnforced ? "pending_server" : "pending_runtime" };
+  });
+}

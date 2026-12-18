@@ -1,0 +1,1 @@
+- Universal compiler browser execution is opt-in and device-local through one constant script; public screen metadata is the only input, private screens stay gates and server-enforced bindings remain pending — avoids treating preview storage or Pix generation as account isolation or payment confirmation.

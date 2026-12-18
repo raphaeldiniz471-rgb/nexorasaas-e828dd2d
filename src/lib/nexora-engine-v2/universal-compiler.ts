@@ -69,6 +69,8 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   if (runtime && !/^[a-z0-9_-]{1,64}$/.test(runtime.projectKey)) return { ok: false, issues: ["Chave de projeto inválida para a execução local."] };
   const families = new Set(ir.modules.map(m => m.block));
   const issues: string[] = [];
+  // Bound the worst 200-item cart × 99 units in cents before emitting a numeric executor.
+  for (const i of [...content.catalog, ...content.services]) if (i.price !== undefined && (!Number.isSafeInteger(Math.round(i.price * 100)) || Math.round(i.price * 100) > Math.floor(Number.MAX_SAFE_INTEGER / 19800))) issues.push(`Preço fora do limite numérico seguro: ${i.id}.`);
   if (content.catalog.length && !families.has("commerce")) issues.push("Catálogo fornecido sem módulo de comércio.");
   if (content.services.length && !families.has("booking")) issues.push("Serviços fornecidos sem módulo de agendamento.");
   if (content.tasks.length && !families.has("routine")) issues.push("Atividades fornecidas sem módulo de rotina.");

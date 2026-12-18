@@ -239,6 +239,7 @@ describe("Universal runtime — Bloco 3", () => {
     const b = boot(page("commerce"), {}, true);
     add(b, "tapete"); add(b, "tapete");
     expect(b.text('[data-nx-mount="cart"] [data-nx-total]')).toBe("R$ 380,00");
+    expect(b.text(".nu-status")).toContain("se perderão ao fechar ou recarregar");
   });
   it("telas privadas continuam fechadas: sem script, sem dados e sem formulário", () => {
     const ir = irFor();
@@ -260,8 +261,22 @@ describe("Universal runtime — Bloco 3", () => {
     expect(exec("routine.checklist")).toBe("local_device");
     for (const c of ["commerce.payment", "records.crud", "data.isolation"] as const) expect(exec(c)).toBe("pending_server");
     expect(p.warnings[0]).toContain("não estão conectados");
-    const fin = screens({ ir: irFor(["finance.ledger"]) }).screens.find(s => s.id === "finance")!;
+    const fin = screens({ ir: irFor(["finance.ledger"]), content: {} }).screens.find(s => s.id === "finance")!;
     expect(boot(fin.html).$('[data-nx-action="create_transaction"]').hasAttribute("disabled")).toBe(true);
+  });
+  it("catálogo sem capacidade de carrinho não ativa adicionar nem finalizar", () => {
+    const b = boot(page("commerce", { ir: irFor(["commerce.catalog"]), content: { catalog: CONTENT.catalog } }));
+    for (const action of b.all("[data-nx-action]")) expect(action.hasAttribute("disabled")).toBe(true);
+  });
+  it("não oferece Pix de total parcial quando algum item não tem preço", () => {
+    const b = boot(page("commerce", { content: { ...CONTENT, pixKey: "loja@aurora.com" } }));
+    add(b, "tapete"); add(b, "sob_medida");
+    b.$('[data-nx-action="checkout"]').click();
+    expect(b.d.querySelector('[data-nx-pay="pix"]')).toBeNull();
+    expect(b.d.querySelector('[data-nx-pay="whatsapp"]')).not.toBeNull();
+  });
+  it("limita preços a somas seguras em centavos antes de executar", () => {
+    expect(compileUniversalProject({ ir: irFor(), content: { catalog: [{ id: "x", title: "X", price: 1e100 }] }, runtime: { projectKey: "a" } }).ok).toBe(false);
   });
   it("texto hostil no catálogo e na marca não executa dentro da execução local", () => {
     const ir = irFor(); ir.meta.brand = '</script><img src=x onerror="window.__xss=1">';

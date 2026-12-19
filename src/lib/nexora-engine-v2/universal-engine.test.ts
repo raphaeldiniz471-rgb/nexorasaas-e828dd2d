@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
+import { runUniversalEngine, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
+import { adaptPromptContent, readPrice } from "./universal/adapter";
+import { buildUniversalIR } from "./ir/builder";
+
+type Ok = Extract<UniversalEngineResult, { ok: true }>;
+function run(prompt: string): Ok {
+  const r = runUniversalEngine({ prompt });
+  if (!r.ok) throw new Error(r.issues.join("; "));
+  return r;
+}
+const STORE = "Crie uma loja virtual chamada JL Moda com carrinho e pix.\nTerno Slim Fit: R$ 200,00\nTerno Clássico: R$ 1.190,50\nGravata: R$ 39,90\nChave pix: loja@jlmoda.com\nWhatsApp (21) 99700-2538";
+const SITE = "Crie um site institucional para a Clínica Aurora.\nSobre nós: Atendemos famílias desde 2010 com cuidado.\nServiços:\n- Consulta geral\n- Exames\nPerguntas frequentes:\n- Atendem convênio? Sim, os principais.\nWhatsApp (21) 99700-2538";
+const BOOK = "Crie um aplicativo de agendamento para a Barbearia Navalha.\nCorte: R$ 40,00\nBarba: R$ 30,00";
+const ROUTINE = "Crie um aplicativo de hábitos com checklist diário:\n- Beber água\n- Treinar\n- Ler 10 páginas";
+const SAAS = "Crie um SaaS chamado PetNexus com Tutores (nome, telefone, email) e Pets (nome, especie, tutor)";
+
+describe("Motor Universal — Bloco 4: pedido → conteúdo factual → telas", () => {
+  it("lê preços brasileiros sem inventar valor", () => {
+    expect(readPrice("R$ 1.250,50")).toBe(1250.5);
+    expect(readPrice("R$ 200")).toBe(200);
+    expect(readPrice("19.99")).toBe(19.99);
+    expect(readPrice("1.250")).toBe(1250);
+    expect(readPrice("a combinar")).toBeUndefined();
+    expect(readPrice(null)).toBeUndefined();
+    expect(readPrice(-3)).toBeUndefined();
+  });
+
+  it("loja: produtos, preços e chave Pix são exatamente os escritos", () => {
+    const r = run(STORE);
+    expect(r.ir.meta.brand).toBe("JL Moda");
+    expect(r.content.catalog).toEqual([
+      { id: "terno_slim_fit", title: "Terno Slim Fit", price: 200 },
+      { id: "terno_classico", title: "Terno Clássico", price: 1190.5 },
+      { id: "gravata", title: "Gravata", price: 39.9 },
+    ]);
+    expect(r.content.pixKey).toBe("loja@jlmoda.com");
+    const html = r.project.screens[0]!.html;
+    expect(html).toContain("Terno Slim Fit");
+    expect(html).toContain("1.190,50");
+    expect(r.project.executable).toBe(true);
+  });
+
+  it("loja sem chave Pix escrita não ganha Pix", () => {
+    const r = run(STORE.replace("Chave pix: loja@jlmoda.com\n", ""));
+    expect(r.content.pixKey).toBeUndefined();
+    expect(r.project.screens[0]!.html).not.toContain("nx-universal-pix");
+  });
+
+  it("site: seções e perguntas do pedido, sem texto de fora", () => {
+    const r = run(SITE);
+    const sections = r.content.sections ?? [];
+    expect(sections.map((s) => s.title)).toEqual(["Sobre nós", "Serviços", "Perguntas frequentes"]);
+    expect(sections[2]!.faq).toEqual([{ question: "Atendem convênio?", answer: "Sim, os principais" }]);
+    const html = r.project.screens[0]!.html;
+    expect(html).toContain("Atendemos famílias desde 2010");
+    expect(html).toContain("wa.me/5521997002538");
+    expect(r.content.catalog).toBeUndefined();
+  });
+
+  it("agenda: serviços com o preço escrito", () => {
+    const r = run(BOOK);
+    expect(r.content.services).toEqual([{ id: "corte", title: "Corte", price: 40 }, { id: "barba", title: "Barba", price: 30 }]);
+    expect(r.content.catalog).toBeUndefined();
+  });
+
+  it("rotina: atividades listadas viram tarefas", () => {
+    const titles = (run(ROUTINE).content.tasks ?? []).map((t) => t.title);
+    expect(titles).toEqual(expect.arrayContaining(["Beber água", "Treinar", "Ler 10 páginas"]));
+  });
+
+  it("sistema com contas: telas privadas continuam portão, sem formulário nem script", () => {
+    const r = run(SAAS);
+    expect(r.project.screens.length).toBeGreaterThan(0);
+    for (const s of r.project.screens) {
+      expect(s.protected).toBe(true);
+      expect(s.html).not.toContain("nx-universal-runtime");
+      expect(s.html).not.toMatch(/<input|<form/);
+    }
+  });
+
+  it("conteúdo só nasce para famílias que o contrato declara", () => {
+    const ir = buildUniversalIR({ prompt: SITE });
+    const content = adaptPromptContent(STORE, ir);
+    expect(content.catalog).toBeUndefined();
+    expect(content.pixKey).toBeUndefined();
+  });
+
+  it("nomes repetidos ganham chaves distintas e o compilador aceita", () => {
+    const r = run("Crie uma loja virtual com carrinho.\nCamisa: R$ 50,00\nCamisa: R$ 70,00");
+    const ids = (r.content.catalog ?? []).map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("mesmo pedido gera o mesmo resultado", () => {
+    expect(runUniversalEngine({ prompt: STORE })).toEqual(runUniversalEngine({ prompt: STORE }));
+  });
+
+  it("pedido hostil não vira marcação executável", () => {
+    const r = run('Crie uma loja virtual com carrinho.\n<img src=x onerror=alert(1)>: R$ 10,00\nSobre: <script>alert(2)</script>');
+    for (const s of r.project.screens) {
+      const dom = new JSDOM(s.html);
+      const d = dom.window.document;
+      expect(d.querySelectorAll("img").length).toBe(0);
+      expect([...d.querySelectorAll("script")].every((x) => x.id === "nx-data" || x.id.startsWith("nx-universal"))).toBe(true);
+      expect(d.querySelectorAll("[onerror],[onload],[onclick]").length).toBe(0);
+    }
+  });
+
+  it("nunca lança: pedido vazio devolve resultado, e chave de armazenamento é sempre válida", () => {
+    expect(() => runUniversalEngine({ prompt: "" })).not.toThrow();
+    expect(universalProjectKey("JL Moda & Cia!")).toBe("jl-moda-cia");
+    expect(universalProjectKey("???")).toBe("projeto");
+    expect(runUniversalEngine({ prompt: STORE, projectKey: "../x" }).ok).toBe(false);
+  });
+
+  it("sem execução pedida, entrega só a prévia estrutural", () => {
+    const r = runUniversalEngine({ prompt: STORE, executable: false });
+    expect(r.ok && r.project.stage).toBe("compiled_preview");
+  });
+});

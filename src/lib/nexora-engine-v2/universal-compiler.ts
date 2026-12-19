@@ -59,6 +59,11 @@ function treeIssues(root: CompositionNode, expected: BlockFamily[]): string[] {
   if (leaves.length !== expected.length || new Set(leaves).size !== leaves.length || expected.some(b => !leaves.includes(b))) return ["Composição deve incluir cada bloco declarado da tela exatamente uma vez."];
   return [];
 }
+/** Field that names a record in lists and links: a plain text that is not a link, else any own text. */
+function recordTitle(ent: UniversalIR["entities"][number]): string | null {
+  const own = ent.fields.filter(f => !ent.relations.some(r => r.field === f.name) && f.type !== "calc");
+  return (own.find(f => f.type === "text") ?? own.find(f => f.type === "longtext") ?? own[0] ?? ent.fields[0])?.name ?? null;
+}
 const anchor = (screen: IRScreen) => `#screen_${screen.id}`;
 /** Paths are metadata only until the runtime/router is installed; preview links always resolve in-document. */
 function nav(ir: UniversalIR, screen: IRScreen): string {
@@ -116,7 +121,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   if (families.has("commerce") && !content.catalog.length) warnings.push("Catálogo sem conteúdo literal fornecido ao compilador.");
   if (families.has("booking") && !content.services.length) warnings.push("Agenda sem serviços literais fornecidos ao compilador.");
   for (const ent of ir.entities) if (recordView(ent.view) !== ent.view) warnings.push(`${ent.label}: a visão "${ent.view}" ainda não é desenhada por este compilador; os registros aparecem em fichas.`);
-  if (runtime?.privatePreview) warnings.push("Prévia de gestão: telas privadas funcionam só neste aparelho, sem conta nem proteção; não é isolamento entre usuários.");
+  if (runtime?.privatePreview && ir.screens.some(x => x.access !== "public")) warnings.push("Prévia de gestão: telas privadas funcionam só neste aparelho, sem conta nem proteção; não é isolamento entre usuários.");
   const css = universalCSS(ir, design);
   const cents = (price: number | undefined) => price === undefined ? null : Math.round(price * 100);
   const gated = (s: IRScreen) => s.access !== "public" && !runtime?.privatePreview;
@@ -126,7 +131,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const projectInfo = runtime ? {
     key: runtime.projectKey,
     blocks: [...new Set(open.flatMap(s => s.blocks))],
-    entities: liveEntities.map(ent => { const g = groupField(ent); return { slug: ent.slug, label: ent.label, title: (ent.fields.find(f => f.type === "text") ?? ent.fields[0])?.name ?? null, money: ent.fields.filter(f => f.type === "money").map(f => ({ name: f.name, label: f.label })), status: g ? { name: g.name, label: g.label, options: g.options ?? [] } : null }; }),
+    entities: liveEntities.map(ent => { const g = groupField(ent); return { slug: ent.slug, label: ent.label, title: recordTitle(ent), money: ent.fields.filter(f => f.type === "money").map(f => ({ name: f.name, label: f.label })), status: g ? { name: g.name, label: g.label, options: g.options ?? [] } : null }; }),
     // Links between cadastros that both run here: the runtime refuses or clears them on deletion.
     refs: liveEntities.flatMap(ent => ent.relations.filter(r => liveEntities.some(t => t.slug === r.targetEntity)).map(r => ({ from: ent.slug, field: r.field, target: r.targetEntity, onDelete: r.onDelete }))),
   } : null;

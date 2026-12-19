@@ -55,7 +55,7 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
   try {
     const named = input.projectName && input.projectName !== "Novo projeto" ? input.projectName.trim() : "";
     const ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
-    contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.family))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
+    contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.block))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
   } catch { /* contract is advisory: creation proceeds */ }
   const built = runEngineV2(input);
   return { ...built, stages: [contract ? "universal:contract" : "universal:no-contract", ...built.stages], contract };

@@ -4,7 +4,7 @@ import { CAPABILITY_REGISTRY } from "../capabilities/registry";
 import type { IRScreen, UniversalIR } from "../ir/schema";
 import { escapeText as e, type PublicContent } from "./content";
 
-export interface BlockContext { ir: UniversalIR; screen: IRScreen; content: PublicContent }
+export interface BlockContext { ir: UniversalIR; screen: IRScreen; content: PublicContent; /** The screen hero already shows the description. */ hero?: boolean }
 export interface NativeBlock { label: string; render: (context: BlockContext) => string }
 const empty = (text: string) => `<p class="nu-empty">${e(text)}</p>`;
 const action = (name: string, label: string, attrs = "") => `<button type="button" data-nx-action="${name}"${attrs} disabled>${e(label)}</button>`;
@@ -20,22 +20,31 @@ function records({ ir, screen }: BlockContext): string {
   const controls = ent.fields.map(f => {
     const id = `field_${screen.id}_${f.name}`;
     const attrs = `id="${e(id)}" name="${e(f.name)}"${f.required ? " required" : ""}`;
+    // A link to another cadastro is chosen from that cadastro's records; the runtime fills the options.
+    if (ent.relations.some(r => r.field === f.name)) return `<label for="${e(id)}">${e(f.label)}</label><select ${attrs}><option value="">Selecione</option></select>`;
     if (f.options?.length) return `<label for="${e(id)}">${e(f.label)}</label><select ${attrs}>${f.options.map(o => `<option>${e(o)}</option>`).join("")}</select>`;
     if (f.type === "longtext") return `<label for="${e(id)}">${e(f.label)}</label><textarea ${attrs}></textarea>`;
     const type = ({ email: "email", phone: "tel", number: "number", money: "number", date: "date", datetime: "datetime-local" } as Record<string, string>)[f.type] ?? "text";
     return `<label for="${e(id)}">${e(f.label)}</label><input type="${type}" ${attrs}${f.type === "money" ? ' step="0.01"' : ""}>`;
   }).join("");
-  return `<div data-nx-mount="records"><fieldset disabled><legend>${e(ent.singular)}</legend>${controls}${action("save_record", "Salvar registro")}</fieldset>${empty("Os registros privados não são incluídos nesta prévia.")}</div>`;
+  return `<div data-nx-mount="records" data-nx-view="${recordView(ent.view)}"><details class="nu-new"><summary class="nu-cta">Novo registro: ${e(ent.singular)}</summary><fieldset disabled><legend>${e(ent.singular)}</legend>${controls}${action("save_record", "Salvar registro")}</fieldset></details>${empty("Os registros privados não são incluídos nesta prévia.")}</div>`;
+}
+/** Views this compiler draws; the others are listed as cards and reported in the warnings. */
+export function recordView(view: string): "table" | "cards" | "kanban" { return view === "table" || view === "kanban" ? view : "cards"; }
+/** Field that names the workflow step: a status-like option field first, else the first option field that is not a link. */
+export function groupField(ent: UniversalIR["entities"][number]): UniversalIR["entities"][number]["fields"][number] | null {
+  const options = ent.fields.filter(f => (f.options?.length ?? 0) > 0 && !ent.relations.some(r => r.field === f.name));
+  return options.find(f => f.type === "status" || /status|etapa|situa[cç][aã]o|fase|andamento/i.test(f.label)) ?? options[0] ?? null;
 }
 function catalog(ctx: BlockContext): string {
   const items = ctx.content.catalog;
-  return (items.length ? `<div class="nu-cards">${items.map(i => `<article class="nu-card"><h3>${e(i.title)}</h3>${i.description ? `<p>${e(i.description)}</p>` : ""}${i.price !== undefined ? `<strong>${e(money(i.price))}</strong>` : ""}${action("add_cart", "Adicionar ao carrinho", ` data-nx-id="${i.id}"`)}</article>`).join("")}</div>` : empty("Nenhum produto fornecido.")) + `<aside class="nu-card"><h3>Carrinho</h3><div data-nx-mount="cart">${empty("Carrinho indisponível nesta prévia estrutural.")}${action("checkout", "Finalizar compra")}</div></aside>`;
+  return (items.length ? `<div class="nu-cards">${items.map(i => `<article class="nu-card">${i.image ? `<img src="${e(i.image)}" alt="${e(i.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ""}<h3>${e(i.title)}</h3>${i.description ? `<p>${e(i.description)}</p>` : ""}${i.price !== undefined ? `<strong>${e(money(i.price))}</strong>` : ""}${action("add_cart", "Adicionar ao carrinho", ` data-nx-id="${i.id}"`)}</article>`).join("")}</div>` : empty("Nenhum produto fornecido.")) + `<aside class="nu-card"><h3>Carrinho</h3><div data-nx-mount="cart">${empty("Carrinho indisponível nesta prévia estrutural.")}${action("checkout", "Finalizar compra")}</div></aside>`;
 }
-function presentation({ ir, content }: BlockContext): string {
+function presentation({ ir, content, hero }: BlockContext): string {
   const contact = ir.capabilities.resolved.includes("presentation.contact");
   const number = whatsappNumber(ir.facts.whatsapp);
   const wa = number ? `https://wa.me/${number}?text=${encodeURIComponent(content.whatsappMessage ?? "")}` : null;
-  return `${content.description ? `<p class="nu-lead">${e(content.description)}</p>` : ""}${content.sections.map(s => `<section id="section_${s.id}" class="nu-card"><h3>${e(s.title)}</h3>${s.paragraphs.map(p => `<p>${e(p)}</p>`).join("")}${s.faq.map(f => `<details><summary>${e(f.question)}</summary><p>${e(f.answer)}</p></details>`).join("")}</section>`).join("")}${contact && ir.facts.address ? `<address>${e(ir.facts.address)}</address>` : ""}${contact && wa ? `<a class="nu-cta" href="${e(wa)}" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>` : ""}`;
+  return `${content.description && !hero ? `<p class="nu-lead">${e(content.description)}</p>` : ""}${content.sections.map(s => `<section id="section_${s.id}" class="nu-card"><h3>${e(s.title)}</h3>${s.paragraphs.map(p => `<p>${e(p)}</p>`).join("")}${s.faq.map(f => `<details><summary>${e(f.question)}</summary><p>${e(f.answer)}</p></details>`).join("")}</section>`).join("")}${contact && ir.facts.address ? `<address>${e(ir.facts.address)}</address>` : ""}${contact && wa ? `<a class="nu-cta" href="${e(wa)}" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>` : ""}`;
 }
 export const NATIVE_BLOCKS: Readonly<Record<BlockFamily, NativeBlock>> = {
   presentation: { label: "Apresentação", render: presentation },

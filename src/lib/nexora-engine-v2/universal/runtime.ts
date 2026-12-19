@@ -1,7 +1,7 @@
 /**
  * Block 3: the single allowlisted browser script of the universal compiler.
  * Constant text — project data only reaches it through the escaped `#nx-data` JSON.
- * Local-first: orders, booking requests, records and routine stay on the device, scoped by project key.
+ * Local-first: orders, booking requests, records (search, edit, links, table/cards/kanban) and routine stay on the device, scoped by project key.
  * It never marks an order as paid, never calls the network and never builds markup from strings.
  */
 import { PIX_JS, QR_JS } from "../pix";
@@ -96,16 +96,34 @@ if(waNumber()){var w=h("button",{type:"button","class":"nu-ghost","data-k":"w"+b
 var c=h("button",{type:"button","class":"nu-ghost","data-k":"c"+b.id,text:"Cancelar pedido"});c.onclick=function(){save("bookings",bookings().filter(function(x){return x.id!==b.id}));say("Pedido de horário cancelado.")};kids.push(c);
 ul.appendChild(h("li",{"class":"nu-line","data-nx-booking":b.id},kids))});m.appendChild(ul)})}
 
-/* Records: public screens only; values typed and bounded, saved on this device. */
+/* Records: management on this device — search, filter, edit, links and views; values typed and bounded. */
+var SLUG=/^[a-z][a-z0-9_]{0,39}$/;
+function recsOf(slug){return arr(load("rec:"+slug,[])).filter(function(r){return r&&typeof r.id==="string"&&r.v&&typeof r.v==="object"})}
+function entInfo(slug){var f=null;arr(P.entities).forEach(function(en){if(en&&en.slug===slug)f=en});return f}
+function titleOf(slug,r){var en=entInfo(slug),k=en&&typeof en.title==="string"?en.title:"",v=k&&own(r.v,k)?r.v[k]:null;return v==null||v===""?r.id:String(v)}
 var recMount=mount("records"),E=D.entity;
-if(recMount&&has("records.crud")&&E&&/^[a-z][a-z0-9_]{0,39}$/.test(String(E.slug||""))){var fs=recMount.querySelector("fieldset"),btn=recMount.querySelector('[data-nx-action="save_record"]'),RK="rec:"+E.slug,F=arr(E.fields).filter(function(f){return f&&typeof f.name==="string"}),ctl={};
-var recs=function(){return arr(load(RK,[])).filter(function(r){return r&&typeof r.id==="string"&&r.v&&typeof r.v==="object"})};
-var show=function(f,v){if(v==null||v==="")return"";if(f.type==="money")return brl(Number(v));if(f.type==="date"&&/^\d{4}-\d{2}-\d{2}$/.test(String(v)))return brDate(String(v));return String(v)};
+if(recMount&&has("records.crud")&&E&&SLUG.test(String(E.slug||""))){var fs=recMount.querySelector("fieldset"),btn=recMount.querySelector('[data-nx-action="save_record"]'),box=recMount.querySelector("details"),RK="rec:"+E.slug,F=arr(E.fields).filter(function(f){return f&&typeof f.name==="string"}),ctl={},REL={},G=null,VIEW=String(E.view||"cards"),editing=null,armed=null,q="",flt="";
+arr(E.relations).forEach(function(r){if(r&&typeof r.field==="string"&&SLUG.test(String(r.target||"")))REL["$"+r.field]=String(r.target)});
+F.forEach(function(f){if(f.name===E.group&&arr(f.options).length)G=f});
+var recs=function(){return recsOf(E.slug)};
+var show=function(f,v){if(v==null||v==="")return"";var t=REL["$"+f.name];if(t){var hit=null;recsOf(t).forEach(function(x){if(x.id===v)hit=x});return hit?titleOf(t,hit):"(registro removido)"}
+if(f.type==="money")return brl(Number(v));if(f.type==="date"&&/^\d{4}-\d{2}-\d{2}$/.test(String(v)))return brDate(String(v));return String(v)};
+var val=function(r,f){return own(r.v,f.name)?show(f,r.v[f.name]):""};
 if(fs&&btn){Array.prototype.forEach.call(fs.querySelectorAll("input,select,textarea"),function(c){ctl["$"+c.name]=c});fs.removeAttribute("disabled");btn.removeAttribute("disabled");
 F.forEach(function(f){var c=ctl["$"+f.name];if(c&&f.type==="calc"){c.setAttribute("disabled","");c.setAttribute("placeholder","Cálculo ainda não disponível")}});
-btn.onclick=function(){var rec={id:uid("R"),at:Date.now(),v:Object.create(null)},bad=null;
-F.forEach(function(f){var c=ctl["$"+f.name];if(!c||f.type==="calc")return;c.removeAttribute("aria-invalid");var raw=String(c.value||"").trim(),err="";
+var cancel=h("button",{type:"button","class":"nu-ghost",hidden:true,"data-nx-action":"cancel_edit",text:"Cancelar edição"});fs.appendChild(cancel);
+var blank=function(){F.forEach(function(f){var c=ctl["$"+f.name];if(!c||f.type==="calc")return;c.removeAttribute("aria-invalid");if(c.tagName!=="SELECT"||own(REL,"$"+f.name))c.value=""})};
+var stopEdit=function(){editing=null;btn.textContent="Salvar registro";cancel.setAttribute("hidden","");blank()};
+var startEdit=function(r){editing=r.id;armed=null;F.forEach(function(f){var c=ctl["$"+f.name];if(!c||f.type==="calc")return;c.removeAttribute("aria-invalid");var v=own(r.v,f.name)?r.v[f.name]:"";c.value=v===""||v==null?"":f.type==="money"?(Number(v)/100).toFixed(2):String(v)});
+btn.textContent="Salvar alterações";cancel.removeAttribute("hidden");if(box)box.setAttribute("open","");refresh();var first=fs.querySelector("input,select,textarea");if(first)first.focus();say("Editando "+titleOf(E.slug,r)+".")};
+cancel.onclick=function(){stopEdit();refresh();say("Edição cancelada.")};
+/* Links offer only records that exist on this device. */
+views.push(function(){F.forEach(function(f){var t=REL["$"+f.name],c=ctl["$"+f.name];if(!t||!c||c.tagName!=="SELECT"||doc.activeElement===c)return;var cur=c.value;clear(c);c.appendChild(h("option",{value:"",text:"Selecione"}));recsOf(t).forEach(function(x){c.appendChild(h("option",{value:x.id,text:titleOf(t,x)}))});c.value=cur;if(c.value!==cur)c.value=""})});
+btn.onclick=function(){var v=Object.create(null),bad=null;
+F.forEach(function(f){var c=ctl["$"+f.name];if(!c||f.type==="calc")return;c.removeAttribute("aria-invalid");var raw=String(c.value||"").trim(),err="",t=REL["$"+f.name];
 if(!raw){if(f.required)err="é obrigatório"}
+else if(t){if(!recsOf(t).some(function(x){return x.id===raw}))err="precisa ser um registro existente"}
+else if(arr(f.options).length&&arr(f.options).indexOf(raw)<0)err="precisa ser uma das opções"
 else if(f.type==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw))err="precisa ser um e-mail válido";
 else if(f.type==="phone"&&!/^\d{10,13}$/.test(raw.replace(/\D/g,"")))err="precisa ter DDD e número";
 else if((f.type==="number"||f.type==="money")&&!isFinite(Number(raw)))err="precisa ser um número";
@@ -114,17 +132,47 @@ else if(f.type==="money"&&!Number.isSafeInteger(Math.round(Number(raw)*100)))err
 else if(f.type==="number"&&Math.abs(Number(raw))>Number.MAX_SAFE_INTEGER)err="excede o limite numérico seguro";
 else if(raw.length>2000)err="excede 2.000 caracteres";
 if(err){c.setAttribute("aria-invalid","true");if(!bad)bad={c:c,m:String(f.label)+" "+err+"."};return}
-if(raw)rec.v[f.name]=f.type==="money"?Math.round(Number(raw)*100):f.type==="number"?Number(raw):raw.slice(0,2000)});
-if(bad){say(bad.m);bad.c.focus();return}
-if(!Object.keys(rec.v).length){say("Preencha ao menos um campo.");return}
-var R=recs();R.push(rec);save(RK,R.slice(-500));F.forEach(function(f){var c=ctl["$"+f.name];if(c&&f.type!=="calc"&&c.tagName!=="SELECT")c.value=""});say(String(E.singular||"Registro")+" salvo neste aparelho.")};
-var old=recMount.querySelector(".nu-empty");if(old)recMount.removeChild(old);var rl=h("div",{"class":"nu-list"});recMount.appendChild(rl);
+if(raw)v[f.name]=f.type==="money"?Math.round(Number(raw)*100):f.type==="number"?Number(raw):raw.slice(0,2000)});
+if(bad){if(box)box.setAttribute("open","");say(bad.m);bad.c.focus();return}
+if(!Object.keys(v).length){say("Preencha ao menos um campo.");return}
+var R=recs(),was=editing;
+if(was){var hit=false;R.forEach(function(r){if(r.id===was){r.v=v;r.up=Date.now();hit=true}});if(!hit){stopEdit();refresh();say("Este registro não existe mais neste aparelho.");return}}
+else R.push({id:uid("R"),at:Date.now(),v:v});
+stopEdit();save(RK,R.slice(-500));say(String(E.singular||"Registro")+(was?" atualizado":" salvo")+" neste aparelho.")};
+var old=recMount.querySelector(".nu-empty");if(old)recMount.removeChild(old);
+if(box&&!recs().length)box.setAttribute("open","");
+var tools=h("div",{"class":"nu-tools"}),qi=h("input",{type:"search",placeholder:"Buscar","aria-label":"Buscar em "+String(E.label||E.singular||"registros"),"data-nx-search":true}),cnt=h("p",{"data-nx-count":true});
+qi.oninput=function(){q=String(qi.value||"").toLowerCase().slice(0,200);refresh()};tools.appendChild(qi);
+if(G){var fl=h("select",{"aria-label":"Filtrar por "+String(G.label),"data-nx-filter":true},[h("option",{value:"",text:String(G.label)+": todos"})]);arr(G.options).forEach(function(o){fl.appendChild(h("option",{value:String(o),text:String(o)}))});fl.onchange=function(){flt=String(fl.value||"");refresh()};tools.appendChild(fl)}
+tools.appendChild(cnt);recMount.appendChild(tools);
+var rl=h("div",{"class":"nu-list"});recMount.appendChild(rl);
 recMount.appendChild(h("p",{"class":"nu-empty",text:"Registros salvos só neste aparelho; a conta e o armazenamento protegido ainda não estão conectados."}));
-var armed=null;
-view(rl,function(m){var R=recs();if(!R.length){m.appendChild(h("p",{"class":"nu-empty",text:"Nenhum registro neste aparelho."}));return}
-var ul=h("ul",{"class":"nu-lines"});R.forEach(function(r){var dl=h("dl",{"class":"nu-line-t"});F.forEach(function(f){var t=own(r.v,f.name)?show(f,r.v[f.name]):"";if(!t)return;dl.appendChild(h("dt",{text:String(f.label)}));dl.appendChild(h("dd",{text:t}))});
-var del=h("button",{type:"button","class":"nu-ghost","data-k":"d"+r.id,text:armed===r.id?"Confirmar exclusão":"Excluir"});del.onclick=function(){if(armed!==r.id){armed=r.id;refresh();return}armed=null;save(RK,recs().filter(function(x){return x.id!==r.id}));say("Registro excluído.")};
-ul.appendChild(h("li",{"class":"nu-line","data-nx-record":r.id},[dl,del]))});m.appendChild(ul)})}}
+/* Deleting respects links: "restrict" refuses, "set_null" clears the link in the other cadastro. */
+var remove=function(r){var blocked="",clearing=[];arr(P.refs).forEach(function(ref){if(!ref||ref.target!==E.slug||!SLUG.test(String(ref.from||""))||typeof ref.field!=="string")return;var L=recsOf(ref.from);if(!L.some(function(x){return own(x.v,ref.field)&&x.v[ref.field]===r.id}))return;if(ref.onDelete==="restrict"){var en=entInfo(ref.from);if(!blocked)blocked=String(en?en.label:ref.from)}else clearing.push({ref:ref,L:L})});
+if(blocked){armed=null;refresh();say("Não é possível excluir: há registros de "+blocked+" ligados a este.");return}
+clearing.forEach(function(x){x.L.forEach(function(y){if(own(y.v,x.ref.field)&&y.v[x.ref.field]===r.id)delete y.v[x.ref.field]});save("rec:"+x.ref.from,x.L)});
+if(editing===r.id)stopEdit();armed=null;save(RK,recs().filter(function(x){return x.id!==r.id}));say("Registro excluído.")};
+var acts=function(r){var name=titleOf(E.slug,r),del=h("button",{type:"button","class":"nu-ghost","data-k":"d"+r.id,"data-nx-del":true,"aria-label":(armed===r.id?"Confirmar exclusão de ":"Excluir ")+name,text:armed===r.id?"Confirmar exclusão":"Excluir"}),ed=h("button",{type:"button","class":"nu-ghost","data-k":"e"+r.id,"data-nx-edit":true,"aria-label":"Editar "+name,text:"Editar"});
+del.onclick=function(){if(armed!==r.id){armed=r.id;refresh();return}remove(r)};ed.onclick=function(){startEdit(r)};return[del,ed]};
+var cell=function(f,r){var t=val(r,f);return f===G&&t?h("span",{"class":"nu-pill",text:t}):doc.createTextNode(t)};
+var move=function(r,to){var R=recs();R.forEach(function(x){if(x.id===r.id){x.v[G.name]=to;x.up=Date.now()}});save(RK,R);say(titleOf(E.slug,r)+" movido para "+to+".")};
+view(rl,function(m){var R=recs(),S=R.filter(function(r){if(flt&&G&&String(own(r.v,G.name)?r.v[G.name]:"")!==flt)return false;return!q||F.some(function(f){return val(r,f).toLowerCase().indexOf(q)>=0})});
+cnt.textContent=!R.length?"":S.length===R.length?R.length+(R.length===1?" registro":" registros"):S.length+" de "+R.length;
+if(!R.length){m.appendChild(h("p",{"class":"nu-empty",text:"Nenhum registro neste aparelho."}));return}
+if(!S.length){m.appendChild(h("p",{"class":"nu-empty",text:"Nenhum registro corresponde à busca."}));return}
+if(VIEW==="kanban"&&G){var board=h("div",{"class":"nu-board"}),ops=arr(G.options).map(String),cols=ops.concat(S.some(function(r){return ops.indexOf(String(own(r.v,G.name)?r.v[G.name]:""))<0})?[""]:[]);
+cols.forEach(function(o){var col=h("section",{"class":"nu-col","data-nx-col":o},[h("h3",{text:(o||"Sem "+String(G.label).toLowerCase())})]),n=0;
+S.forEach(function(r){var cur=String(own(r.v,G.name)?r.v[G.name]:"");if((ops.indexOf(cur)<0?"":cur)!==o)return;n++;var dl=h("dl",{"class":"nu-line-t"});F.forEach(function(f){if(f===G||f.name===(entInfo(E.slug)||{}).title)return;var t=val(r,f);if(!t)return;dl.appendChild(h("dt",{text:String(f.label)}));dl.appendChild(h("dd",{text:t}))});
+var i=ops.indexOf(cur),nav=[];if(i>0){var back=h("button",{type:"button","class":"nu-ghost","data-k":"b"+r.id,"aria-label":"Mover "+titleOf(E.slug,r)+" para "+ops[i-1],text:"← "+ops[i-1]});back.onclick=function(){move(r,ops[i-1])};nav.push(back)}
+if(i<ops.length-1){var to=ops[i+1],fw=h("button",{type:"button","class":"nu-ghost","data-k":"f"+r.id,"aria-label":"Mover "+titleOf(E.slug,r)+" para "+to,text:to+" →"});fw.onclick=function(){move(r,to)};nav.push(fw)}
+col.appendChild(h("article",{"class":"nu-card","data-nx-record":r.id},[h("h4",{text:titleOf(E.slug,r)}),dl,h("div",{"class":"nu-acts"},acts(r).concat(nav))]))});
+col.firstChild.textContent+=" · "+n;board.appendChild(col)});m.appendChild(board)}
+else if(VIEW==="table"){var C=F.filter(function(f){return f.type!=="longtext"}).slice(0,6),head=h("tr");C.forEach(function(f){head.appendChild(h("th",{scope:"col",text:String(f.label)}))});head.appendChild(h("th",{scope:"col",text:"Ações"}));
+var tb=h("tbody");S.forEach(function(r){var tr=h("tr",{"data-nx-record":r.id});C.forEach(function(f){tr.appendChild(h("td",null,[cell(f,r)]))});tr.appendChild(h("td",null,acts(r)));tb.appendChild(tr)});
+m.appendChild(h("div",{"class":"nu-table-wrap"},[h("table",null,[h("thead",null,[head]),tb])]))}
+else{var ul=h("ul",{"class":"nu-lines"});S.forEach(function(r){var dl=h("dl",{"class":"nu-line-t"});F.forEach(function(f){var t=val(r,f);if(!t)return;dl.appendChild(h("dt",{text:String(f.label)}));dl.appendChild(h("dd",null,[cell(f,r)]))});
+ul.appendChild(h("li",{"class":"nu-line","data-nx-record":r.id},[dl].concat(acts(r))))});m.appendChild(ul)}
+F.forEach(function(f){if(f.type!=="money")return;var sum=0;S.forEach(function(r){var x=own(r.v,f.name)?r.v[f.name]:null;if(typeof x==="number"&&isFinite(x))sum+=x});m.appendChild(h("p",{"class":"nu-total","data-nx-sum":f.name},[h("span",{text:"Total de "+String(f.label)+(S.length===R.length?"":" (filtrado)")}),h("strong",{text:brl(sum)})]))})})}}
 
 /* Routine: one state per local day. */
 var rtMount=mount("routine");
@@ -139,10 +187,13 @@ var dashMount=mount("dashboard");
 if(dashMount&&has("dashboard.metrics")){view(dashMount,function(m){var fam=arr(P.blocks),rows=[];
 if(fam.indexOf("commerce")>=0){var O=orders();rows.push(["Pedidos registrados",String(O.length)]);rows.push(["Valor dos pedidos",brl(O.reduce(function(s,o){return s+o.total},0))])}
 if(fam.indexOf("booking")>=0)rows.push(["Horários solicitados",String(bookings().length)]);
-arr(P.entities).forEach(function(en){if(en&&/^[a-z][a-z0-9_]{0,39}$/.test(String(en.slug||"")))rows.push([String(en.label),String(arr(load("rec:"+en.slug,[])).length)])});
+var bars=[];arr(P.entities).forEach(function(en){if(!en||!/^[a-z][a-z0-9_]{0,39}$/.test(String(en.slug||"")))return;var L=arr(load("rec:"+en.slug,[])).filter(function(r){return r&&r.v&&typeof r.v==="object"});rows.push([String(en.label),String(L.length)]);if(!L.length)return;
+arr(en.money).forEach(function(f){if(!f||typeof f.name!=="string")return;var sum=0;L.forEach(function(r){var x=own(r.v,f.name)?r.v[f.name]:null;if(typeof x==="number"&&isFinite(x))sum+=x});rows.push([String(f.label)+" · "+String(en.label),brl(sum)])});
+if(en.status&&typeof en.status.name==="string"&&arr(en.status.options).length)bars.push({t:String(en.label)+" por "+String(en.status.label).toLowerCase(),n:L.length,o:arr(en.status.options).map(function(o){return[String(o),L.filter(function(r){return own(r.v,en.status.name)&&String(r.v[en.status.name])===String(o)}).length]})})});
 if(fam.indexOf("routine")>=0){var s=load("routine",null),n=s&&s.day===today()&&s.done&&typeof s.done==="object"?Object.keys(s.done).length:0;rows.push(["Atividades concluídas hoje",String(n)])}
 if(!rows.length){m.appendChild(h("p",{"class":"nu-empty",text:"Nenhuma fonte de dados nesta versão."}));return}
 var dl=h("dl",{"class":"nu-metrics"});rows.forEach(function(r){dl.appendChild(h("div",{"class":"nu-card"},[h("dt",{text:r[0]}),h("dd",{text:r[1]})]))});m.appendChild(dl);
+bars.forEach(function(b){var box=h("div",{"class":"nu-card nu-bars","data-nx-bars":true},[h("h3",{text:b.t})]);b.o.forEach(function(o){box.appendChild(h("div",null,[h("span",{text:o[0]}),h("strong",{text:String(o[1])}),h("progress",{max:String(b.n),value:String(o[1]),"aria-label":o[0]})]))});m.appendChild(box)});
 m.appendChild(h("p",{"class":"nu-empty",text:"Contagens reais deste aparelho; nada é estimado."}))})}
 
 window.addEventListener("storage",function(e){if(!e.key||e.key.indexOf(NS)===0)refresh()});

@@ -1,7 +1,8 @@
 /** Block 2: pure IR → native HTML/CSS artifacts. Block 3: opt-in local runtime. Not wired to Creator or server transactions. */
 import type { BlockFamily } from "./capabilities/registry";
 import { validateIR, type IRScreen, type UniversalIR } from "./ir/schema";
-import { capabilityBindings, NATIVE_BLOCKS, whatsappNumber, type CapabilityBinding } from "./universal/blocks";
+import { capabilityBindings, groupField, NATIVE_BLOCKS, recordView, whatsappNumber, type CapabilityBinding } from "./universal/blocks";
+import { designInputSchema, designSignature, universalDesign, type UniversalDesign, type UniversalDesignInput } from "./universal/design";
 import { compositionSchema, escapeText as e, publicContentSchema, safeJSON, type CompositionNode, type PublicContentInput } from "./universal/content";
 import { universalCSS } from "./universal/style";
 import { UNIVERSAL_PIX_RUNTIME, UNIVERSAL_RUNTIME } from "./universal/runtime";
@@ -13,14 +14,23 @@ export interface CompileUniversalInput {
   content?: PublicContentInput;
   compositions?: Record<string, CompositionNode>;
   /** Block 3 opt-in: public screens run on the device, storage scoped by this key. Absent = Block 2 preview. */
-  runtime?: { projectKey: string };
+  runtime?: {
+    projectKey: string;
+    /** Opt-in: private screens run as a management preview on this device (no account, no cloud). Absent = gate. */
+    privatePreview?: boolean;
+  };
+  /** Owner or caller direction per axis; anything omitted is derived from the project itself. */
+  design?: UniversalDesignInput;
+  /** Request text, read only for explicit wording about look and navigation. */
+  prompt?: string;
 }
-export interface CompiledUniversalScreen { id: string; path: string; access: IRScreen["access"]; fileName: string; html: string; bindings: CapabilityBinding[]; protected: boolean }
+export interface CompiledUniversalScreen { id: string; path: string; access: IRScreen["access"]; fileName: string; html: string; bindings: CapabilityBinding[]; /** true = gate without content. */ protected: boolean; /** true = private screen running only on this device. */ devicePreview: boolean }
 export interface CompiledUniversalProject {
   version: typeof UNIVERSAL_COMPILER_VERSION;
   stage: "compiled_preview" | "local_runtime";
   /** True only for device-local execution; server-enforced capabilities stay pending. */
   executable: boolean;
+  design: UniversalDesign;
   screens: CompiledUniversalScreen[];
   bindings: CapabilityBinding[];
   warnings: string[];
@@ -67,6 +77,9 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const content = parsed.data;
   const runtime = input.runtime ?? null;
   if (runtime && !/^[a-z0-9_-]{1,64}$/.test(runtime.projectKey)) return { ok: false, issues: ["Chave de projeto inválida para a execução local."] };
+  const wanted = designInputSchema.safeParse(input.design ?? {});
+  if (!wanted.success) return { ok: false, issues: wanted.error.issues.map(i => `design.${i.path.join(".")}: ${i.message}`) };
+  const design = universalDesign(ir, typeof input.prompt === "string" ? input.prompt.slice(0, 20000) : "", wanted.data);
   const families = new Set(ir.modules.map(m => m.block));
   const issues: string[] = [];
   // Bound the worst 200-item cart × 99 units in cents before emitting a numeric executor.
@@ -82,7 +95,9 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   for (const id of Object.keys(input.compositions ?? {})) if (!ir.screens.some(s => s.id === id)) issues.push(`Composição aponta para tela inexistente: ${id}.`);
   for (const screen of ir.screens) {
     for (const block of screen.blocks) if (!ir.modules.some(m => m.block === block && m.screenIds.includes(screen.id))) issues.push(`Tela ${screen.id}: bloco ${block} sem módulo vinculado.`);
-    const root = input.compositions?.[screen.id] ?? { layout: "flow", children: screen.blocks.map(block => ({ block })) };
+    // Without a caller composition the project's own direction arranges the blocks (split needs exactly two).
+    const auto = screen.blocks.length < 2 || (design.layout === "split" && screen.blocks.length !== 2) ? "flow" : design.layout;
+    const root = input.compositions?.[screen.id] ?? { layout: auto, children: screen.blocks.map(block => ({ block })) };
     const errors = treeIssues(root, screen.blocks);
     if (errors.length) { issues.push(...errors.map(x => `${screen.id}: ${x}`)); continue; }
     const checked = compositionSchema.safeParse(root);
@@ -100,14 +115,20 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   ];
   if (families.has("commerce") && !content.catalog.length) warnings.push("Catálogo sem conteúdo literal fornecido ao compilador.");
   if (families.has("booking") && !content.services.length) warnings.push("Agenda sem serviços literais fornecidos ao compilador.");
-  const css = universalCSS(ir);
+  for (const ent of ir.entities) if (recordView(ent.view) !== ent.view) warnings.push(`${ent.label}: a visão "${ent.view}" ainda não é desenhada por este compilador; os registros aparecem em fichas.`);
+  if (runtime?.privatePreview) warnings.push("Prévia de gestão: telas privadas funcionam só neste aparelho, sem conta nem proteção; não é isolamento entre usuários.");
+  const css = universalCSS(ir, design);
   const cents = (price: number | undefined) => price === undefined ? null : Math.round(price * 100);
-  const open = ir.screens.filter(s => s.access === "public");
-  // Shared by every public screen: which families and public record lists exist, for real local counts.
+  const gated = (s: IRScreen) => s.access !== "public" && !runtime?.privatePreview;
+  const open = ir.screens.filter(s => !gated(s));
+  const liveEntities = open.filter(s => s.blocks.includes("records") && s.entitySlug).flatMap(s => { const ent = ir.entities.find(x => x.slug === s.entitySlug); return ent ? [ent] : []; }).filter((ent, i, all) => all.indexOf(ent) === i);
+  // Shared by every live screen: which families and public record lists exist, for real local counts.
   const projectInfo = runtime ? {
     key: runtime.projectKey,
     blocks: [...new Set(open.flatMap(s => s.blocks))],
-    entities: open.filter(s => s.blocks.includes("records") && s.entitySlug).flatMap(s => { const ent = ir.entities.find(x => x.slug === s.entitySlug); return ent ? [{ slug: ent.slug, label: ent.label }] : []; }),
+    entities: liveEntities.map(ent => { const g = groupField(ent); return { slug: ent.slug, label: ent.label, title: (ent.fields.find(f => f.type === "text") ?? ent.fields[0])?.name ?? null, money: ent.fields.filter(f => f.type === "money").map(f => ({ name: f.name, label: f.label })), status: g ? { name: g.name, label: g.label, options: g.options ?? [] } : null }; }),
+    // Links between cadastros that both run here: the runtime refuses or clears them on deletion.
+    refs: liveEntities.flatMap(ent => ent.relations.filter(r => liveEntities.some(t => t.slug === r.targetEntity)).map(r => ({ from: ent.slug, field: r.field, target: r.targetEntity, onDelete: r.onDelete }))),
   } : null;
   const screenData = (screen: IRScreen) => {
     const ent = screen.blocks.includes("records") ? ir.entities.find(x => x.slug === screen.entitySlug) : undefined;
@@ -115,16 +136,24 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
       brand: ir.meta.brand, whatsapp: whatsappNumber(ir.facts.whatsapp),
       ...(screen.blocks.includes("commerce") ? { catalog: content.catalog.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })), pixKey: content.pixKey ?? null } : {}),
       ...(screen.blocks.includes("booking") ? { services: content.services.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })) } : {}),
-      ...(ent ? { entity: { slug: ent.slug, singular: ent.singular, fields: ent.fields.map(f => ({ name: f.name, label: f.label, type: f.type, required: f.required })) } } : {}),
+      ...(ent ? { entity: { slug: ent.slug, label: ent.label, singular: ent.singular, view: recordView(ent.view), group: groupField(ent)?.name ?? null, fields: ent.fields.map(f => ({ name: f.name, label: f.label, type: f.type, required: f.required, ...(f.options?.length ? { options: f.options } : {}) })), relations: ent.relations.filter(r => liveEntities.some(t => t.slug === r.targetEntity)).map(r => ({ field: r.field, target: r.targetEntity })) } } : {}),
     };
   };
+  // Home hero: the project's own title, description and a real destination (WhatsApp or the next open screen).
+  const number = ir.capabilities.resolved.includes("presentation.contact") ? whatsappNumber(ir.facts.whatsapp) : null;
+  const next = ir.screens.find(s => s.access === "public" && s.path !== "/");
+  const cta = number ? `<a class="nu-cta" href="${e(`https://wa.me/${number}?text=${encodeURIComponent(content.whatsappMessage ?? "")}`)}" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>` : next ? `<a class="nu-cta" href="./${next.id}.html#screen_${next.id}">${e(next.label)}</a>` : "";
+  const initial = [...ir.meta.brand.trim()][0] ?? "";
+  const hero = (title: string) => `<section class="nu-hero"><div><h1>${e(title)}</h1>${content.description ? `<p class="nu-lead">${e(content.description)}</p>` : ""}${cta}</div><div class="nu-hero-art"${content.cover ? "" : ' aria-hidden="true"'}>${content.cover ? `<img src="${e(content.cover)}" alt="${e(ir.meta.brand)}" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : e(initial.toUpperCase())}</div></section>`;
   const screens = ir.screens.map(screen => {
-    const protectedScreen = screen.access !== "public";
+    const protectedScreen = gated(screen);
+    const devicePreview = screen.access !== "public" && !protectedScreen;
+    const home = screen.path === "/" && screen.access === "public";
     const screenBindings = bindings.filter(b => screen.blocks.includes(b.block));
     const render = (node: CompositionNode): string => {
       if ("block" in node) {
         const block = NATIVE_BLOCKS[node.block];
-        return `<section class="nu-block" data-nx-block="${node.block}" aria-labelledby="block_${screen.id}_${node.block}"><h2 id="block_${screen.id}_${node.block}">${e(block.label)}</h2>${block.render({ ir, screen, content })}</section>`;
+        return `<section class="nu-block" data-nx-block="${node.block}" aria-labelledby="block_${screen.id}_${node.block}"><h2 id="block_${screen.id}_${node.block}">${e(block.label)}</h2>${block.render({ ir, screen, content, hero: home })}</section>`;
       }
       return `<div class="nu-${node.layout}">${node.children.map(render).join("")}</div>`;
     };
@@ -135,12 +164,12 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     // Private screens never receive the runtime or any content: they stay a gate until accounts are connected.
     const live = !!projectInfo && !protectedScreen;
     const manifest = { version: UNIVERSAL_COMPILER_VERSION, irVersion: ir.version, mode: live ? "runtime_local" : "compile_only", screen: { id: screen.id, path: screen.path, access: screen.access }, bindings: screenBindings, ...(live ? { project: projectInfo, data: screenData(screen) } : {}) };
-    const notice = live ? "Funciona neste aparelho: o que você registrar fica salvo aqui. Contas, confirmação de pagamento e agenda compartilhada ainda não estão conectadas." : "Prévia estrutural — ações de negócio ainda não conectadas.";
+    const notice = devicePreview && live ? "Prévia de gestão neste aparelho: o que você registrar fica salvo aqui e qualquer pessoa com este aparelho pode ver. Contas e armazenamento protegido ainda não estão conectados." : live ? "Funciona neste aparelho: o que você registrar fica salvo aqui. Contas, confirmação de pagamento e agenda compartilhada ainda não estão conectadas." : "Prévia estrutural — ações de negócio ainda não conectadas.";
     // Inline-only and no network: the runtime cannot load or send anything.
-    const csp = live ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">` : "";
+    const csp = live ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:${content.cover || content.catalog.some(i => i.image) ? " https:" : ""}; connect-src 'none'; form-action 'none'; base-uri 'none'">` : "";
     const scripts = live ? `${content.pixKey && screen.blocks.includes("commerce") ? `<script id="nx-universal-pix">${UNIVERSAL_PIX_RUNTIME}</script>` : ""}<script id="nx-universal-runtime">${UNIVERSAL_RUNTIME}</script>` : "";
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}</style></head><body class="nx-universal"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}"><h1>${e(title)}</h1><p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
-    return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen };
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
+    return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen, devicePreview };
   });
-  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, screens, bindings, warnings } };
+  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, screens, bindings, warnings } };
 }

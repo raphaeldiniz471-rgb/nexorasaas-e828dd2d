@@ -4,10 +4,12 @@ import type { BlockFamily } from "../capabilities/registry";
 
 const text = z.string().max(8000);
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
-const item = z.object({ id: key, title: text, description: text.optional(), price: z.number().finite().nonnegative().optional() }).strict();
+/** Public https picture supplied by the owner; never a data URL, script or relative path. */
+const image = z.string().max(2000).regex(/^https:\/\/[^\s"'<>]+$/);
+const item = z.object({ id: key, title: text, description: text.optional(), price: z.number().finite().nonnegative().optional(), image: image.optional() }).strict();
 const section = z.object({ id: key, title: text, paragraphs: z.array(text).max(40).default([]), faq: z.array(z.object({ question: text, answer: text }).strict()).max(40).default([]) }).strict();
 export const publicContentSchema = z.object({
-  title: text.optional(), description: text.optional(), whatsappMessage: text.optional(),
+  title: text.optional(), description: text.optional(), whatsappMessage: text.optional(), cover: image.optional(),
   /** Public receiving key shown to payers; never a provider secret. */
   pixKey: z.string().regex(/^[A-Za-z0-9@.+_-]{3,77}$/).optional(),
   sections: z.array(section).max(80).default([]),

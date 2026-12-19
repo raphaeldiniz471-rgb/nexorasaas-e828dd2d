@@ -201,7 +201,7 @@ describe("Universal runtime — Bloco 3", () => {
     b.$('[data-nx-action="save_record"]').click();
     expect(b.d.querySelector("[data-nx-record] img, [data-nx-record] script")).toBeNull();
     expect((b.w as unknown as { __xss?: number }).__xss).toBeUndefined();
-    expect(b.text("[data-nx-record] dd")).toContain("<img src=x");
+    expect(b.text("[data-nx-record]")).toContain("<img src=x");
     b.$("[data-nx-record] button").click();
     expect(b.read<unknown[]>("rec:clientes")).toHaveLength(1);
     expect(b.text("[data-nx-record] button")).toBe("Confirmar exclusão");

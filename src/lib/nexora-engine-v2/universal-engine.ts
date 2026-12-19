@@ -6,6 +6,7 @@ import { buildUniversalIR, type BuildIRInput } from "./ir/builder";
 import type { UniversalIR } from "./ir/schema";
 import { adaptPromptContent } from "./universal/adapter";
 import type { PublicContentInput } from "./universal/content";
+import type { UniversalDesignInput } from "./universal/design";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
 import { buildBriefing } from "./core/briefing";
 import { runEngineV2, type V2Input, type V2Result } from "./index";
@@ -15,6 +16,12 @@ export interface UniversalEngineInput extends BuildIRInput {
   projectKey?: string;
   /** false = structural preview without the local runtime. */
   executable?: boolean;
+  /** Private screens run as a management preview on this device (no account, no cloud). */
+  privatePreview?: boolean;
+  /** Explicit visual direction per axis; the rest comes from the project and the request wording. */
+  design?: UniversalDesignInput;
+  /** Public https picture for the home hero, supplied by the owner. */
+  cover?: string;
 }
 export type UniversalEngineResult =
   | { ok: true; ir: UniversalIR; content: PublicContentInput; project: CompiledUniversalProject }
@@ -35,8 +42,8 @@ export function runUniversalEngine(input: UniversalEngineInput): UniversalEngine
   } catch (error) {
     return { ok: false, stage: "read", issues: [error instanceof Error ? error.message : "Leitura do pedido falhou."] };
   }
-  const content = adaptPromptContent(input.prompt, ir);
-  const compiled = compileUniversalProject({ ir, content, ...(input.executable === false ? {} : { runtime: { projectKey: input.projectKey ?? universalProjectKey(ir.meta.brand) } }) });
+  const content = { ...adaptPromptContent(input.prompt, ir), ...(input.cover ? { cover: input.cover } : {}) };
+  const compiled = compileUniversalProject({ ir, content, prompt: input.prompt, ...(input.design ? { design: input.design } : {}), ...(input.executable === false ? {} : { runtime: { projectKey: input.projectKey ?? universalProjectKey(ir.meta.brand), ...(input.privatePreview ? { privatePreview: true } : {}) } }) });
   if (!compiled.ok) return { ok: false, stage: "compile", issues: compiled.issues };
   return { ok: true, ir, content, project: compiled.project };
 }

@@ -1276,7 +1276,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         : contractForPage({ slug: "home" });
     // MOTOR ÚNICO: toda criação passa pelo Motor V2; reprovação estorna, nunca entrega página antiga.
     {
-      const { runEngineV2, appItemNamesV2 } = await import("./nexora-engine-v2");
+      const { appItemNamesV2 } = await import("./nexora-engine-v2");
+      // Entrada única do Criador: contrato universal primeiro, construção pelos montadores comprovados.
+      const { runUniversalCreation } = await import("./nexora-engine-v2/universal-engine");
       {
         // Foto anexada (só do nosso armazenamento) vira referência visual do layout.
         let referenceImage: Uint8Array | null = null;
@@ -1406,7 +1408,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
-        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
@@ -1452,11 +1454,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           const okCat = (h: string) => want.every((it) => h.includes(JSON.stringify(it.name).slice(1, -1)) && (!it.price || h.includes(it.price)));
           if (want.length && (!v2.ok || !okCat(v2.html))) {
             console.warn("[ai-builder][v2] catálogo divergente — recompondo", v2.ok ? "itens" : v2.reason);
-            const retry = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, itemImages: v2.ok ? itemImages : {}, visuals: v2.ok ? visuals : null, cloud: null });
+            const retry = runUniversalCreation({ prompt: v2Prompt, projectName: project.name, sessionContext, itemImages: v2.ok ? itemImages : {}, visuals: v2.ok ? visuals : null, cloud: null });
             if (retry.ok && okCat(retry.html)) v2 = retry;
           }
         }
-        if (v2.ok) { raw = v2.html; v2Html = v2.html; console.log("[ai-builder][v2] entregue", data.projectId); }
+        if (v2.ok) { raw = v2.html; v2Html = v2.html; console.log("[ai-builder][universal] entregue", data.projectId, "contract" in v2 ? v2.contract : null); }
         else if (kindV2 === "saas") { // pedido de SaaS nunca recua para site institucional
           console.warn("[ai-builder][v2] SaaS não compilado", v2.reason);
           await refund("Estorno · sistema não pôde ser montado");

@@ -1,6 +1,6 @@
 /**
  * Block 4: single entry prompt → Universal IR → factual content → compiled screens.
- * Opt-in and additive: the Creator keeps the current engine until account/cloud bindings exist here.
+ * `runUniversalCreation` is the Creator entry; `runUniversalEngine` (own compiler) stays opt-in until account/cloud bindings exist here.
  */
 import { buildUniversalIR, type BuildIRInput } from "./ir/builder";
 import type { UniversalIR } from "./ir/schema";
@@ -8,6 +8,7 @@ import { adaptPromptContent } from "./universal/adapter";
 import type { PublicContentInput } from "./universal/content";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
 import { buildBriefing } from "./core/briefing";
+import { runEngineV2, type V2Input, type V2Result } from "./index";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -39,3 +40,24 @@ export function runUniversalEngine(input: UniversalEngineInput): UniversalEngine
   if (!compiled.ok) return { ok: false, stage: "compile", issues: compiled.issues };
   return { ok: true, ir, content, project: compiled.project };
 }
+
+/** Contract summary the Creator logs for each creation; null when the request could not be read into a contract. */
+export interface UniversalContract { lane: string; kind: string; families: string[]; capabilities: string[]; serverEnforced: string[]; unmet: string[] }
+export type UniversalCreation = V2Result & { contract: UniversalContract | null };
+
+/**
+ * Creator entry: the universal contract is read first, then the project is built by the proven
+ * builders (accounts, cloud records, photos and per-project design), never by one shared visual.
+ * A contract failure never blocks creation.
+ */
+export function runUniversalCreation(input: V2Input): UniversalCreation {
+  let contract: UniversalContract | null = null;
+  try {
+    const named = input.projectName && input.projectName !== "Novo projeto" ? input.projectName.trim() : "";
+    const ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
+    contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.family))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
+  } catch { /* contract is advisory: creation proceeds */ }
+  const built = runEngineV2(input);
+  return { ...built, stages: [contract ? "universal:contract" : "universal:no-contract", ...built.stages], contract };
+}
+

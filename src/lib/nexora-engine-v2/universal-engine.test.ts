@@ -120,3 +120,25 @@ describe("Motor Universal — Bloco 4: pedido → conteúdo factual → telas", 
     expect(r.ok && r.project.stage).toBe("compiled_preview");
   });
 });
+
+describe("Motor Universal — entrada do Criador", () => {
+  it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const { runEngineV2 } = await import("./index");
+    for (const prompt of [STORE, SITE, ROUTINE, SAAS]) {
+      const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
+      expect(r.ok).toBe(true);
+      expect(r.stages[0]).toBe("universal:contract");
+      expect(r.stages.slice(1)).toEqual(base.stages);
+      if (r.ok && base.ok) expect(r.html).toBe(base.html);
+      expect(r.contract?.capabilities.length).toBeGreaterThan(0);
+    }
+    const store = runUniversalCreation({ prompt: STORE });
+    expect(store.contract?.families).toContain("commerce");
+    if (store.ok) for (const t of ["Terno Slim Fit", "200,00", "1.190,50", "39,90"]) expect(store.html).toContain(t);
+  });
+  it("pedido vazio é recusado sem lançar erro", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    expect(runUniversalCreation({ prompt: "" }).ok).toBe(false);
+  });
+});

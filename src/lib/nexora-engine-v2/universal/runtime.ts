@@ -138,7 +138,7 @@ if(!Object.keys(v).length){say("Preencha ao menos um campo.");return}
 var R=recs(),was=editing;
 if(was){var hit=false;R.forEach(function(r){if(r.id===was){r.v=v;r.up=Date.now();hit=true}});if(!hit){stopEdit();refresh();say("Este registro não existe mais neste aparelho.");return}}
 else R.push({id:uid("R"),at:Date.now(),v:v});
-stopEdit();save(RK,R.slice(-500));say(String(E.singular||"Registro")+(was?" atualizado":" salvo")+" neste aparelho.")};
+stopEdit();if(box)box.removeAttribute("open");save(RK,R.slice(-500));say(String(E.singular||"Registro")+(was?" atualizado":" salvo")+" neste aparelho.")};
 var old=recMount.querySelector(".nu-empty");if(old)recMount.removeChild(old);
 if(box&&!recs().length)box.setAttribute("open","");
 var tools=h("div",{"class":"nu-tools"}),qi=h("input",{type:"search",placeholder:"Buscar","aria-label":"Buscar em "+String(E.label||E.singular||"registros"),"data-nx-search":true}),cnt=h("p",{"data-nx-count":true});

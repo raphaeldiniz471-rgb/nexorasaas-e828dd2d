@@ -34,7 +34,8 @@ function keyMaker(): (label: string) => string {
 }
 type Item = NonNullable<PublicContentInput["catalog"]>[number];
 function toItem(key: (label: string) => string, name: string, price: string | number | null, description?: string | null): Item | null {
-  const title = cut(name, 200);
+  // Contact or payment text written after the last item is not part of its name.
+  const title = cut(name, 200).replace(/[\s.,;–-]+(?:whats\s?app|pix|telefone|tel\.?|endere[cç]o|instagram|e-?mail)\b.*$/i, "").trim();
   if (title.length < 2) return null;
   const value = readPrice(price);
   const text = description ? cut(description, 600) : "";

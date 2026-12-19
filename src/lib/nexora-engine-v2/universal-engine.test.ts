@@ -142,3 +142,11 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(runUniversalCreation({ prompt: "" }).ok).toBe(false);
   });
 });
+
+describe("Motor Universal — leitura do último item", () => {
+  it("não cola WhatsApp e Pix no nome do último produto", () => {
+    const run = runUniversalEngine({ prompt: "Crie uma loja virtual chamada Casa Tupi. Produtos: Tapete R$ 190,00, Luminária R$ 230,00. WhatsApp (21) 99700-2538. Pix: casatupi@pix.com" });
+    if (!run.ok) throw new Error(run.issues.join("; "));
+    expect(run.content.catalog?.map((i) => [i.title, i.price])).toEqual([["Tapete", 190], ["Luminária", 230]]);
+  });
+});

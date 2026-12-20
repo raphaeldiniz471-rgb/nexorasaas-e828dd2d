@@ -18,7 +18,7 @@ var own=function(o,k){return Object.prototype.hasOwnProperty.call(o,k)};
 function arr(v){return Array.isArray(v)?v:[]}
 function load(k,f){if(own(volatile,k))return mem[k];var r=null;try{r=localStorage.getItem(NS+k)}catch(_){r=null}
 if(r==null)return own(mem,k)?mem[k]:f;try{var v=JSON.parse(r);return v==null?f:v}catch(_){return f}}
-function refresh(){views.forEach(function(f){try{f()}catch(_){}})}
+function refresh(){views.forEach(function(f){try{f()}catch(_){}});var data={};arr(P.entities).forEach(function(en){if(en&&SLUG.test(String(en.slug||"")))data[en.slug]=recsOf(en.slug)});doc.dispatchEvent(new CustomEvent("nx-universal-change",{detail:{key:P.key,records:data}}))}
 function save(k,v){mem[k]=v;try{localStorage.setItem(NS+k,JSON.stringify(v));delete volatile[k]}catch(_){volatile[k]=1}refresh()}
 function h(t,a,c){var e=doc.createElement(t),k;if(a)for(k in a)if(own(a,k)){if(k==="text")e.textContent=String(a[k]);else if(a[k]===true)e.setAttribute(k,"");else if(a[k]!==false&&a[k]!=null)e.setAttribute(k,String(a[k]))}arr(c).forEach(function(x){if(x)e.appendChild(x)});return e}
 function clear(e){while(e.firstChild)e.removeChild(e.firstChild)}

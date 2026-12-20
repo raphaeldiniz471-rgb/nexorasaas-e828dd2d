@@ -4,7 +4,7 @@ export const SYNTHESIS_RUNTIME = `(${function () {
   "use strict";
   const node = document.getElementById("nx-data");
   if (!node) return;
-  let M; try { M = JSON.parse(node.textContent || ""); } catch { return; }
+  let M: { mode: string; synthesis: { bindings: import("./synthesis").FreeBinding[]; options: Record<string, string[]> }; project: { key: string; entities: Array<{ slug: string; label: string; title: string | null }> } }; try { M = JSON.parse(node.textContent || ""); } catch { return; }
   if (M.mode !== "runtime_local" || !M.synthesis || !M.project || !/^[a-z0-9_-]{1,64}$/.test(M.project.key)) return;
   const S = M.synthesis, NS = "nxu:" + M.project.key + ":";
   const range = { from: "", to: "", search: "" };
@@ -20,7 +20,9 @@ export const SYNTHESIS_RUNTIME = `(${function () {
     const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.textContent = text; return e;
   }
   const color = (i: number) => i === 0 ? "var(--nu-primary)" : `color-mix(in oklab,var(--nu-primary) ${Math.max(20, 75 - i * 12)}%,var(--nu-fg))`;
+  let localSnapshot: Record<string, any[]> | null = null;
   function read() {
+    if (localSnapshot) return localSnapshot;
     const data: Record<string, any[]> = {};
     for (const en of M.project.entities || []) {
       try { const rows = JSON.parse(localStorage.getItem(NS + "rec:" + en.slug) || "[]"); data[en.slug] = Array.isArray(rows) ? rows.slice(-500) : []; } catch { data[en.slug] = []; }
@@ -89,8 +91,8 @@ export const SYNTHESIS_RUNTIME = `(${function () {
     if (b.kind === "period") { m.replaceChildren(); const label = el("label", b.label), from = el("input", "", { type: "date", "aria-label": "Início do período" }) as HTMLInputElement, to = el("input", "", { type: "date", "aria-label": "Fim do período" }) as HTMLInputElement; const change = () => { const invalid = !!(from.value && to.value && from.value > to.value); to.setCustomValidity(invalid ? "A data final deve ser posterior à inicial." : ""); if (invalid) { to.reportValidity(); return; } range.from = from.value; range.to = to.value; refresh(); }; from.onchange = to.onchange = change; label.append(from, to); m.appendChild(label); }
     if (b.kind === "export") { m.replaceChildren(); const button = el("button", b.label, { type: "button" }); button.onclick = () => { const data = read(); const csv = ["Indicador;Valor", ...S.bindings.filter((x: any) => x.kind === "metric").map((x: any) => { const r = compute(x, data, options, range); const cell = (v: string) => `"${(/^[=+@-]/.test(v) ? "'" : "") + v.replace(/"/g, '""')}"`; return cell(x.label) + ";" + cell(fmt(r.value, x.format)); })].join("\r\n"); const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })), a = el("a", "", { href: url, download: "indicadores.csv" }); a.click(); URL.revokeObjectURL(url); }; m.appendChild(button); }
   }
-  document.addEventListener("nx-universal-change", refresh);
-  window.addEventListener("storage", e => { if (!e.key || e.key.startsWith(NS)) refresh(); });
+  document.addEventListener("nx-universal-change", event => { const detail = (event as CustomEvent).detail; if (detail?.key !== M.project.key) return; localSnapshot = detail.records; refresh(); });
+  window.addEventListener("storage", e => { if (!e.key || e.key.startsWith(NS)) { localSnapshot = null; refresh(); } });
   refresh(); document.documentElement.setAttribute("data-nu-synthesis", "ready");
 }.toString().replace("COMPUTE_PLACEHOLDER", computeSynthesis.toString())})();`;
 // Placeholder is replaced with our own pure function at compile time, never with model text.

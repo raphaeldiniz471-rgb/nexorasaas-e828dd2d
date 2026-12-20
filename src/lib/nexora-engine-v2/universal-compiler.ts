@@ -7,12 +7,17 @@ import { compositionSchema, escapeText as e, publicContentSchema, safeJSON, type
 import { universalCSS } from "./universal/style";
 import { UNIVERSAL_PIX_RUNTIME, UNIVERSAL_RUNTIME } from "./universal/runtime";
 
+import { validateSynthesis, renderSynthesis, type UniversalSynthesis } from "./universal/synthesis";
+import { SYNTHESIS_CSS, SYNTHESIS_RUNTIME } from "./universal/synthesis-runtime";
+
 export const UNIVERSAL_COMPILER_VERSION = "nexora.compiler.v1" as const;
 export interface CompileUniversalInput {
   ir: UniversalIR;
   /** Explicitly public copy/catalog only: no private records, tokens, HTML or scripts. */
   content?: PublicContentInput;
   compositions?: Record<string, CompositionNode>;
+  /** Validated free presentation; native actions and account gates stay authoritative. */
+  synthesis?: UniversalSynthesis;
   /** Block 3 opt-in: public screens run on the device, storage scoped by this key. Absent = Block 2 preview. */
   runtime?: {
     projectKey: string;
@@ -75,6 +80,9 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const validation = validateIR(input.ir);
   if (!validation.ok) return validation;
   const ir = validation.ir;
+  const synthesisCheck = input.synthesis ? validateSynthesis(input.synthesis, ir) : null;
+  if (synthesisCheck && !synthesisCheck.ok) return synthesisCheck;
+  const synthesis = synthesisCheck?.ok ? synthesisCheck.synthesis : null;
   // IR paths cannot smuggle script/network destinations; their execution belongs to Block 3.
   if (ir.screens.some(s => !/^\/(?:[a-z0-9_-]+\/?)*$/.test(s.path))) return { ok: false, issues: ["Caminho de tela inválido: use caminhos internos simples."] };
   const parsed = publicContentSchema.safeParse(input.content ?? {});
@@ -115,6 +123,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     runtime
       ? "Execução local: carrinho, pedidos, horários solicitados, registros e rotina ficam salvos no aparelho; contas, áreas privadas, pagamento confirmado e agenda compartilhada não estão conectados."
       : "Prévia estrutural: o runtime universal e os serviços não estão conectados; ações de negócio ficam desativadas.",
+    ...(synthesis?.warnings ?? []),
     ...ir.capabilities.unmetConditions.map(u => `${u.capability}: ${u.reason}`),
     ...ir.modules.filter(m => !m.screenIds.length).map(m => `${m.id}: módulo sem tela; preservado nas dependências, não desenhado.`),
   ];
@@ -163,17 +172,22 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
       return `<div class="nu-${node.layout}">${node.children.map(render).join("")}</div>`;
     };
     // A private screen is a gate, never hidden HTML containing private data/forms.
-    const body = protectedScreen ? `<p class="nu-notice">Esta área exige ${screen.access === "owner" ? "acesso do proprietário" : "uma sessão verificada"}. O conteúdo privado não é incluído nesta prévia.</p>` : render(compositions[screen.id]!);
+    const freeScreen = synthesis?.screens.find(s => s.id === screen.id);
+    const free = !protectedScreen && freeScreen ? renderSynthesis(freeScreen, block => NATIVE_BLOCKS[block].render({ ir, screen, content, hero: false })) : null;
+    const body = protectedScreen ? `<p class="nu-notice">Esta área exige ${screen.access === "owner" ? "acesso do proprietário" : "uma sessão verificada"}. O conteúdo privado não é incluído nesta prévia.</p>` : free?.html ?? render(compositions[screen.id]!);
     const title = screen.path === "/" ? content.title ?? ir.meta.brand : screen.label;
     const description = content.description ?? ir.meta.tagline ?? ir.meta.brand;
     // Private screens never receive the runtime or any content: they stay a gate until accounts are connected.
     const live = !!projectInfo && !protectedScreen;
-    const manifest = { version: UNIVERSAL_COMPILER_VERSION, irVersion: ir.version, mode: live ? "runtime_local" : "compile_only", screen: { id: screen.id, path: screen.path, access: screen.access }, bindings: screenBindings, ...(live ? { project: projectInfo, data: screenData(screen) } : {}) };
+    const freeIds = new Set(freeScreen?.nodes.flatMap(n => n.binding ? [n.binding] : []) ?? []);
+    const freeBindings = synthesis?.bindings.filter(b => freeIds.has(b.id)) ?? [];
+    const freeData = free && live ? { bindings: freeBindings, options: Object.fromEntries(liveEntities.flatMap(en => en.fields.filter(f => f.options?.length).map(f => [`${en.slug}.${f.name}`, f.options]))) } : null;
+    const manifest = { ...(freeData ? { synthesis: freeData } : {}), version: UNIVERSAL_COMPILER_VERSION, irVersion: ir.version, mode: live ? "runtime_local" : "compile_only", screen: { id: screen.id, path: screen.path, access: screen.access }, bindings: screenBindings, ...(live ? { project: projectInfo, data: screenData(screen) } : {}) };
     const notice = devicePreview && live ? "Prévia de gestão neste aparelho: o que você registrar fica salvo aqui e qualquer pessoa com este aparelho pode ver. Contas e armazenamento protegido ainda não estão conectados." : live ? "Funciona neste aparelho: o que você registrar fica salvo aqui. Contas, confirmação de pagamento e agenda compartilhada ainda não estão conectadas." : "Prévia estrutural — ações de negócio ainda não conectadas.";
     // Inline-only and no network: the runtime cannot load or send anything.
     const csp = live ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:${content.cover || content.catalog.some(i => i.image) ? " https:" : ""}; connect-src 'none'; form-action 'none'; base-uri 'none'">` : "";
-    const scripts = live ? `${content.pixKey && screen.blocks.includes("commerce") ? `<script id="nx-universal-pix">${UNIVERSAL_PIX_RUNTIME}</script>` : ""}<script id="nx-universal-runtime">${UNIVERSAL_RUNTIME}</script>` : "";
-    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
+    const scripts = live ? `${content.pixKey && screen.blocks.includes("commerce") ? `<script id="nx-universal-pix">${UNIVERSAL_PIX_RUNTIME}</script>` : ""}<script id="nx-universal-runtime">${UNIVERSAL_RUNTIME}</script>${freeData ? `<script id="nx-universal-synthesis">${SYNTHESIS_RUNTIME}</script>` : ""}` : "";
+    const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}${free ? SYNTHESIS_CSS + free.css : ""}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${free ? "" : home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
     return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen, devicePreview };
   });
   return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, screens, bindings, warnings } };

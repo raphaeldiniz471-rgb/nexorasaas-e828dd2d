@@ -12,7 +12,7 @@ import {
   type CapabilityId,
 } from "../capabilities/registry";
 import { IR_VERSION, validateIR, type IREntity, type IRFlow, type IRModule, type IRRelation, type IRScreen, type UniversalIR } from "./schema";
-import { parseRequirements, slugify, type Entity, type Field } from "../structure";
+import { declaredEntities, parseRequirements, slugify, type Entity, type Field } from "../structure";
 import { readFreeSite } from "../site/free";
 import { readShowcase } from "../site/showcase";
 import { siteDesign } from "../site/design";
@@ -106,7 +106,9 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const wantsRoutine = intent.modular || ROUTINE_SIG.test(prompt);
   const wantsFinance = FINANCE_SIG.test(prompt);
   const wantsMedia = intent.kind === "media";
-  const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance;
+  // A management request ("sistema para clínica", "plataforma de gestão") or records the owner wrote out are cadastros even without SaaS jargon.
+  const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance || declaredEntities(prompt).length > 0
+    || (!intent.site && !intent.freeSite && !intent.showcaseSite && /\b(sistema|plataforma|software|erp|crm)\s+(?:de|para|da|do)\b|\b(?:gest[aã]o|controle|cadastros?)\s+de\s+[a-zà-ú]{3,}/i.test(prompt));
   const wantsPresentation = intent.site || intent.freeSite || intent.showcaseSite || Boolean(showcase) || /\b(vitrine|institucional|p[aá]gina\s+inicial|sobre\s+n[oó]s|faq)\b/i.test(prompt);
 
   const req = wantsRecords ? parseRequirements(prompt) : { entities: [], routes: [], dash: [] };

@@ -1,7 +1,7 @@
 /** Internal synthesis step, not a public proxy. The Creator remains on the proven engine until the final block. */
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import type { UniversalIR } from "../ir/schema";
-import { FREE_TAGS, FREE_STYLES, FREE_KINDS, validateSynthesis, removeDuplicateSynthesisRail, type UniversalSynthesis } from "./synthesis";
+import { FREE_TAGS, FREE_STYLES, FREE_KINDS, FREE_ICONS, validateSynthesis, removeDuplicateSynthesisRail, type UniversalSynthesis } from "./synthesis";
 
 export const SYNTHESIS_SYSTEM = `Você é o compositor de produto da Nexora. Leia o pedido inteiro e o contrato real. Devolva JSON, nunca código executável.
 Planeje internamente objetivo, hierarquia, fontes de cada indicador e composição; então desenhe uma árvore nova para ESTE projeto.
@@ -17,7 +17,12 @@ area/line só com dateField real em cada query. Use múltiplas queries para comp
 activity lê registros reais. search, period e export são controles funcionais nativos; export é CSV de indicadores, não PDF. Não crie busca, sino ou perfil falsos.
 filter só aceita uma opção declarada, nunca regex. Não acrescente filtro "Pago" por suposição. dateField null = indicador não filtrado por período; explique no aviso se for solicitado sem campo de data.
 Estilos são property/value, propriedades da lista permitida. Use cores exclusivamente var(--nu-bg), var(--nu-fg), var(--nu-muted), var(--nu-surface), var(--nu-primary), var(--nu-line), var(--nu-soft) e color-mix; sem hex, url, !important ou CSS global.
-Crie composição assimétrica quando fizer sentido: indicadores em faixa, análise principal larga, distribuição menor, atividade/funil em proporções próprias. Não imponha esse arranjo a todo pedido.
+OFÍCIO DE DESIGN (princípios, não arranjo obrigatório): decida primeiro o que a pessoa precisa ver em 3 segundos e dê a isso o maior peso (tamanho, posição, contraste). Crie níveis de leitura: contexto e controles, números-chave, análise, operação — na ordem e proporção que ESTE negócio pede; um consultório, uma frota e um caixa não têm a mesma silhueta.
+Profundidade: use no máximo três planos (fundo var(--nu-bg), superfície var(--nu-surface), destaque var(--nu-soft) ou color-mix com var(--nu-primary)); borda de 1px var(--nu-line) OU sombra var(--nu-shadow), raramente as duas. Cantos coerentes na tela inteira (escolha um raio e derive os demais).
+Ritmo: espaçamentos de uma mesma escala (múltiplos de 4px), gap interno menor que o externo, respiro maior entre níveis do que dentro deles. Tipografia: rótulos pequenos e discretos (var(--nu-muted), letter-spacing leve), números grandes e pesados, títulos de peça curtos; use clamp() para tamanhos fluidos.
+Proporção: grades assimétricas (ex.: minmax(0,2fr) minmax(0,1fr)) quando houver uma análise dominante; grades iguais só para itens equivalentes. Varie a geometria conforme o conteúdo, nunca repita uma planta padrão.
+Cada peça com vínculo vive dentro de um cartão que VOCÊ desenha (padding, fundo, borda, raio); o motor só desenha o conteúdo calculado. Em metric escolha icon pelo significado do indicador (ou null); nos demais vínculos icon é null.
+period já oferece atalhos e intervalo; com período ativo e data real o motor mostra a variação contra o período anterior — nunca escreva variação, percentual ou tendência em texto.
 No celular (mobile) transforme grades largas em uma coluna ou duas de indicadores; nada deve transbordar. Não fixe largura maior que o aparelho.
 Não gere HTML, scripts, eventos, links ou bibliotecas. Texto de UI não pode afirmar número real; indicadores SEMPRE binding.
 Se algo pedido não está no contrato/executor, preserve como warning, nunca como botão funcional ou sucesso inventado. Não repita a marca em toda peça.`;
@@ -30,7 +35,7 @@ export function synthesisJSONSchema(screenIds: string[]) {
   const query = obj({ entity: field, op: { type: "string", enum: ["count", "sum"] }, field: { anyOf: [field, nul] }, dateField: { anyOf: [field, nul] }, filter: { anyOf: [obj({ field, value: str }), nul] }, weight: { type: "integer", enum: [1, -1] } });
   const styles = list(obj({ property: { type: "string", enum: [...FREE_STYLES] }, value: str }));
   const n = obj({ id, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(id), binding: { anyOf: [id, nul] }, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
-  return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: id, nodes: list(n) })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] } })), warnings: list(str) });
+  return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: id, nodes: list(n) })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] }, icon: { anyOf: [{ type: "string", enum: [...FREE_ICONS] }, nul] } })), warnings: list(str) });
 }
 export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "invalid" | "refused"; issues: string[] };
 /** One stream consumed to completion; no timer cancellation, inference retries, or altered native fallback. */

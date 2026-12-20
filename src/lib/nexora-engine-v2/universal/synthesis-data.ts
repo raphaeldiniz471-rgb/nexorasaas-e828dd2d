@@ -5,11 +5,12 @@ export interface SynthesisData { [entity: string]: SynthesisRecord[] }
 export interface SynthesisRange { from: string; to: string; search: string }
 export function computeSynthesis(binding: FreeBinding, data: SynthesisData, options: Record<string, string[]>, range: SynthesisRange) {
   let error = false, size = 0;
+  const base = range;
   const day = (r: SynthesisRecord, field: string | null): string => {
     const v = field ? r.v[field] : null;
     return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
   };
-  const rows = (q: FreeBinding["queries"][number]) => (data[q.entity] ?? []).filter(r => {
+  const rows = (q: FreeBinding["queries"][number], range = base) => (data[q.entity] ?? []).filter(r => {
     if (!r || !r.v || typeof r.v !== "object") return false;
     if (q.filter && String(r.v[q.filter.field] ?? "") !== q.filter.value) return false;
     if (range.search && !Object.values(r.v).some(v => String(v ?? "").toLowerCase().includes(range.search.toLowerCase()))) return false;
@@ -49,8 +50,20 @@ export function computeSynthesis(binding: FreeBinding, data: SynthesisData, opti
     if (rs.some(r => !known.includes(String(r.v[binding.group!] ?? "")))) all.push("Sem categoria");
     for (const label of all) groups.push({ label, value: aggregate(q, rs.filter(r => label === "Sem categoria" ? !known.includes(String(r.v[binding.group!] ?? "")) : String(r.v[binding.group!] ?? "") === label)) });
   }
+  // Trend is the same sum over the window of equal length immediately before; without a full dated window there is no comparison.
+  let previous: number | null = null;
+  if (binding.kind === "metric" && base.from && base.to && binding.queries.every(q => q.dateField) && (!binding.denominator || binding.denominator.dateField)) {
+    const a = Date.parse(base.from + "T00:00:00Z"), b = Date.parse(base.to + "T00:00:00Z");
+    if (Number.isFinite(a) && Number.isFinite(b) && b >= a) {
+      const iso = (t: number) => new Date(t).toISOString().slice(0, 10), before = { ...base, from: iso(a - (b - a) - 86400000), to: iso(a - 86400000) };
+      let n = 0, v: number | null = 0;
+      for (const q of binding.queries) { const rs = rows(q, before); n += rs.length; v += aggregate(q, rs) * q.weight; }
+      if (binding.denominator) { const d = aggregate(binding.denominator, rows(binding.denominator, before)); v = d > 0 ? v / d * 100 : null; }
+      if (n > 0 && v !== null && Number.isFinite(v)) previous = v;
+    }
+  }
   const activity = binding.kind === "activity" ? binding.queries.flatMap(q => rows(q).map(r => ({ entity: q.entity, id: r.id, at: q.dateField ? (Date.parse(day(r, q.dateField) + "T00:00:00Z") || 0) : typeof r.up === "number" ? r.up : typeof r.at === "number" ? r.at : 0 }))).sort((a, b) => b.at - a.at).slice(0, 8) : [];
   if (value !== null && (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) error = true;
   if (error) value = null;
-  return { value, series, groups, activity, empty: size === 0, error };
+  return { value, series, groups, activity, previous: error ? null : previous, empty: size === 0, error };
 }

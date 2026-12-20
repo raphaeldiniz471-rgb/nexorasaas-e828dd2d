@@ -4,14 +4,16 @@ import type { UniversalIR } from "../ir/schema";
 import { escapeText as e } from "./content";
 import type { BlockFamily } from "../capabilities/registry";
 export const FREE_TAGS = ["div", "section", "article", "header", "aside", "footer", "h1", "h2", "h3", "h4", "p", "span", "strong", "small", "ul", "li"] as const;
-export const FREE_STYLES = ["display", "grid-template-columns", "grid-column", "gap", "padding", "margin", "align-items", "justify-content", "flex-direction", "flex-wrap", "font-size", "font-weight", "letter-spacing", "line-height", "text-align", "border", "border-radius", "background", "color", "box-shadow", "min-width", "max-width", "width"] as const;
+export const FREE_STYLES = ["display", "grid-template-columns", "grid-column", "gap", "padding", "margin", "align-items", "justify-content", "flex-direction", "flex-wrap", "font-size", "font-weight", "letter-spacing", "line-height", "text-align", "border", "border-radius", "background", "color", "box-shadow", "min-width", "max-width", "width", "min-height", "grid-row", "align-self", "justify-self", "row-gap", "column-gap", "text-transform", "opacity", "backdrop-filter", "border-top", "border-bottom", "border-left", "border-right", "aspect-ratio", "order"] as const;
+/** Neutral glyphs: the model picks meaning, the engine only draws strokes. */
+export const FREE_ICONS = ["currency", "people", "trend", "alert", "box", "calendar", "check", "clock", "target", "layers", "chart", "cart", "document", "pulse", "star", "tag"] as const;
 export const FREE_KINDS = ["metric", "area", "line", "bars", "donut", "funnel", "activity", "search", "period", "export"] as const;
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const nullableKey = key.nullable();
 const visualKey = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 const style = z.object({ property: z.enum(FREE_STYLES), value: z.string().min(1).max(240) }).strict();
 export const querySchema = z.object({ entity: key, op: z.enum(["count", "sum"]), field: nullableKey, dateField: nullableKey, filter: z.object({ field: key, value: z.string().max(200) }).strict().nullable(), weight: z.union([z.literal(1), z.literal(-1)]) }).strict();
-export const freeBindingSchema = z.object({ id: visualKey, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey }).strict();
+export const freeBindingSchema = z.object({ id: visualKey, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey, icon: z.enum(FREE_ICONS).nullable().default(null) }).strict();
 const families = ["presentation", "commerce", "booking", "records", "routine", "dashboard", "finance", "auth", "media"] as const;
 const nodeSchema = z.object({ id: visualKey, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(visualKey).max(40), binding: visualKey.nullable(), block: z.enum(families).nullable() }).strict();
 export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: visualKey, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30) }).strict();
@@ -23,8 +25,8 @@ function safeStyle(p: string, v: string): boolean {
   if (!/^[a-zA-Z0-9\s.,()%#:_+\/-]+$/.test(v) || /url|expression|javascript|!important|@|\\|\/\*|\/\//i.test(v)) return false;
   if (v.includes("var(") && /var\((?!--nu-)/.test(v)) return false;
   // Colours belong to the project's contrast-checked palette, not model-selected replacements.
-  if (["color", "background", "border", "box-shadow"].includes(p) && /#[a-f0-9]|rgba?\(|hsla?\(|oklch\(|\b(?:black|white|red|blue|green)\b/i.test(v)) return false;
-  if (["width", "max-width", "min-width"].includes(p) && !/^(?:auto|0|100%|min\([^)]*\)|clamp\([^)]*\)|\d{1,3}(?:\.\d+)?(?:px|rem|%))$/.test(v)) return false;
+  if ((["color", "background", "box-shadow"].includes(p) || p.startsWith("border")) && /#[a-f0-9]|rgba?\(|hsla?\(|oklch\(|\b(?:black|white|red|blue|green)\b/i.test(v)) return false;
+  if (["width", "max-width", "min-width", "min-height"].includes(p) && !/^(?:auto|0|100%|min\([^)]*\)|clamp\([^)]*\)|\d{1,3}(?:\.\d+)?(?:px|rem|%))$/.test(v)) return false;
   return true;
 }
 /** Fail closed: references, mandatory native blocks, safe CSS, tree size/depth and public/private boundaries. */

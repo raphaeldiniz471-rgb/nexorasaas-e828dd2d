@@ -1,10 +1,11 @@
 /** Internal synthesis step, not a public proxy. The Creator remains on the proven engine until the final block. */
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import type { UniversalIR } from "../ir/schema";
-import { FREE_TAGS, FREE_STYLES, FREE_KINDS, validateSynthesis, type UniversalSynthesis } from "./synthesis";
+import { FREE_TAGS, FREE_STYLES, FREE_KINDS, validateSynthesis, removeDuplicateSynthesisRail, type UniversalSynthesis } from "./synthesis";
 
 export const SYNTHESIS_SYSTEM = `Você é o compositor de produto da Nexora. Leia o pedido inteiro e o contrato real. Devolva JSON, nunca código executável.
 Planeje internamente objetivo, hierarquia, fontes de cada indicador e composição; então desenhe uma árvore nova para ESTE projeto.
+O compilador já fornece marca e menu lateral/superior com todas as rotas reais. Desenhe SOMENTE o conteúdo de main; nunca outra barra lateral, navegação ou marca.
 Não selecione um template de nicho. Você escolhe os nós, agrupamentos, larguras relativas, espaçamento, densidade e quebra no celular.
 O contrato é autoridade de campos, opções e segurança. Não invente cadastros, opções, pessoas, dados, avaliações, vendas, progresso, integração ou acesso.
 Cada tela tem um h1 e todos os nodes são alcançáveis do root, sem repetir filhos. nodes é uma lista plana; children são ids.
@@ -23,17 +24,17 @@ Se algo pedido não está no contrato/executor, preserve como warning, nunca com
 
 /** Strict provider schema shares enum vocabularies with the native guard. */
 export function synthesisJSONSchema(screenIds: string[]) {
-  const str = { type: "string" }, nul = { type: "null" }, nullableString = { anyOf: [str, nul] };
+  const str = { type: "string" }, id = { type: "string", pattern: "^[a-z][a-z0-9_-]{0,63}$" }, field = { type: "string", pattern: "^[a-z][a-z0-9_]{0,39}$" }, nul = { type: "null" }, nullableString = { anyOf: [str, nul] };
   const obj = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
   const list = (items: unknown) => ({ type: "array", items });
-  const query = obj({ entity: str, op: { type: "string", enum: ["count", "sum"] }, field: nullableString, dateField: nullableString, filter: { anyOf: [obj({ field: str, value: str }), nul] }, weight: { type: "integer", enum: [1, -1] } });
+  const query = obj({ entity: field, op: { type: "string", enum: ["count", "sum"] }, field: { anyOf: [field, nul] }, dateField: { anyOf: [field, nul] }, filter: { anyOf: [obj({ field, value: str }), nul] }, weight: { type: "integer", enum: [1, -1] } });
   const styles = list(obj({ property: { type: "string", enum: [...FREE_STYLES] }, value: str }));
-  const n = obj({ id: str, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(str), binding: nullableString, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
-  return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: str, nodes: list(n) })), bindings: list(obj({ id: str, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: nullableString })), warnings: list(str) });
+  const n = obj({ id, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(id), binding: { anyOf: [id, nul] }, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
+  return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: id, nodes: list(n) })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] } })), warnings: list(str) });
 }
 export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "invalid" | "refused"; issues: string[] };
 /** One stream consumed to completion; no timer cancellation, inference retries, or altered native fallback. */
-export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[] }): Promise<SynthesisResult> {
+export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[]; onDraft?: (draft: unknown) => void }): Promise<SynthesisResult> {
   const ids = input.screenIds ?? input.ir.screens.filter(s => s.blocks.includes("dashboard")).map(s => s.id);
   if (!ids.length || ids.some(id => !input.ir.screens.some(s => s.id === id))) return { ok: false, reason: "invalid", issues: ["Nenhuma tela válida selecionada para síntese."] };
   const context = { meta: input.ir.meta, screens: input.ir.screens.filter(s => ids.includes(s.id)), entities: input.ir.entities, capabilities: input.ir.capabilities.resolved, visual: input.ir.visual };
@@ -52,10 +53,11 @@ export async function requestUniversalSynthesis(input: { prompt: string; ir: Uni
     if (refused) return { ok: false, reason: "refused", issues: ["A IA recusou esta geração. Nenhuma composição foi aplicada."] };
     if (!completed || oversized) return { ok: false, reason: "invalid", issues: ["A composição não concluiu dentro do contrato."] };
     let raw: unknown; try { raw = JSON.parse(text); } catch { return { ok: false, reason: "invalid", issues: ["A composição não devolveu JSON válido."] }; }
+    input.onDraft?.(raw);
     const checked = validateSynthesis(raw, input.ir);
     if (!checked.ok) return { ok: false, reason: "invalid", issues: checked.issues };
     if (ids.some(id => !checked.synthesis.screens.some(s => s.id === id))) return { ok: false, reason: "invalid", issues: ["A composição omitiu uma tela solicitada."] };
-    return checked;
+    return { ok: true, synthesis: removeDuplicateSynthesisRail(checked.synthesis) };
   } catch (error) {
     // Never expose provider text, request contents or keys; safe category is enough for the existing job caller.
     console.warn("[universal-synthesis]", error instanceof GatewayError ? error.code : "application_error");

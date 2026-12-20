@@ -49,7 +49,8 @@ export function computeSynthesis(binding: FreeBinding, data: SynthesisData, opti
     if (rs.some(r => !known.includes(String(r.v[binding.group!] ?? "")))) all.push("Sem categoria");
     for (const label of all) groups.push({ label, value: aggregate(q, rs.filter(r => label === "Sem categoria" ? !known.includes(String(r.v[binding.group!] ?? "")) : String(r.v[binding.group!] ?? "") === label)) });
   }
-  const activity = binding.kind === "activity" ? binding.queries.flatMap(q => rows(q).map(r => ({ entity: q.entity, id: r.id, at: typeof r.up === "number" ? r.up : typeof r.at === "number" ? r.at : 0 }))).sort((a, b) => b.at - a.at).slice(0, 8) : [];
+  const activity = binding.kind === "activity" ? binding.queries.flatMap(q => rows(q).map(r => ({ entity: q.entity, id: r.id, at: q.dateField ? (Date.parse(day(r, q.dateField) + "T00:00:00Z") || 0) : typeof r.up === "number" ? r.up : typeof r.at === "number" ? r.at : 0 }))).sort((a, b) => b.at - a.at).slice(0, 8) : [];
+  if (value !== null && (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) error = true;
   if (error) value = null;
   return { value, series, groups, activity, empty: size === 0, error };
 }

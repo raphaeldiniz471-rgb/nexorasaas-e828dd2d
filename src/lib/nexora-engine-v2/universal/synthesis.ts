@@ -8,12 +8,13 @@ export const FREE_STYLES = ["display", "grid-template-columns", "grid-column", "
 export const FREE_KINDS = ["metric", "area", "line", "bars", "donut", "funnel", "activity", "search", "period", "export"] as const;
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const nullableKey = key.nullable();
+const visualKey = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 const style = z.object({ property: z.enum(FREE_STYLES), value: z.string().min(1).max(240) }).strict();
 export const querySchema = z.object({ entity: key, op: z.enum(["count", "sum"]), field: nullableKey, dateField: nullableKey, filter: z.object({ field: key, value: z.string().max(200) }).strict().nullable(), weight: z.union([z.literal(1), z.literal(-1)]) }).strict();
-export const freeBindingSchema = z.object({ id: key, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey }).strict();
+export const freeBindingSchema = z.object({ id: visualKey, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey }).strict();
 const families = ["presentation", "commerce", "booking", "records", "routine", "dashboard", "finance", "auth", "media"] as const;
-const nodeSchema = z.object({ id: key, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(key).max(40), binding: nullableKey, block: z.enum(families).nullable() }).strict();
-export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: key, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30) }).strict();
+const nodeSchema = z.object({ id: visualKey, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(visualKey).max(40), binding: visualKey.nullable(), block: z.enum(families).nullable() }).strict();
+export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: visualKey, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30) }).strict();
 export type FreeBinding = z.infer<typeof freeBindingSchema>;
 export type FreeQuery = z.infer<typeof querySchema>;
 export type UniversalSynthesis = z.infer<typeof synthesisSchema>;
@@ -64,6 +65,7 @@ export function validateSynthesis(raw: unknown, ir: UniversalIR): { ok: true; sy
     const screen = ir.screens.find(x => x.id === sc.id);
     if (!screen) { issues.push(`${sc.id}: tela desconhecida.`); continue; }
     unique(sc.nodes.map(x => x.id), sc.id);
+    const localBindings = new Set<string>();
     const map = new Map(sc.nodes.map(x => [x.id, x])), seen = new Set<string>(), blocks: BlockFamily[] = [], pending = [{ id: sc.root, depth: 0 }];
     let titles = 0;
     while (pending.length) {
@@ -75,6 +77,8 @@ export function validateSynthesis(raw: unknown, ir: UniversalIR): { ok: true; sy
       if (n.block) blocks.push(n.block);
       if ((n.binding || n.block) && (n.children.length || n.text || (n.binding && n.block))) issues.push(`${n.id}: encaixe deve ser vazio e único.`);
       if (n.binding) {
+        if (localBindings.has(n.binding)) issues.push(`${n.id}: vínculo duplicado nesta tela.`);
+        localBindings.add(n.binding);
         const b = s.bindings.find(x => x.id === n.binding); usedBindings.add(n.binding);
         if (!b) issues.push(`${n.id}: vínculo inexistente.`);
         else {
@@ -103,4 +107,23 @@ export function renderSynthesis(sc: UniversalSynthesis["screens"][number], block
     return `<${n.tag} class="nuf-${n.id}"${n.binding ? ` data-nu-bind="${n.binding}"` : ""}>${n.block ? block(n.block) : e(n.text ?? "") + n.children.map(draw).join("")}</${n.tag}>`;
   };
   return { html: `<div class="nu-free" data-nu-screen="${sc.id}">${draw(sc.root)}</div>`, css: rules(false) + `@media(max-width:700px){${rules(true)}}` };
+}
+
+/** The native compiler already owns navigation: remove only an inert duplicate brand/menu rail. */
+export function removeDuplicateSynthesisRail(synthesis: UniversalSynthesis): UniversalSynthesis {
+  const out: UniversalSynthesis = JSON.parse(JSON.stringify(synthesis));
+  for (const sc of out.screens) {
+    const root = sc.nodes.find(n => n.id === sc.root);
+    if (!root || root.children.length !== 2) continue;
+    const rail = sc.nodes.find(n => n.id === root.children[0]);
+    if (!rail || rail.tag !== "aside") continue;
+    const ids = new Set<string>(), queue = [rail.id];
+    while (queue.length) { const id = queue.pop()!; if (ids.has(id)) break; ids.add(id); const n = sc.nodes.find(n => n.id === id); if (n) queue.push(...n.children); }
+    if (sc.nodes.some(n => ids.has(n.id) && (n.binding || n.block))) continue;
+    root.children = root.children.filter(id => !ids.has(id));
+    root.styles = root.styles.filter(s => s.property !== "grid-template-columns");
+    root.mobile = root.mobile.filter(s => s.property !== "grid-template-columns");
+    sc.nodes = sc.nodes.filter(n => !ids.has(n.id));
+  }
+  return out;
 }

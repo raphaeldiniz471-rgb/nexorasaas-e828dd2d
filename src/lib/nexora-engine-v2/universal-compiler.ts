@@ -7,7 +7,7 @@ import { compositionSchema, escapeText as e, publicContentSchema, safeJSON, type
 import { universalCSS } from "./universal/style";
 import { UNIVERSAL_PIX_RUNTIME, UNIVERSAL_RUNTIME } from "./universal/runtime";
 
-import { validateSynthesis, renderSynthesis, type UniversalSynthesis } from "./universal/synthesis";
+import { validateSynthesis, renderSynthesis, removeDuplicateSynthesisRail, type UniversalSynthesis } from "./universal/synthesis";
 import { SYNTHESIS_CSS, SYNTHESIS_RUNTIME } from "./universal/synthesis-runtime";
 
 export const UNIVERSAL_COMPILER_VERSION = "nexora.compiler.v1" as const;
@@ -82,7 +82,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const ir = validation.ir;
   const synthesisCheck = input.synthesis ? validateSynthesis(input.synthesis, ir) : null;
   if (synthesisCheck && !synthesisCheck.ok) return synthesisCheck;
-  const synthesis = synthesisCheck?.ok ? synthesisCheck.synthesis : null;
+  const synthesis = synthesisCheck?.ok ? removeDuplicateSynthesisRail(synthesisCheck.synthesis) : null;
   // IR paths cannot smuggle script/network destinations; their execution belongs to Block 3.
   if (ir.screens.some(s => !/^\/(?:[a-z0-9_-]+\/?)*$/.test(s.path))) return { ok: false, issues: ["Caminho de tela inválido: use caminhos internos simples."] };
   const parsed = publicContentSchema.safeParse(input.content ?? {});
@@ -118,7 +118,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     compositions[screen.id] = checked.data;
   }
   if (issues.length) return { ok: false, issues };
-  const bindings = capabilityBindings(ir, !!runtime);
+  const bindings = capabilityBindings(ir, !!runtime).map(b => runtime && synthesis?.bindings.some(x => ["area", "line", "bars", "donut", "funnel"].includes(x.kind)) && b.capability === "dashboard.charts" ? { ...b, execution: "local_device" as const } : b);
   const warnings = [
     runtime
       ? "Execução local: carrinho, pedidos, horários solicitados, registros e rotina ficam salvos no aparelho; contas, áreas privadas, pagamento confirmado e agenda compartilhada não estão conectados."
@@ -181,7 +181,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const live = !!projectInfo && !protectedScreen;
     const freeIds = new Set(freeScreen?.nodes.flatMap(n => n.binding ? [n.binding] : []) ?? []);
     const freeBindings = synthesis?.bindings.filter(b => freeIds.has(b.id)) ?? [];
-    const freeData = free && live ? { bindings: freeBindings, options: Object.fromEntries(liveEntities.flatMap(en => en.fields.filter(f => f.options?.length).map(f => [`${en.slug}.${f.name}`, f.options]))) } : null;
+    const freeData = free && live ? { bindings: freeBindings, labels: Object.fromEntries(liveEntities.flatMap(en => en.fields.map(f => [`${en.slug}.${f.name}`, `${en.label} · ${f.label}`]))), options: Object.fromEntries(liveEntities.flatMap(en => en.fields.filter(f => f.options?.length).map(f => [`${en.slug}.${f.name}`, f.options]))) } : null;
     const manifest = { ...(freeData ? { synthesis: freeData } : {}), version: UNIVERSAL_COMPILER_VERSION, irVersion: ir.version, mode: live ? "runtime_local" : "compile_only", screen: { id: screen.id, path: screen.path, access: screen.access }, bindings: screenBindings, ...(live ? { project: projectInfo, data: screenData(screen) } : {}) };
     const notice = devicePreview && live ? "Prévia de gestão neste aparelho: o que você registrar fica salvo aqui e qualquer pessoa com este aparelho pode ver. Contas e armazenamento protegido ainda não estão conectados." : live ? "Funciona neste aparelho: o que você registrar fica salvo aqui. Contas, confirmação de pagamento e agenda compartilhada ainda não estão conectadas." : "Prévia estrutural — ações de negócio ainda não conectadas.";
     // Inline-only and no network: the runtime cannot load or send anything.

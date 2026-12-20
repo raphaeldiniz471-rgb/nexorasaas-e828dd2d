@@ -50,3 +50,33 @@ describe("Síntese Universal — código livre de apresentação, autoridade nat
   it("runtime filtra por busca e datas", () => { const { dom, doc } = boot({ "nxu:nexus:rec:vendas": JSON.stringify(records) }); const input = doc.querySelector<HTMLInputElement>('input[type=search]')!; input.value = "Contrato A"; input.dispatchEvent(new dom.window.Event("input")); expect(doc.querySelector('[data-nu-value="volume"]')?.textContent).toBe("1"); input.value = ""; input.dispatchEvent(new dom.window.Event("input")); const from = doc.querySelector<HTMLInputElement>('[aria-label="Início do período"]')!; from.value = "2026-12-05"; from.dispatchEvent(new dom.window.Event("change")); expect(doc.querySelector('[data-nu-value="total"]')?.textContent).toMatch(/20,00/); });
   it("nenhum código da IA tem autoridade de execução", () => { expect(SYNTHESIS_RUNTIME).not.toMatch(/innerHTML|new Function|eval\(|fetch\(/); expect(SYNTHESIS_RUNTIME).not.toContain("COMPUTE_PLACEHOLDER"); });
 });
+
+describe("Identificadores visuais não alteram chaves de dados", () => {
+  it("aceita hífen em nós visuais com referência intacta", () => { const s = testSynthesis(); s.screens[0].nodes[0].id = "root-layout"; s.screens[0].root = "root-layout"; expect(validateSynthesis(s, testIR()).ok).toBe(true); });
+  it("recusa o mesmo vínculo repetido em uma tela", () => { const s = testSynthesis(); s.screens[0].nodes.find(n => n.id === "volume")!.binding = "total"; expect(validateSynthesis(s, testIR()).ok).toBe(false); });
+});
+
+describe("Preservação dos executores nativos", () => {
+  it("composição de cadastro mantém o formulário e salva registro no executor original", () => {
+    const s = testSynthesis(); s.screens.push({ id: "vendas", root: "form_root", nodes: [
+      { id: "form_root", tag: "div", text: null, styles: [], mobile: [], children: ["form_title", "native_records"], binding: null, block: null },
+      { id: "form_title", tag: "h1", text: "Vendas", styles: [], mobile: [], children: [], binding: null, block: null },
+      { id: "native_records", tag: "div", text: null, styles: [], mobile: [], children: [], binding: null, block: "records" },
+    ] });
+    const html = compile(s).screens.find(s => s.id === "vendas")!.html;
+    const dom = new JSDOM(html, { url: "https://test.local", runScripts: "outside-only" });
+    for (const script of dom.window.document.querySelectorAll("script:not([type])")) dom.window.eval(script.textContent!);
+    const doc = dom.window.document; doc.querySelector<HTMLInputElement>('[name="nome"]')!.value = "Venda pelo núcleo"; doc.querySelector<HTMLInputElement>('[name="valor"]')!.value = "1234.50"; doc.querySelector<HTMLButtonElement>('[data-nx-action="save_record"]')!.click();
+    const records = JSON.parse(dom.window.localStorage.getItem("nxu:nexus:rec:vendas")!); expect(records[0].v.nome).toBe("Venda pelo núcleo"); expect(records[0].v.valor).toBe(123450);
+  });
+  it("não permite remover cadastro nativo ou substituir por encaixe falso", () => { const s = testSynthesis(); s.screens[0].id = "vendas"; expect(validateSynthesis(s, testIR()).ok).toBe(false); });
+});
+
+describe("Shell nativa não duplica navegação inerte da IA", () => {
+  it("remove só trilho sem encaixes e preserva todos os vínculos", async () => { const { removeDuplicateSynthesisRail } = await import("./universal/synthesis"); const s = testSynthesis(); const root = s.screens[0].nodes[0]; root.id = "content"; s.screens[0].root = "outer"; s.screens[0].nodes.push({ ...root, id: "outer", children: ["rail", "content"], styles: [{ property: "grid-template-columns", value: "220px minmax(0,1fr)" }] }, { ...root, id: "rail", tag: "aside", text: "Nexus", children: [] }); const fixed = removeDuplicateSynthesisRail(s); expect(fixed.screens[0].nodes.some(n => n.id === "rail")).toBe(false); expect(fixed.bindings).toEqual(s.bindings); expect(validateSynthesis(fixed, testIR()).ok).toBe(true); });
+});
+
+describe("Limites e datas de cálculos", () => {
+  it("não soma várias fontes além do limite seguro", () => { const b = testSynthesis().bindings[0]; b.queries.push({ ...b.queries[0] }); const r = computeSynthesis(b, { vendas: [{ id: "a", v: { valor: Number.MAX_SAFE_INTEGER } }] }, {}, range); expect(r.error).toBe(true); expect(r.value).toBeNull(); });
+  it("atividade com data explícita segue a data do campo, não ordem de criação", () => { const b = testSynthesis().bindings.find(b => b.kind === "activity")!; const r = computeSynthesis(b, { vendas: [{ id: "first", at: 100, v: { data: "2026-12-12" } }, { id: "later", at: 200, v: { data: "2026-12-01" } }] }, {}, range); expect(r.activity.map(a => a.id)).toEqual(["first", "later"]); });
+});

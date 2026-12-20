@@ -173,7 +173,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     };
     // A private screen is a gate, never hidden HTML containing private data/forms.
     const freeScreen = synthesis?.screens.find(s => s.id === screen.id);
-    const free = !protectedScreen && freeScreen ? renderSynthesis(freeScreen, block => NATIVE_BLOCKS[block].render({ ir, screen, content, hero: false })) : null;
+    const free = !protectedScreen && freeScreen ? renderSynthesis(freeScreen, block => NATIVE_BLOCKS[block].render({ ir, screen, content, hero: false }), id => id === screen.id ? anchor(screen) : `./${id}.html#screen_${id}`) : null;
     const body = protectedScreen ? `<p class="nu-notice">Esta área exige ${screen.access === "owner" ? "acesso do proprietário" : "uma sessão verificada"}. O conteúdo privado não é incluído nesta prévia.</p>` : free?.html ?? render(compositions[screen.id]!);
     const title = screen.path === "/" ? content.title ?? ir.meta.brand : screen.label;
     const description = content.description ?? ir.meta.tagline ?? ir.meta.brand;

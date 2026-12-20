@@ -12,7 +12,7 @@ export function testSynthesis(): UniversalSynthesis {
   const q = { entity: "vendas", op: "sum" as const, field: "valor", dateField: "data", filter: null, weight: 1 as const };
   const make = (id: string, kind: FreeBinding["kind"], label: string, queries: FreeBinding["queries"], group: string | null = null): FreeBinding => ({ id, kind, label, format: queries[0]?.op === "sum" ? "money" : "number", queries, group, denominator: null, icon: id === "total" ? "currency" : null });
   const bindings = [make("total", "metric", "Faturamento", [q]), make("volume", "metric", "Vendas realizadas", [{ ...q, op: "count", field: null }]), make("trend", "area", "Desempenho Financeiro", [q]), make("distribution", "donut", "Distribuição por etapa", [{ ...q, op: "count", field: null }], "status"), make("pipeline", "funnel", "Funil de Vendas", [{ ...q, op: "count", field: null }], "status"), make("recent", "activity", "Atividades Recentes", [{ ...q, op: "count", field: null }]), make("search", "search", "Pesquisar nos registros", []), make("period", "period", "Período", []), make("export", "export", "Exportar indicadores", [])];
-  const node = (id: string, children: string[] = [], binding: string | null = null) => ({ id, tag: "div" as const, text: null, styles: [], mobile: [], children, binding, block: null });
+  const node = (id: string, children: string[] = [], binding: string | null = null) => ({ id, tag: "div" as const, text: null, styles: [], mobile: [], children, binding, block: null, target: null });
   return { version: "nexora.synthesis.v1", warnings: [], bindings, screens: [{ id: "dashboard", root: "root", nodes: [node("root", ["title", ...bindings.map(b => b.id)]), { ...node("title"), tag: "h1", text: "Dashboard Nexus" }, ...bindings.map(b => node(b.id, [], b.id))] }] };
 }
 function compile(synthesis = testSynthesis(), privatePreview = true) {
@@ -67,9 +67,9 @@ describe("Identificadores visuais não alteram chaves de dados", () => {
 describe("Preservação dos executores nativos", () => {
   it("composição de cadastro mantém o formulário e salva registro no executor original", () => {
     const s = testSynthesis(); s.screens.push({ id: "vendas", root: "form_root", nodes: [
-      { id: "form_root", tag: "div", text: null, styles: [], mobile: [], children: ["form_title", "native_records"], binding: null, block: null },
-      { id: "form_title", tag: "h1", text: "Vendas", styles: [], mobile: [], children: [], binding: null, block: null },
-      { id: "native_records", tag: "div", text: null, styles: [], mobile: [], children: [], binding: null, block: "records" },
+      { id: "form_root", tag: "div", text: null, styles: [], mobile: [], children: ["form_title", "native_records"], binding: null, block: null, target: null },
+      { id: "form_title", tag: "h1", text: "Vendas", styles: [], mobile: [], children: [], binding: null, block: null, target: null },
+      { id: "native_records", tag: "div", text: null, styles: [], mobile: [], children: [], binding: null, block: "records", target: null },
     ] });
     const html = compile(s).screens.find(s => s.id === "vendas")!.html;
     const dom = new JSDOM(html, { url: "https://test.local", runScripts: "outside-only" });

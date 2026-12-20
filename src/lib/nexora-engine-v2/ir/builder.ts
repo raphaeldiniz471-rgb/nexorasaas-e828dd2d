@@ -3,6 +3,7 @@
  * Recebe o pedido do usuário, consulta `readIntent` uma única vez e reaproveita os
  * leitores factuais existentes para produzir uma especificação verificável e extensível.
  */
+import { normalizeUniversalStructure } from "../universal/reading";
 import { readIntent, type Intent } from "../universal-intent";
 import {
   CAPABILITY_REGISTRY,
@@ -107,11 +108,12 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const wantsFinance = FINANCE_SIG.test(prompt);
   const wantsMedia = intent.kind === "media";
   // A management request ("sistema para clínica", "plataforma de gestão") or records the owner wrote out are cadastros even without SaaS jargon.
-  const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance || declaredEntities(prompt).length > 0
+  const structure = normalizeUniversalStructure(prompt);
+  const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance || declaredEntities(structure).length > 0
     || (!intent.site && !intent.freeSite && !intent.showcaseSite && /\b(sistema|plataforma|software|erp|crm)\s+(?:de|para|da|do)\b|\b(?:gest[aã]o|controle|cadastros?)\s+de\s+[a-zà-ú]{3,}/i.test(prompt));
   const wantsPresentation = intent.site || intent.freeSite || intent.showcaseSite || Boolean(showcase) || /\b(vitrine|institucional|p[aá]gina\s+inicial|sobre\s+n[oó]s|faq)\b/i.test(prompt);
 
-  const req = wantsRecords ? parseRequirements(prompt) : { entities: [], routes: [], dash: [] };
+  const req = wantsRecords ? parseRequirements(structure) : { entities: [], routes: [], dash: [] };
   const bookingSpec = wantsBooking ? nativeBookingSpec(prompt) : null;
   const bp = wantsCommerce ? fallbackBlueprint(prompt) : null;
   const ops = wantsCommerce ? extractOps(prompt) : null;

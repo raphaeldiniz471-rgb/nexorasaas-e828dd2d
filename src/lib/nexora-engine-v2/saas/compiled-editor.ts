@@ -49,6 +49,17 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
   const out: CompiledEdit = { html, changes: [], missing: [], renamedTo: null, schema: null };
   const d = readCompiled(html);
   if (!d) { out.missing.push("não encontrei a estrutura deste sistema nesta versão"); return out; }
+  let synthesis = d.universal?.composition, synthesisChanged = false;
+  const rename = prompt.match(/(?:mude|altere|troque|renomeie)\s+(?:o\s+)?(?:t[ií]tulo|nome)\s+(?:do\s+gr[aá]fico|do\s+indicador|da\s+m[eé]trica)\s+["“]([^"”]+)["”]\s+para\s+["“]([^"”]+)["”]/i);
+  if (rename && synthesis) {
+    const matches = synthesis.bindings.filter(b => flat(b.label) === flat(rename[1] ?? ""));
+    if (matches.length === 1 && (rename[2]?.trim().length ?? 0) <= 200) {
+      synthesis = JSON.parse(JSON.stringify(synthesis)) as typeof synthesis;
+      const changed = synthesis!.bindings.find(b => b.id === matches[0]?.id)!;
+      changed.label = rename[2]!.trim(); synthesisChanged = true;
+      out.changes.push(`Título alterado para "${changed.label}".`);
+    } else out.missing.push("não encontrei um único indicador com esse título");
+  }
   const evo = evolveContract({ ent: d.ent, routes: d.routes, dash: d.dash ?? [], tables: d.tables ?? null, semantic: d.semantic, home: d.home ?? null }, prompt);
   out.missing.push(...evo.missing);
   out.changes.push(...evo.changes);
@@ -76,12 +87,12 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
   ].filter(Boolean))].join("\n");
   const plan = { semantic: st.semantic, requirements: { entities: st.ent, routes: st.routes, dash: st.dash, ...(st.tables ? { tables: st.tables } : {}) } };
   let next = html;
-  if (evo.structural) {
+  if (evo.structural || synthesisChanged) {
     const guard = guardRequirements(plan.requirements);
     if (!guard.ok) return refuse(`não apliquei para não quebrar o sistema (${guard.issues.map((i) => i.where).slice(0, 3).join(", ")})`);
     const issues = validateSemantic(st.semantic, plan.requirements, evidence);
     if (issues.length) return refuse(`não apliquei para não quebrar o sistema (${issues.slice(0, 3).join("; ")})`);
-    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.universal ? { synthesis: d.universal.composition } : {}), ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
+    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(synthesis ? { synthesis } : {}), ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
     if (!fresh) return refuse("não consegui montar as telas com segurança");
     next = preserveExtras(html, fresh);
   } else {

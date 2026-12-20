@@ -6,11 +6,13 @@ import { renderSynthesis, validateSynthesis, type UniversalSynthesis } from "./s
 import { SYNTHESIS_CSS, SYNTHESIS_RUNTIME } from "./synthesis-runtime";
 import { safeJSON } from "./content";
 
+const bridgeId = (id: string) => id.replace(/-/g, "_");
+
 /** Stable bridge ids are separate from saved SaaS route ids (which may have hyphens). */
 export function saasSynthesisIR(plan: SemanticPlan, brand: string, prompt: string): UniversalIR {
   const ir = buildUniversalIR({ prompt: "Crie um SaaS. Dashboard com gráficos e indicadores.", brand });
   ir.entities = plan.requirements.entities.map(e => ({ ...e, view: e.view ?? "table", relations: [], fields: e.fields.map(f => ({ ...f })) }));
-  ir.screens = plan.semantic.screens.map((s, i) => ({ id: `screen_${i}`, path: `/screen_${i}`, label: s.label, access: s.audience === "owner" ? "owner" : s.access, blocks: [s.kind === "dashboard" ? "dashboard" : s.kind === "auth" ? "auth" : s.access === "public" ? "presentation" : "records"], entitySlug: ir.entities.find(e => e.slug === s.entity || e.label === s.entity)?.slug ?? null }));
+  ir.screens = plan.semantic.screens.map(s => ({ id: bridgeId(s.id), path: `/screen_${bridgeId(s.id)}`, label: s.label, access: s.audience === "owner" ? "owner" : s.access, blocks: [s.kind === "dashboard" ? "dashboard" : s.kind === "auth" ? "auth" : s.access === "public" ? "presentation" : "records"], entitySlug: ir.entities.find(e => e.slug === s.entity || e.label === s.entity)?.slug ?? null }));
   ir.modules = ir.modules.map(m => ({ ...m, screenIds: ir.screens.filter(s => s.blocks.includes(m.block)).map(s => s.id), entitySlugs: m.block === "records" ? ir.entities.map(e => e.slug) : [] }));
   ir.flows = [];
   ir.meta.sourceLength = prompt.length;
@@ -22,7 +24,7 @@ export function validateSaasSynthesis(raw: unknown, plan: SemanticPlan, brand: s
   const ir = saasSynthesisIR(plan, brand, prompt), checked = validateSynthesis(raw, ir);
   if (!checked.ok) return checked;
   // This bridge replaces only a private dashboard; lists/forms/relations/alerts remain canonical.
-  if (checked.synthesis.screens.some(s => !ir.screens.find(t => t.id === s.id)?.blocks.includes("dashboard"))) return { ok: false as const, issues: ["A ponte atual aceita somente painéis privados."] };
+  if (checked.synthesis.screens.some(s => !ir.screens.find(t => t.id === s.id)?.blocks.includes("dashboard") || s.nodes.some(n => n.target))) return { ok: false as const, issues: ["A ponte atual aceita somente painéis privados."] };
   return checked;
 }
 
@@ -39,7 +41,7 @@ export function applySaasSynthesis(html: string, raw: unknown, plan: SemanticPla
   const s = checked.synthesis, ir = saasSynthesisIR(plan, brand, prompt);
   let css = BRIDGE_CSS + SYNTHESIS_CSS.replaceAll(".nx-universal", ".nx-free-host"), out = html;
   for (const sc of s.screens) {
-    const index = ir.screens.findIndex(t => t.id === sc.id), native = plan.semantic.screens[index]; if (!native) return null;
+    const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (!native) return null;
     const from = out.indexOf(`<section id="s-${native.id}"`), next = out.indexOf('<section id="s-', from + 1), end = next < 0 ? out.indexOf('<div class="nx-toast"', from) : next;
     if (from < 0 || end < 0) return null;
     const segment = out.slice(from, end), start = segment.indexOf('<div class="nx-workarea">'), finish = segment.lastIndexOf('</div></div></section>');
@@ -69,7 +71,7 @@ export function auditSaasSynthesis(html: string, plan: SemanticPlan, prompt: str
     const ir = saasSynthesisIR(plan, d.brand, prompt);
     for (const sc of checked.synthesis.screens) {
       if (!html.includes(renderSynthesis(sc, () => "").html)) return { issues: ["Composição salva divergente."], screens };
-      const native = plan.semantic.screens[ir.screens.findIndex(t => t.id === sc.id)]; if (native) screens.add(native.id);
+      const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (native) screens.add(native.id);
     }
     if (JSON.stringify(d.universal) !== JSON.stringify(descriptor(checked.synthesis, ir, d.key))) return { issues: ["Fontes salvas divergentes."], screens: new Set<string>() };
     if (html.match(/<script id="nx-universal-synthesis">([\s\S]*?)<\/script>/)?.[1] !== SAAS_SYNTHESIS_RUNTIME) return { issues: ["Executor da síntese divergente."], screens: new Set<string>() };

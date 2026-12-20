@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { UniversalIR } from "../ir/schema";
 import { escapeText as e } from "./content";
 import type { BlockFamily } from "../capabilities/registry";
-export const FREE_TAGS = ["div", "section", "article", "header", "aside", "footer", "h1", "h2", "h3", "h4", "p", "span", "strong", "small", "ul", "li"] as const;
+export const FREE_TAGS = ["div", "section", "article", "header", "aside", "footer", "h1", "h2", "h3", "h4", "p", "span", "strong", "small", "ul", "li", "a"] as const;
 export const FREE_STYLES = ["display", "grid-template-columns", "grid-column", "gap", "padding", "margin", "align-items", "justify-content", "flex-direction", "flex-wrap", "font-size", "font-weight", "letter-spacing", "line-height", "text-align", "border", "border-radius", "background", "color", "box-shadow", "min-width", "max-width", "width", "min-height", "grid-row", "align-self", "justify-self", "row-gap", "column-gap", "text-transform", "opacity", "backdrop-filter", "border-top", "border-bottom", "border-left", "border-right", "aspect-ratio", "order"] as const;
 /** Neutral glyphs: the model picks meaning, the engine only draws strokes. */
 export const FREE_ICONS = ["currency", "people", "trend", "alert", "box", "calendar", "check", "clock", "target", "layers", "chart", "cart", "document", "pulse", "star", "tag"] as const;
@@ -15,7 +15,7 @@ const style = z.object({ property: z.enum(FREE_STYLES), value: z.string().min(1)
 export const querySchema = z.object({ entity: key, op: z.enum(["count", "sum"]), field: nullableKey, dateField: nullableKey, filter: z.object({ field: key, value: z.string().max(200) }).strict().nullable(), weight: z.union([z.literal(1), z.literal(-1)]) }).strict();
 export const freeBindingSchema = z.object({ id: visualKey, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey, icon: z.enum(FREE_ICONS).nullable().default(null) }).strict();
 const families = ["presentation", "commerce", "booking", "records", "routine", "dashboard", "finance", "auth", "media"] as const;
-const nodeSchema = z.object({ id: visualKey, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(visualKey).max(40), binding: visualKey.nullable(), block: z.enum(families).nullable() }).strict();
+const nodeSchema = z.object({ id: visualKey, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(visualKey).max(40), binding: visualKey.nullable(), block: z.enum(families).nullable(), target: key.nullable().default(null) }).strict();
 export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: visualKey, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30) }).strict();
 export type FreeBinding = z.infer<typeof freeBindingSchema>;
 export type FreeQuery = z.infer<typeof querySchema>;
@@ -76,6 +76,7 @@ export function validateSynthesis(raw: unknown, ir: UniversalIR): { ok: true; sy
       seen.add(next.id); const n = map.get(next.id);
       if (!n) { issues.push(`${sc.id}: peça inexistente.`); continue; }
       if (n.tag === "h1") titles++;
+      if ((n.tag === "a") !== !!n.target || (n.target && (!ir.screens.some(t => t.id === n.target) || n.binding || n.block))) issues.push(`${n.id}: navegação deve apontar para uma tela real.`);
       if (n.block) blocks.push(n.block);
       if ((n.binding || n.block) && (n.children.length || n.text || (n.binding && n.block))) issues.push(`${n.id}: encaixe deve ser vazio e único.`);
       if (n.binding) {
@@ -93,20 +94,21 @@ export function validateSynthesis(raw: unknown, ir: UniversalIR): { ok: true; sy
     }
     if (seen.size !== sc.nodes.length) issues.push(`${sc.id}: peças desconectadas.`);
     if (titles !== 1) issues.push(`${sc.id}: exige um título principal.`);
-    const expected = screen.blocks.filter(x => x !== "dashboard");
+    // Public copy may be composed from fresh nodes; no presentation template is mandatory.
+    const expected = screen.blocks.filter(x => x !== "dashboard" && !(x === "presentation" && screen.access === "public" && !blocks.includes("presentation")));
     if (blocks.some(x => x === "dashboard") || blocks.length !== expected.length || expected.some(x => !blocks.includes(x)) || new Set(blocks).size !== blocks.length) issues.push(`${sc.id}: preserve cada bloco nativo exceto dashboard, exatamente uma vez.`);
     if (screen.blocks.includes("dashboard") && !sc.nodes.some(n => n.binding)) issues.push(`${sc.id}: painel sem vínculo.`);
   }
   if (s.bindings.some(b => !usedBindings.has(b.id))) issues.push("Vínculos sem peça de tela.");
   return issues.length ? { ok: false, issues } : { ok: true, synthesis: s };
 }
-export function renderSynthesis(sc: UniversalSynthesis["screens"][number], block: (b: BlockFamily) => string): { html: string; css: string } {
+export function renderSynthesis(sc: UniversalSynthesis["screens"][number], block: (b: BlockFamily) => string, route: (id: string) => string = () => ""): { html: string; css: string } {
   const nodes = new Map(sc.nodes.map(n => [n.id, n]));
   const selector = (id: string) => `.nu-free[data-nu-screen="${sc.id}"] .nuf-${id}`;
   const rules = (mobile: boolean) => sc.nodes.map(n => { const styles = mobile ? n.mobile : n.styles; return styles.length ? `${selector(n.id)}{${styles.map(s => `${s.property}:${s.value}`).join(";")}}` : ""; }).join("");
   const draw = (id: string): string => {
     const n = nodes.get(id)!;
-    return `<${n.tag} class="nuf-${n.id}"${n.binding ? ` data-nu-bind="${n.binding}"` : ""}>${n.block ? block(n.block) : e(n.text ?? "") + n.children.map(draw).join("")}</${n.tag}>`;
+    return `<${n.tag} class="nuf-${n.id}"${n.target ? ` href="${e(route(n.target))}"` : ""}${n.binding ? ` data-nu-bind="${n.binding}"` : ""}>${n.block ? block(n.block) : e(n.text ?? "") + n.children.map(draw).join("")}</${n.tag}>`;
   };
   return { html: `<div class="nu-free" data-nu-screen="${sc.id}">${draw(sc.root)}</div>`, css: rules(false) + `@media(max-width:700px){${rules(true)}}` };
 }

@@ -9,7 +9,7 @@ O compilador já fornece marca e menu lateral/superior com todas as rotas reais.
 Não selecione um template de nicho. Você escolhe os nós, agrupamentos, larguras relativas, espaçamento, densidade e quebra no celular.
 O contrato é autoridade de campos, opções e segurança. Não invente cadastros, opções, pessoas, dados, avaliações, vendas, progresso, integração ou acesso.
 Cada tela tem um h1 e todos os nodes são alcançáveis do root, sem repetir filhos. nodes é uma lista plana; children são ids.
-Cada bloco original diferente de dashboard deve aparecer em UM nó com block. Esses encaixes nativos preservam ações; não desenhe formulários paralelos.
+Cada bloco original diferente de dashboard e presentation pública deve aparecer em UM nó com block. Esses encaixes nativos preservam ações; não desenhe formulários paralelos.
 Dashboard é substituído por vínculos reais. Para encaixe use tag div, text null, children [], binding OU block. Controles têm queries [], denominator null, group null.
 Cada vínculo aparece uma vez. metric agrega queries (count ou sum; weight +1/-1); sum só campo money/number real; money fica em centavos. count field null. Não assuma fórmula financeira que o pedido não definiu.
 Percentual é razão de CONTAGENS explicitamente pedida com denominator. Base zero = indisponível, não percentual fictício.
@@ -18,13 +18,14 @@ activity lê registros reais. search, period e export são controles funcionais 
 filter só aceita uma opção declarada, nunca regex. Não acrescente filtro "Pago" por suposição. dateField null = indicador não filtrado por período; explique no aviso se for solicitado sem campo de data.
 Estilos são property/value, propriedades da lista permitida. Use cores exclusivamente var(--nu-bg), var(--nu-fg), var(--nu-muted), var(--nu-surface), var(--nu-primary), var(--nu-line), var(--nu-soft) e color-mix; sem hex, url, !important ou CSS global.
 OFÍCIO DE DESIGN (princípios, não arranjo obrigatório): decida primeiro o que a pessoa precisa ver em 3 segundos e dê a isso o maior peso (tamanho, posição, contraste). Crie níveis de leitura: contexto e controles, números-chave, análise, operação — na ordem e proporção que ESTE negócio pede; um consultório, uma frota e um caixa não têm a mesma silhueta.
-Profundidade: use no máximo três planos (fundo var(--nu-bg), superfície var(--nu-surface), destaque var(--nu-soft) ou color-mix com var(--nu-primary)); borda de 1px var(--nu-line) OU sombra var(--nu-shadow), raramente as duas. Cantos coerentes na tela inteira (escolha um raio e derive os demais).
-Ritmo: espaçamentos de uma mesma escala (múltiplos de 4px), gap interno menor que o externo, respiro maior entre níveis do que dentro deles. Tipografia: rótulos pequenos e discretos (var(--nu-muted), letter-spacing leve), números grandes e pesados, títulos de peça curtos; use clamp() para tamanhos fluidos.
+Profundidade: considere planos de profundidade próprios do projeto (fundo var(--nu-bg), superfície var(--nu-surface), destaque var(--nu-soft) ou color-mix com var(--nu-primary)); bordas, sombras ou ausência delas conforme a direção escolhida; use var(--nu-line) e var(--nu-shadow) como ferramentas, não como aparência obrigatória. Cantos coerentes na tela inteira (escolha um raio e derive os demais).
+Ritmo: espaçamentos de uma escala que você escolhe para este projeto (sem grade ou valor obrigatório), gap interno menor que o externo, respiro maior entre níveis do que dentro deles. Tipografia: rótulos pequenos e discretos (var(--nu-muted), letter-spacing leve), números grandes e pesados, títulos de peça curtos; use clamp() para tamanhos fluidos.
 Proporção: grades assimétricas (ex.: minmax(0,2fr) minmax(0,1fr)) quando houver uma análise dominante; grades iguais só para itens equivalentes. Varie a geometria conforme o conteúdo, nunca repita uma planta padrão.
 Cada peça com vínculo vive dentro de um cartão que VOCÊ desenha (padding, fundo, borda, raio); o motor só desenha o conteúdo calculado. Em metric escolha icon pelo significado do indicador (ou null); nos demais vínculos icon é null.
 period já oferece atalhos e intervalo; com período ativo e data real o motor mostra a variação contra o período anterior — nunca escreva variação, percentual ou tendência em texto.
 No celular (mobile) transforme grades largas em uma coluna ou duas de indicadores; nada deve transbordar. Não fixe largura maior que o aparelho.
-Não gere HTML, scripts, eventos, links ou bibliotecas. Texto de UI não pode afirmar número real; indicadores SEMPRE binding.
+Para navegação real use tag a com target igual ao id exato de uma tela do contrato, text com o CTA; todos os outros nós têm target null. Na apresentação pública componha seu conteúdo inteiro livremente: não é obrigatório encaixar block presentation, não force quantidade/ordem de seções, aparelhos fictícios ou planos inexistentes.
+Não gere HTML, scripts, eventos, URLs ou bibliotecas. Texto de UI não pode afirmar número real; indicadores SEMPRE binding.
 Se algo pedido não está no contrato/executor, preserve como warning, nunca como botão funcional ou sucesso inventado. Não repita a marca em toda peça.`;
 
 /** Strict provider schema shares enum vocabularies with the native guard. */
@@ -34,13 +35,13 @@ export function synthesisJSONSchema(screenIds: string[]) {
   const list = (items: unknown) => ({ type: "array", items });
   const query = obj({ entity: field, op: { type: "string", enum: ["count", "sum"] }, field: { anyOf: [field, nul] }, dateField: { anyOf: [field, nul] }, filter: { anyOf: [obj({ field, value: str }), nul] }, weight: { type: "integer", enum: [1, -1] } });
   const styles = list(obj({ property: { type: "string", enum: [...FREE_STYLES] }, value: str }));
-  const n = obj({ id, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(id), binding: { anyOf: [id, nul] }, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
+  const n = obj({ id, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(id), binding: { anyOf: [id, nul] }, target: { anyOf: [field, nul] }, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
   return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: id, nodes: list(n) })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] }, icon: { anyOf: [{ type: "string", enum: [...FREE_ICONS] }, nul] } })), warnings: list(str) });
 }
 export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "invalid" | "refused"; issues: string[] };
 /** One stream consumed to completion; no timer cancellation, inference retries, or altered native fallback. */
 export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[]; onDraft?: (draft: unknown) => void }): Promise<SynthesisResult> {
-  const ids = input.screenIds ?? input.ir.screens.filter(s => s.blocks.includes("dashboard")).map(s => s.id);
+  const ids = input.screenIds ?? input.ir.screens.filter(s => s.blocks.includes("dashboard") || (s.access === "public" && s.blocks.includes("presentation"))).map(s => s.id);
   if (!ids.length || ids.some(id => !input.ir.screens.some(s => s.id === id))) return { ok: false, reason: "invalid", issues: ["Nenhuma tela válida selecionada para síntese."] };
   const context = { meta: input.ir.meta, screens: input.ir.screens.filter(s => ids.includes(s.id)), entities: input.ir.entities, capabilities: input.ir.capabilities.resolved, visual: input.ir.visual };
   try {

@@ -15,7 +15,7 @@ import { guardRequirements } from "./contract-guard";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
-type Data = { commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+type Data = { universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** `schema`: SQL aditivo que o servidor executa nas tabelas do app ANTES de salvar a versão. */
 export type CompiledEdit = { html: string; changes: string[]; missing: string[]; renamedTo: string | null; schema: SchemaEvolution | null };
 
@@ -40,7 +40,7 @@ export const CAPABILITIES = "neste sistema eu ajusto pelo chat: telas (\"adicion
 /** Recompilar não pode perder o que foi acrescentado fora do compilador (ponte de API, estilos do dono). */
 function preserveExtras(prev: string, next: string): string {
   const head = /<head>([\s\S]*?)<\/head>/.exec(prev)?.[1] ?? "";
-  const own = new Set([PALETTE_STYLE_ID, LAYOUT_STYLE_ID, "nx-visual"]);
+  const own = new Set([PALETTE_STYLE_ID, LAYOUT_STYLE_ID, "nx-visual", "nx-universal-bridge"]);
   const extras = [...head.matchAll(/<meta name="nx-app"[^>]*>|<style id="([^"]+)">[\s\S]*?<\/style>/g)].filter((m) => !m[1] || !own.has(m[1])).map((m) => m[0]);
   return extras.length ? next.replace("</head>", extras.join("") + "</head>") : next;
 }
@@ -81,7 +81,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     if (!guard.ok) return refuse(`não apliquei para não quebrar o sistema (${guard.issues.map((i) => i.where).slice(0, 3).join(", ")})`);
     const issues = validateSemantic(st.semantic, plan.requirements, evidence);
     if (issues.length) return refuse(`não apliquei para não quebrar o sistema (${issues.slice(0, 3).join("; ")})`);
-    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
+    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(d.universal ? { synthesis: d.universal.composition } : {}), ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
     if (!fresh) return refuse("não consegui montar as telas com segurança");
     next = preserveExtras(html, fresh);
   } else {

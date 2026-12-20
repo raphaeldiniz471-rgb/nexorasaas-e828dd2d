@@ -4,8 +4,11 @@ export const SYNTHESIS_RUNTIME = `(${function () {
   "use strict";
   const node = document.getElementById("nx-data");
   if (!node) return;
-  let M: { mode: string; synthesis: { bindings: import("./synthesis").FreeBinding[]; options: Record<string, string[]>; labels?: Record<string, string> }; project: { key: string; entities: Array<{ slug: string; label: string; title: string | null }> } }; try { M = JSON.parse(node.textContent || ""); } catch { return; }
-  if (M.mode !== "runtime_local" || !M.synthesis || !M.project || !/^[a-z0-9_-]{1,64}$/.test(M.project.key)) return;
+  let M: { universal?: any; mode: string; synthesis: { bindings: import("./synthesis").FreeBinding[]; options: Record<string, string[]>; labels?: Record<string, string> }; project: { key: string; entities: Array<{ slug: string; label: string; title: string | null; money?: string[] }> } }; try { M = JSON.parse(node.textContent || ""); } catch { return; }
+  const canonical = M.universal?.mode === "canonical_store";
+  if (canonical) M = M.universal;
+  const store = () => (window as unknown as { nxStore?: { list: (s: string) => any[] } }).nxStore;
+  if ((M.mode !== "runtime_local" && !canonical) || !M.synthesis || !M.project || !/^[a-z0-9_-]{1,64}$/.test(M.project.key)) return;
   const S = M.synthesis, NS = "nxu:" + M.project.key + ":";
   const range = { from: "", to: "", search: "" };
   const compute = COMPUTE_PLACEHOLDER;
@@ -22,6 +25,14 @@ export const SYNTHESIS_RUNTIME = `(${function () {
   const color = (i: number) => i === 0 ? "var(--nu-primary)" : `color-mix(in oklab,var(--nu-primary) ${Math.max(20, 75 - i * 12)}%,var(--nu-fg))`;
   let localSnapshot: Record<string, any[]> | null = null;
   function read() {
+    if (canonical) {
+      const data: Record<string, any[]> = {};
+      for (const en of M.project.entities || []) data[en.slug] = (store()?.list(en.slug) || []).map(r => {
+        const v = { ...r }; for (const field of en.money || []) if (typeof v[field] === "number") v[field] = Math.round(v[field] * 100);
+        return { id: r.id, at: Date.parse(r.created_at || "") || 0, v };
+      });
+      return data;
+    }
     if (localSnapshot) return localSnapshot;
     const data: Record<string, any[]> = {};
     for (const en of M.project.entities || []) {
@@ -165,6 +176,11 @@ export const SYNTHESIS_RUNTIME = `(${function () {
   }
   document.addEventListener("nx-universal-change", event => { const detail = (event as CustomEvent).detail; if (detail?.key !== M.project.key) return; localSnapshot = detail.records; refresh(); });
   window.addEventListener("storage", e => { if (!e.key || e.key.startsWith(NS)) { localSnapshot = null; refresh(); } });
+  if (canonical) {
+    const observer = new MutationObserver(() => refresh());
+    for (const host of document.querySelectorAll("[data-nx-list],[data-nx-sync],[data-nx-toast],[data-nx-who]")) observer.observe(host, { childList: true, subtree: true, attributes: false });
+    window.addEventListener("hashchange", () => refresh());
+  }
   refresh(); document.documentElement.setAttribute("data-nu-synthesis", "ready");
 }.toString().replace("COMPUTE_PLACEHOLDER", computeSynthesis.toString())})();`;
 // Placeholder is replaced with our own pure function at compile time, never with model text.

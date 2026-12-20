@@ -28,6 +28,9 @@ import { completeWorkspaceScreens, hasInlineCreation } from "./workspace-policy"
 import { ownerOnlyScreens } from "./audience";
 import { ownerMayReadClients } from "../../app-records";
 
+import { applySaasSynthesis, auditSaasSynthesis, SAAS_SYNTHESIS_RUNTIME } from "../universal/saas-bridge";
+import type { UniversalSynthesis } from "../universal/synthesis";
+
 export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
 export type SavedPresentation = { direction: PresentationDirection; blocks: Screen["blocks"]; seed?: number };
@@ -452,7 +455,7 @@ export function resolveTokens(prompt: string, o: CompileInput["tokens"] = {}): V
   const base = visualTokens(prompt), n = o.niche && NICHE[o.niche] ? { ...NICHE[o.niche], niche: o.niche } : {};
   return { ...base, ...n, primary: o.primary ?? base.primary, mode: o.mode ?? base.mode, density: o.density ?? base.density };
 }
-export type CompileInput = { brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+export type CompileInput = { synthesis?: UniversalSynthesis; brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** Only an existing image asset is displayed; rejected URLs leave the native appearance intact. */
 export function safeCover(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2048) return null;
@@ -511,14 +514,15 @@ export function compileSemanticApp(input: CompileInput): string | null {
   let business: ReturnType<typeof businessBindings>;
   try { business = businessBindings(parsed.data.business, req); } catch { return null; }
   const data = JSON.stringify({ kind: "saas", compiler: VISUAL_VERSION, key: input.key ?? appKey(brand), brand, cover, lead: "", items: [], presentation, ...(generated ? { commercialCopy: generated } : {}), business, views: screens.map((s) => [s.id, s.label]), ent: req.entities.map((e) => ({ ...e, anatomy: inferAnatomy(e) })), routes: req.routes, dash: req.dash ?? [], tables: req.tables ?? null, home: input.home ?? null, semantic: parsed.data, runtimeScreens: screens.map(({ id, kind, access, path, label, audience }) => ({ id, kind, access, path, label, ...(audience ? { aud: audience } : {}) })), tokens: { niche: t.niche, mode: t.mode, primary: t.primary, density: t.density } }).replace(/</g, "\\u003c");
-  return `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(description)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${cover?.startsWith("https://") ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:image" content="${esc(cover)}">` : ""}${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
+  const compiled = `<!doctype html><html lang="pt-BR" data-app="saas" data-compiler="${VISUAL_VERSION}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(brand)}</title><meta name="description" content="${esc(description)}"><meta property="og:title" content="${esc(brand)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">${cover?.startsWith("https://") ? `<meta property="og:image" content="${esc(cover)}"><meta name="twitter:image" content="${esc(cover)}">` : ""}${fonts}<style id="${PALETTE_STYLE_ID}">${palette}</style><style id="${LAYOUT_STYLE_ID}">${LAYOUT_CSS}</style><style id="nx-visual">${css}</style></head><body>${html}<div class="nx-toast" role="status" aria-live="polite" data-nx-toast hidden></div><script type="application/json" id="nx-data">${data}</script><script id="nx-runtime">${SAAS_RUNTIME}</script></body></html>`;
+  return input.synthesis ? applySaasSynthesis(compiled, input.synthesis, input.plan, brand, input.prompt) : compiled;
 }
 
 /** Auditoria do resultado: telas presentes, links internos válidos, só o runtime nativo íntegro como script, sem estilo/evento inline, contraste da paleta. */
 export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: string, tokens?: CompileInput["tokens"]): string[] {
-  const issues: string[] = [];
+  const bridge = auditSaasSynthesis(html, plan, prompt), issues: string[] = [...bridge.issues];
   for (const s of plan.semantic.screens) if (!html.includes(`id="s-${s.id}"`)) issues.push(`Tela ausente: ${s.id}`);
-  for (const s of plan.semantic.screens) if (s.composition && s.access === "authenticated" && s.kind !== "auth") {
+  for (const s of plan.semantic.screens) if (!bridge.screens.has(s.id) && s.composition && s.access === "authenticated" && s.kind !== "auth") {
     const at = html.indexOf(`id="s-${s.id}"`), next = html.indexOf('<section id="s-', at + 1);
     const screenHtml = html.slice(at, next < 0 ? html.indexOf('<script type="application/json"', at) : next);
     for (const z of s.composition.zones) if (!screenHtml.includes(`data-nx-zone="${z.id}"`)) issues.push(`Zona ausente: ${s.id}.${z.id}`);
@@ -529,8 +533,8 @@ export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: strin
   for (const [, id] of html.matchAll(/href="#s-([^"]+)"/g)) if (!html.includes(`id="s-${id}"`)) issues.push(`Link quebrado: ${id}`);
   if (/\sstyle="|\son[a-z]+="|javascript:/i.test(html)) issues.push("Estilo inline ou script em atributo.");
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
-  const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a ?? "") && !(/id="nx-runtime"/.test(a ?? "") && c === SAAS_RUNTIME));
-  if (scripts.length !== 2 || foreign.length) issues.push("Script executável não permitido.");
+  const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a ?? "") && !(/id="nx-runtime"/.test(a ?? "") && c === SAAS_RUNTIME) && !(bridge.screens.size && /id="nx-universal-synthesis"/.test(a ?? "") && c === SAAS_SYNTHESIS_RUNTIME));
+  if (scripts.length !== (bridge.screens.size ? 3 : 2) || foreign.length) issues.push("Script executável não permitido.");
   const t = resolveTokens(prompt, tokens);
   issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode)).map((i) => `Contraste: ${i.code}`));
   return issues;

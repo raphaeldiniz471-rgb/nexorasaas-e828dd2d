@@ -28,6 +28,8 @@ export function publicHomeId(plan: SemanticPlan): string | null { const n = plan
 const route = (plan: SemanticPlan) => (id: string) => { const n = nativeOf(plan, id); return n ? `#s-${n.id}` : ""; };
 const CLAIM = /\d+(?:[.,]\d+)?\s*%|R\$\s*\d[\d.,]*|\b\d[\d.]*\s*(?:mil\s+)?(?:clientes|empresas|usu[aá]rios|avalia[cç][oõ]es|estrelas)\b|depoimentos?|LGPD|ISO\s?\d+|certificad[oa]s?/gi;
 /** Sales copy may not state prices, percentages, audiences, testimonials or seals the owner did not write. */
+/** The owner's instruction ("Crie um SaaS…") used as page copy; an action label such as "Criar conta" is not one. */
+export function isRequestCopy(text: string): boolean { return /^\s*(?:crie|criar|fa[cç]a|gere|construa|quero)\s+(?:um|uma|o|a|meu|minha)?\s*(?:saas|sistema|site|aplicativo|app|plataforma|dashboard|painel)\b/i.test(text); }
 export function publicClaimIssues(texts: string[], prompt: string): string[] {
   const said = prompt.toLowerCase();
   return [...new Set(texts.flatMap(t => t.match(CLAIM) ?? []).filter(m => !said.includes(m.toLowerCase())))].map(m => `Afirmação sem base no pedido: ${m}`);

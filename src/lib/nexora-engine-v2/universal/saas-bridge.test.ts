@@ -5,7 +5,7 @@ import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
 import { editCompiledApp } from "../saas/compiled-editor";
 import { guardCompiledVisualEdit } from "../saas/visual-edit-guard";
-import { saasSynthesisIR, validateSaasSynthesis, publicHomeId, publicClaimIssues } from "./saas-bridge";
+import { saasSynthesisIR, validateSaasSynthesis, publicHomeId, publicClaimIssues, isRequestCopy } from "./saas-bridge";
 import type { UniversalSynthesis } from "./synthesis";
 const prompt = "Crie um SaaS Nexus. Vendas (Nome, Valor, Data, Status: Nova|Fechada|Cancelada). Dashboard com indicadores e gráficos.";
 const plan = nativeSemanticPlan(parseRequirements(prompt), prompt);
@@ -46,5 +46,6 @@ describe("Síntese sobre executor SaaS canônico", () => {
   expect(publicClaimIssues(["Aumente 40% suas vendas", "Mais de 500 clientes", "R$ 49 por mês"], prompt).length).toBe(3);
   expect(publicClaimIssues(["Planos a partir de R$ 49"], prompt + " Plano Pro R$ 49")).toEqual([]);
   expect(publicClaimIssues(["Organize suas vendas em um só lugar"], prompt)).toEqual([]);
+  expect(isRequestCopy("Crie um SaaS chamado Nexus para vendas")).toBe(true); expect(isRequestCopy("Criar conta")).toBe(false); expect(isRequestCopy("Crie sua conta grátis")).toBe(false);
  });
 });

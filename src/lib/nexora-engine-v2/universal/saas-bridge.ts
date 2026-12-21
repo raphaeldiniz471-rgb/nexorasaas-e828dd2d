@@ -20,15 +20,32 @@ export function saasSynthesisIR(plan: SemanticPlan, brand: string, prompt: strin
   return checked.ir;
 }
 
+type Native = SemanticPlan["semantic"]["screens"][number];
+const nativeOf = (plan: SemanticPlan, id: string): Native | undefined => plan.semantic.screens.find(t => bridgeId(t.id) === id);
+const isPublicHome = (n: Native | undefined) => !!n && n.access === "public" && n.kind === "presentation" && n.id !== "planos";
+/** Bridge id of the public sales page the composition may replace; plans and auth stay native. */
+export function publicHomeId(plan: SemanticPlan): string | null { const n = plan.semantic.screens.find(isPublicHome); return n ? bridgeId(n.id) : null; }
+const route = (plan: SemanticPlan) => (id: string) => { const n = nativeOf(plan, id); return n ? `#s-${n.id}` : ""; };
+const CLAIM = /\d+(?:[.,]\d+)?\s*%|R\$\s*\d[\d.,]*|\b\d[\d.]*\s*(?:mil\s+)?(?:clientes|empresas|usu[aá]rios|avalia[cç][oõ]es|estrelas)\b|depoimentos?|LGPD|ISO\s?\d+|certificad[oa]s?/gi;
+/** Sales copy may not state prices, percentages, audiences, testimonials or seals the owner did not write. */
+export function publicClaimIssues(texts: string[], prompt: string): string[] {
+  const said = prompt.toLowerCase();
+  return [...new Set(texts.flatMap(t => t.match(CLAIM) ?? []).filter(m => !said.includes(m.toLowerCase())))].map(m => `Afirmação sem base no pedido: ${m}`);
+}
+
 export function validateSaasSynthesis(raw: unknown, plan: SemanticPlan, brand: string, prompt: string) {
   const ir = saasSynthesisIR(plan, brand, prompt), checked = validateSynthesis(raw, ir);
   if (!checked.ok) return checked;
-  // This bridge replaces only a private dashboard; lists/forms/relations/alerts remain canonical.
-  if (checked.synthesis.screens.some(s => !ir.screens.find(t => t.id === s.id)?.blocks.includes("dashboard") || s.nodes.some(n => n.target))) return { ok: false as const, issues: ["A ponte atual aceita somente painéis privados."] };
+  // Private dashboards read the canonical store; the public home is copy and real navigation only. Lists/forms/relations/alerts remain canonical.
+  for (const sc of checked.synthesis.screens) {
+    const dash = ir.screens.find(t => t.id === sc.id)?.blocks.includes("dashboard");
+    if (dash ? sc.nodes.some(n => n.target) : !isPublicHome(nativeOf(plan, sc.id)) || sc.nodes.some(n => n.binding || n.block || (n.target && !["public"].includes(nativeOf(plan, n.target)?.access ?? "") && nativeOf(plan, n.target)?.kind !== "auth")))
+      return { ok: false as const, issues: ["A ponte aceita painéis privados e a apresentação pública sem dados."] };
+  }
   return checked;
 }
 
-const BRIDGE_CSS = `.nx-free-host{--nu-bg:var(--nx-bg);--nu-fg:var(--nx-text);--nu-muted:var(--nx-text-muted);--nu-surface:var(--nx-surface);--nu-primary:var(--nx-primary);--nu-on-primary:var(--nx-primary-foreground);--nu-line:var(--nx-border);--nu-soft:var(--nx-surface-elevated);--nu-radius:var(--r);--nu-shadow:var(--sh-2)}.nx-free-host input{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-bg);color:var(--nu-fg);font:inherit}.nx-free-host button{min-height:44px;padding:8px 14px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-primary);color:var(--nu-on-primary);font:inherit;cursor:pointer}.nx-free-host button.nu-ghost{background:transparent;color:var(--nu-fg)}.nx-free-host .nu-pill{border:1px solid var(--nu-line);border-radius:99px;padding:2px 8px}.nx-free-host .nu-metrics{margin:0}.nx-free-host .nu-metrics dd{margin-left:0}`;
+const BRIDGE_CSS = `.nx-free-host{--nu-bg:var(--nx-bg);--nu-fg:var(--nx-text);--nu-muted:var(--nx-text-muted);--nu-surface:var(--nx-surface);--nu-primary:var(--nx-primary);--nu-on-primary:var(--nx-primary-foreground);--nu-line:var(--nx-border);--nu-soft:var(--nx-surface-elevated);--nu-radius:var(--r);--nu-shadow:var(--sh-2)}.nx-free-host input{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-bg);color:var(--nu-fg);font:inherit}.nx-free-host button{min-height:44px;padding:8px 14px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-primary);color:var(--nu-on-primary);font:inherit;cursor:pointer}.nx-free-host button.nu-ghost{background:transparent;color:var(--nu-fg)}.nx-free-host .nu-pill{border:1px solid var(--nu-line);border-radius:99px;padding:2px 8px}.nx-free-host .nu-metrics{margin:0}.nx-free-host .nu-metrics dd{margin-left:0}.nx-free-public{display:block;padding-block:var(--sp-7) var(--sp-8);min-width:0}.nx-free-public a{color:inherit;text-decoration:none}.nx-free-public ul{list-style:none;margin:0;padding:0}.nx-free-cover{margin:0 0 var(--sp-6);border-radius:var(--r);overflow:hidden;max-height:340px}.nx-free-cover img{display:block;width:100%;height:100%;max-height:340px;object-fit:cover}`;
 export const SAAS_SYNTHESIS_RUNTIME = SYNTHESIS_RUNTIME;
 
 function descriptor(s: UniversalSynthesis, ir: UniversalIR, key: string) {
@@ -44,10 +61,13 @@ export function applySaasSynthesis(html: string, raw: unknown, plan: SemanticPla
     const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (!native) return null;
     const from = out.indexOf(`<section id="s-${native.id}"`), next = out.indexOf('<section id="s-', from + 1), end = next < 0 ? out.indexOf('<div class="nx-toast"', from) : next;
     if (from < 0 || end < 0) return null;
-    const segment = out.slice(from, end), start = segment.indexOf('<div class="nx-workarea">'), finish = segment.lastIndexOf('</div></div></section>');
-    if (start < 0 || finish < 0) return null;
-    const draw = renderSynthesis(sc, () => ""); css += draw.css;
-    const replacement = segment.slice(0, start).replace(/<h1>([\s\S]*?)<\/h1>/, "<h2>$1</h2>") + `<div class="nx-workarea nx-free-host" data-nx-universal="${sc.id}">${draw.html}` + segment.slice(finish);
+    const pub = native.access === "public", segment = out.slice(from, end), start = segment.indexOf(pub ? '<main class="nx-hero' : '<div class="nx-workarea">'), finish = pub ? segment.indexOf('<footer class="nx-public-footer"') : segment.lastIndexOf('</div></div></section>');
+    if (start < 0 || finish < start) return null;
+    const draw = renderSynthesis(sc, () => "", route(plan)); css += draw.css;
+    // Public home: native header/footer stay; the owner's cover photo is kept above the free composition.
+    const cover = pub ? segment.slice(start, finish).match(/<img src="[^"]+" alt="" fetchpriority="high">/)?.[0] : null;
+    const replacement = pub ? segment.slice(0, start) + `<main class="nx-free-host nx-free-public" data-nx-universal="${sc.id}">${cover ? `<figure class="nx-free-cover">${cover}</figure>` : ""}${draw.html}</main>` + segment.slice(finish)
+      : segment.slice(0, start).replace(/<h1>([\s\S]*?)<\/h1>/, "<h2>$1</h2>") + `<div class="nx-workarea nx-free-host" data-nx-universal="${sc.id}">${draw.html}` + segment.slice(finish);
     out = out.slice(0, from) + replacement + out.slice(end);
   }
   const dataRE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
@@ -70,7 +90,7 @@ export function auditSaasSynthesis(html: string, plan: SemanticPlan, prompt: str
     if (!checked.ok) return { issues: checked.issues, screens };
     const ir = saasSynthesisIR(plan, d.brand, prompt);
     for (const sc of checked.synthesis.screens) {
-      if (!html.includes(renderSynthesis(sc, () => "").html)) return { issues: ["Composição salva divergente."], screens };
+      if (!html.includes(renderSynthesis(sc, () => "", route(plan)).html)) return { issues: ["Composição salva divergente."], screens };
       const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (native) screens.add(native.id);
     }
     if (JSON.stringify(d.universal) !== JSON.stringify(descriptor(checked.synthesis, ir, d.key))) return { issues: ["Fontes salvas divergentes."], screens: new Set<string>() };

@@ -14,7 +14,7 @@ import type { CommercialCopy } from "./presentation-ai";
 import { guardRequirements } from "./contract-guard";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { editSynthesis } from "../universal/synthesis-edit";
-import { saasSynthesisIR } from "../universal/saas-bridge";
+import { publicHomeId, saasSynthesisIR } from "../universal/saas-bridge";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
 type Data = { universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
@@ -97,6 +97,14 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     ...st.semantic.screens.flatMap((s) => s.blocks.map((b) => b.evidence ?? "")),
   ].filter(Boolean))].join("\n");
   const plan = { semantic: st.semantic, requirements: { entities: st.ent, routes: st.routes, dash: st.dash, ...(st.tables ? { tables: st.tables } : {}) } };
+  if (synthesis) {
+    // Composed sales page: a rename follows into its copy; an owner text edit wins, so that page returns to the owner's blocks.
+    const homeId = publicHomeId({ semantic: d.semantic, requirements: plan.requirements }), was = d.semantic.screens.find((x) => x.id.replace(/-/g, "_") === homeId), now = st.semantic.screens.find((x) => x.id === was?.id);
+    if (homeId && synthesis.screens.some((x) => x.id === homeId)) {
+      if (JSON.stringify(was?.blocks) !== JSON.stringify(now?.blocks)) { const screens = synthesis.screens.filter((x) => x.id !== homeId); synthesis = screens.length ? { ...synthesis, screens } : undefined; synthesisChanged = true; }
+      else if (brand !== d.brand) { synthesis = JSON.parse(JSON.stringify(synthesis).split(JSON.stringify(d.brand).slice(1, -1)).join(JSON.stringify(brand).slice(1, -1))) as typeof synthesis; synthesisChanged = true; }
+    }
+  }
   let next = html;
   if (evo.structural || synthesisChanged) {
     const guard = guardRequirements(plan.requirements);

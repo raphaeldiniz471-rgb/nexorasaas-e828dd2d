@@ -13,6 +13,8 @@ import { validateSemantic } from "./semantic-contract";
 import type { CommercialCopy } from "./presentation-ai";
 import { guardRequirements } from "./contract-guard";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
+import { editSynthesis } from "../universal/synthesis-edit";
+import { saasSynthesisIR } from "../universal/saas-bridge";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
 type Data = { universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
@@ -60,7 +62,16 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
       out.changes.push(`Título alterado para "${changed.label}".`);
     } else out.missing.push("não encontrei um único indicador com esse título");
   }
-  const evo = evolveContract({ ent: d.ent, routes: d.routes, dash: d.dash ?? [], tables: d.tables ?? null, semantic: d.semantic, home: d.home ?? null }, prompt);
+  let structuralPrompt = prompt;
+  if (synthesis && !rename) {
+    // Peças do painel composto: tratadas aqui, sem IA; o que não for do painel segue para a edição estrutural.
+    try {
+      const piece = editSynthesis(synthesis, saasSynthesisIR({ semantic: d.semantic, requirements: { entities: d.ent, routes: d.routes, dash: d.dash ?? [], ...(d.tables ? { tables: d.tables } : {}) } }, d.brand, prompt), prompt);
+      if (piece.changes.length) { synthesis = piece.synthesis; synthesisChanged = true; }
+      out.changes.push(...piece.changes); out.missing.push(...piece.missing); structuralPrompt = piece.rest;
+    } catch { /* contrato antigo: segue só com a edição estrutural */ }
+  }
+  const evo = evolveContract({ ent: d.ent, routes: d.routes, dash: d.dash ?? [], tables: d.tables ?? null, semantic: d.semantic, home: d.home ?? null }, structuralPrompt);
   out.missing.push(...evo.missing);
   out.changes.push(...evo.changes);
   // Nome/cor/tema/densidade só nas frases que não eram operação estrutural (evita "Status Azul" virar cor).

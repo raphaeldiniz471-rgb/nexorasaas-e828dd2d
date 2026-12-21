@@ -108,7 +108,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.
     const html = String(job.data.html ?? "");
     if (!html) return { ok: true };
-    if (isCompiledApp(html)) return { ok: true, data: { shell: "native" } };
+    if (isCompiledApp(html)) {
+      // Painel sob medida: uma chamada de composição, sozinha nesta etapa; qualquer falha mantém o painel nativo já pronto.
+      const semantic = semanticSchema.safeParse(job.data.semantic);
+      if (!req || !semantic.success) return { ok: true, data: { shell: "native" } };
+      const { composeSaasDashboard } = await import("../universal/saas-compose.server");
+      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
+      return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings } : { shell: "native", synthesisSkipped: composed.reason } };
+    }
     const sh = await import("../shell.server");
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
     const s = await import("../shell");

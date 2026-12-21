@@ -21,7 +21,7 @@ export type FreeBinding = z.infer<typeof freeBindingSchema>;
 export type FreeQuery = z.infer<typeof querySchema>;
 export type UniversalSynthesis = z.infer<typeof synthesisSchema>;
 
-function safeStyle(p: string, v: string): boolean {
+export function safeStyle(p: string, v: string): boolean {
   if (!/^[a-zA-Z0-9\s.,()%#:_+\/-]+$/.test(v) || /url|expression|javascript|!important|@|\\|\/\*|\/\//i.test(v)) return false;
   if (v.includes("var(") && /var\((?!--nu-)/.test(v)) return false;
   // Colours belong to the project's contrast-checked palette, not model-selected replacements.

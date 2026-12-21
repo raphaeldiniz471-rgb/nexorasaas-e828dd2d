@@ -11,7 +11,7 @@ import type { PlanningHold } from "@/lib/nexora-engine-v2/saas/business-contract
 const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
   { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
-  { keys: ["shell", "design"], label: "Identidade visual nativa" },
+  { keys: ["shell", "design"], label: "Composição do painel" },
   { keys: ["deliver"], label: "Entrega final" },
 ];
 const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];

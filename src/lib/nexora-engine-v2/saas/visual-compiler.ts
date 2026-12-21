@@ -9,7 +9,7 @@ import { COMMERCIAL_FINISH_CSS } from "./commercial-finish";
 import { OPERATION_CSS, operationHost } from "./operation-views";
 import { workspaceAtmosphere } from "./workspace-atmosphere";
 import { brandEmblem } from "./emblem";
-import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, type ThemeMode } from "../../site-state/palette";
+import { auditPaletteContrast, buildSemanticPalette, paletteToCss, PALETTE_STYLE_ID, relativeLuminance, type ThemeMode } from "../../site-state/palette";
 import { LAYOUT_CSS, LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { detectSaasNiche, iconForLabel, svgIcon, type SaasNiche } from "./art-direction";
 import { appAccent, citedAccents } from "../apps";
@@ -35,7 +35,7 @@ export const VISUAL_VERSION = "nexora.visual.v1" as const;
 type Screen = SemanticContract["screens"][number];
 export type SavedPresentation = { direction: PresentationDirection; blocks: Screen["blocks"]; seed?: number };
 type NicheStyle = { head: string; body: string; ratio: number; radius: number; color: string; mode: ThemeMode };
-export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; density: "compact" | "comfortable"; light?: number };
+export type VisualTokens = NicheStyle & { niche: SaasNiche; primary: string; accent?: string; background?: string; density: "compact" | "comfortable"; light?: number };
 
 /** Direção de arte por nicho: par tipográfico, razão da escala, raio, cor e tema padrão. */
 const NICHE: Record<SaasNiche, NicheStyle> = {
@@ -56,11 +56,14 @@ const NEUTRAL_INK = new Set(["#0a0b0e", "#f4f4f5", "#4b5563"]);
 export function visualTokens(prompt: string): VisualTokens {
   const niche = detectSaasNiche(prompt), n = NICHE[niche];
   const cited = appAccent(prompt).base, fallback = appAccent("").base;
-  const primary = cited !== fallback && !NEUTRAL_INK.has(cited) ? cited : /\b(verde|green)\b/i.test(prompt) ? fallback : n.color;
+  // A hex the owner labelled as background is the page colour, never the action colour; the next cited hexes are the accents.
+  const hexes = [...prompt.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => ({ hex: m[0].toLowerCase(), bg: /\b(?:fundo|background)\b[^,;.()\n#]{0,40}$/i.test(prompt.slice(Math.max(0, m.index - 60), m.index)) }));
+  const background = hexes.find((h) => h.bg)?.hex, roles = background ? hexes.filter((h) => !h.bg).map((h) => h.hex) : [];
+  const primary = roles[0] ?? (background ? (citedAccents(prompt)[0] ?? n.color) : cited !== fallback && !NEUTRAL_INK.has(cited) ? cited : /\b(verde|green)\b/i.test(prompt) ? fallback : n.color);
   const p = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const mode: ThemeMode = /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;
-  const accent = citedAccents(prompt).find((c) => c !== primary); // second colour the owner wrote
-  return { ...n, niche, primary, ...(accent ? { accent } : {}), mode, light: lightSeed(prompt), density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
+  const mode: ThemeMode = background ? (relativeLuminance(background) < 0.3 ? "dark" : "light") : /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b|\b(?:design|tema|visual|identidade|interface|layout|estilo|fundo)\b[^.\n]{0,40}\b(?:escuro|dark)\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;
+  const accent = roles[1] ?? citedAccents(prompt).find((c) => c !== primary); // second colour the owner wrote
+  return { ...n, niche, primary, ...(accent ? { accent } : {}), ...(background ? { background } : {}), mode, light: lightSeed(prompt), density: /compact|dens[oa]|anal[ií]tic|financeir|log[ií]stic/i.test(prompt) ? "compact" : "comfortable" };
 }
 
 /** Only when the owner cited two colours: the second marks secondary highlights; actions keep the primary. */
@@ -72,7 +75,7 @@ const ENTERPRISE_SHELL_CSS = `.nx-enterprise .nx-main{--nx-gut:clamp(var(--sp-5)
 const rem = (px: number) => `${+(px / 16).toFixed(4)}rem`;
 /** CSS compilado: tokens de cor (paleta canônica), escala modular, espaçamento 4/8 e superfícies. */
 export function compileVisualCss(t: VisualTokens): { palette: string; css: string; fonts: string } {
-  const pal = buildSemanticPalette(t.primary, t.mode, t.accent ? { accent: t.accent } : {});
+  const pal = buildSemanticPalette(t.primary, t.mode, { ...(t.accent ? { accent: t.accent } : {}), ...(t.background ? { background: t.background } : {}) });
   const fs = [-2, -1, 0, 1, 2, 3, 4, 5, 6].map((n) => `--fs-${n < 0 ? "m" + -n : n}:${rem(16 * t.ratio ** n)}`).join(";");
   const sp = [4, 8, 12, 16, 24, 32, 48, 64, 80].map((v, i) => `--sp-${i + 1}:${rem(v)}`).join(";");
   const dark = t.mode === "dark";
@@ -453,7 +456,9 @@ export const appKey = (brand: string) => (brand || "app").normalize("NFD").repla
 /** Tokens do pedido com sobreposições salvas no app (nicho/cor/tema escolhidos depois, pelo chat). */
 export function resolveTokens(prompt: string, o: CompileInput["tokens"] = {}): VisualTokens {
   const base = visualTokens(prompt), n = o.niche && NICHE[o.niche] ? { ...NICHE[o.niche], niche: o.niche } : {};
-  return { ...base, ...n, primary: o.primary ?? base.primary, mode: o.mode ?? base.mode, density: o.density ?? base.density };
+  const out: VisualTokens = { ...base, ...n, primary: o.primary ?? base.primary, mode: o.mode ?? base.mode, density: o.density ?? base.density };
+  if (out.mode !== base.mode) delete out.background; // a theme chosen later in the chat outranks the background written at creation
+  return out;
 }
 export type CompileInput = { synthesis?: UniversalSynthesis; brand: string; prompt: string; plan: SemanticPlan; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; cover?: string | null; home?: string | null; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** Only an existing image asset is displayed; rejected URLs leave the native appearance intact. */
@@ -536,6 +541,6 @@ export function auditCompiledApp(html: string, plan: SemanticPlan, prompt: strin
   const foreign = scripts.filter(([, a, c]) => !/id="nx-data"/.test(a ?? "") && !(/id="nx-runtime"/.test(a ?? "") && c === SAAS_RUNTIME) && !(bridge.screens.size && /id="nx-universal-synthesis"/.test(a ?? "") && c === SAAS_SYNTHESIS_RUNTIME));
   if (scripts.length !== (bridge.screens.size ? 3 : 2) || foreign.length) issues.push("Script executável não permitido.");
   const t = resolveTokens(prompt, tokens);
-  issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode)).map((i) => `Contraste: ${i.code}`));
+  issues.push(...auditPaletteContrast(buildSemanticPalette(t.primary, t.mode, t.background ? { background: t.background } : {})).map((i) => `Contraste: ${i.code}`));
   return issues;
 }

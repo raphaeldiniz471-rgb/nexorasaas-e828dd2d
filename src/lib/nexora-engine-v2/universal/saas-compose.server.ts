@@ -1,11 +1,11 @@
 /** Creator step: one composition call for the private dashboard of a compiled SaaS. Any failure keeps the native screen. */
 import type { SemanticPlan } from "../saas/semantic-contract";
-import { auditCompiledApp } from "../saas/visual-compiler";
+import { auditCompiledApp, visualTokens } from "../saas/visual-compiler";
 import { applySaasSynthesis, isRequestCopy, publicClaimIssues, publicHomeId, saasSynthesisIR } from "./saas-bridge";
 import type { UniversalSynthesis } from "./synthesis";
 import { requestUniversalSynthesis } from "./synthesis.server";
 
-export type ComposeResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null } | { applied: false; reason: string };
+export type ComposeResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null } | { applied: false; reason: string };
 /** Sales page brief: real modules and real navigation only; the frame (brand, pages, sign-in, footer) is native. */
 function publicBrief(plan: SemanticPlan, ir: ReturnType<typeof saasSynthesisIR>): string {
   const nav = ir.screens.filter(s => s.access === "public" || s.blocks.includes("auth")).map(s => `${s.id} = ${s.blocks.includes("auth") ? "criar conta / entrar" : s.label}`).join("; ");
@@ -19,6 +19,8 @@ export async function composeSaasDashboard(html: string, plan: SemanticPlan, pro
     const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
     if (typeof d.brand !== "string" || d.universal) return { applied: false, reason: "skipped" };
     const ir = saasSynthesisIR(plan, d.brand, prompt), home = publicHomeId(plan);
+    // The composer is told the theme the compiled app really has (owner colours win over the generic reading).
+    const tokens = visualTokens(prompt); ir.visual = { ...ir.visual, theme: tokens.mode, accent: tokens.primary };
     const dash = ir.entities.length ? ir.screens.filter(s => s.blocks.includes("dashboard") && s.access !== "public").map(s => s.id).slice(0, 1) : [];
     if (!dash.length && !home) return { applied: false, reason: "no_dashboard" };
     // Both compositions run side by side inside this single step; each one stands or falls alone.
@@ -32,11 +34,13 @@ export async function composeSaasDashboard(html: string, plan: SemanticPlan, pro
     // Fixed category only: why the sales page stayed native (never provider text or copy).
     const pageSkip = !pageRun ? null : !b ? "unavailable" : !b.ok ? b.reason : publicClaimIssues(nodes.map(n => n.text ?? ""), prompt).length ? "claims" : nodes.some(n => isRequestCopy(n.text ?? "")) ? "request_copy" : auth && !nodes.some(n => n.target === auth) ? "no_signup" : null;
     const page = b?.ok && !pageSkip ? b.synthesis : null;
+    // Fixed category only: why the dashboard stayed native.
+    const panelSkip = !dash.length || panel ? null : a && !a.ok ? a.reason : "unavailable";
     const both: UniversalSynthesis | null = panel && page ? { ...panel, screens: [...panel.screens, ...page.screens], warnings: [...panel.warnings, ...page.warnings] } : null;
     for (const [s, parts] of [[both, ["dashboard", "presentation"]], [panel, ["dashboard"]], [page, ["presentation"]]] as const) {
       if (!s) continue;
       const out = applySaasSynthesis(html, s, plan, d.brand, prompt);
-      if (out && !auditCompiledApp(out, plan, prompt).length) return { applied: true, html: out, warnings: s.warnings.slice(0, 12), parts: [...parts], pageSkip: (parts as readonly string[]).includes("presentation") ? null : pageSkip ?? (page ? "audit" : null) };
+      if (out && !auditCompiledApp(out, plan, prompt).length) return { applied: true, html: out, warnings: s.warnings.slice(0, 12), parts: [...parts], pageSkip: (parts as readonly string[]).includes("presentation") ? null : pageSkip ?? (page ? "audit" : null), panelSkip: (parts as readonly string[]).includes("dashboard") ? null : panelSkip ?? (panel ? "audit" : null) };
     }
     return { applied: false, reason: a && !a.ok ? a.reason : b && !b.ok ? b.reason : "audit" };
   } catch { return { applied: false, reason: "invalid" }; }

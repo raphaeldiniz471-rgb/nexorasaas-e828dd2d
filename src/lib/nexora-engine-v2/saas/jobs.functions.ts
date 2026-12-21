@@ -114,7 +114,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (!req || !semantic.success) return { ok: true, data: { shell: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
       const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
-      return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings, synthesisParts: composed.parts, ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}) } : { shell: "native", synthesisSkipped: composed.reason } };
+      return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings, synthesisParts: composed.parts, ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}), ...(composed.panelSkip ? { synthesisPanelSkipped: composed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: composed.reason } };
     }
     const sh = await import("../shell.server");
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };

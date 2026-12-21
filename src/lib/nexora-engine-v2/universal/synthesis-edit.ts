@@ -55,6 +55,8 @@ function addPiece(s: UniversalSynthesis, ir: UniversalIR, word: string, tail: st
   let group: string | null = null, label = numeric ? `${numeric.label} · ${entity.label}` : entity.label;
   if (["funnel", "donut", "bars"].includes(kind)) {
     const options = entity.fields.filter(f => f.options?.length), wanted = named.find(f => f.options?.length) ?? (kind === "funnel" ? options.find(f => STAGE.test(f.label)) : options.length === 1 ? options[0] : undefined);
+    const wrong = named.find(f => !f.options?.length && f.type !== "money" && f.type !== "number");
+    if (wrong && !named.some(f => f.options?.length)) return { error: `o campo ${wrong.label} não tem opções para agrupar ${entity.label}` };
     if (!wanted) return { error: `diga por qual campo de opções agrupar ${entity.label} (${options.map(f => f.label).join(", ") || "este cadastro não tem campo de opções"})` };
     if (kind === "funnel" && !STAGE.test(wanted.label)) return { error: `funil precisa de um campo de etapas em ${entity.label}` };
     if (kind === "funnel") { query.op = "count"; query.field = null; }

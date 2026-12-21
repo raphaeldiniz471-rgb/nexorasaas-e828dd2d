@@ -48,7 +48,7 @@ describe("Edição do painel composto pelo chat", () => {
     const a = editSynthesis(composition(), ir, "Adicione um gráfico de barras de Fornecedores por Cidade");
     expect(a.changes).toEqual([]); expect(a.rest).toContain("Fornecedores"); expect(a.synthesis).toEqual(composition());
     const b = editSynthesis(composition(), ir, "Adicione um funil de Vendas por Nome");
-    expect(b.changes).toEqual([]); expect(b.missing.length).toBe(0); // "Nome" não é opção: usa o campo de etapas real
+    expect(b.changes).toEqual([]); expect(b.missing.length).toBe(1); expect(b.synthesis).toEqual(composition()); // "Nome" não tem opções: nada é agrupado por suposição
   });
   it("não remove o último indicador do painel", () => {
     const one = editSynthesis(composition(), ir, 'Remova o indicador "Quantidade"').synthesis;

@@ -9,7 +9,7 @@ Planeje internamente objetivo, hierarquia, fontes de cada indicador e composiç�
 O compilador já fornece marca e menu lateral/superior com todas as rotas reais. Desenhe SOMENTE o conteúdo de main; nunca outra barra lateral, navegação ou marca.
 Não selecione um template de nicho. Você escolhe os nós, agrupamentos, larguras relativas, espaçamento, densidade e quebra no celular.
 O contrato é autoridade de campos, opções e segurança. Não invente cadastros, opções, pessoas, dados, avaliações, vendas, progresso, integração ou acesso.
-Cada tela tem exatamente um h1 e é uma árvore em tree. Nó = {t: tag, x: texto ("" quando não houver), s: CSS no computador, m: CSS no celular, r: referência, c: filhos}. r é "" na maioria dos nós, "b:<id do vínculo>" para um indicador/gráfico/controle, "k:<bloco nativo>" para encaixe (presentation, commerce, booking, records, routine, finance, auth, media) ou "g:<id da tela>" para navegação. s e m são declarações "propriedade:valor;propriedade:valor" (string vazia quando não houver). Seja econômico: declare só o que muda a aparência; não repita o que o nó pai já resolve nem escreva nós vazios.
+Cada tela tem exatamente um h1 e é uma árvore em tree. Nó = {t: tag, x: texto ("" quando não houver), s: CSS no computador, m: CSS no celular, r: referência, c: filhos}. r é "" na maioria dos nós, "b:<id do vínculo>" para um indicador/gráfico/controle, "k:<bloco nativo>" para encaixe (presentation, commerce, booking, records, routine, finance, auth, media) "g:<id da tela>" para navegação ou "p:<id>" para encaixar inteira uma seção nativa (só quando o pedido trouxer a lista SEÇÕES NATIVAS; nó t div, x "", c []). s e m são declarações "propriedade:valor;propriedade:valor" (string vazia quando não houver). Seja econômico: declare só o que muda a aparência; não repita o que o nó pai já resolve nem escreva nós vazios.
 Cada bloco original diferente de dashboard e presentation pública deve aparecer em UM nó com block. Esses encaixes nativos preservam ações; não desenhe formulários paralelos.
 Dashboard é substituído por vínculos reais. Para encaixe use t div, x "", c [] e r com b: OU k:. Controles têm queries [], denominator null, group null.
 Cada vínculo aparece uma vez. metric agrega queries (count ou sum; weight +1/-1); sum só campo money/number real; money fica em centavos. count field null. Não assuma fórmula financeira que o pedido não definiu.
@@ -41,7 +41,7 @@ export function synthesisJSONSchema(screenIds: string[]) {
 }
 export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "invalid" | "refused"; issues: string[] };
 /** One stream consumed to completion; no timer cancellation, inference retries, or altered native fallback. */
-export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[]; brief?: string; onDraft?: (draft: unknown) => void }): Promise<SynthesisResult> {
+export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[]; brief?: string; slots?: readonly string[]; onDraft?: (draft: unknown) => void }): Promise<SynthesisResult> {
   const ids = input.screenIds ?? input.ir.screens.filter(s => s.blocks.includes("dashboard") || (s.access === "public" && s.blocks.includes("presentation"))).map(s => s.id);
   if (!ids.length || ids.some(id => !input.ir.screens.some(s => s.id === id))) return { ok: false, reason: "invalid", issues: ["Nenhuma tela válida selecionada para síntese."] };
   const context = { meta: input.ir.meta, screens: input.ir.screens.filter(s => ids.includes(s.id)), entities: input.ir.entities, capabilities: input.ir.capabilities.resolved, visual: input.ir.visual };
@@ -62,7 +62,7 @@ export async function requestUniversalSynthesis(input: { prompt: string; ir: Uni
     if (!completed || oversized) return { ok: false, reason: "invalid", issues: ["A composição não concluiu dentro do contrato."] };
     let raw: unknown; try { raw = JSON.parse(text); } catch { return { ok: false, reason: "invalid", issues: ["A composição não devolveu JSON válido."] }; }
     input.onDraft?.(raw);
-    const checked = validateSynthesis(expandSynthesisWire(raw), input.ir);
+    const checked = validateSynthesis(expandSynthesisWire(raw), input.ir, input.slots ? { slots: input.slots } : undefined);
     if (!checked.ok) return { ok: false, reason: "invalid", issues: checked.issues };
     if (ids.some(id => !checked.synthesis.screens.some(s => s.id === id))) return { ok: false, reason: "invalid", issues: ["A composição omitiu uma tela solicitada."] };
     return { ok: true, synthesis: removeDuplicateSynthesisRail(checked.synthesis) };

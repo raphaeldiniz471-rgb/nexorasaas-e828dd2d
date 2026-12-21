@@ -6,7 +6,7 @@ export function synthesisWireSchema(screenIds: string[]) {
   const obj = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
   const list = (items: unknown) => ({ type: "array", items });
   const query = obj({ entity: field, op: { type: "string", enum: ["count", "sum"] }, field: { anyOf: [field, nul] }, dateField: { anyOf: [field, nul] }, filter: { anyOf: [obj({ field, value: str }), nul] }, weight: { type: "integer", enum: [1, -1] } });
-  const node = obj({ t: { type: "string", enum: [...FREE_TAGS] }, x: str, s: str, m: str, r: { type: "string", pattern: "^(|[bkg]:[a-z][a-z0-9_-]{0,63})$" }, c: list({ $ref: "#/$defs/node" }) });
+  const node = obj({ t: { type: "string", enum: [...FREE_TAGS] }, x: str, s: str, m: str, r: { type: "string", pattern: "^(|[bkgp]:[a-z][a-z0-9_-]{0,63})$" }, c: list({ $ref: "#/$defs/node" }) });
   return { ...obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, tree: { $ref: "#/$defs/node" } })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] }, icon: { anyOf: [{ type: "string", enum: [...FREE_ICONS] }, nul] } })), warnings: list(str) }), $defs: { node } };
 }
 
@@ -35,7 +35,7 @@ export function expandSynthesisWire(raw: unknown): unknown {
       nodes.push(slot);
       const r = typeof n.r === "string" ? n.r : "", ref = (kind: string) => r.startsWith(kind + ":") ? r.slice(2) : null;
       const kids = Array.isArray(n.c) && depth < 14 ? (n.c as Wire[]).filter(c => c && typeof c === "object") : [];
-      Object.assign(slot, { tag: n.t, text: typeof n.x === "string" && n.x ? n.x : null, styles: parseWireCss(n.s), mobile: parseWireCss(n.m), children: nodes.length > 400 ? [] : kids.map(c => walk(c, depth + 1)), binding: ref("b"), block: ref("k"), target: ref("g") });
+      Object.assign(slot, { tag: n.t, text: typeof n.x === "string" && n.x ? n.x : null, styles: parseWireCss(n.s), mobile: parseWireCss(n.m), children: nodes.length > 400 ? [] : kids.map(c => walk(c, depth + 1)), binding: ref("b"), block: ref("k"), target: ref("g"), ...(ref("p") ? { slot: ref("p") } : {}) });
       return id;
     };
     return { id: sc.id, root: walk(sc.tree, 0), nodes };

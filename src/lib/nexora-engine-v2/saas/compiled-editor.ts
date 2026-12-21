@@ -102,7 +102,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     const homeId = publicHomeId({ semantic: d.semantic, requirements: plan.requirements }), was = d.semantic.screens.find((x) => x.id.replace(/-/g, "_") === homeId), now = st.semantic.screens.find((x) => x.id === was?.id);
     if (homeId && synthesis.screens.some((x) => x.id === homeId)) {
       if (JSON.stringify(was?.blocks) !== JSON.stringify(now?.blocks)) { const screens = synthesis.screens.filter((x) => x.id !== homeId); synthesis = screens.length ? { ...synthesis, screens } : undefined; synthesisChanged = true; }
-      else if (brand !== d.brand) { synthesis = JSON.parse(JSON.stringify(synthesis).split(JSON.stringify(d.brand).slice(1, -1)).join(JSON.stringify(brand).slice(1, -1))) as typeof synthesis; synthesisChanged = true; }
+      else if (brand !== d.brand) { const old = d.brand; synthesis = { ...synthesis, screens: synthesis.screens.map((x) => x.id !== homeId ? x : { ...x, nodes: x.nodes.map((n) => n.text?.includes(old) ? { ...n, text: n.text.split(old).join(brand) } : n) }) }; synthesisChanged = true; }
     }
   }
   let next = html;

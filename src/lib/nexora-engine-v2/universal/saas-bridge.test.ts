@@ -5,7 +5,7 @@ import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
 import { editCompiledApp } from "../saas/compiled-editor";
 import { guardCompiledVisualEdit } from "../saas/visual-edit-guard";
-import { saasSynthesisIR, validateSaasSynthesis } from "./saas-bridge";
+import { saasSynthesisIR, validateSaasSynthesis, publicHomeId, publicClaimIssues } from "./saas-bridge";
 import type { UniversalSynthesis } from "./synthesis";
 const prompt = "Crie um SaaS Nexus. Vendas (Nome, Valor, Data, Status: Nova|Fechada|Cancelada). Dashboard com indicadores e gráficos.";
 const plan = nativeSemanticPlan(parseRequirements(prompt), prompt);
@@ -28,4 +28,23 @@ describe("Síntese sobre executor SaaS canônico", () => {
  it("ferramenta visual preserva metadados e recusa script ou fontes trocadas", () => { const html = build(); expect(() => guardCompiledVisualEdit(html.replace('content="Nexus"', 'content="Apresentação"'), html)).not.toThrow(); expect(() => guardCompiledVisualEdit(html.replace('"mode":"canonical_store"', '"mode":"runtime_local"'), html)).toThrow(); });
  it("chat renomeia só o indicador e preserva sua consulta e as tabelas", () => { const html = build(), out = editCompiledApp(html, 'Mude o título do indicador "Valor de vendas" para "Vendas do período"', null); expect(out.changes.length).toBeGreaterThan(0); expect(out.html).toContain("Vendas do período"); const read = (h: string) => JSON.parse(h.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)![1]!); expect(read(out.html).universal.composition.bindings[0].queries).toEqual(read(html).universal.composition.bindings[0].queries); expect(read(out.html).tables).toEqual(read(html).tables); expect(auditCompiledApp(out.html, plan, prompt)).toEqual([]); });
  it("edição de cor preserva a árvore, fonte e script", () => { const html = build(), out = editCompiledApp(html, "Mude a cor principal para verde", "#16a34a"); expect(out.changes.length).toBeGreaterThan(0); expect(out.html).toContain('data-nx-universal'); expect(auditCompiledApp(out.html, plan, prompt)).toEqual([]); });
+ it("apresentação pública composta: mantém cabeçalho/rodapé nativos, CTA real e some a maquete", () => {
+  const ir = saasSynthesisIR(plan, "Nexus", prompt), home = publicHomeId(plan)!, auth = ir.screens.find(s => s.blocks.includes("auth"))!.id;
+  const s = composition(); s.screens.push({ id: home, root: "root", nodes: [
+   { id: "root", tag: "section", text: null, styles: [], mobile: [], children: ["t", "cta"], binding: null, block: null, target: null },
+   { id: "t", tag: "h1", text: "Nexus fecha suas vendas sem planilha", styles: [], mobile: [], children: [], binding: null, block: null, target: null },
+   { id: "cta", tag: "a", text: "Criar minha conta", styles: [], mobile: [], children: [], binding: null, block: null, target: auth } ] });
+  const html = compileSemanticApp({ brand: "Nexus", prompt, plan, synthesis: s })!;
+  expect(html).toContain("nx-free-public"); expect(html).toContain("Nexus fecha suas vendas sem planilha"); expect(html).toContain("nx-public-footer"); expect(html).not.toContain(`<main class="nx-hero`);
+  expect(html).toMatch(/class="nuf-cta" href="#s-[^"]+"/); expect(auditCompiledApp(html, plan, prompt)).toEqual([]);
+  expect(auditCompiledApp(html.replace("fecha suas vendas", "dobra suas vendas"), plan, prompt).length).toBeGreaterThan(0);
+  const renamed = editCompiledApp(html, 'Mude o nome para "Orbit"', null); expect(renamed.html).toContain("Orbit fecha suas vendas sem planilha"); expect(auditCompiledApp(renamed.html, plan, prompt)).toEqual([]);
+  const priv = composition(); priv.screens.push({ ...s.screens[1]!, nodes: s.screens[1]!.nodes.map(n => n.id === "cta" ? { ...n, target: ir.screens.find(x => x.blocks.includes("dashboard"))!.id } : n) });
+  expect(validateSaasSynthesis(priv, plan, "Nexus", prompt).ok).toBe(false);
+ });
+ it("copy pública sem base no pedido é recusada; o que o dono escreveu passa", () => {
+  expect(publicClaimIssues(["Aumente 40% suas vendas", "Mais de 500 clientes", "R$ 49 por mês"], prompt).length).toBe(3);
+  expect(publicClaimIssues(["Planos a partir de R$ 49"], prompt + " Plano Pro R$ 49")).toEqual([]);
+  expect(publicClaimIssues(["Organize suas vendas em um só lugar"], prompt)).toEqual([]);
+ });
 });

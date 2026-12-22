@@ -7,7 +7,7 @@ import { expandOperateWire, operateWireSchema } from "./operate-wire";
 import type { UniversalSynthesis } from "./synthesis";
 import { requestUniversalSynthesis } from "./synthesis.server";
 
-export type ComposeResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null } | { applied: false; reason: string };
+export type ComposeResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null; shellSkip?: string | null } | { applied: false; reason: string };
 /** Sales page brief: real modules and real navigation only; the frame (brand, pages, sign-in, footer) is native. */
 function publicBrief(plan: SemanticPlan, ir: ReturnType<typeof saasSynthesisIR>): string {
   const nav = ir.screens.filter(s => s.access === "public" || s.blocks.includes("auth")).map(s => `${s.id} = ${s.blocks.includes("auth") ? "criar conta / entrar" : s.label}`).join("; ");
@@ -32,8 +32,8 @@ Escolha a silhueta pela natureza deste negócio (faixa de números, coluna de an
 As telas terão quantidades diferentes de indicadores: use grades que se ajustam sozinhas (repeat(auto-fit,minmax(…,1fr))) para que lugares removidos não deixem buraco, e não reserve coluna fixa para um lugar que pode sumir.${wide.length ? `\nNestas telas a área nativa é um quadro de colunas por etapa e precisa da largura inteira (nada ao lado dela): ${wide.join(", ")}. Como o desenho é único, mantenha a área nativa em largura inteira.` : ""}
 No celular tudo em uma coluna e a área nativa na largura inteira. Avisos só sobre estas telas.
 ${menu.length ? `CASCA DO SISTEMA — em shell devolva UMA árvore: a moldura que envolve todas as telas privadas DESTE projeto (marca, menu e a área da tela). Ela substitui o menu lateral padrão; desenhe a navegação que este negócio pede (coluna lateral, trilho estreito, faixa no topo, grupos com legenda…), com as cores do projeto (var(--nu-…)).
-Exatamente um nó r "p:main" (t div, x "", c []): é a tela nativa inteira (barra do topo, conteúdo). Não desenhe título de tela, conta, busca nem botões; sem h1.
-O menu tem exatamente um nó t "a" por tela, com r "g:<id>" e x igual ao nome da tela, todos dentro de um mesmo contêiner que não contém o p:main: ${menu.map(([id, label]) => `${id} = ${label}`).join("; ")}.
+SEÇÕES NATIVAS da casca: main = tela completa. Exatamente um nó r "p:main" (t div, x "", c []): é a tela nativa inteira (barra do topo, conteúdo). Não desenhe título de tela, conta, busca nem botões; sem h1.
+Estas rotas EXISTEM no HTML final, inclusive as não selecionadas no CONTRATO REAL acima. Não as descarte nem alegue que são inexistentes. O menu tem exatamente um nó t "a" por tela, com r "g:<id>" e x igual ao nome da tela, todos dentro de um mesmo contêiner que não contém o p:main: ${menu.map(([id, label]) => `${id} = ${label}`).join("; ")}.
 A marca aparece como texto "${brand}". Outros textos só como legendas curtas de grupo, sem números. Sem b: e sem k:. O ícone de cada tela é colocado pelo sistema antes do nome.
 No celular o sistema transforma o menu em faixa horizontal no topo; em m apenas reduza espaçamentos.` : 'Em shell devolva { "t": "div", "x": "", "s": "", "m": "", "r": "", "c": [] }.'}`;
 /** Creator step: one call draws this project's working screens around their untouched native record areas. Failure keeps them native. */
@@ -55,11 +55,12 @@ export async function composeSaasOperate(html: string, plan: SemanticPlan, promp
     if (!r.ok) return { applied: false, reason: r.reason };
     const base = mergeSaved(d.universal?.composition as UniversalSynthesis | undefined, r.synthesis), shell = frame as ReturnType<typeof shellFromWire>;
     // The frame is accepted or dropped on its own: a refused menu never costs the composed screens.
-    const framed = shell && !shellIssues(shell, labels, d.brand).length ? applySaasSynthesis(html, { ...base, shell }, plan, d.brand, prompt) : null;
+    const frameIssues = shell ? shellIssues(shell, labels, d.brand) : [];
+    const framed = shell && !frameIssues.length ? applySaasSynthesis(html, { ...base, shell }, plan, d.brand, prompt) : null;
     const withShell = !!framed && framed.includes('class="nu-shell"') && !auditCompiledApp(framed, plan, prompt).length;
     const out = withShell ? framed : applySaasSynthesis(html, base, plan, d.brand, prompt);
     if (!out || auditCompiledApp(out, plan, prompt).length) return { applied: false, reason: "audit" };
-    return { applied: true, html: out, warnings: r.synthesis.warnings.slice(0, 12), parts: withShell ? ["operate", "shell"] : ["operate"], pageSkip: null, panelSkip: null };
+    return { applied: true, html: out, warnings: r.synthesis.warnings.slice(0, 12), parts: withShell ? ["operate", "shell"] : ["operate"], pageSkip: null, panelSkip: null, shellSkip: withShell ? null : !shell ? "missing" : frameIssues.includes("Menu incompleto.") ? "menu_incomplete" : frameIssues.length ? "invalid" : "audit" };
   } catch { return { applied: false, reason: "invalid" }; }
 }
 export async function composeSaasDashboard(html: string, plan: SemanticPlan, prompt: string, part: "dashboard" | "presentation" | "both" = "both"): Promise<ComposeResult> {

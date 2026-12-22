@@ -105,6 +105,10 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
       else if (brand !== d.brand) { const old = d.brand; synthesis = { ...synthesis, screens: synthesis.screens.map((x) => x.id !== homeId ? x : { ...x, nodes: x.nodes.map((n) => n.text?.includes(old) ? { ...n, text: n.text.split(old).join(brand) } : n) }) }; synthesisChanged = true; }
     }
   }
+  if (synthesis?.shell && (brand !== d.brand || evo.structural)) {
+    synthesis = { ...synthesis, shell: { ...synthesis.shell, nodes: synthesis.shell.nodes.map(n => ({ ...n, text: n.target ? st.semantic.screens.find(sc => sc.id.replace(/-/g, "_") === n.target)?.label ?? n.text : n.text === d.brand ? brand : n.text })) } };
+    synthesisChanged = true;
+  }
   let next = html;
   if (evo.structural || synthesisChanged) {
     const guard = guardRequirements(plan.requirements);
@@ -116,6 +120,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     const fresh = build(view) ?? (view ? build(withoutOperateScreens(view, plan, brand, evidence)) : null);
     if (!fresh) return refuse("não consegui montar as telas com segurança");
     next = preserveExtras(html, fresh);
+    if (d.universal?.composition.shell && !next.includes('class="nu-shell"')) out.missing.push("O menu voltou à navegação nativa porque a alteração mudou as telas; os registros e as demais composições foram preservados.");
   } else {
     const visual = compileVisualCss(resolveTokens(evidence, tokens));
     const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);

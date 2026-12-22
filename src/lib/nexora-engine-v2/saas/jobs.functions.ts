@@ -150,7 +150,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const { composeSaasOperate } = await import("../universal/saas-compose.server");
     const composed = await composeSaasOperate(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
     if (!composed.applied) return { ok: true, data: { synthesisOperateSkipped: composed.reason } };
-    return { ok: true, data: { html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings] } };
+    return { ok: true, data: { html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.shellSkip ? { synthesisShellSkipped: composed.shellSkip } : {}) } };
   }
   if (step === "deliver") {
     // ENTREGA ÚNICA: só aqui o SaaS completo vira versão do projeto (e do link publicado, se houver).

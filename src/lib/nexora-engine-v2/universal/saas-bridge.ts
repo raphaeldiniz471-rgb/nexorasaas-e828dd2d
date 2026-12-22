@@ -59,7 +59,7 @@ export function publicClaimIssues(texts: string[], prompt: string): string[] {
 }
 
 /** Menu names by bridge id for the screens a frame links: private, real, never sign-in. */
-export function shellLabels(plan: SemanticPlan, shell: { nodes: Array<{ target?: string | null }> }): Map<string, string> {
+export function shellLabels(plan: SemanticPlan, shell: { nodes: Array<{ target?: string | null; text?: string | null }> }): Map<string, string> {
   return new Map(shell.nodes.flatMap(n => { const t = n.target ? nativeOf(plan, n.target) : undefined; return t && n.target && t.access !== "public" && t.kind !== "auth" ? [[n.target, t.label] as [string, string]] : n.target && SYSTEM_SCREEN.test(n.target) && n.text ? [[n.target, n.text] as [string, string]] : []; }));
 }
 export function validateSaasSynthesis(raw: unknown, plan: SemanticPlan, brand: string, prompt: string) {
@@ -139,7 +139,7 @@ export function auditSaasSynthesis(html: string, plan: SemanticPlan, prompt: str
     if (!d.universal) return { issues: html.includes('id="nx-universal-synthesis"') || html.includes('class="nu-shell"') ? ["Síntese sem contrato."] : [], screens };
     const checked = validateSaasSynthesis(d.universal.composition, plan, d.brand, prompt);
     if (!checked.ok) return { issues: checked.issues, screens };
-    const ir = saasSynthesisIR(plan, d.brand, prompt), frame = auditShell(html, checked.synthesis.shell, shellRoute(plan));
+    const ir = saasSynthesisIR(plan, d.brand, prompt), frame = auditShell(html, checked.synthesis.shell, shellRoute(plan), new Set(checked.synthesis.shell?.nodes.flatMap(n => n.target && (nativeOf(plan, n.target)?.audience === "owner" || SYSTEM_SCREEN.test(n.target)) ? [shellRoute(plan)(n.target)] : []) ?? []));
     if (frame.length) return { issues: frame, screens };
     for (const sc of checked.synthesis.screens) {
       if (ir.screens.find(t => t.id === sc.id)?.blocks.includes("records")) {

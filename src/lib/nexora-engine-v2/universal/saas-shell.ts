@@ -2,6 +2,7 @@
 import { safeStyle, shellSchema, type UniversalSynthesis } from "./synthesis";
 import { parseWireCss } from "./synthesis-wire";
 import { escapeText as e } from "./content";
+import { SAAS_ICONS, svgIcon } from "../saas/art-direction";
 
 export type Shell = NonNullable<UniversalSynthesis["shell"]>;
 type Wire = { t?: unknown; x?: unknown; s?: unknown; m?: unknown; r?: unknown; c?: unknown };
@@ -44,6 +45,8 @@ export function shellIssues(raw: unknown, labels: ReadonlyMap<string, string>, b
   const parsed = shellSchema.safeParse(raw); if (!parsed.success) return ["Casca inválida."];
   const shell = parsed.data, issues: string[] = [], { map, path } = paths(shell);
   if (new Set(shell.nodes.map(n => n.id)).size !== shell.nodes.length || path.size !== shell.nodes.length) issues.push("Casca com peças repetidas, soltas ou profundas demais.");
+  const edges = shell.nodes.flatMap(n => n.children);
+  if (edges.includes(shell.root) || new Set(edges).size !== edges.length || edges.some(id => !map.has(id))) issues.push("Casca não é uma árvore.");
   const seen = new Set<string>(); let mains = 0;
   for (const n of shell.nodes) {
     if (!/^sh\d+$/.test(n.id)) issues.push(`${n.id}: identificador fora da casca.`);
@@ -55,6 +58,8 @@ export function shellIssues(raw: unknown, labels: ReadonlyMap<string, string>, b
     for (const st of [...n.styles, ...n.mobile]) if (!safeStyle(st.property, st.value)) issues.push(`${n.id}: CSS recusado (${st.property}).`);
   }
   if (mains !== 1) issues.push("Casca exige uma área de tela.");
+  const mainPath = path.get(shell.nodes.find(n => n.slot != null)?.id ?? "") ?? [];
+  if (mainPath.slice(0, -1).some(id => !["div", "section", "article", "aside", "header", "footer"].includes(map.get(id)?.tag ?? ""))) issues.push("Área da tela exige contêineres de layout.");
   if (seen.size !== labels.size) issues.push("Menu incompleto.");
   const nav = navId(shell), main = shell.nodes.find(n => n.slot != null);
   if (!nav || !map.get(nav) || (main && path.get(main.id)?.includes(nav))) issues.push("Menu precisa de um contêiner próprio, separado da área da tela.");
@@ -62,7 +67,7 @@ export function shellIssues(raw: unknown, labels: ReadonlyMap<string, string>, b
 }
 
 /** Functional guard only (scroll, focus, current page, phone strip); look and geometry come from the tree. */
-export const SHELL_CSS = `.nx-ws.nx-shell-free{grid-template-columns:minmax(0,1fr)}.nu-shell{min-width:0;min-height:100vh}.nu-shell [class^="nuf-sh"]{min-width:0;box-sizing:border-box}.nu-shell ul[class^="nuf-sh"]{list-style:none;margin:0;padding:0}.nu-shell a[class^="nuf-sh"]{display:flex;align-items:center;gap:10px;min-height:40px;color:inherit;text-decoration:none}.nu-shell a[class^="nuf-sh"] svg{width:18px;height:18px;flex:none}.nu-shell a[class^="nuf-sh"]:hover{background:var(--nu-soft)}.nu-shell a[class^="nuf-sh"]:focus-visible{outline:2px solid var(--nu-primary);outline-offset:2px}.nu-shell a[class^="nuf-sh"][aria-current="page"]{color:var(--nu-primary);background:var(--nu-soft);font-weight:600}
+export const SHELL_CSS = `.nx-ws.nx-shell-free{grid-template-columns:minmax(0,1fr)}.nu-shell{min-width:0;min-height:100vh}.nu-shell .nu-shell-main{min-width:0;flex:1 1 0%}.nu-shell-main>.nx-main{width:100%;box-sizing:border-box}.nu-shell [class^="nuf-sh"]{min-width:0;box-sizing:border-box}.nu-shell ul[class^="nuf-sh"]{list-style:none;margin:0;padding:0}.nu-shell a[class^="nuf-sh"]{display:flex;align-items:center;gap:10px;min-height:40px;color:inherit;text-decoration:none}.nu-shell a[class^="nuf-sh"] svg{width:18px;height:18px;flex:none}.nu-shell a[class^="nuf-sh"]:hover{background:var(--nu-soft)}.nu-shell a[class^="nuf-sh"]:focus-visible{outline:2px solid var(--nu-primary);outline-offset:2px}.nu-shell a[class^="nuf-sh"][aria-current="page"]{color:var(--nu-primary);background:var(--nu-soft);font-weight:600}
 @media(min-width:861px){.nu-shell aside[class^="nuf-sh"]{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
 @media(max-width:860px){.nu-shell .nu-shell-root{display:block}.nu-shell .nu-shell-nav.nu-shell-nav{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:4px;overflow-x:auto;max-width:100%;width:auto;font-size:0}.nu-shell .nu-shell-nav .nu-shell-in{display:contents}.nu-shell .nu-shell-nav a[class^="nuf-sh"]{flex:0 0 auto;white-space:nowrap;font-size:.8125rem;min-height:44px;padding:0 12px;width:auto}}`;
 
@@ -70,7 +75,7 @@ export const SHELL_CSS = `.nx-ws.nx-shell-free{grid-template-columns:minmax(0,1f
 export function renderShell(shell: Shell, route: (id: string) => string): { head: string; tail: string; css: string } {
   const { map, path } = paths(shell), nav = navId(shell);
   const draw = (id: string): string => {
-    const n = map.get(id)!; if (n.slot != null) return SHELL_MARK;
+    const n = map.get(id)!; if (n.slot != null) return `<div class="nuf-${n.id} nu-shell-main">${SHELL_MARK}</div>`;
     const inside = nav && id !== nav && path.get(id)?.includes(nav) && !n.target;
     const cls = `nuf-${n.id}${id === shell.root ? " nu-shell-root" : ""}${id === nav ? " nu-shell-nav" : ""}${inside ? " nu-shell-in" : ""}`;
     return `<${n.tag} class="${cls}"${id === nav ? ' role="navigation" aria-label="Telas"' : ""}${n.target ? ` href="${e(route(n.target))}"` : ""}>${n.target ? `<span>${e(n.text ?? "")}</span>` : e(n.text ?? "") + n.children.map(draw).join("")}</${n.tag}>`;
@@ -86,7 +91,6 @@ export function nativeNav(section: string): { hrefs: string[]; current: string |
   const links = [...section.slice(from, to).matchAll(/<a class="nx-nav" href="(#s-[^"]+)"([^>]*)>(<svg[\s\S]*?<\/svg>)?<span>([^<]*)<\/span>/g)];
   return { hrefs: links.map(m => m[1]!), current: links.find(m => m[2]!.includes('aria-current="page"'))?.[1] ?? null, owner: new Set(links.filter(m => m[2]!.includes('data-nx-aud="owner"')).map(m => m[1]!)), icons: new Map(links.filter(m => m[3]).map(m => [m[1]!, m[3]!])), labels: new Map(links.map(m => [m[1]!, m[4]!])), from, to: to + 8 };
 }
-const plainHead = (head: string) => head.replace(/ aria-current="page"| data-nx-aud="owner"/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "");
 /** Every workspace screen receives the same frame; a menu that differs from the native one refuses the shell. */
 export function applyShell(html: string, shell: Shell, route: (id: string) => string): { html: string; css: string } | null {
   const draw = renderShell(shell, route), want = shell.nodes.filter(n => n.target).map(n => route(n.target!)).sort().join("|");
@@ -100,20 +104,30 @@ export function applyShell(html: string, shell: Shell, route: (id: string) => st
     // Names shown are the native ones, including system screens the contract does not list.
     if (shell.nodes.some(n => n.target && e(n.text ?? "") !== nav.labels.get(route(n.target)))) return null;
     const main = out.slice(open + nav.to, close).replace(/^\s+/, ""); if (!main.startsWith('<div class="nx-main">') || main.includes(SHELL_MARK)) return null;
-    const head = draw.head.replace(/<a class="(nuf-sh\d+)" href="([^"]+)"><span>/g, (_m, c: string, h: string) => `<a class="${c}" href="${h}"${nav.owner.has(h) ? ' data-nx-aud="owner"' : ""}${nav.current === h ? ' aria-current="page"' : ""}>${nav.icons.get(h) ?? ""}<span>`);
+    const decorate = (part: string) => part.replace(/<a class="(nuf-sh\d+)" href="([^"]+)"><span>/g, (_m, c: string, h: string) => `<a class="${c}" href="${h}"${nav.owner.has(h) ? ' data-nx-aud="owner"' : ""}${nav.current === h ? ' aria-current="page"' : ""}>${nav.icons.get(h) ?? ""}<span>`);
+    const head = decorate(draw.head), tail = decorate(draw.tail);
     const tag = out.slice(from, open).replace('class="nx-screen nx-ws', 'class="nx-screen nx-ws nx-shell-free');
-    out = out.slice(0, from) + tag + head + main + draw.tail + out.slice(close); count++;
+    out = out.slice(0, from) + tag + head + main + tail + out.slice(close); count++;
   }
   return count ? { html: out, css: draw.css } : null;
 }
 /** The saved document must carry exactly the validated frame around each native main. */
-export function auditShell(html: string, shell: Shell | undefined, route: (id: string) => string): string[] {
+export function auditShell(html: string, shell: Shell | undefined, route: (id: string) => string, owner: ReadonlySet<string>): string[] {
   const sections = html.split('<section id="s-').slice(1).map(s => { const t = s.indexOf('<div class="nx-toast"'); return t < 0 ? s : s.slice(0, t); }).filter(s => /^[^>]*class="nx-screen nx-ws/.test(s));
   if (!shell) return html.includes('class="nu-shell"') ? ["Casca sem contrato."] : [];
   const draw = renderShell(shell, route);
   for (const s of sections) {
     const body = s.slice(s.indexOf(">") + 1, s.lastIndexOf("</section>")), cut = body.indexOf('<div class="nx-main">');
-    if (cut < 0 || plainHead(body.slice(0, cut)) !== plainHead(draw.head) || !body.endsWith(draw.tail) || body.includes(ASIDE)) return ["Casca salva divergente."];
+    // Decoration is presentation only, but owner markers and SVGs are verified before stripping them.
+    const links = [...body.matchAll(/<a class="(nuf-sh\d+)" href="([^"]+)"([^>]*)>(<svg[\s\S]*?<\/svg>)?<span>/g)], safeIcons = new Set(Object.keys(SAAS_ICONS).map(svgIcon));
+    if (links.length !== shell.nodes.filter(n => n.target).length || new Set(links.map(m => m[1])).size !== links.length) return ["Menu salvo divergente."];
+    for (const m of links) {
+      if (!m[4] || !safeIcons.has(m[4])) return ["Ícone da casca divergente."];
+      if (m[3]!.includes('data-nx-aud="owner"') !== owner.has(m[2]!) || m[3]!.replace(/ data-nx-aud="owner"| aria-current="page"/g, "")) return ["Visibilidade do menu divergente."];
+    }
+    const byClass = new Map(links.map(m => [m[1]!, m]));
+    const decorate = (part: string) => part.replace(/<a class="(nuf-sh\d+)" href="([^"]+)"><span>/g, (_m, c: string, h: string) => { const link = byClass.get(c); return link?.[2] === h ? link[0] : "\u0000"; });
+    if (cut < 0 || body.slice(0, cut) !== decorate(draw.head) || !body.endsWith(decorate(draw.tail)) || body.includes(ASIDE)) return ["Casca salva divergente."];
   }
   return sections.length ? [] : ["Casca sem telas."];
 }

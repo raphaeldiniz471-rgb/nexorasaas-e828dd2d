@@ -5,6 +5,7 @@ import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
 import type { UniversalSynthesis } from "./synthesis";
+import { editCompiledApp } from "../saas/compiled-editor";
 
 const prompt = "Crie um SaaS Nexus. Vendas (Nome, Valor, Data, Status: Nova|Fechada|Cancelada). Clientes (Nome, Email). Dashboard com indicadores e gráficos. Tema escuro.";
 const plan = nativeSemanticPlan(parseRequirements(prompt), prompt);
@@ -53,4 +54,26 @@ describe("Casca livre do SaaS", () => {
     expect(edit(s => { s.nodes[0]!.children = ["sh1"]; s.nodes[4]!.children.push("sh3"); })).toBeGreaterThan(0);
     expect(edit(s => { s.nodes[0]!.styles.push({ property: "background" as never, value: "url(x)" }); })).toBeGreaterThan(0);
   });
+  it("edição de nome preserva o desenho e uma nova tela retorna só o menu à navegação nativa", () => {
+    const composed = applySaasSynthesis(html, { ...base, shell: shell() }, plan, "Nexus", prompt)!;
+    const renamed = editCompiledApp(composed, "mude o nome do sistema para NexusNovo", null);
+    expect(renamed.renamedTo).toBe("NexusNovo");
+    expect(renamed.html).toContain('class="nuf-sh2">NexusNovo');
+    expect(renamed.html).toContain('class="nu-shell"');
+    const added = editCompiledApp(composed, "adicione a tela Fornecedores com Nome e Email", null);
+    expect(added.changes.join(" ")).toContain("Fornecedores");
+    expect(added.html).not.toContain('class="nu-shell"');
+    expect(added.html).toContain('<aside class="nx-side">');
+    expect(added.missing.join(" ")).toContain("menu voltou");
+    expect(added.html).toContain(`data-nx-universal="${dash}"`);
+  });
+  it("auditoria recusa remoção da restrição do dono e SVG alterado", () => {
+    const out = applySaasSynthesis(html, { ...base, shell: shell() }, plan, "Nexus", prompt)!;
+    expect(out).toContain('href="#s-nx-accounts" data-nx-aud="owner"');
+    expect(auditCompiledApp(out.replace('href="#s-nx-accounts" data-nx-aud="owner"', 'href="#s-nx-accounts"'), plan, prompt)).toContain("Visibilidade do menu divergente.");
+    const at = out.indexOf('class="nu-shell"'), svg = out.indexOf('<svg', at), end = out.indexOf('</svg>', svg) + 6;
+    const changed = out.slice(0, svg) + '<svg><script>bad</script></svg>' + out.slice(end);
+    expect(auditCompiledApp(changed, plan, prompt)).toContain("Ícone da casca divergente.");
+  });
+
 });

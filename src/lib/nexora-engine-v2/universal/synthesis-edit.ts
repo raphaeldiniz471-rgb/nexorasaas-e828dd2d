@@ -110,8 +110,10 @@ export function editSynthesis(current: UniversalSynthesis, ir: UniversalIR, prom
     else if (add) { const r = addPiece(next, ir, add[1] ?? "", add[2] ?? ""); if (r && "label" in r) change = `"${r.label}" adicionado ao painel.`; else if (r) problem = r.error; }
     if (!change && !problem) { rest.push(sentence); continue; }
     if (change) {
-      const checked = validateSynthesis(next, ir);
-      if (checked.ok) { next = checked.synthesis; out.changes.push(change); continue; }
+      // This editor changes pieces only; the unchanged frame is revalidated by the SaaS compiler.
+      const { shell, ...pieces } = next;
+      const checked = validateSynthesis(pieces, ir);
+      if (checked.ok) { next = { ...checked.synthesis, ...(shell ? { shell } : {}) }; out.changes.push(change); continue; }
       problem = remove ? "o painel precisa manter ao menos um indicador e as peças ligadas a ele" : "a nova peça não passou na conferência do painel";
     }
     next = JSON.parse(before); out.missing.push(`não alterei o painel: ${problem}`);

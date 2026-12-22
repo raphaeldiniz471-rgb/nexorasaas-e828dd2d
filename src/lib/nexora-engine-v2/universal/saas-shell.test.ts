@@ -56,6 +56,9 @@ describe("Casca livre do SaaS", () => {
   });
   it("edição de nome preserva o desenho e uma nova tela retorna só o menu à navegação nativa", () => {
     const composed = applySaasSynthesis(html, { ...base, shell: shell() }, plan, "Nexus", prompt)!;
+    const metric = editCompiledApp(composed, "adicione contagem de Clientes", null);
+    expect(metric.changes.join(" ")).toContain("adicionado ao painel");
+    expect(metric.html).toContain('class="nu-shell"');
     const renamed = editCompiledApp(composed, "mude o nome do sistema para NexusNovo", null);
     expect(renamed.renamedTo).toBe("NexusNovo");
     expect(renamed.html).toContain('class="nuf-sh2">NexusNovo');

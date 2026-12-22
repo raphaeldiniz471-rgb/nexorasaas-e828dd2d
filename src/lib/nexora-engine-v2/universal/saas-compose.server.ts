@@ -41,7 +41,8 @@ export async function composeSaasDashboard(html: string, plan: SemanticPlan, pro
       // Preserve an accepted earlier part; the second checkpoint does not call or discard it again.
       const saved = d.universal?.composition as UniversalSynthesis | undefined;
       const keep = saved?.screens.filter(sc => !s.screens.some(n => n.id === sc.id)) ?? [];
-      const merged = keep.length && saved ? { ...s, screens: [...keep, ...s.screens], bindings: [...saved.bindings, ...s.bindings], warnings: [...saved.warnings, ...s.warnings] } : s;
+      const keptBindings = new Set(keep.flatMap(sc => sc.nodes.flatMap(n => n.binding ? [n.binding] : [])));
+      const merged = keep.length && saved ? { ...s, screens: [...keep, ...s.screens], bindings: [...saved.bindings.filter(b => keptBindings.has(b.id) && !s.bindings.some(n => n.id === b.id)), ...s.bindings], warnings: [...saved.warnings, ...s.warnings] } : s;
       const out = applySaasSynthesis(html, merged, plan, d.brand, prompt);
       if (out && !auditCompiledApp(out, plan, prompt).length) return { applied: true, html: out, warnings: s.warnings.slice(0, 12), parts: [...parts], pageSkip: (parts as readonly string[]).includes("presentation") ? null : pageSkip ?? (page ? "audit" : null), panelSkip: (parts as readonly string[]).includes("dashboard") ? null : panelSkip ?? (panel ? "audit" : null) };
     }

@@ -1409,6 +1409,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        // Websites: accepted free composition uses the same native contacts, photos and owner copy.
+        if (v2.ok && freeSite) {
+          const { composeSite } = await import("./nexora-engine-v2/universal/site-compose.server");
+          const composed = await composeSite(v2.html, v2Prompt);
+          if (composed.applied) v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:site"] };
+          else console.warn("[ai-builder][universal-site]", composed.reason);
+        }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.

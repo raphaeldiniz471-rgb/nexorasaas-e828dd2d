@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditCompiledApp, compileSemanticApp, visualTokens } from "./visual-compiler";
+import { auditCompiledApp, compileSemanticApp, visualTokens, compileVisualCss, resolveTokens } from "./visual-compiler";
 import { nativeSemanticPlan, normalizeSemanticPlan, SEMANTIC_VERSION } from "./semantic-contract";
 import { parseRequirements } from "../structure";
 
@@ -66,6 +66,16 @@ describe("compilador visual nativo (etapa 2)", () => {
     expect(visualTokens("clínica de pacientes com botões azul").primary).not.toBe("#0f766e");
     expect(visualTokens("clínica de pacientes, tema escuro").mode).toBe("dark");
     expect(visualTokens("crm de vendas com tema claro").mode).toBe("light");
+  });
+  it("separa fundo grafite de azul e verde declarados pelo dono", () => {
+    const t = visualTokens("Design executivo dark premium (fundo grafite escuro #0b0d11, detalhes em azul elétrico #2563eb e verde esmeralda #10b981).");
+    expect(t).toMatchObject({ mode: "dark", background: "#0b0d11", primary: "#2563eb", accent: "#10b981" });
+    expect(compileVisualCss(t).palette).toContain("--nx-bg:#0B0D11");
+    expect(resolveTokens("Fundo escuro #0b0d11, detalhes #2563eb", { mode: "light" }).background).toBeUndefined();
+  });
+  it("fundo branco explícito permanece claro", () => {
+    const t = visualTokens("Clínica com fundo branco #ffffff e botões #0f766e.");
+    expect(t).toMatchObject({ mode: "light", background: "#ffffff", primary: "#0f766e" });
   });
   it("texto do dono é escapado", () => {
     const plan = nativeSemanticPlan(parseRequirements(prompt));

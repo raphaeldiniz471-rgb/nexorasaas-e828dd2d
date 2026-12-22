@@ -6,6 +6,8 @@ import { readFreeSite, type FreeSection, type FreeSpec } from "./free";
 import { auditFreeSite, renderFreeSite, type FreeRender } from "./free-render";
 import { renderShowcase, type ShowcaseRender } from "./showcase-render";
 import type { ShowcaseSpec } from "./showcase";
+import { applySiteSynthesis, savedSiteComposition } from "../universal/site-bridge";
+import type { UniversalSynthesis } from "../universal/synthesis";
 
 type SiteState = { kind: "site"; brand: string; site?: FreeSpec | null; showcase?: ShowcaseSpec | null; o: FreeRender & ShowcaseRender };
 export type SiteEdit = { html: string; changes: string[]; missing: string[]; renamedTo: string | null };
@@ -120,6 +122,23 @@ export function editSite(html: string, prompt: string, pickColor: (t: string) =>
   if (!out.changes.length) { if (!out.missing.length) out.missing.push('não entendi o ajuste — exemplos: "mude a cor para dourado", "tema claro", "mude o título para …", "adicione a seção Diferenciais: a; b; c", "remova a seção Depoimentos", "mova a seção Galeria para o início", "WhatsApp (11) 99999-0000"'); return out; }
   const next = st.site ? renderFreeSite(st.site, st.o) : renderShowcase(st.showcase!, st.o);
   if (st.site && auditFreeSite(next).length) { out.changes = []; out.renamedTo = null; out.missing.push("a alteração deixaria a página com um atalho sem destino, então nada foi mudado"); return out; }
-  out.html = next;
+  const saved = savedSiteComposition(html) as UniversalSynthesis | null;
+  if (saved && st.site) {
+    // Appearance/contact changes re-use the owner's composition; explicit copy changes patch only matching nodes.
+    const edited = structuredClone(saved);
+    const before = readSiteState(html);
+    const replace = new Map<string, string>();
+    if (before?.site?.title && st.site.title) replace.set(before.site.title, st.site.title);
+    if (before?.site?.lead && st.site.lead) replace.set(before.site.lead, st.site.lead);
+    if (before?.brand && st.brand !== before.brand) replace.set(before.brand, st.brand);
+    for (const sc of edited.screens) for (const n of sc.nodes) if (n.text && replace.has(n.text)) n.text = replace.get(n.text)!;
+    const kept = applySiteSynthesis(next, edited);
+    if (!kept) {
+      out.changes = []; out.renamedTo = null;
+      out.missing.push("não consegui preservar a composição deste site com esse ajuste; nada foi alterado");
+      return out;
+    }
+    out.html = kept;
+  } else out.html = next;
   return out;
 }

@@ -58,12 +58,12 @@ function descriptor(s: UniversalSynthesis, ir: UniversalIR, key: string) {
 export function applySaasSynthesis(html: string, raw: unknown, plan: SemanticPlan, brand: string, prompt: string): string | null {
   const checked = validateSaasSynthesis(raw, plan, brand, prompt); if (!checked.ok) return null;
   const s = checked.synthesis, ir = saasSynthesisIR(plan, brand, prompt);
-  let css = BRIDGE_CSS + SYNTHESIS_CSS.replaceAll(".nx-universal", ".nx-free-host"), out = html;
+  let css = BRIDGE_CSS + SYNTHESIS_CSS.replaceAll(".nx-universal", ".nx-free-host"), out = html.replace(/<style id="nx-universal-bridge">[\s\S]*?<\/style>/g, "").replace(/<script id="nx-universal-synthesis">[\s\S]*?<\/script>/g, "");
   for (const sc of s.screens) {
     const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (!native) return null;
     const from = out.indexOf(`<section id="s-${native.id}"`), next = out.indexOf('<section id="s-', from + 1), end = next < 0 ? out.indexOf('<div class="nx-toast"', from) : next;
     if (from < 0 || end < 0) return null;
-    const pub = native.access === "public", segment = out.slice(from, end), start = segment.indexOf(pub ? '<main class="nx-hero' : '<div class="nx-workarea">'), finish = pub ? segment.indexOf('<footer class="nx-public-footer"') : segment.lastIndexOf('</div></div></section>');
+    const pub = native.access === "public", segment = out.slice(from, end), start = segment.indexOf(pub ? '<main class="nx-' : '<div class="nx-workarea'), finish = pub ? segment.indexOf('<footer class="nx-public-footer"') : segment.lastIndexOf('</div></div></section>');
     if (start < 0 || finish < start) return null;
     const draw = renderSynthesis(sc, () => "", route(plan)); css += draw.css;
     // Public home: native header/footer stay; the owner's cover photo is kept above the free composition.

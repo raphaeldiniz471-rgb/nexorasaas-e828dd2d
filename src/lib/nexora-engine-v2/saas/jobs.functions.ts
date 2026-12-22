@@ -113,7 +113,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       const semantic = semanticSchema.safeParse(job.data.semantic);
       if (!req || !semantic.success) return { ok: true, data: { shell: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
-      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
+      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "dashboard");
       return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings, synthesisParts: composed.parts, ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}), ...(composed.panelSkip ? { synthesisPanelSkipped: composed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: composed.reason } };
     }
     const sh = await import("../shell.server");
@@ -127,7 +127,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
   if (step === "design") {
     // Reserva: se a IA de desenho falhou, a IA 2 ainda escreve o CSS sobre as classes reais. Falha → visual nativo.
     const html = String(job.data.html ?? "");
-    if (isCompiledApp(html)) return { ok: true, data: { design: "native" } };
+    if (isCompiledApp(html)) {
+      const semantic = semanticSchema.safeParse(job.data.semantic);
+      if (!req || !semantic.success) return { ok: true, data: { design: "native" } };
+      const { composeSaasDashboard } = await import("../universal/saas-compose.server");
+      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "presentation");
+      if (!composed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: composed.reason } };
+      return { ok: true, data: { design: "synthesis", html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}) } };
+    }
     if (!html || /id="nx-shell"/.test(html)) return { ok: true };
     const { collectSelectors, applyThemeCss } = await import("../shell");
     const { requestThemeCss } = await import("../shell.server");

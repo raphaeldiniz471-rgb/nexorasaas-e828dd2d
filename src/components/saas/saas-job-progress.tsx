@@ -11,10 +11,10 @@ import type { PlanningHold } from "@/lib/nexora-engine-v2/saas/business-contract
 const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
   { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
-  { keys: ["shell", "design"], label: "Composição do painel" },
+  { keys: ["shell", "design", "operate"], label: "Composição do painel e das telas" },
   { keys: ["deliver"], label: "Entrega final" },
 ];
-const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];
+const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "operate", "deliver", "done"];
 
 /**
  * Tela de construção do SaaS (falsa terminação): cobre a prévia enquanto o navegador avança a fila em

@@ -143,6 +143,15 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const r = applyThemeCss(html, css, sel);
     return { ok: true, data: { design: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
   }
+  if (step === "operate") {
+    // Telas de trabalho sob medida: uma chamada, sozinha nesta etapa; qualquer falha mantém os cadastros nativos já prontos.
+    const html = String(job.data.html ?? ""), semantic = semanticSchema.safeParse(job.data.semantic);
+    if (!html || !isCompiledApp(html) || !req || !semantic.success) return { ok: true };
+    const { composeSaasOperate } = await import("../universal/saas-compose.server");
+    const composed = await composeSaasOperate(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
+    if (!composed.applied) return { ok: true, data: { synthesisOperateSkipped: composed.reason } };
+    return { ok: true, data: { html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings] } };
+  }
   if (step === "deliver") {
     // ENTREGA ÚNICA: só aqui o SaaS completo vira versão do projeto (e do link publicado, se houver).
     const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");

@@ -72,7 +72,7 @@ function addPiece(s: UniversalSynthesis, ir: UniversalIR, word: string, tail: st
   const taken = new Set([...s.bindings.map(b => b.id), ...s.screens.flatMap(sc => sc.nodes.map(n => n.id))]);
   let i = 1; while (taken.has(`chat_${kind}_${i}`)) i++;
   const id = `chat_${kind}_${i}`;
-  const screen = s.screens.find(sc => ir.screens.find(t => t.id === sc.id)?.blocks.includes("dashboard"));
+  const screen = s.screens.find(sc => { const b = ir.screens.find(t => t.id === sc.id)?.blocks; return !!b?.includes("dashboard") && !b.includes("records"); });
   if (!screen) return { error: "este sistema não tem painel composto para receber a peça" };
   const visual = (k: string) => k !== "metric" && !CONTROLS.includes(k), sameClass = (b: FreeBinding) => (kind === "metric" ? b.kind === "metric" : visual(b.kind));
   const model = s.bindings.find(b => b.kind === kind && screen.nodes.some(n => n.binding === b.id)) ?? s.bindings.find(b => sameClass(b) && screen.nodes.some(n => n.binding === b.id)) ?? s.bindings.find(b => !CONTROLS.includes(b.kind) && screen.nodes.some(n => n.binding === b.id));

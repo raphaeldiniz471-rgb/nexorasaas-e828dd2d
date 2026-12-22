@@ -14,7 +14,7 @@ import type { CommercialCopy } from "./presentation-ai";
 import { guardRequirements } from "./contract-guard";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { editSynthesis } from "../universal/synthesis-edit";
-import { publicHomeId, saasSynthesisIR } from "../universal/saas-bridge";
+import { publicHomeId, saasSynthesisIR, withoutOperateScreens } from "../universal/saas-bridge";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
 type Data = { universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
@@ -111,7 +111,9 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     if (!guard.ok) return refuse(`não apliquei para não quebrar o sistema (${guard.issues.map((i) => i.where).slice(0, 3).join(", ")})`);
     const issues = validateSemantic(st.semantic, plan.requirements, evidence);
     if (issues.length) return refuse(`não apliquei para não quebrar o sistema (${issues.slice(0, 3).join("; ")})`);
-    const fresh = compileSemanticApp({ brand, prompt: evidence, plan, ...(synthesis ? { synthesis } : {}), ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
+    const view = synthesis, build = (synthesis: typeof view | null) => compileSemanticApp({ brand, prompt: evidence, plan, ...(synthesis ? { synthesis } : {}), ...(d.commercialCopy ? { commercialCopy: d.commercialCopy } : {}), ...(d.presentation ? { presentation: d.presentation } : {}), ...(d.key ? { key: d.key } : {}), cover: d.cover ?? null, home: st.home, tokens });
+    // A structural change may invalidate a composed working screen: those return to the native screen instead of refusing the edit.
+    const fresh = build(view) ?? (view ? build(withoutOperateScreens(view, plan, brand, evidence)) : null);
     if (!fresh) return refuse("não consegui montar as telas com segurança");
     next = preserveExtras(html, fresh);
   } else {

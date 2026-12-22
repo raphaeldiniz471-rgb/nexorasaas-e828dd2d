@@ -5,6 +5,7 @@ import type { SemanticPlan } from "../saas/semantic-contract";
 import { renderSynthesis, validateSynthesis, type UniversalSynthesis } from "./synthesis";
 import { SYNTHESIS_CSS, SYNTHESIS_RUNTIME } from "./synthesis-runtime";
 import { safeJSON } from "./content";
+import { applyShell, auditShell, shellIssues } from "./saas-shell";
 
 const bridgeId = (id: string) => id.replace(/-/g, "_");
 
@@ -45,6 +46,9 @@ const isPublicHome = (n: Native | undefined) => !!n && n.access === "public" && 
 /** Bridge id of the public sales page the composition may replace; plans and auth stay native. */
 export function publicHomeId(plan: SemanticPlan): string | null { const n = plan.semantic.screens.find(isPublicHome); return n ? bridgeId(n.id) : null; }
 const route = (plan: SemanticPlan) => (id: string) => { const n = nativeOf(plan, id); return n ? `#s-${n.id}` : ""; };
+/** Owner-only system screens (accounts, client records) are added by the compiler, outside the contract. */
+const SYSTEM_SCREEN = /^nx_(?:accounts|client_records)[a-z0-9_]*$/;
+const shellRoute = (plan: SemanticPlan) => (id: string) => route(plan)(id) || (SYSTEM_SCREEN.test(id) ? `#s-${id.replace(/_/g, "-")}` : "");
 const CLAIM = /\d+(?:[.,]\d+)?\s*%|R\$\s*\d[\d.,]*|\b\d[\d.]*\s*(?:mil\s+)?(?:clientes|empresas|usu[aá]rios|avalia[cç][oõ]es|estrelas)\b|depoimentos?|LGPD|ISO\s?\d+|certificad[oa]s?/gi;
 /** Sales copy may not state prices, percentages, audiences, testimonials or seals the owner did not write. */
 /** The owner's instruction ("Crie um SaaS…") used as page copy; an action label such as "Criar conta" is not one. */
@@ -54,9 +58,14 @@ export function publicClaimIssues(texts: string[], prompt: string): string[] {
   return [...new Set(texts.flatMap(t => t.match(CLAIM) ?? []).filter(m => !said.includes(m.toLowerCase())))].map(m => `Afirmação sem base no pedido: ${m}`);
 }
 
+/** Menu names by bridge id for the screens a frame links: private, real, never sign-in. */
+export function shellLabels(plan: SemanticPlan, shell: { nodes: Array<{ target?: string | null }> }): Map<string, string> {
+  return new Map(shell.nodes.flatMap(n => { const t = n.target ? nativeOf(plan, n.target) : undefined; return t && n.target && t.access !== "public" && t.kind !== "auth" ? [[n.target, t.label] as [string, string]] : n.target && SYSTEM_SCREEN.test(n.target) && n.text ? [[n.target, n.text] as [string, string]] : []; }));
+}
 export function validateSaasSynthesis(raw: unknown, plan: SemanticPlan, brand: string, prompt: string) {
-  const ir = saasSynthesisIR(plan, brand, prompt), checked = validateSynthesis(raw, ir);
+  const ir = saasSynthesisIR(plan, brand, prompt), checked = validateSynthesis(raw, ir, { shell: true });
   if (!checked.ok) return checked;
+  if (checked.synthesis.shell) { const issues = shellIssues(checked.synthesis.shell, shellLabels(plan, checked.synthesis.shell), brand); if (issues.length) return { ok: false as const, issues }; }
   // Private dashboards read the canonical store; the public home is copy and real navigation only. Lists/forms/relations/alerts remain canonical.
   for (const sc of checked.synthesis.screens) {
     const screen = ir.screens.find(t => t.id === sc.id), dash = screen?.blocks.includes("dashboard");
@@ -72,7 +81,8 @@ export function validateSaasSynthesis(raw: unknown, plan: SemanticPlan, brand: s
   return checked;
 }
 
-const BRIDGE_CSS = `.nx-free-host{--nu-bg:var(--nx-bg);--nu-fg:var(--nx-text);--nu-muted:var(--nx-text-muted);--nu-surface:var(--nx-surface);--nu-primary:var(--nx-primary);--nu-on-primary:var(--nx-primary-foreground);--nu-line:var(--nx-border);--nu-soft:var(--nx-surface-elevated);--nu-radius:var(--r);--nu-shadow:var(--sh-2)}.nx-free-host [data-nu-bind] input{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-bg);color:var(--nu-fg);font:inherit}.nx-free-host [data-nu-bind] button{min-height:44px;padding:8px 14px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-primary);color:var(--nu-on-primary);font:inherit;cursor:pointer}.nx-free-host [data-nu-bind] button.nu-ghost{background:transparent;color:var(--nu-fg)}.nx-free-host .nu-pill{border:1px solid var(--nu-line);border-radius:99px;padding:2px 8px}.nx-free-host .nu-metrics{margin:0}.nx-free-host .nu-metrics dd{margin-left:0}.nx-free-public{display:block;padding-block:var(--sp-7) var(--sp-8);min-width:0}.nx-free-public a{color:inherit;text-decoration:none}.nx-free-public ul{list-style:none;margin:0;padding:0}.nx-free-cover{margin:0 0 var(--sp-6);border-radius:var(--r);overflow:hidden;max-height:340px}.nx-free-cover img{display:block;width:100%;height:100%;max-height:340px;object-fit:cover}`;
+const NU_VARS = "--nu-bg:var(--nx-bg);--nu-fg:var(--nx-text);--nu-muted:var(--nx-text-muted);--nu-surface:var(--nx-surface);--nu-primary:var(--nx-primary);--nu-on-primary:var(--nx-primary-foreground);--nu-line:var(--nx-border);--nu-soft:var(--nx-surface-elevated);--nu-radius:var(--r);--nu-shadow:var(--sh-2);";
+const BRIDGE_CSS = `.nx-free-host{${NU_VARS}}.nx-free-host [data-nu-bind] input{width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-bg);color:var(--nu-fg);font:inherit}.nx-free-host [data-nu-bind] button{min-height:44px;padding:8px 14px;border:1px solid var(--nu-line);border-radius:var(--nu-radius);background:var(--nu-primary);color:var(--nu-on-primary);font:inherit;cursor:pointer}.nx-free-host [data-nu-bind] button.nu-ghost{background:transparent;color:var(--nu-fg)}.nx-free-host .nu-pill{border:1px solid var(--nu-line);border-radius:99px;padding:2px 8px}.nx-free-host .nu-metrics{margin:0}.nx-free-host .nu-metrics dd{margin-left:0}.nx-free-public{display:block;padding-block:var(--sp-7) var(--sp-8);min-width:0}.nx-free-public a{color:inherit;text-decoration:none}.nx-free-public ul{list-style:none;margin:0;padding:0}.nx-free-cover{margin:0 0 var(--sp-6);border-radius:var(--r);overflow:hidden;max-height:340px}.nx-free-cover img{display:block;width:100%;height:100%;max-height:340px;object-fit:cover}`;
 export const SAAS_SYNTHESIS_RUNTIME = SYNTHESIS_RUNTIME;
 
 function descriptor(s: UniversalSynthesis, ir: UniversalIR, key: string) {
@@ -81,8 +91,13 @@ function descriptor(s: UniversalSynthesis, ir: UniversalIR, key: string) {
 }
 
 export function applySaasSynthesis(html: string, raw: unknown, plan: SemanticPlan, brand: string, prompt: string): string | null {
-  const checked = validateSaasSynthesis(raw, plan, brand, prompt); if (!checked.ok) return null;
-  const s = checked.synthesis, ir = saasSynthesisIR(plan, brand, prompt);
+  if (html.includes('class="nu-shell"')) return null;
+  let checked = validateSaasSynthesis(raw, plan, brand, prompt);
+  // A frame the current menu no longer matches (screen added/removed later) is dropped alone; the screens stay composed.
+  const bare = (v: unknown) => { const { shell: _drop, ...rest } = v as Record<string, unknown>; return rest; };
+  if (!checked.ok && raw && typeof raw === "object" && "shell" in raw) checked = validateSaasSynthesis(bare(raw), plan, brand, prompt);
+  if (!checked.ok) return null;
+  let s = checked.synthesis; const ir = saasSynthesisIR(plan, brand, prompt);
   let css = BRIDGE_CSS + SYNTHESIS_CSS.replaceAll(".nx-universal", ".nx-free-host"), out = html.replace(/<style id="nx-universal-bridge">[\s\S]*?<\/style>/g, "").replace(/<script id="nx-universal-synthesis">[\s\S]*?<\/script>/g, "");
   for (const sc of s.screens) {
     const native = plan.semantic.screens.find(t => bridgeId(t.id) === sc.id); if (!native) return null;
@@ -105,6 +120,7 @@ export function applySaasSynthesis(html: string, raw: unknown, plan: SemanticPla
       : segment.slice(0, start).replace(/<h1>([\s\S]*?)<\/h1>/, "<h2>$1</h2>") + `<div class="nx-workarea nx-free-host" data-nx-universal="${sc.id}">${draw.html}` + segment.slice(finish);
     out = out.slice(0, from) + replacement + out.slice(end);
   }
+  if (s.shell) { const framed = applyShell(out, s.shell, shellRoute(plan)); if (framed) { out = framed.html; css += framed.css.replace(".nu-shell{", `.nu-shell{${NU_VARS}`); } else s = bare(s) as typeof s; }
   const dataRE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
   let changed = false;
   out = out.replace(dataRE, (_m, a, text, z) => {
@@ -120,10 +136,11 @@ export function auditSaasSynthesis(html: string, plan: SemanticPlan, prompt: str
   const screens = new Set<string>();
   try {
     const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
-    if (!d.universal) return { issues: html.includes('id="nx-universal-synthesis"') ? ["Síntese sem contrato."] : [], screens };
+    if (!d.universal) return { issues: html.includes('id="nx-universal-synthesis"') || html.includes('class="nu-shell"') ? ["Síntese sem contrato."] : [], screens };
     const checked = validateSaasSynthesis(d.universal.composition, plan, d.brand, prompt);
     if (!checked.ok) return { issues: checked.issues, screens };
-    const ir = saasSynthesisIR(plan, d.brand, prompt);
+    const ir = saasSynthesisIR(plan, d.brand, prompt), frame = auditShell(html, checked.synthesis.shell, shellRoute(plan));
+    if (frame.length) return { issues: frame, screens };
     for (const sc of checked.synthesis.screens) {
       if (ir.screens.find(t => t.id === sc.id)?.blocks.includes("records")) {
         // The exact tree must surround one untouched native record area.

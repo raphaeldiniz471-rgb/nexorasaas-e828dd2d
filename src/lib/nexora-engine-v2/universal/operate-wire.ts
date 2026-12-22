@@ -8,7 +8,7 @@ export function operateWireSchema(screenIds: string[]) {
   const base = synthesisWireSchema(screenIds) as unknown as { properties: { version: unknown; bindings: { items: unknown }; warnings: unknown }; $defs: unknown };
   const str = { type: "string" };
   const obj = (properties: Record<string, unknown>) => ({ type: "object", properties, required: Object.keys(properties), additionalProperties: false });
-  return { ...obj({ version: base.properties.version, tree: { $ref: "#/$defs/node" }, screens: { type: "array", items: obj({ id: { type: "string", enum: screenIds }, title: str, lead: str, bindings: { type: "array", items: base.properties.bindings.items } }) }, warnings: base.properties.warnings }), $defs: base.$defs };
+  return { ...obj({ version: base.properties.version, tree: { $ref: "#/$defs/node" }, shell: { $ref: "#/$defs/node" }, screens: { type: "array", items: obj({ id: { type: "string", enum: screenIds }, title: str, lead: str, bindings: { type: "array", items: base.properties.bindings.items } }) }, warnings: base.properties.warnings }), $defs: base.$defs };
 }
 
 /** Layout + per-screen sources → the canonical composition. A piece whose source a screen lacks is removed with its emptied card. */

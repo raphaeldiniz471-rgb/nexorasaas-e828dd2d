@@ -2,6 +2,7 @@
 import type { SemanticPlan } from "../saas/semantic-contract";
 import { auditCompiledApp, visualTokens } from "../saas/visual-compiler";
 import { applySaasSynthesis, isRequestCopy, operateScreenIds, publicClaimIssues, publicHomeId, saasSynthesisIR } from "./saas-bridge";
+import { nativeNav, shellFromWire, shellIssues } from "./saas-shell";
 import { expandOperateWire, operateWireSchema } from "./operate-wire";
 import type { UniversalSynthesis } from "./synthesis";
 import { requestUniversalSynthesis } from "./synthesis.server";
@@ -19,16 +20,22 @@ Telas que EXISTEM no produto e são alvos válidos de navegação, mesmo fora da
 function mergeSaved(saved: UniversalSynthesis | undefined, s: UniversalSynthesis): UniversalSynthesis {
   const keep = saved?.screens.filter(sc => !s.screens.some(n => n.id === sc.id)) ?? [];
   const keptBindings = new Set(keep.flatMap(sc => sc.nodes.flatMap(n => n.binding ? [n.binding] : [])));
+  if (saved?.shell && !s.shell) s = { ...s, shell: saved.shell };
   return keep.length && saved ? { ...s, screens: [...keep, ...s.screens], bindings: [...saved.bindings.filter(b => keptBindings.has(b.id) && !s.bindings.some(n => n.id === b.id)), ...s.bindings], warnings: [...saved.warnings, ...s.warnings] } : s;
 }
-const operateBrief = (wide: string[]) => `TELAS DE TRABALHO — formato próprio desta chamada (substitui "screens com tree" e "bindings" na raiz): devolva UMA árvore em tree, o desenho que todas as telas de cadastro DESTE projeto compartilham, e em screens, para cada tela selecionada: title (título próprio e curto da tela), lead (uma frase de orientação para quem trabalha nela, ou "") e bindings (os indicadores daquela tela).
+const operateBrief = (wide: string[], menu: Array<[string, string]>, brand: string) => `TELAS DE TRABALHO — formato próprio desta chamada (substitui "screens com tree" e "bindings" na raiz): devolva UMA árvore em tree, o desenho que todas as telas de cadastro DESTE projeto compartilham, e em screens, para cada tela selecionada: title (título próprio e curto da tela), lead (uma frase de orientação para quem trabalha nela, ou "") e bindings (os indicadores daquela tela).
 A árvore tem exatamente um h1 com x "{titulo}"; use "{resumo}" onde a frase entra; não escreva outro texto que só sirva a um cadastro.
 Exatamente um nó r "k:records" (t div, x "", c []): é a área nativa com busca, filtro, lista ou quadro, formulário e ações. Não desenhe busca, tabela, botões nem formulário.
 Nós r "b:<id curto>" são lugares de indicador. Cada tela preenche os lugares que fizerem sentido com um vínculo de MESMO id em seus bindings; lugar sem vínculo naquela tela desaparece junto com o cartão, então cada cartão de indicador contém só o nó do vínculo.
 Cada tela precisa de pelo menos um vínculo; todos leem só o cadastro da própria tela (entitySlug). Tipos aceitos: metric, donut, bars, funnel, area, line. Sem search, period, export, activity ou navegação.
 Escolha a silhueta pela natureza deste negócio (faixa de números, coluna de análise ao lado da lista, cabeçalho editorial…), diferente do painel e sem moldura em volta da área nativa. O nome do cadastro já aparece na barra do topo: title diz o trabalho feito ali (nunca só o nome do cadastro).
 As telas terão quantidades diferentes de indicadores: use grades que se ajustam sozinhas (repeat(auto-fit,minmax(…,1fr))) para que lugares removidos não deixem buraco, e não reserve coluna fixa para um lugar que pode sumir.${wide.length ? `\nNestas telas a área nativa é um quadro de colunas por etapa e precisa da largura inteira (nada ao lado dela): ${wide.join(", ")}. Como o desenho é único, mantenha a área nativa em largura inteira.` : ""}
-No celular tudo em uma coluna e a área nativa na largura inteira. Avisos só sobre estas telas.`;
+No celular tudo em uma coluna e a área nativa na largura inteira. Avisos só sobre estas telas.
+${menu.length ? `CASCA DO SISTEMA — em shell devolva UMA árvore: a moldura que envolve todas as telas privadas DESTE projeto (marca, menu e a área da tela). Ela substitui o menu lateral padrão; desenhe a navegação que este negócio pede (coluna lateral, trilho estreito, faixa no topo, grupos com legenda…), com as cores do projeto (var(--nu-…)).
+Exatamente um nó r "p:main" (t div, x "", c []): é a tela nativa inteira (barra do topo, conteúdo). Não desenhe título de tela, conta, busca nem botões; sem h1.
+O menu tem exatamente um nó t "a" por tela, com r "g:<id>" e x igual ao nome da tela, todos dentro de um mesmo contêiner que não contém o p:main: ${menu.map(([id, label]) => `${id} = ${label}`).join("; ")}.
+A marca aparece como texto "${brand}". Outros textos só como legendas curtas de grupo, sem números. Sem b: e sem k:. O ícone de cada tela é colocado pelo sistema antes do nome.
+No celular o sistema transforma o menu em faixa horizontal no topo; em m apenas reduza espaçamentos.` : 'Em shell devolva { "t": "div", "x": "", "s": "", "m": "", "r": "", "c": [] }.'}`;
 /** Creator step: one call draws this project's working screens around their untouched native record areas. Failure keeps them native. */
 export async function composeSaasOperate(html: string, plan: SemanticPlan, prompt: string): Promise<ComposeResult> {
   try {
@@ -39,11 +46,20 @@ export async function composeSaasOperate(html: string, plan: SemanticPlan, promp
     const tokens = visualTokens(prompt); ir.visual = { ...ir.visual, theme: tokens.mode, accent: tokens.primary };
     // Fact from the compiled screens, not a preference: boards scroll sideways when squeezed.
     const wide = plan.semantic.screens.filter(n => ids.includes(n.id.replace(/-/g, "_")) && html.slice(html.indexOf(`<section id="s-${n.id}"`)).split('<section id="s-')[1]?.includes("data-nx-kb=")).map(n => n.id.replace(/-/g, "_"));
-    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide), wire: { schema: operateWireSchema, expand: expandOperateWire } });
+    // The menu the compiled app really has: the frame must link exactly these screens, by their own names.
+    const ws = html.indexOf('class="nx-screen nx-ws'), native = ws < 0 ? null : nativeNav(html.slice(html.lastIndexOf("<section", ws)));
+    const labels = new Map((native?.hrefs ?? []).map(h => [h.slice(3).replace(/-/g, "_"), plan.semantic.screens.find(t => `#s-${t.id}` === h)?.label ?? native?.labels.get(h) ?? ""] as [string, string]).filter(([, l]) => l && !/[&<]/.test(l)));
+    if (labels.size !== (native?.hrefs.length ?? 0)) labels.clear();
+    let frame: ReturnType<typeof shellFromWire> = null;
+    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide, [...labels], d.brand), wire: { schema: operateWireSchema, expand: raw => { frame = labels.size ? shellFromWire((raw as { shell?: unknown } | null)?.shell, labels) : null; return expandOperateWire(raw); } } });
     if (!r.ok) return { applied: false, reason: r.reason };
-    const out = applySaasSynthesis(html, mergeSaved(d.universal?.composition as UniversalSynthesis | undefined, r.synthesis), plan, d.brand, prompt);
+    const base = mergeSaved(d.universal?.composition as UniversalSynthesis | undefined, r.synthesis), shell = frame as ReturnType<typeof shellFromWire>;
+    // The frame is accepted or dropped on its own: a refused menu never costs the composed screens.
+    const framed = shell && !shellIssues(shell, labels, d.brand).length ? applySaasSynthesis(html, { ...base, shell }, plan, d.brand, prompt) : null;
+    const withShell = !!framed && framed.includes('class="nu-shell"') && !auditCompiledApp(framed, plan, prompt).length;
+    const out = withShell ? framed : applySaasSynthesis(html, base, plan, d.brand, prompt);
     if (!out || auditCompiledApp(out, plan, prompt).length) return { applied: false, reason: "audit" };
-    return { applied: true, html: out, warnings: r.synthesis.warnings.slice(0, 12), parts: ["operate"], pageSkip: null, panelSkip: null };
+    return { applied: true, html: out, warnings: r.synthesis.warnings.slice(0, 12), parts: withShell ? ["operate", "shell"] : ["operate"], pageSkip: null, panelSkip: null };
   } catch { return { applied: false, reason: "invalid" }; }
 }
 export async function composeSaasDashboard(html: string, plan: SemanticPlan, prompt: string, part: "dashboard" | "presentation" | "both" = "both"): Promise<ComposeResult> {

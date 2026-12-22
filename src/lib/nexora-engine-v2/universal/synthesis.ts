@@ -16,7 +16,9 @@ export const querySchema = z.object({ entity: key, op: z.enum(["count", "sum"]),
 export const freeBindingSchema = z.object({ id: visualKey, kind: z.enum(FREE_KINDS), label: z.string().min(1).max(200), format: z.enum(["number", "money", "percent"]), queries: z.array(querySchema).max(6), denominator: querySchema.nullable(), group: nullableKey, icon: z.enum(FREE_ICONS).nullable().default(null) }).strict();
 const families = ["presentation", "commerce", "booking", "records", "routine", "dashboard", "finance", "auth", "media"] as const;
 const nodeSchema = z.object({ id: visualKey, tag: z.enum(FREE_TAGS), text: z.string().max(2000).nullable(), styles: z.array(style).max(24), mobile: z.array(style).max(24), children: z.array(visualKey).max(40), binding: visualKey.nullable(), block: z.enum(families).nullable(), target: key.nullable().default(null), slot: key.nullable().optional() }).strict();
-export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: visualKey, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30) }).strict();
+/** Optional frame shared by the private screens of a SaaS; absent in every earlier saved composition. */
+export const shellSchema = z.object({ root: visualKey, nodes: z.array(nodeSchema).min(1).max(80) }).strict();
+export const synthesisSchema = z.object({ version: z.literal("nexora.synthesis.v1"), screens: z.array(z.object({ id: key, root: visualKey, nodes: z.array(nodeSchema).min(1).max(160) }).strict()).min(1).max(40), bindings: z.array(freeBindingSchema).max(60), warnings: z.array(z.string().max(400)).max(30), shell: shellSchema.optional() }).strict();
 export type FreeBinding = z.infer<typeof freeBindingSchema>;
 export type FreeQuery = z.infer<typeof querySchema>;
 export type UniversalSynthesis = z.infer<typeof synthesisSchema>;
@@ -30,7 +32,7 @@ export function safeStyle(p: string, v: string): boolean {
   return true;
 }
 /** Fail closed: references, mandatory native blocks, safe CSS, tree size/depth and public/private boundaries. */
-export function validateSynthesis(raw: unknown, ir: UniversalIR, opts?: { slots?: readonly string[] }): { ok: true; synthesis: UniversalSynthesis } | { ok: false; issues: string[] } {
+export function validateSynthesis(raw: unknown, ir: UniversalIR, opts?: { slots?: readonly string[]; shell?: boolean }): { ok: true; synthesis: UniversalSynthesis } | { ok: false; issues: string[] } {
   let size = 0; try { size = JSON.stringify(raw).length; } catch { return { ok: false, issues: ["Síntese inválida."] }; }
   if (size > 250_000) return { ok: false, issues: ["Síntese excede 250 KB."] };
   const parsed = synthesisSchema.safeParse(raw);
@@ -62,6 +64,8 @@ export function validateSynthesis(raw: unknown, ir: UniversalIR, opts?: { slots?
     } else if (b.group) issues.push(`${b.id}: agrupamento incompatível.`);
     if (["area", "line"].includes(b.kind) && b.queries.some(q => !q.dateField)) issues.push(`${b.id}: série temporal sem data.`);
   }
+  // A frame is judged only by the host that knows its screens; anywhere else it is refused, never stored unchecked.
+  if (s.shell && !opts?.shell) issues.push("Casca fora de um sistema.");
   const usedBindings = new Set<string>();
   for (const sc of s.screens) {
     const screen = ir.screens.find(x => x.id === sc.id);

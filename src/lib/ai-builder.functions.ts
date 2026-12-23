@@ -1409,13 +1409,23 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
-        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        // Sites: read and write visitor copy once, before compiling. Failure uses the existing refund path.
+        let siteEditorial: Awaited<ReturnType<typeof import("./nexora-engine-v2/site/reading.server").readSiteEditorial>> | null = null;
+        if (freeSite) {
+          siteEditorial = await (await import("./nexora-engine-v2/site/reading.server")).readSiteEditorial(v2Prompt);
+          console.log("[ai-builder][site-reading]", siteEditorial.ok ? "accepted" : siteEditorial.reason);
+        }
+        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ ...(siteEditorial?.ok ? { siteSpec: siteEditorial.spec } : {}), prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        if (freeSite && siteEditorial && !siteEditorial.ok) v2 = { ok: false, reason: "SITE_READING_" + siteEditorial.reason, stages: ["site:reading_failed"] };
         // Websites: accepted free composition uses the same native contacts, photos and owner copy.
         if (v2.ok && freeSite) {
           const { composeSite } = await import("./nexora-engine-v2/universal/site-compose.server");
           const composed = await composeSite(v2.html, v2Prompt);
           if (composed.applied) v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:site"] };
-          else console.warn("[ai-builder][universal-site]", composed.reason);
+          else {
+            console.warn("[ai-builder][universal-site]", composed.reason);
+            v2 = { ok: false, reason: "SITE_COMPOSITION_" + composed.reason, stages: ["site:composition_failed"] };
+          }
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };

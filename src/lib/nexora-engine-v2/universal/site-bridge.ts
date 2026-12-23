@@ -7,7 +7,7 @@ import { safeJSON } from "./content";
 export const SITE_HOME = "inicio";
 export type SiteSection = { id: string; key: string; title: string; html: string; free: boolean; texts: string[] };
 export type SiteAction = { key: string; label: string; href: string };
-export type SiteDoc = { before: string; after: string; cover: string | null; brand: string; title: string; sections: SiteSection[]; actions: SiteAction[] };
+export type SiteDoc = { before: string; after: string; cover: string | null; brand: string; title: string; lead: string; sections: SiteSection[]; actions: SiteAction[] };
 
 const plain = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
 const textsOf = (html: string) => [...html.matchAll(/>([^<>]+)</g)].map(m => plain(m[1] ?? "")).filter(Boolean);
@@ -32,7 +32,7 @@ export function readSiteDoc(html: string): SiteDoc | null {
     sections.push({ id, key, title, html: part, free, texts: textsOf(part) });
   }
   const actions = [...hero.matchAll(/<a class="nx-sc-btn[^"]*" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m, i) => ({ key: `acao_${i + 1}`, href: plain(m[1] ?? ""), label: plain(m[2] ?? "") })).filter(a => /^https:\/\//.test(a.href));
-  return { before: html.slice(0, from), after: html.slice(to), cover: hero.match(/<img class="nx-sc-cover"[^>]*>/)?.[0] ?? null, brand: plain(html.match(/<strong class="nx-sc-logo">([\s\S]*?)<\/strong>/)?.[1] ?? ""), title: plain(hero.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ""), sections, actions };
+  return { before: html.slice(0, from), after: html.slice(to), cover: hero.match(/<img class="nx-sc-cover"[^>]*>/)?.[0] ?? null, brand: plain(html.match(/<strong class="nx-sc-logo">([\s\S]*?)<\/strong>/)?.[1] ?? ""), title: plain(hero.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ""), lead: plain(hero.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ""), sections, actions };
 }
 
 /** One composed page; native sections and real contact actions exist only as navigation targets. */
@@ -67,7 +67,7 @@ export function validateSiteSynthesis(raw: unknown, doc: SiteDoc): { ok: true; s
   return issues.length ? { ok: false, issues } : checked;
 }
 
-const SITE_BRIDGE_CSS = `.nx-site-free{--nu-bg:var(--bg);--nu-fg:var(--fg);--nu-muted:var(--mut);--nu-surface:var(--card);--nu-primary:var(--acc);--nu-on-primary:var(--acc-fg);--nu-line:var(--line);--nu-soft:color-mix(in oklab,var(--fg) 5%,transparent);--nu-radius:18px;--nu-shadow:0 18px 50px -28px color-mix(in oklab,var(--fg) 45%,transparent);display:block;min-width:0}.nx-site-free [class^="nuf-"]{min-width:0;overflow-wrap:anywhere}:where(.nx-site-free) a[class^="nuf-"]{color:inherit;text-decoration:none}:where(.nx-site-free) :is(ul,h1,h2,h3,h4,p)[class^="nuf-"]{margin:0}:where(.nx-site-free) ul[class^="nuf-"]{list-style:none;padding:0}.nx-site-cover{margin:0;max-height:min(62vh,560px);overflow:hidden}.nx-site-cover img{display:block;width:100%;height:100%;object-fit:cover;position:static}`;
+const SITE_BRIDGE_CSS = `.nx-site-free{--nu-bg:var(--bg);--nu-fg:var(--fg);--nu-muted:var(--mut);--nu-surface:var(--card);--nu-primary:var(--acc);--nu-on-primary:var(--acc-fg);--nu-line:var(--line);--nu-soft:color-mix(in oklab,var(--fg) 5%,transparent);--nu-radius:18px;--nu-shadow:0 18px 50px -28px color-mix(in oklab,var(--fg) 45%,transparent);display:block;min-width:0}.nx-site-free [class^="nuf-"]{min-width:0;overflow-wrap:anywhere}:where(.nx-site-free) a[class^="nuf-"]{color:inherit;text-decoration:none}:where(.nx-site-free) :is(ul,h1,h2,h3,h4,p)[class^="nuf-"]{margin:0}:where(.nx-site-free) ul[class^="nuf-"]{list-style:none;padding:0}.nx-site-free .nu-free h1[class]{text-wrap:balance}.nx-site-cover{margin:0;max-height:min(62vh,560px);overflow:hidden}.nx-site-cover img{display:block;width:100%;height:100%;object-fit:cover;position:static}@media(max-width:700px){.nx-site-free .nu-free h1[class]{font-size:clamp(1.6rem,7.4vw,2rem);line-height:1.12}.nx-site-free .nu-free h2[class]{font-size:clamp(1.3rem,6vw,1.65rem)}.nx-site-free .nu-free>[class]{max-width:100%;padding-inline:16px}}`;
 
 /** Native document + accepted composition → delivered page; null keeps the native page. */
 export function applySiteSynthesis(html: string, raw: unknown): string | null {

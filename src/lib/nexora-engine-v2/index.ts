@@ -22,7 +22,7 @@ import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps"
 import { buildModularSpec, renderModularApp } from "./app-modular";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; userImages?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
+export type V2Input = { siteSpec?: import("./site/free").FreeSpec; prompt: string; projectName?: string; sessionContext?: string; images?: string[]; userImages?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };
@@ -128,7 +128,7 @@ export const SAAS_NOT_BUILT = "Não consegui montar este sistema e não vou entr
 
 /** Every website is persisted by the same compiler; a failed audit never falls back to an older page. */
 function compileWebsite(input: V2Input, b: Briefing, fallbackBrand: string, lead: string, stages: string[]): V2Result {
-  const spec = readFreeSite(input.prompt, true);
+  const spec = input.siteSpec ? structuredClone(input.siteSpec) : readFreeSite(input.prompt, true);
   if (!spec) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
   const sc = readShowcase(input.prompt);
   if (sc && !spec.sections.some((s) => s.kind === "rich")) {

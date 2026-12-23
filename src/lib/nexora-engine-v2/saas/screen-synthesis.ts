@@ -114,7 +114,9 @@ export const SYNTHESIS_FINISH_CSS = `
 .nx-synth-record>header{min-width:0}.nx-synth-record>header>strong{display:block;font:600 var(--fs-1)/1.45 var(--f-head)}
 .nx-composition .nx-inspect-trigger{width:100%;height:auto;min-height:44px;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) 0;border:0;border-radius:0;font:600 var(--fs-1)/1.45 var(--f-head);color:var(--nx-text)}
 .nx-inspect-trigger>span:first-child{min-width:0;overflow-wrap:anywhere}.nx-inspect-trigger>span[aria-hidden]{flex:none;color:var(--nx-text-muted)}
-.nx-composition .nx-synth-record .nx-dl{gap:0 var(--sp-4)}
+.nx-composition .nx-synth-record .nx-dl{gap:var(--sp-3) var(--sp-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}.nx-composition .nx-synth-record .nx-dl>div{padding:0;border:0}
+.nx-synth-record>header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}.nx-synth-record>header .nx-cell-main{flex:1 1 auto}.nx-synth-record>header .nx-cell-main strong{min-width:0;font:600 var(--fs-1)/1.35 var(--f-head);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx-synth-record>header .nx-st{flex:none}
+.nx-composition .nx-synth-record .nx-synth-actions{border-top:1px solid var(--nx-border)}.nx-composition .nx-synth-record .nx-synth-actions:not(:has(button)){display:none}
 .nx-composition .nx-dl>div{min-width:0;gap:var(--sp-2)}.nx-composition .nx-dl dt{font-size:var(--fs-m2);line-height:1.5;text-transform:none;font-weight:500;overflow-wrap:anywhere}
 .nx-composition .nx-dl dd{font-size:var(--fs-m1);line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
 .nx-composition .nx-dl [data-type="number"] dd,.nx-composition .nx-dl [data-type="money"] dd,.nx-composition .nx-dl [data-type="calc"] dd{font-variant-numeric:tabular-nums;font-weight:600}

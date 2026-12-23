@@ -8,6 +8,10 @@ describe("SaaS nome e menu", () => {
     expect(pickAppBrandV2("Crie o Veloce Fleet: plataforma de gestão de frotas")?.[1]).toBe("Veloce Fleet");
     expect(pickAppBrandV2("Crie o Sistema: controle de estoque")).toBeNull();
   });
+  it("campo escrito com sublinhado ganha rótulo legível e mantém o mesmo nome técnico", () => {
+    const f = parseRequirements("Fatura (cliente, valor, data_vencimento, status)").entities[0]?.fields.find((x) => x.name === "data_vencimento");
+    expect(f?.label).toBe("Data vencimento");
+  });
   it("requisito técnico não vira tela", () => {
     const r = parseRequirements("Empresas (Razão Social, CNPJ). Clientes (Nome, E-mail). Totalmente responsivo (desktop com sidebar, mobile com gaveta).");
     expect(r.entities.map((e) => e.label).some((l) => /responsivo/i.test(l))).toBe(false);

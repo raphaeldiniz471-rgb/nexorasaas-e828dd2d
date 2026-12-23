@@ -1416,7 +1416,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           console.log("[ai-builder][site-reading]", siteEditorial.ok ? "accepted" : siteEditorial.reason);
         }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ ...(siteEditorial?.ok ? { siteSpec: siteEditorial.spec } : {}), prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
-        if (freeSite && siteEditorial && !siteEditorial.ok) v2 = { ok: false, reason: "SITE_READING_" + siteEditorial.reason, stages: ["site:reading_failed"] };
+        if (freeSite && siteEditorial && !siteEditorial.ok) v2 = { ok: false, reason: "SITE_READING_" + siteEditorial.reason, stages: ["site:reading_failed"], contract: null };
         // Websites: accepted free composition uses the same native contacts, photos and owner copy.
         if (v2.ok && freeSite) {
           const { composeSite } = await import("./nexora-engine-v2/universal/site-compose.server");
@@ -1424,7 +1424,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           if (composed.applied) v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:site"] };
           else {
             console.warn("[ai-builder][universal-site]", composed.reason);
-            v2 = { ok: false, reason: "SITE_COMPOSITION_" + composed.reason, stages: ["site:composition_failed"] };
+            v2 = { ok: false, reason: "SITE_COMPOSITION_" + composed.reason, stages: ["site:composition_failed"], contract: null };
           }
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.

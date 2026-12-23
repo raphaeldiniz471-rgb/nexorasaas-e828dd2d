@@ -43,7 +43,7 @@ export function acceptSiteReading(raw: unknown, prompt: string): { ok: true; spe
       used.add(src.id);
       if (locked(src)) { spec.sections.push(structuredClone(src)); continue; }
       // Existing services/items keep their exact names and any literal descriptions.
-      spec.sections.push({ ...structuredClone(src), title: safe(src) ? src.title : s.title, paras: s.paras });
+      spec.sections.push({ ...structuredClone(src), title: safe(src) ? src.title : s.title, paras: s.paras, cards: src.cards.filter(c => !isBriefingText(c.title) && !isBriefingText(c.text ?? "")) });
     } else {
       // No new testimonials, metrics or galleries from an editorial suggestion.
       if (/depoimento|avaliaç|números|métricas|estatístic|galeria/i.test(s.title)) return { ok: false, reason: "unsupported_section" };

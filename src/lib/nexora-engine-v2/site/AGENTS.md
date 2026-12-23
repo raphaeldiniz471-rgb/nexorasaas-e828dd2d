@@ -6,3 +6,5 @@
 - Native showcase geometry remains item bands, not arbitrary AI-generated design; existing saved sites are not upgraded automatically — keeps delivery claims scoped.
 
 - Website creation uses `readFreeSite`/`renderFreeSite` for short and structured requests, with native bounded `design.ts` persisted in nx-data; failed site audits refund instead of returning legacy HTML. Old saved documents remain unchanged — prevents silent visual regressions without changing application executors.
+
+- Website editorial reading uses `reading.server.ts` once before the existing compiler, with pure acceptance in `reading.ts`; composition preserves accepted copy and functional sections, and the Creator refunds rejected reading/composition instead of silently delivering a native fallback — separates creative text from facts and execution.

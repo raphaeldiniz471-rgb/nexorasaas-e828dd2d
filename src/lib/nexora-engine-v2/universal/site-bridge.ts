@@ -61,7 +61,8 @@ export function validateSiteSynthesis(raw: unknown, doc: SiteDoc): { ok: true; s
     else if (sec.texts.some(t => !texts.has(t))) issues.push(`Texto do dono alterado em ${sec.title}.`);
   }
   // A title dictated by the owner stays the page title; the brand alone leaves the headline free.
-  if (doc.title && doc.title !== doc.brand && plain(sc.nodes.find(n => n.tag === "h1")?.text ?? "") !== doc.title) issues.push("Título do dono ausente.");
+  if (doc.title && plain(sc.nodes.find(n => n.tag === "h1")?.text ?? "") !== doc.title) issues.push("Título do dono ausente.");
+  if (doc.lead && !texts.has(doc.lead)) issues.push("Texto de apoio validado ausente.");
   const main = doc.actions[0];
   if (main && !sc.nodes.some(n => n.target === main.key)) issues.push("Contato principal ausente.");
   return issues.length ? { ok: false, issues } : checked;

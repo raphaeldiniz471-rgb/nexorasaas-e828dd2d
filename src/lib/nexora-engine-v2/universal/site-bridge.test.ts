@@ -31,6 +31,17 @@ describe("Sites compostos sobre ações nativas", () => {
     c.screens[0]!.nodes[1]!.text = "Título inventado";
     expect(applySiteSynthesis(f.html, c)).toBeNull();
   });
+  it("recusa título ou texto de apoio reescritos após a leitura", () => {
+    const f = fixture();
+    const withLead = f.html.replace(`<h1>${f.doc.title}</h1>`, `<h1>${f.doc.title}</h1><p>Copy validada para o visitante</p>`);
+    expect(applySiteSynthesis(withLead, f.composition)).toBeNull();
+    const good = structuredClone(f.composition);
+    good.screens[0]!.nodes.push({ id: "lead", tag: "p", text: "Copy validada para o visitante", styles: [], mobile: [], children: [], binding: null, block: null, target: null });
+    good.screens[0]!.nodes[0]!.children.push("lead");
+    expect(applySiteSynthesis(withLead, good)).not.toBeNull();
+    good.screens[0]!.nodes[1]!.text = "Outra redação";
+    expect(applySiteSynthesis(withLead, good)).toBeNull();
+  });
   it("edição de cor e de título preserva a composição", () => {
     const f = fixture(), html = applySiteSynthesis(f.html, f.composition)!;
     const color = editSite(html, "Mude a cor para azul", () => "#2563eb");

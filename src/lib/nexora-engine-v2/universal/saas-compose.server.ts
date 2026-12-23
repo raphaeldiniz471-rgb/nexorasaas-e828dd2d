@@ -9,12 +9,12 @@ import { requestUniversalSynthesis } from "./synthesis.server";
 
 export type ComposeResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null; shellSkip?: string | null } | { applied: false; reason: string };
 /** Sales page brief: real modules and real navigation only; the frame (brand, pages, sign-in, footer) is native. */
-function publicBrief(plan: SemanticPlan, ir: ReturnType<typeof saasSynthesisIR>): string {
+function publicBrief(plan: SemanticPlan, ir: ReturnType<typeof saasSynthesisIR>, copy?: Record<string, unknown>): string {
   const nav = ir.screens.filter(s => s.access === "public" || s.blocks.includes("auth")).map(s => `${s.id} = ${s.blocks.includes("auth") ? "criar conta / entrar" : s.label}`).join("; ");
   return `APRESENTAÇÃO PÚBLICA (página de vendas deste produto): cabeçalho com marca, páginas e Entrar e o rodapé já existem — não os repita. Componha do zero a abertura com a proposta de valor, o que o sistema resolve, como se usa e a chamada final, na forma, ordem e quantidade que ESTE produto pede; sem maquete de aparelho e sem repetir estrutura de outro projeto. Fale do resultado para quem usa, não de campos de cadastro. Texto de página que o dono ditou (título, slogan) aparece literal; a instrução do pedido (\"Crie um SaaS…\") nunca vira texto da página.
 Módulos reais (únicas funções que a copy pode citar): ${plan.requirements.entities.map(e => e.label).join(", ")}.
 Proibido: preço, plano, percentual, quantidade de clientes, depoimento, selo de segurança, integração ou função fora do contrato. bindings é [] e nenhum nó usa b: ou k:.
-Telas que EXISTEM no produto e são alvos válidos de navegação, mesmo fora da lista de telas selecionadas (t a com r g:<id>): ${nav}. Inclua CTA para criar conta quando essa tela existir. Avisos só sobre esta página.`;
+Telas que EXISTEM no produto e são alvos válidos de navegação, mesmo fora da lista de telas selecionadas (t a com r g:<id>): ${nav}. Inclua CTA para criar conta quando essa tela existir. Avisos só sobre esta página.${copy ? `\nTEXTO JÁ REDIGIDO E VALIDADO para este produto — é o texto desta página: use estes títulos e frases (pode escolher, encurtar e reordenar blocos; não troque o sentido, não acrescente promessa nem número): ${JSON.stringify({ selo: copy["eyebrow"], titulo: copy["headline"], resumo: copy["lead"], recursos: copy["pillars"], passos: copy["steps"], antesDepois: copy["compare"], perguntas: copy["faq"], fechamento: [copy["close"], copy["closeText"]] }).slice(0, 7000)}` : ""}`;
 }
 /** Earlier accepted screens and exactly the sources they use are kept; the new part never discards them. */
 function mergeSaved(saved: UniversalSynthesis | undefined, s: UniversalSynthesis): UniversalSynthesis {
@@ -75,7 +75,7 @@ export async function composeSaasDashboard(html: string, plan: SemanticPlan, pro
     if (!dash.length && !pageHome) return { applied: false, reason: "no_dashboard" };
     // The Creator selects one part per checkpoint; other callers run sequentially, never competing for inference slots.
     const a = dash.length ? await requestUniversalSynthesis({ prompt, ir, screenIds: dash }) : null;
-    const b = pageHome ? await requestUniversalSynthesis({ prompt, ir, screenIds: [pageHome], brief: publicBrief(plan, ir) }) : null;
+    const b = pageHome ? await requestUniversalSynthesis({ prompt, ir, screenIds: [pageHome], brief: publicBrief(plan, ir, d.commercialCopy && typeof d.commercialCopy === "object" ? d.commercialCopy as Record<string, unknown> : undefined) }) : null;
     const panel = a?.ok ? a.synthesis : null;
     // Native acceptance of the sales page: no unbacked claim, no request sentence as copy, and a real way into the account.
     const auth = ir.screens.find(s => s.blocks.includes("auth"))?.id, nodes = b?.ok ? b.synthesis.screens.flatMap(s => s.nodes) : [];

@@ -57,8 +57,8 @@ export function visualTokens(prompt: string): VisualTokens {
   const niche = detectSaasNiche(prompt), n = NICHE[niche];
   const cited = appAccent(prompt).base, fallback = appAccent("").base;
   // A hex the owner labelled as background is the page colour, never the action colour; the next cited hexes are the accents.
-  const hexes = [...prompt.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => ({ hex: m[0].toLowerCase(), bg: /\b(?:fundo|background)\b[^,;.()\n#]{0,40}$/i.test(prompt.slice(Math.max(0, m.index - 60), m.index)) }));
-  const background = hexes.find((h) => h.bg)?.hex, roles = background ? hexes.filter((h) => !h.bg).map((h) => h.hex) : [];
+  const hexes = [...prompt.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => ({ hex: m[0].toLowerCase(), bg: /\b(?:fundo|background)\b[^,;.)\n#]{0,40}$/i.test(prompt.slice(Math.max(0, m.index - 60), m.index)), surface: /\b(?:cart(?:[õo]es|[ãa]o)|cards?|superf[íi]cies?|bordas?)\b[^,;.)\n#]{0,50}$/i.test(prompt.slice(Math.max(0, m.index - 70), m.index)) }));
+  const background = hexes.find((h) => h.bg)?.hex, roles = background ? hexes.filter((h) => !h.bg && !h.surface).map((h) => h.hex) : [];
   const primary = roles[0] ?? (background ? (citedAccents(prompt)[0] ?? n.color) : cited !== fallback && !NEUTRAL_INK.has(cited) ? cited : /\b(verde|green)\b/i.test(prompt) ? fallback : n.color);
   const p = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const mode: ThemeMode = background ? (relativeLuminance(background) < 0.3 ? "dark" : "light") : /\b(tema|fundo|visual|modo)\s+(escuro|preto|dark)\b|\bdark mode\b|\b(?:design|tema|visual|identidade|interface|layout|estilo|fundo)\b[^.\n]{0,40}\b(?:escuro|dark)\b/.test(p) ? "dark" : wantsLightTheme(prompt) ? "light" : n.mode;

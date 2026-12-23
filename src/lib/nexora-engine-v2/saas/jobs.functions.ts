@@ -98,11 +98,11 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       brand = String(d.brand || brand); key = typeof d.key === "string" ? d.key : undefined;
       cover ??= d.cover ?? d.visuals?.hero;
     } catch { /* o contrato novo não depende do HTML legado */ }
-    const { requestCommercialCopy } = await import("./presentation.server");
-    const commercialCopy = await requestCommercialCopy(brand, original, plan.requirements, plan.semantic.screens);
+    const { requestCommercialCopyDetailed } = await import("./presentation.server");
+    const { copy: commercialCopy, skip: copySkipped } = await requestCommercialCopyDetailed(brand, original, plan.requirements, plan.semantic.screens);
     const html = compileSemanticApp({ brand, prompt: original, plan, ...(commercialCopy ? { commercialCopy } : {}), ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
     if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
-    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", req: plan.requirements } };
+    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.

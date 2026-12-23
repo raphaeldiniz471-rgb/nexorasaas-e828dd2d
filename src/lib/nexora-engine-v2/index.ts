@@ -85,6 +85,9 @@ export function pickSloganV2(prompt: string): [string, string] | null {
 export function pickAppBrandV2(prompt: string): [string, string] | null {
   const q = prompt.match(/\b(?:crie|criar|construa|construir|gere|gerar|fa[çc]a)\s+(?:o|a|um|uma)?\s*(?:app|aplicativo|saas|sistema|plataforma)?\s*["“]([A-Za-zÀ-ú0-9][^"”\n]{1,38})["”]/i);
   if (q) return [q[0], q[1].trim()];
+  // "Crie o ApexRevenue: software…" — nome próprio logo após o verbo, fechado por dois-pontos ou travessão.
+  const lead = prompt.match(/^\s*(?:crie|criar|construa|construir|gere|gerar|fa[çc]a|desenvolva)\s+(?:o|a)\s+([A-ZÀ-Ú][\wÀ-ú&.'-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&.'-]*){0,3})\s*(?::|\s[—–-]\s)/);
+  if (lead?.[1] && !/^(?:site|app|aplicativo|saas|sistema|plataforma|software|loja|painel|projeto|dashboard|crm|erp)$/i.test(lead[1])) return [lead[0], lead[1].trim()];
   const saas = prompt.match(/\b(?:crie|criar|construa|gere)\s+(?:o|um)?\s*saas\s+([A-ZÀ-Ú0-9][^,.;:\n"“”]{1,58})(?=[,.;:\n]|$)/i);
   if (saas?.[1] && !/^(?:para|de|com|que|chamad[oa])\b/i.test(saas[1])) return [saas[0], (saas[1].split(/\s+(?:para|com|que)\s+/i)[0] ?? saas[1]).trim()];
   const m = prompt.match(/chamad[oa]\s+["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[\wÀ-ú&-]+){0,2})["”]?\s*(?:[,.;\n]|$)/);

@@ -37,24 +37,31 @@ export function commercialContext(prompt: string, req: Requirements, screens: Sc
 
 /** Bounded structural checks plus conservative known-false-claim rejection; not a proof of every sentence's truth. */
 export function validateCommercialCopy(value: unknown, prompt: string, req: Requirements, screens: Screen[]): CommercialCopy | null {
-  try { if ((JSON.stringify(value)?.length ?? 0) > 60_000) return null; } catch { return null; }
+  const r = checkCommercialCopy(value, prompt, req, screens);
+  return typeof r === "string" ? null : r;
+}
+/** Same checks; a rejection returns its fixed category (never the text), so the job can record why the page stayed native. */
+export function checkCommercialCopy(value: unknown, prompt: string, req: Requirements, screens: Screen[]): CommercialCopy | string {
+  try { if ((JSON.stringify(value)?.length ?? 0) > 60_000) return "size"; } catch { return "size"; }
   const parsed = schema.safeParse(value);
-  if (!parsed.success) return null;
+  if (!parsed.success) return "shape";
   const copy = parsed.data, context = commercialContext(prompt, req, screens);
   const ids = new Set(context.modules.slice(0, 6).map((m) => m.id));
-  if (new Set(copy.pillars.map((p) => p.entity)).size !== copy.pillars.length || copy.pillars.some((p) => !ids.has(p.entity))) return null;
+  if (new Set(copy.pillars.map((p) => p.entity)).size !== copy.pillars.length || copy.pillars.some((p) => !ids.has(p.entity))) return "modules";
   const strings = [copy.mark, copy.section.mark, copy.eyebrow, copy.headline, copy.lead, copy.close, copy.closeText, copy.section.title,
     ...copy.pillars.flatMap((p) => [p.tag, p.short, p.title, p.text]), ...copy.steps.flatMap((s) => [s.title, s.text]),
     ...copy.compare.before, ...copy.compare.after, ...copy.seals, ...copy.faq.flatMap((f) => [f.q, f.a])];
-  const content = strings.map((s) => s.replace(/\b(?:em\s+)?3\s+passos\b/gi, "três passos")).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (strings.some((s) => /[<>]|https?:|javascript:|document\.|window\.|\{\s*[\w"']+\s*:/.test(s))) return null;
+  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), asked = plain(prompt);
+  // An acronym the owner wrote (B2B, B2C, P2P) is a name, not a statistic: its digit is not a number claim.
+  const content = plain(strings.map((s) => s.replace(/\b(?:em\s+)?3\s+passos\b/gi, "três passos")).join(" ")).replace(/\b[a-z]{1,4}\d[a-z]{1,4}\b/g, (w) => asked.includes(w) ? w.replace(/\d/g, "") : w);
+  if (strings.some((s) => /[<>]|https?:|javascript:|document\.|window\.|\{\s*[\w"']+\s*:/.test(s))) return "markup";
   // No invented statistics/prices, integrations, automatic execution, testimonials or guaranteed outcomes.
-  if (/\d|%|r\$|\b(gratis|gratuito|garantid[oa]s?|garantimos|elimine|elimina|acabe com|nunca mais|sem faltas|sem erros|automatic\w*|automatiz\w*|whatsapp|pix|stripe|mercado pago|nota fiscal|lgpd|criptograf\w*|depoimento\w*|premiad\w*|inteligencia artificial)\b/.test(content)) return null;
-  if (!context.metrics.length && /\b(faturamento|relatorios?|receita total|comissoes calculadas)\b/.test(content)) return null;
+  if (/\d|%|r\$|\b(gratis|gratuito|garantid[oa]s?|garantimos|elimine|elimina|acabe com|nunca mais|sem faltas|sem erros|automatic\w*|automatiz\w*|whatsapp|pix|stripe|mercado pago|nota fiscal|lgpd|criptograf\w*|depoimento\w*|premiad\w*|inteligencia artificial)\b/.test(content)) return "claims";
+  if (!context.metrics.length && /\b(faturamento|relatorios?|receita total|comissoes calculadas)\b/.test(content)) return "metrics";
   // A field name is never evidence of certification, protection, support or a commercial offer.
-  if (/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|offline|treinamento\w*)\b/.test(content)) return null;
-  if (copy.faq.some((f) => /\b(precos?|custa|custos?|pagar|pagamento|planos?)\b/.test(f.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()))) return null;
-  if (!context.account && /\b(crie|criar|acesse|acessar) (sua |a )?conta\b/.test(content)) return null;
+  if (/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|offline|treinamento\w*)\b/.test(content)) return "trust";
+  if (copy.faq.some((f) => /\b(precos?|custa|custos?|pagar|pagamento|planos?)\b/.test(f.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()))) return "pricing_faq";
+  if (!context.account && /\b(crie|criar|acesse|acessar) (sua |a )?conta\b/.test(content)) return "account";
   const repaired = repairedSchema.parse(copy);
   // A cosmetic mismatch loses only emphasis, never the headline.
   repaired.mark = repaired.headline.includes(repaired.mark) && repaired.mark.length <= 80 ? repaired.mark : "";

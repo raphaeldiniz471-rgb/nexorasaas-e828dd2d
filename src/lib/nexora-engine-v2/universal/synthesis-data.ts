@@ -62,8 +62,10 @@ export function computeSynthesis(binding: FreeBinding, data: SynthesisData, opti
       if (n > 0 && v !== null && Number.isFinite(v)) previous = v;
     }
   }
+  // Mini-trend of an indicator: the same dated sums per day, only when every source has a date; never an invented curve.
+  const spark = binding.kind === "metric" && !binding.denominator && binding.queries.length > 0 && binding.queries.every(q => q.dateField) ? sorted.slice(-30).map(label => binding.queries.reduce((t, q) => t + aggregate(q, rows(q).filter(r => day(r, q.dateField) === label)) * q.weight, 0)) : [];
   const activity = binding.kind === "activity" ? binding.queries.flatMap(q => rows(q).map(r => ({ entity: q.entity, id: r.id, at: q.dateField ? (Date.parse(day(r, q.dateField) + "T00:00:00Z") || 0) : typeof r.up === "number" ? r.up : typeof r.at === "number" ? r.at : 0 }))).sort((a, b) => b.at - a.at).slice(0, 8) : [];
   if (value !== null && (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER)) error = true;
   if (error) value = null;
-  return { value, series, groups, activity, previous: error ? null : previous, empty: size === 0, error };
+  return { value, series, groups, activity, spark: error || spark.length < 2 || spark.some(v => !Number.isFinite(v)) ? [] : spark, previous: error ? null : previous, empty: size === 0, error };
 }

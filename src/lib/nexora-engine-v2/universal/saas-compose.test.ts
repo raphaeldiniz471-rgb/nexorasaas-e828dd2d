@@ -33,6 +33,15 @@ describe("Checkpoint de composição SaaS", () => {
     expect(b.html.match(/id="nx-universal-bridge"/g)).toHaveLength(1);
     expect(auditCompiledApp(b.html, plan, prompt)).toEqual([]);
   });
+  it("entrega a copy validada existente ao compositor, sem nova chamada de redação", async () => {
+    const f = pieces(), copy = { eyebrow: "Vendas", headline: "Texto já aprovado", lead: "Organize suas vendas" };
+    const html = f.html.replace(/(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/, (_, a, json, z) => a + JSON.stringify({ ...JSON.parse(json), commercialCopy: copy }) + z);
+    mock.request.mockResolvedValueOnce({ ok: true, synthesis: f.page });
+    expect((await composeSaasDashboard(html, plan, prompt, "presentation")).applied).toBe(true);
+    expect(mock.request).toHaveBeenCalledTimes(1);
+    expect(mock.request.mock.calls[0]![0].brief).toContain(copy.headline);
+    expect(mock.request.mock.calls[0]![0].brief).toContain(copy.lead);
+  });
   it("falha da apresentação não modifica o painel aceito nem repete inferência", async () => {
     const f = pieces(); mock.request.mockResolvedValueOnce({ ok: true, synthesis: f.dashboard });
     const a = await composeSaasDashboard(f.html, plan, prompt, "dashboard");

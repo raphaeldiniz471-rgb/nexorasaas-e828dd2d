@@ -157,6 +157,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--nx-prima
 .nx-col{display:grid;align-content:start;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-in);background:var(--nx-surface)}.nx-col header{display:flex;justify-content:space-between;font-size:var(--fs-m1);font-weight:600}.nx-col small{color:var(--nx-text-muted)}
 .nx-slot{min-height:96px;border:1px dashed var(--nx-border);border-radius:var(--r-in)}
 .nx-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5);padding:var(--sp-6)}
+.nx-ws .nx-workarea>form.nx-form{max-width:960px;margin-inline:auto;border:1px solid var(--nx-border);border-radius:var(--r);background:var(--nx-surface);box-shadow:var(--sh-1)}.nx-form .nx-f :is(input,select,textarea){min-height:44px}.nx-form .nx-end .nx-btn{min-height:44px}@media(max-width:700px){.nx-ws .nx-workarea>form.nx-form{padding:var(--sp-4)}.nx-form .nx-end .nx-btn{flex:1}}
 .nx-f{display:grid;gap:var(--sp-2);align-content:start}.nx-f label{font-weight:600;font-size:var(--fs-m1)}.nx-f.nx-wide{grid-column:1/-1}.nx-f em{font-style:normal;color:var(--nx-text-muted)}
 .nx-end{grid-column:1/-1;display:flex;justify-content:flex-end;gap:var(--sp-3);padding-top:var(--sp-5);border-top:1px solid var(--nx-border)}
 .nx-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.nx-dl div{display:grid;gap:var(--sp-1);padding:var(--sp-5);border-bottom:1px solid var(--nx-border)}.nx-dl dt{color:var(--nx-text-muted);font-size:var(--fs-m2);text-transform:uppercase;letter-spacing:0}

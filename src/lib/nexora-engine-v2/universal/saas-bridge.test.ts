@@ -37,6 +37,9 @@ describe("Síntese sobre executor SaaS canônico", () => {
   const html = compileSemanticApp({ brand: "Nexus", prompt, plan, synthesis: s })!;
   expect(html).toContain("nx-free-public"); expect(html).toContain("Nexus fecha suas vendas sem planilha"); expect(html).toContain("nx-public-footer"); expect(html).not.toContain(`<main class="nx-hero`);
   expect(html).toMatch(/class="nuf-cta" href="#s-[^"]+"/); expect(auditCompiledApp(html, plan, prompt)).toEqual([]);
+  // Capa gerada nunca entra na página composta; foto anexada pelo dono continua.
+  const made = compileSemanticApp({ brand: "Nexus", prompt, plan, synthesis: s, cover: "/api/public/site-image?path=p%2Fv2-visual-hero.png" })!, own = compileSemanticApp({ brand: "Nexus", prompt, plan, synthesis: s, cover: "/api/public/site-image?path=p%2Ffoto-do-dono.png" })!;
+  expect(made).not.toContain('class="nx-free-cover"'); expect(own).toContain('class="nx-free-cover"'); expect(auditCompiledApp(made, plan, prompt)).toEqual([]);
   expect(auditCompiledApp(html.replace("fecha suas vendas", "dobra suas vendas"), plan, prompt).length).toBeGreaterThan(0);
   const renamed = editCompiledApp(html, 'Mude o nome para "Orbit"', null); expect(renamed.html).toContain("Orbit fecha suas vendas sem planilha"); expect(auditCompiledApp(renamed.html, plan, prompt)).toEqual([]);
   const priv = composition(); priv.screens.push({ ...s.screens[1]!, nodes: s.screens[1]!.nodes.map(n => n.id === "cta" ? { ...n, target: ir.screens.find(x => x.blocks.includes("dashboard"))!.id } : n) });

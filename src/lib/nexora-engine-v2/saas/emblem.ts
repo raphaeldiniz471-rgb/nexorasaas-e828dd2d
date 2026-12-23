@@ -12,7 +12,7 @@ const FRAMES = [
 
 /** Glifos próprios da insígnia, escolhidos por palavras do pedido; sem palavra conhecida vale o ícone do cadastro principal. */
 const GLYPHS: Array<[RegExp, string]> = [
-  [/barbe|cabele|sal[aã]o de beleza|est[eé]tica/i, "M9 6a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM8.1 8.1L20 20M8.1 15.9L20 4"],
+  [/barbe|cabele|sal[aã]o de beleza|(?:de|em)\s+est[eé]tica|esteticista/i, "M9 6a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zM8.1 8.1L20 20M8.1 15.9L20 4"],
   [/m[eé]dic|cl[ií]nic|hospital|consult[oó]rio|enferm|odonto|dentist|fisioter/i, "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"],
   [/academia|treino|fitness|muscula|crossfit|personal/i, "M6.5 6.5v11M3 9v6M17.5 6.5v11M21 9v6M6.5 12h11"],
   [/veterin|pet ?shop|\bpets?\b|canil/i, "M12 20c-3 0-5-1.5-5-3.5S9.5 12 12 12s5 2.5 5 4.5-2 3.5-5 3.5zM7.5 9.5a1.5 2 0 1 1-3 0a1.5 2 0 0 1 3 0zM11.5 5.5a1.5 2 0 1 1-3 0a1.5 2 0 0 1 3 0zM15.5 5.5a1.5 2 0 1 1-3 0a1.5 2 0 0 1 3 0zM19.5 9.5a1.5 2 0 1 1-3 0a1.5 2 0 0 1 3 0z"],

@@ -60,7 +60,9 @@ export function checkCommercialCopy(value: unknown, prompt: string, req: Require
   if (!context.metrics.length && /\b(faturamento|relatorios?|receita total|comissoes calculadas)\b/.test(content)) return "metrics";
   // A field name is never evidence of certification, protection, support or a commercial offer.
   if (/\b(segur\w*|protegid\w*|certificad\w*|sigilo\w*|privacidade|suporte|backup|mensalidade\w*|offline|treinamento\w*)\b/.test(content)) return "trust";
-  if (copy.faq.some((f) => /\b(precos?|custa|custos?|pagar|pagamento|planos?)\b/.test(f.q.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()))) return "pricing_faq";
+  // "Plano"/"pagamento" são assunto de preço só quando não são um cadastro ou campo do próprio produto.
+  const own = plain(context.modules.flatMap((m) => [m.name, ...m.fields.map((f) => f.label)]).join(" "));
+  if (copy.faq.some((f) => { const q = plain(f.q); return /\b(precos?|custa|custos?|pagar)\b/.test(q) || (/\b(pagamentos?|planos?)\b/.test(q) && !/\b(pagamentos?|planos?)\b/.test(own)); })) return "pricing_faq";
   if (!context.account && /\b(crie|criar|acesse|acessar) (sua |a )?conta\b/.test(content)) return "account";
   const repaired = repairedSchema.parse(copy);
   // A cosmetic mismatch loses only emphasis, never the headline.

@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { parseRequirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { contextualCopy } from "./presentation";
-import { commercialContext, validateCommercialCopy } from "./presentation-ai";
+import { checkCommercialCopy, commercialContext, validateCommercialCopy } from "./presentation-ai";
 import { requestCommercialCopy, COPY_MODEL } from "./presentation.server";
 import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { saasStepRunner } from "./jobs.functions";
@@ -68,6 +68,18 @@ describe("Gemini para copy da vitrine", () => {
   it("módulo exclusivo do dono nunca vai para o redator", () => {
     const screens = plan.semantic.screens.map((s) => s.entity === "clientes" ? { ...s, audience: "owner" as const } : s);
     expect(commercialContext(prompt, plan.requirements, screens).modules.map((m) => m.id)).not.toContain("clientes");
+  });
+  it("sigla escrita pelo dono (B2B) não é número inventado; número fora do pedido continua recusado, com motivo fixo", () => {
+    const b2b = prompt + "\nFoco em vendas B2B.";
+    expect(validateCommercialCopy({ ...copy(), headline: "Sua barbearia B2B organizada", mark: "" }, b2b, plan.requirements, plan.semantic.screens)).not.toBeNull();
+    expect(checkCommercialCopy({ ...copy(), headline: "Sua barbearia B2B organizada", mark: "" }, prompt, plan.requirements, plan.semantic.screens)).toBe("claims");
+    expect(checkCommercialCopy({ ...copy(), headline: "Atenda 24h por dia", mark: "" }, b2b, plan.requirements, plan.semantic.screens)).toBe("claims");
+    expect(checkCommercialCopy({ ...copy(), lead: "Seus dados protegidos sempre." }, b2b, plan.requirements, plan.semantic.screens)).toBe("trust");
+  });
+  it("a fila registra por que o texto nativo foi mantido", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ ...copy(), headline: "Aumente sua receita em 30%", mark: "" })));
+    const result = await saasStepRunner("screens", newJob("copy-skip", 0, { prompt, brand: "BarberFlow", req: plan.requirements, semantic: plan.semantic }));
+    expect(result).toMatchObject({ ok: true, data: { copyProvider: "native", copySkipped: "claims" } });
   });
   it("módulo inventado invalida a resposta", () => {
     const c = copy(); c.pillars = c.pillars.map((p, i) => i === 0 ? { ...p, entity: "cobranca" } : p);

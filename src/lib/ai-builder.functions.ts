@@ -1353,9 +1353,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           readP,
         ]);
         const arch = architect as import("./nexora-engine-v2/architect/spec").ArchitectSpec | null;
-        // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
-        if (arch?.appName && arch.appName.trim().length >= 2 && !/^\[.+\]$/.test(arch.appName.trim()) && arch.appName !== project.name) {
-          const nm = arch.appName.trim().slice(0, 60);
+        // Nome que o dono escreveu logo após o verbo ("Crie o ApexRevenue: …") vence; depois o lido pela IA, que vence o leitor por palavras.
+        const givenName = (await import("./nexora-engine-v2")).pickAppBrandV2(data.message)?.[1] ?? arch?.appName;
+        if (givenName && givenName.trim().length >= 2 && !/^\[.+\]$/.test(givenName.trim()) && givenName !== project.name) {
+          const nm = givenName.trim().slice(0, 60);
           (project as { name?: string }).name = nm;
           try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }
         }

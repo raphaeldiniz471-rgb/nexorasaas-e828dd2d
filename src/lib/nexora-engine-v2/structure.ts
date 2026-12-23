@@ -109,7 +109,7 @@ function readFields(source: string): Field[] {
   return parts.flatMap((part, i) => {
     if (part.includes("=")) return [];
     const opt = part.match(/^([^:]{2,40}):\s*(.+)$/);
-    const label = cap((opt?.[1] ?? part).replace(/\s*\(R\$\)\s*/g, "").replace(/\s*\*$/, "").trim());
+    const label = cap((opt?.[1] ?? part).replace(/\s*\(R\$\)\s*/g, "").replace(/\s*\*$/, "").replace(/_+/g, " ").trim());
     if (label.length > 40) return [];
     const options = opt ? statusOptions(opt[2] ?? "") : [];
     const guessed = guessType(label), type: FieldType = options.length >= 2 ? "status" : guessed === "status" ? "text" : guessed;

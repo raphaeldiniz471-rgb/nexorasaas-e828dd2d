@@ -73,6 +73,10 @@ describe("compilador visual nativo (etapa 2)", () => {
     expect(compileVisualCss(t).palette).toContain("--nx-bg:#0B0D11");
     expect(resolveTokens("Fundo escuro #0b0d11, detalhes #2563eb", { mode: "light" }).background).toBeUndefined();
   });
+  it("fundo com a cor entre parênteses e cor de cartão nunca viram a cor dos botões", () => {
+    const t = visualTokens("Estética visual: Dark executivo, fundo grafite profundo (#0a0e17), cartões com bordas sutis e translúcidas (#111827), destaques em azul royal (#2563eb) e verde esmeralda (#10b981).");
+    expect(t).toMatchObject({ mode: "dark", background: "#0a0e17", primary: "#2563eb", accent: "#10b981" });
+  });
   it("fundo branco explícito permanece claro", () => {
     const t = visualTokens("Clínica com fundo branco #ffffff e botões #0f766e.");
     expect(t).toMatchObject({ mode: "light", background: "#ffffff", primary: "#0f766e" });

@@ -3,6 +3,10 @@ import { nativeBookingSpec, renderBookingApp } from "../booking";
 import { extractDeclaredTabs, renderTabbedApp } from "../prompt-tabs";
 import { actionText, applyAppSynthesis, readAppDoc, validateAppSynthesis, type AppDoc } from "./app-bridge";
 import { renderModularApp } from "../app-modular";
+import { renderAppV2 } from "../apps";
+import { fallbackBlueprint, renderBlueprintApp } from "../app-blueprint";
+import { buildChameleonSpec, renderChameleonApp } from "../chameleon";
+import { CARD_HOOK_JS } from "./app-cards";
 import type { UniversalSynthesis } from "./synthesis";
 const mock = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("./synthesis.server", () => ({ requestUniversalSynthesis: mock.request }));
@@ -55,7 +59,7 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
   });
   it("não toma loja, mídia ou SaaS como cartões migrados nem aplica duas vezes", () => {
     expect(readAppDoc('<body data-app="store">')).toBeNull();
-    expect(readAppDoc('<body data-app="media">')).toBeNull();
+    expect(readAppDoc('<body data-app="media">')).toBeNull(); // saved before the card hook
     expect(readAppDoc('<body data-app="saas">')).toBeNull();
     const s = specimen(readAppDoc(booking)!);
     expect(applyAppSynthesis(applyAppSynthesis(booking, s)!, s)).toBeNull();
@@ -89,5 +93,31 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     mock.request.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
     expect(await composeApp(booking, prompt)).toEqual({ applied: false, reason: "unavailable" });
     expect(mock.request).toHaveBeenCalledTimes(2);
+  });
+  const cases: Array<[string, string, string]> = [
+    ["store", renderAppV2({ kind: "store", brand: "Urban", items: [{ name: "Tênis", price: "R$ 200,00", description: null }], wa: "", prompt: "loja de calçados" } as never), "product"],
+    ["delivery", renderBlueprintApp(fallbackBlueprint("Aplicativo de delivery da Burger Top.\n- X-Burger R$ 20\n- X-Salada R$ 22\nTaxa de entrega R$ 5")!, { prompt: "delivery" }), "dish"],
+    ["personal", renderChameleonApp(buildChameleonSpec("app de notas", "Notas")), "record"],
+    ["media", renderAppV2({ kind: "media", brand: "Onda", items: [], wa: "", prompt: "App de streaming de músicas.\nFaixas:\n- Aurora" } as never), "track"],
+  ];
+  it.each(cases)("%s recebe o cartão livre sem trocar o executor", (kind, html, id) => {
+    const doc = readAppDoc(html)!;
+    expect(doc.kind).toBe(kind);
+    expect(doc.templates.map(t => t.id)).toEqual([id]);
+    const out = applyAppSynthesis(html, specimen(doc))!;
+    expect(out).not.toBeNull();
+    expect(scripts(out)).toEqual(scripts(html));
+    expect(out.match(/id="nx-data">([\s\S]*?)<\/script>/)?.[1]).toBe(html.match(/id="nx-data">([\s\S]*?)<\/script>/)?.[1]);
+    const cards = JSON.parse(out.match(/id="nx-cards">([\s\S]*?)<\/script>/)![1]!) as Record<string, string>;
+    expect(cards[id]).toContain(`data-act="${doc.templates[0]!.actions[0]}"`);
+    expect(applyAppSynthesis(out, specimen(doc))).toBeNull();
+    const bad = specimen(doc); bad.screens[0]!.nodes[1]!.text = "R$ 1,00";
+    expect(applyAppSynthesis(html, bad)).toBeNull();
+  });
+  it("o encaixe só coloca valores e ações nativos no desenho", () => {
+    const run = new Function("window", "document", `${CARD_HOOK_JS};return nxCard`) as (w: object, d: object) => (k: string, m: Record<string, string>, a: Record<string, string>) => string;
+    const nx = run({}, { getElementById: () => ({ textContent: JSON.stringify({ product: '<h3>{{name}}</h3><p>{{ghost}}</p><button data-act="buy">{{label}}</button><button data-act="steal">x</button>' }) }) });
+    expect(nx("product", { name: "Tênis", label: "Comprar" }, { buy: 'data-buy="0"' })).toBe('<h3>Tênis</h3><p></p><button data-buy="0">Comprar</button><button >x</button>');
+    expect(nx("missing", {}, {})).toBe("");
   });
 });

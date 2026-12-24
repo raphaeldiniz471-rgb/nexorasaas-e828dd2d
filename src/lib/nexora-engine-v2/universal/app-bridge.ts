@@ -1,11 +1,11 @@
 /** Free card geometry over the existing booking/tab executors; no second action runtime. */
 import { buildUniversalIR } from "../ir/builder";
-import { applyBookingShell, applyTabsShell, CARD_KINDS, CARD_TOKENS, sanitizeCards } from "../shell";
+import { applyBookingShell, applyTabsShell, CARD_KINDS, CARD_TOKENS, sanitizeAppTemplate, sanitizeCards } from "../shell";
 import { renderSynthesis, validateSynthesis, type UniversalSynthesis } from "./synthesis";
 import { safeJSON } from "./content";
 
 export type AppTemplate = { id: string; tokens: readonly string[]; required: readonly string[]; actions: readonly string[]; title: string };
-export type AppDoc = { kind: "booking" | "tabs" | "modular"; templates: AppTemplate[] };
+export type AppDoc = { kind: "booking" | "tabs" | "modular" | "store" | "delivery" | "personal" | "media"; templates: AppTemplate[] };
 const BOOKING: AppTemplate[] = [
   { id: "hero", tokens: ["brand", "tagline", "hours"], required: ["brand"], actions: ["book"], title: "brand" },
   { id: "service", tokens: ["name", "price", "minutes", "category"], required: ["name", "price", "minutes"], actions: ["book", "detail"], title: "name" },
@@ -16,7 +16,12 @@ const TABS: AppTemplate[] = [
   { id: "info", tokens: ["text"], required: ["text"], actions: [], title: "text" },
 ];
 const MODULAR: AppTemplate[] = CARD_KINDS.map(id => ({ id, tokens: CARD_TOKENS, required: id === "scale" ? ["name", "scale"] : ["name"], actions: id === "scale" ? [] : [id === "water" ? "water" : id === "task" || id === "dose" ? "check" : "open"], title: "name" }));
-const ACTION_TEXT: Record<string, string> = { go: "{{label}}", detail: "Ver detalhes", book: "Agendar", water: "Adicionar 250 ml", check: "{{check}}", open: "Abrir" };
+// Cards of these four runtimes are drawn in the browser; photo, favourite, stock, cart, tracking and player stay native around the template.
+const STORE: AppTemplate[] = [{ id: "product", tokens: ["name", "detail", "price", "category", "label"], required: ["name", "price"], actions: ["buy", "add"], title: "name" }];
+const DELIVERY: AppTemplate[] = [{ id: "dish", tokens: ["name", "detail", "price", "category"], required: ["name", "price"], actions: ["pick"], title: "name" }];
+const PERSONAL: AppTemplate[] = [{ id: "record", tokens: ["title", "detail", "category"], required: ["title"], actions: ["view"], title: "title" }];
+const MEDIA: AppTemplate[] = [{ id: "track", tokens: ["name", "by", "duration"], required: ["name"], actions: ["listen"], title: "name" }];
+const ACTION_TEXT: Record<string, string> = { buy: "{{label}}", add: "+ Sacola", pick: "Escolher", view: "Abrir", listen: "Abrir", go: "{{label}}", detail: "Ver detalhes", book: "Agendar", water: "Adicionar 250 ml", check: "{{check}}", open: "Abrir" };
 export const actionText = (action: string) => ACTION_TEXT[action] ?? "";
 export function readAppDoc(html: string): AppDoc | null {
   if (html.includes('data-app="booking"') && html.includes('id="bk-data"')) return { kind: "booking", templates: BOOKING };
@@ -33,6 +38,12 @@ export function readAppDoc(html: string): AppDoc | null {
       return templates.length ? { kind: "modular", templates } : null;
     } catch { return null; }
   }
+  if (!html.includes("function nxCard(")) return null; // documents saved before the card hook keep their own drawing
+  if (html.includes('data-app="delivery"')) return { kind: "delivery", templates: DELIVERY };
+  if (html.includes('data-app="media"')) return { kind: "media", templates: MEDIA };
+  // Workout layouts draw their own exercise cards.
+  if (html.includes('data-app="chameleon"')) return /<body[^>]*\bl-gym\b/.test(html) ? null : { kind: "personal", templates: PERSONAL };
+  if (/id="nx-data">[^<]*"kind":"store"/.test(html)) return { kind: "store", templates: STORE };
   return null;
 }
 export function appSynthesisIR(doc: AppDoc) {
@@ -68,7 +79,7 @@ export function validateAppSynthesis(raw: unknown, doc: AppDoc) {
   }
   return issues.length ? { ok: false as const, issues } : checked;
 }
-const BASE_CSS = `.nx-app-free{--nu-bg:var(--bg);--nu-fg:var(--fg,var(--tx));--nu-muted:var(--mu);--nu-surface:var(--card,var(--sf));--nu-primary:var(--ac,var(--p));--nu-line:var(--bd);--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}.s .g .c.x-card{display:block}.c.x-card>img{max-width:100%}`;
+const BASE_CSS = `.nx-app-free{--nu-bg:var(--bg,transparent);--nu-fg:var(--fg,var(--tx,currentColor));--nu-muted:var(--mu,var(--mut,color-mix(in srgb,currentColor 62%,transparent)));--nu-surface:var(--card,var(--sf,transparent));--nu-primary:var(--ac,var(--p,var(--a,var(--nx-accent))));--nu-line:var(--bd,var(--ln,color-mix(in srgb,currentColor 16%,transparent)));--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}.s .g .c.x-card{display:block}.c.x-card>img{max-width:100%}.it>.nx-app-free,.b.x-card>.nx-app-free,.nx-pc.x-card>.nx-app-free{flex:1 1 auto}.b.x-card{flex:1;min-width:0}div.it.x-card{text-align:left}`;
 
 /** Atomic application. Scripts, native data, media and navigation remain authoritative. */
 export function applyAppSynthesis(html: string, raw: unknown): string | null {
@@ -81,7 +92,7 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
     // The existing template sanitizer retains classes, not arbitrary data attributes.
     css.push(draw.css.split(`.nu-free[data-nu-screen="${sc.id}"] .nuf-`).join(`.${prefix}`));
     let body = draw.html.replace(/class="nuf-/g, `class="${prefix}`).replace(/<div class="nu-free"[^>]*>/, '<div class="nx-app-free">');
-    body = body.replace(/<a class="([^"]+)" href="#action_(book|detail|go|water|check|open)">([\s\S]*?)<\/a>/g, (_m, cl: string, action: string, text: string) => `<button class="${cl}" data-act="${action}">${text}</button>`);
+    body = body.replace(/<a class="([^"]+)" href="#action_(book|detail|go|water|check|open|buy|add|pick|view|listen)">([\s\S]*?)<\/a>/g, (_m, cl: string, action: string, text: string) => `<button class="${cl}" data-act="${action}">${text}</button>`);
     if (sc.id !== "hero") body = body.replace(/<(\/?)(h1)\b/g, "<$1h3");
     templates[sc.id] = body;
   }
@@ -95,6 +106,14 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
     const r = applyTabsShell(html, templates, []);
     if (r.tpl !== doc.templates.length) return null;
     out = r.html;
+  } else if (doc.kind !== "modular") {
+    const cards: Record<string, string> = {};
+    for (const t of doc.templates) {
+      const h = sanitizeAppTemplate(templates[t.id] ?? "", t.tokens, t.actions);
+      if (!h || t.required.some(k => !h.includes(`{{${k}}}`)) || t.actions.some(a => !h.includes(`data-act="${a}"`) && a === t.actions[0])) return null;
+      cards[t.id] = h;
+    }
+    out = html.replace("</head>", `<script type="application/json" id="nx-cards">${safeJSON(cards)}</script></head>`);
   } else {
     const cards = sanitizeCards(templates);
     if (Object.keys(cards).length !== doc.templates.length) return null;

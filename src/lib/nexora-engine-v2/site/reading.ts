@@ -11,7 +11,7 @@ export const siteReadingSchema = z.object({
   sections: z.array(z.object({ source: z.string().nullable(), evidence: text, title: z.string().min(2).max(70), paras: z.array(text).max(4) }).strict()).min(1).max(14),
 }).strict();
 export type SiteReading = z.infer<typeof siteReadingSchema>;
-export const isBriefingText = (s: string) => /^(?:crie|criar|quero|preciso|use|usar|inclua|incluir|adicione|gere|gerar|faça|aplique|mostre|exiba|evite|não invente|layout|tipografia|botão|hero\s*[:(])\b/i.test(s.trim()) || /\b(?:bento grid|glassmorphism|mobile.first|hover|parallax)\b/i.test(s);
+export const isBriefingText = (s: string) => /^(?:crie|criar|quero|preciso|use|usar|inclua|incluir|adicione|gere|gerar|faça|aplique|mostre|exiba|escreva|redija|evite|não invente|layout|tipografia|botão|hero\s*[:(])\b/i.test(s.trim()) || /\b(?:bento grid|glassmorphism|mobile.first|hover|parallax)\b|\([^)]*\b(?:texto|título|subtítulo|cartões|cards|grid|layout|tipografia|botão)[^)]*\)/i.test(s);
 const norm = (s: string) => s.replace(/\*\*/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const locked = (s: FreeSpec["sections"][number]) => ["rich", "items", "stats", "quotes", "gallery", "contact"].includes(s.kind) || s.photo !== null || s.cards.some(c => c.price !== null || c.photo !== null);
 const safe = (s: FreeSpec["sections"][number]) => !isBriefingText(s.title) && [...s.paras, ...s.cards.flatMap(c => [c.title, c.text ?? ""])].every(t => !isBriefingText(t));
@@ -24,8 +24,9 @@ export function acceptSiteReading(raw: unknown, prompt: string): { ok: true; spe
   if (!said.includes(norm(r.brandEvidence)) || !norm(r.brandEvidence).includes(norm(r.brand)) || (native.brand && norm(native.brand) !== norm(r.brand))) return { ok: false, reason: "brand" };
   const copies = [r.title, r.lead, ...r.sections.flatMap(s => [s.title, ...s.paras])];
   if (copies.some(isBriefingText) || copies.some(t => /[<>]|https?:\/\/|\b(?:javascript|onerror)\s*:/i.test(t))) return { ok: false, reason: "request_copy" };
-  // All numeric assertions must occur literally in evidence, not merely somewhere in the briefing.
-  if (publicClaimIssues(copies, original).length || copies.some(t => (t.match(/\d[\d.,]*(?:\s*%|\s*anos?)?/g) ?? []).some(n => !said.includes(norm(n))))) return { ok: false, reason: "claims" };
+  // Numeric assertions must be literal tokens from the original request, not substrings of a phone number.
+  const numbers = new Set((original.match(/\d[\d.,]*(?:\s*%|\s*anos?)?/g) ?? []).map(norm));
+  if (publicClaimIssues(copies, original).length || copies.some(t => (t.match(/\d[\d.,]*(?:\s*%|\s*anos?)?/g) ?? []).some(n => !numbers.has(norm(n))))) return { ok: false, reason: "claims" };
   if (copies.some(t => /\b(?:garantid[oa]|garantia|certificad[oa]|premiad[oa]|melhor do|líder do)\b/i.test(t) && !said.includes(norm(t)))) return { ok: false, reason: "claims" };
   // Explicit visitor copy remains literal; a design instruction misread as a title does not.
   for (const [key, value] of [["title", native.title], ["lead", native.lead]] as const) {
@@ -41,7 +42,10 @@ export function acceptSiteReading(raw: unknown, prompt: string): { ok: true; spe
     if (s.source && (!src || used.has(s.source))) return { ok: false, reason: "source" };
     if (src) {
       used.add(src.id);
-      if (locked(src)) { spec.sections.push(structuredClone(src)); continue; }
+      if (locked(src)) {
+        if (src.cards.some(c => isBriefingText(c.title) || isBriefingText(c.text ?? ""))) return { ok: false, reason: "native_copy" };
+        spec.sections.push({ ...structuredClone(src), title: isBriefingText(src.title) ? s.title : src.title, paras: src.paras.filter(t => !isBriefingText(t)) }); continue;
+      }
       // Existing services/items keep their exact names and any literal descriptions.
       spec.sections.push({ ...structuredClone(src), title: safe(src) ? src.title : s.title, paras: s.paras, cards: src.cards.filter(c => !isBriefingText(c.title) && !isBriefingText(c.text ?? "")) });
     } else {

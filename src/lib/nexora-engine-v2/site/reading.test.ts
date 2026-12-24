@@ -45,6 +45,15 @@ describe("Leitura editorial de sites", () => {
     const dupe = draft(); dupe.sections.push(dupe.sections[0]!);
     expect(acceptSiteReading(dupe, prompt)).toEqual({ ok: false, reason: "source" });
   });
+  it("limpa observações de layout sem trocar serviços nem aceitar dígitos do telefone como métricas", () => {
+    const p = prompt.replace("Serviços:", "Serviços (cartões):");
+    const d = draft();
+    const src = readFreeSite(p, true)!.sections.find(s => s.title.includes("Serviços"))!;
+    d.sections[0] = { source: src.id, evidence: "Serviços (cartões):", title: "Serviços", paras: ["Arquitetura, interiores e reformas."] };
+    const r = acceptSiteReading(d, p); expect(r.ok).toBe(true);
+    if (r.ok) expect(r.spec.sections[0]?.title).toBe("Serviços");
+    expect(acceptSiteReading({ ...draft(), lead: "Já atendemos 9999 projetos." }, prompt)).toEqual({ ok: false, reason: "claims" });
+  });
   it("mantém título literal do dono", () => {
     const p = prompt.replace("Use uma frase de impacto", "Espaços para viver bem");
     expect(acceptSiteReading(draft(p), p)).toEqual({ ok: false, reason: "literal_copy" });

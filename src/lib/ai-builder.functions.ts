@@ -1429,8 +1429,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
+        // Booking and declared tabs now use the same validated tree compositor as websites/SaaS.
+        let appComposed = false;
+        if (v2.ok && (await import("./nexora-engine-v2/universal/app-bridge")).readAppDoc(v2.html)) {
+          const composed = await (await import("./nexora-engine-v2/universal/app-compose.server")).composeApp(v2.html, v2Prompt);
+          if (composed.applied) { v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:app-cards"] }; appComposed = true; }
+          else v2 = { ok: false, reason: "APP_COMPOSITION_" + composed.reason, stages: ["app:composition_failed"], contract: null };
+        }
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
-        if (v2.ok && modularV2 && kindV2 !== "saas") {
+        if (v2.ok && !appComposed && modularV2 && kindV2 !== "saas") {
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
             if (sh.isShellActive()) {
@@ -1439,7 +1446,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
-        } else if (v2.ok && kindV2 !== "saas" && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // todo app passa pela IA de design
+        } else if (v2.ok && !appComposed && kindV2 !== "saas" && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // unmigrated types keep their existing visual path
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
@@ -1448,19 +1455,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (sh.isShellActive() && left >= 6_000) {
               const s = await import("./nexora-engine-v2/shell");
               const sel = s.collectSelectors(v2.html);
-              if (bookingV2) {
-                const r = s.applyBookingShell(v2.html, await cap(sh.requestBookingShell(v2Prompt, project.name ?? "", sel)), sel);
-                console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
-                if (r.applied) v2 = { ...v2, html: r.html };
-              } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
-                const r = s.applyTabsShell(v2.html, await cap(sh.requestTabsShell(v2Prompt, project.name ?? "", sel)), sel);
-                console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
-                if (r.applied) v2 = { ...v2, html: r.html };
-              } else {
-                const r = s.applyThemeCss(v2.html, await cap(sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel)), sel);
-                console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
-                if (r.applied) v2 = { ...v2, html: r.html };
-              }
+              const r = s.applyThemeCss(v2.html, await cap(sh.requestThemeCss(v2Prompt, project.name ?? "", String(kindV2 ?? "app"), sel)), sel);
+              console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
+              if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell-universal] ignorada", (e as Error).message); }
         }

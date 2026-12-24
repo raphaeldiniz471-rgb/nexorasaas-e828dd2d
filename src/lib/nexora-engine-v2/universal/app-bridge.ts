@@ -23,7 +23,37 @@ const PERSONAL: AppTemplate[] = [{ id: "record", tokens: ["title", "detail", "ca
 const MEDIA: AppTemplate[] = [{ id: "track", tokens: ["name", "by", "duration"], required: ["name"], actions: ["listen"], title: "name" }];
 const ACTION_TEXT: Record<string, string> = { buy: "{{label}}", add: "+ Sacola", pick: "Escolher", view: "Abrir", listen: "Abrir", go: "{{label}}", detail: "Ver detalhes", book: "Agendar", water: "Adicionar 250 ml", check: "{{check}}", open: "Abrir" };
 export const actionText = (action: string) => ACTION_TEXT[action] ?? "";
-export function readAppDoc(html: string): AppDoc | null {
+/** Native frame pieces whose look the composition may set; element, position and behaviour stay with each executor. `on` is its selected state. */
+type Part = { sel: string; on?: string; onCss?: string };
+const PICK = "background:var(--nu-primary);color:var(--nu-on-primary);border-color:var(--nu-primary)", CUR = "color:var(--nu-primary)";
+const CHROME: Record<AppDoc["kind"], Record<string, Part>> = {
+  booking: { nav: { sel: ".nav" }, navitem: { sel: ".nav button", on: ".nav button[aria-current=true]", onCss: CUR }, sheet: { sel: ".sh" }, chip: { sel: ".days button,.chips button", on: ".days button.on,.chips button.on", onCss: PICK }, slot: { sel: ".slots button", on: ".slots button.on", onCss: PICK }, field: { sel: "input" } },
+  tabs: { nav: { sel: ".m-nav" }, navitem: { sel: ".m-nav button", on: ".m-nav button.nx-cur", onCss: CUR }, primary: { sel: ".go" }, field: { sel: "input" } },
+  modular: { top: { sel: ".m-top" }, nav: { sel: ".m-nav" }, navitem: { sel: ".m-nav button", on: ".m-nav button[aria-current=page]", onCss: CUR }, sheet: { sel: ".m-sheet" }, primary: { sel: ".m-btn" }, chip: { sel: ".m-days button", on: ".m-days button[aria-pressed=true]", onCss: PICK }, field: { sel: ".m-in" } },
+  store: { top: { sel: ".side" }, nav: { sel: ".nx-bnav" }, chip: { sel: ".nx-chips button.ghost" }, field: { sel: ".nx-hsrch input" } },
+  delivery: { top: { sel: ".app>header" }, nav: { sel: ".app>nav" }, navitem: { sel: ".app>nav button", on: ".app>nav button.on", onCss: CUR }, sheet: { sel: ".sh" }, primary: { sel: ".btn:not(.ghost)" }, chip: { sel: ".chips button", on: ".chips button.on", onCss: PICK } },
+  personal: { top: { sel: "header" }, nav: { sel: ".m-nav" }, navitem: { sel: ".m-nav button", on: ".m-nav button.on", onCss: CUR }, sheet: { sel: ".sh form" }, primary: { sel: ".hact" }, chip: { sel: ".chips button", on: ".chips button.on", onCss: PICK } },
+  media: { top: { sel: ".top" }, nav: { sel: ".tabs" }, navitem: { sel: ".tabs button", on: ".tabs button[aria-current=true]", onCss: CUR }, player: { sel: ".bar" } },
+};
+export const CHROME_ID = "chrome";
+const CHROME_PROPS = new Set(["padding", "gap", "row-gap", "column-gap", "align-items", "justify-content", "font-size", "font-weight", "letter-spacing", "line-height", "text-align", "text-transform", "border", "border-top", "border-bottom", "border-left", "border-right", "border-radius", "background", "color", "box-shadow", "backdrop-filter"]);
+/** Sizes that could push a fixed bar or a touch target off a 351px phone are not carried over. */
+const fits = (p: string, v: string) => !["padding", "gap", "row-gap", "column-gap", "font-size"].includes(p) || (/^[\d.\spxrem]+$/.test(v) && [...v.matchAll(/([\d.]+)(px|rem)?/g)].every(m => Number(m[1]) * (m[2] === "rem" ? 16 : 1) <= (p === "font-size" ? 20 : 28) && (m[2] || Number(m[1]) === 0)) && (p !== "font-size" || parseFloat(v) * (v.endsWith("rem") ? 16 : 1) >= 11));
+export const chromeParts = (kind: AppDoc["kind"]) => Object.keys(CHROME[kind]);
+function chromeCss(kind: AppDoc["kind"], sc: UniversalSynthesis["screens"][number]): string {
+  const scope = (list: string) => list.split(",").map(x => `body ${x}`).join(",");
+  const rules = (mobile: boolean) => sc.nodes.map(n => {
+    const part = CHROME[kind][/^\{\{(\w+)\}\}$/.exec(n.text ?? "")?.[1] ?? ""]; if (!part) return "";
+    const st = (mobile ? n.mobile : n.styles).filter(x => CHROME_PROPS.has(x.property) && fits(x.property, x.value)); if (!st.length) return "";
+    // A restyled piece keeps a visible selected state, drawn with the project's own accent.
+    return `${scope(part.sel)}{${st.map(x => `${x.property}:${x.value}`).join(";")}}${part.on && st.some(x => x.property === "background" || x.property === "color") ? `${scope(part.on)}{${part.onCss}}` : ""}`;
+  }).join("");
+  const mobile = rules(true);
+  return rules(false) + (mobile ? `@media(max-width:700px){${mobile}}` : "");
+}
+const withChrome = (doc: AppDoc | null): AppDoc | null => doc && { ...doc, templates: [...doc.templates, { id: CHROME_ID, tokens: ["brand", ...chromeParts(doc.kind)], required: ["brand"], actions: [], title: "brand" }] };
+export const readAppDoc = (html: string): AppDoc | null => withChrome(readCards(html));
+function readCards(html: string): AppDoc | null {
   if (html.includes('data-app="booking"') && html.includes('id="bk-data"')) return { kind: "booking", templates: BOOKING };
   if (html.includes('data-app="tabbed"')) {
     const templates = TABS.filter(t => html.includes(`data-k="${t.id}"`));
@@ -79,14 +109,15 @@ export function validateAppSynthesis(raw: unknown, doc: AppDoc) {
   }
   return issues.length ? { ok: false as const, issues } : checked;
 }
-const BASE_CSS = `.nx-app-free{--nu-bg:var(--bg,transparent);--nu-fg:var(--fg,var(--tx,currentColor));--nu-muted:var(--mu,var(--mut,color-mix(in srgb,currentColor 62%,transparent)));--nu-surface:var(--card,var(--sf,transparent));--nu-primary:var(--ac,var(--p,var(--a,var(--nx-accent))));--nu-line:var(--bd,var(--ln,color-mix(in srgb,currentColor 16%,transparent)));--nu-on-primary:var(--nx-on-accent,var(--i,#fff));--nu-radius:14px;--nu-gap:12px;--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}.s .g .c.x-card{display:block}.c.x-card>img{max-width:100%}.it>.nx-app-free,.b.x-card>.nx-app-free,.nx-pc.x-card>.nx-app-free{flex:1 1 auto}.b.x-card{flex:1;min-width:0}div.it.x-card{text-align:left}`;
+const BASE_CSS = `.nx-app-free,body{--nu-bg:var(--bg,transparent);--nu-fg:var(--fg,var(--tx,currentColor));--nu-muted:var(--mu,var(--mut,color-mix(in srgb,currentColor 62%,transparent)));--nu-surface:var(--card,var(--sf,transparent));--nu-primary:var(--ac,var(--p,var(--a,var(--nx-accent,currentColor))));--nu-line:var(--bd,var(--ln,color-mix(in srgb,currentColor 16%,transparent)));--nu-on-primary:var(--nx-on-accent,var(--i,#fff));--nu-radius:14px;--nu-gap:12px;--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);}.nx-app-free{color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}.s .g .c.x-card{display:block}.c.x-card>img{max-width:100%}.it>.nx-app-free,.b.x-card>.nx-app-free,.nx-pc.x-card>.nx-app-free{flex:1 1 auto}.b.x-card{flex:1;min-width:0}div.it.x-card{text-align:left}`;
 
 /** Atomic application. Scripts, native data, media and navigation remain authoritative. */
 export function applyAppSynthesis(html: string, raw: unknown): string | null {
   const doc = readAppDoc(html); if (!doc || html.includes('id="nx-app-composition"')) return null;
   const checked = validateAppSynthesis(raw, doc); if (!checked.ok) return null;
-  const templates: Record<string, string> = {}, css: string[] = [];
+  const templates: Record<string, string> = {}, css: string[] = [], cardTemplates = doc.templates.filter(t => t.id !== CHROME_ID);
   for (const sc of checked.synthesis.screens) {
+    if (sc.id === CHROME_ID) { css.push(chromeCss(doc.kind, sc)); continue; }
     const draw = renderSynthesis(sc, () => "", id => `#${id}`);
     const prefix = `nxa_${sc.id}_`;
     // The existing template sanitizer retains classes, not arbitrary data attributes.
@@ -99,16 +130,16 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
   let out: string;
   if (doc.kind === "booking") {
     const r = applyBookingShell(html, templates, []);
-    if (r.tpl !== doc.templates.length) return null;
+    if (r.tpl !== cardTemplates.length) return null;
     out = r.html;
   } else if (doc.kind === "tabs") {
     // The shared native adapter retains pictures, highlighted classes and interactive cards.
     const r = applyTabsShell(html, templates, []);
-    if (r.tpl !== doc.templates.length) return null;
+    if (r.tpl !== cardTemplates.length) return null;
     out = r.html;
   } else if (doc.kind !== "modular") {
     const cards: Record<string, string> = {};
-    for (const t of doc.templates) {
+    for (const t of cardTemplates) {
       const h = sanitizeAppTemplate(templates[t.id] ?? "", t.tokens, t.actions);
       if (!h || t.required.some(k => !h.includes(`{{${k}}}`)) || t.actions.some(a => !h.includes(`data-act="${a}"`) && a === t.actions[0])) return null;
       cards[t.id] = h;
@@ -116,12 +147,27 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
     out = html.replace("</head>", `<script type="application/json" id="nx-cards">${safeJSON(cards)}</script></head>`);
   } else {
     const cards = sanitizeCards(templates);
-    if (Object.keys(cards).length !== doc.templates.length) return null;
+    if (Object.keys(cards).length !== cardTemplates.length) return null;
     out = html.replace('<script type="application/json" id="m-data">', `<script type="application/json" id="nx-cards">${safeJSON(cards)}</script><script type="application/json" id="m-data">`);
   }
   const scripts = (h: string) => h.match(/<script(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/g) ?? [];
   if (JSON.stringify(scripts(out)) !== JSON.stringify(scripts(html))) return null;
   // Runtimes with literal page colours expose no background token; the card receives the page's own colour.
-  const bg = doc.kind === "media" ? "#0b0c10" : doc.kind === "store" ? (html.includes("nx-dk") ? "#0d0f14" : "#ffffff") : "";
-  return out.replace("</head>", `<style id="nx-app-free-style">${BASE_CSS}${bg ? `.nx-app-free{--nu-bg:${bg}}` : ""}${css.join("")}</style><script type="application/json" id="nx-app-composition">${safeJSON(checked.synthesis)}</script></head>`);
+  const dark = doc.kind === "media" || html.includes("nx-dk");
+  const bg = doc.kind === "media" ? "#0b0c10" : doc.kind === "store" ? (dark ? "#0d0f14" : "#ffffff") : "";
+  const surface = bg ? (dark ? "#14161b" : "#f6f7f9") : "";
+  return out.replace("</head>", `<style id="nx-app-free-style">${BASE_CSS}${bg ? `.nx-app-free,body{--nu-bg:${bg}}body{--nu-surface:${surface}}` : ""}${css.join("")}</style><script type="application/json" id="nx-app-composition">${safeJSON(checked.synthesis)}</script></head>`);
+}
+const COMPOSITION_RE = /<script type="application\/json" id="nx-app-composition">([\s\S]*?)<\/script>/;
+/** The validated composition saved with the document, or null when the app was not composed. */
+export function readAppSynthesis(html: string): UniversalSynthesis | null {
+  try { return JSON.parse(COMPOSITION_RE.exec(html)?.[1] ?? "null") as UniversalSynthesis | null; } catch { return null; }
+}
+/** Removes only what the composition added; inline tabbed cards are redrawn from their native markers on the next application. */
+export function stripAppSynthesis(html: string): string {
+  return html.replace(/<style id="nx-app-free-style">[\s\S]*?<\/style>/, "").replace(COMPOSITION_RE, "").replace(/<script type="application\/json" id="(?:nx-cards|bk-tpl)">[\s\S]*?<\/script>/, "");
+}
+/** A changed composition passes the same contract as a new one, or the saved document stays as it is. */
+export function reapplyAppSynthesis(html: string, raw: unknown): string | null {
+  return html.includes('id="nx-app-composition"') ? applyAppSynthesis(stripAppSynthesis(html), raw) : null;
 }

@@ -1463,7 +1463,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         }
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
-        if (kindV2 === "store" && !appHtml) {
+        if (kindV2 === "store" && !appHtml && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {
           const { pickListItems } = await import("./nexora-engine-v2/apps");
           const want = pickListItems(v2Prompt);
           const okCat = (h: string) => want.every((it) => h.includes(JSON.stringify(it.name).slice(1, -1)) && (!it.price || h.includes(it.price)));

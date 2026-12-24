@@ -68,7 +68,7 @@ export function validateAppSynthesis(raw: unknown, doc: AppDoc) {
   }
   return issues.length ? { ok: false as const, issues } : checked;
 }
-const BASE_CSS = `.nx-app-free{--nu-bg:var(--bg);--nu-fg:var(--fg,var(--tx));--nu-muted:var(--mu);--nu-surface:var(--card,var(--sf));--nu-primary:var(--ac,var(--p));--nu-line:var(--bd);--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}`;
+const BASE_CSS = `.nx-app-free{--nu-bg:var(--bg);--nu-fg:var(--fg,var(--tx));--nu-muted:var(--mu);--nu-surface:var(--card,var(--sf));--nu-primary:var(--ac,var(--p));--nu-line:var(--bd);--nu-soft:color-mix(in srgb,var(--nu-primary) 12%,var(--nu-surface));--nu-shadow:0 16px 40px -24px var(--nu-fg);color:var(--nu-fg);min-width:0;max-width:100%}.nx-app-free [class^="nxa_"]{min-width:0;overflow-wrap:anywhere}.nx-app-free :is(h1,h2,h3,p){margin:0}.nx-app-free button{min-height:44px;max-width:100%;white-space:normal}.nx-app-free button:focus-visible{outline:2px solid var(--nu-primary);outline-offset:3px}.s .g .c.x-card{display:block}.c.x-card>img{max-width:100%}`;
 
 /** Atomic application. Scripts, native data, media and navigation remain authoritative. */
 export function applyAppSynthesis(html: string, raw: unknown): string | null {

@@ -60,6 +60,14 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     const s = specimen(readAppDoc(booking)!);
     expect(applyAppSynthesis(applyAppSynthesis(booking, s)!, s)).toBeNull();
   });
+  it("cartão informativo com formulário de cargas permanece inteiro", () => {
+    const form = '<article class="c ex w" data-k="info" data-d="Treino"><img src="https://example.org/treino.gif" alt="Treino"><form class="lg"><input name="c"><button>Salvar carga</button></form></article>';
+    const html = tabs.replace('</body>', form + '</body>');
+    const doc = readAppDoc(html)!;
+    const out = applyAppSynthesis(html, specimen(doc))!;
+    expect(out).not.toBeNull();
+    expect(out).toContain(form);
+  });
   it("rotina só pede os tipos existentes e preserva controles, estado e o executor", () => {
     const html = renderModularApp({ brand: "Minha Rotina", lead: "Organize o dia", theme: "dark", color: "#2563eb", timer: 60, flow: null, features: [{ name: "Tarefa", detail: "", k: "task" }, { name: "Água", detail: "", k: "water" }] });
     const doc = readAppDoc(html)!;

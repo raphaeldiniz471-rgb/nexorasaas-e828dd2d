@@ -68,63 +68,6 @@ export async function requestThemeCss(prompt: string, brand: string, kind: strin
   }
 }
 
-/** Agendamento: IA escreve CSS + HTML livre do topo e dos cartões (serviço/profissional) com marcadores; núcleo faz os cliques. */
-export async function requestBookingShell(prompt: string, brand: string, selectors: string[]): Promise<{ css: string; hero: string; service: string; staff: string } | null> {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) return null;
-  try {
-    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
-    const result = streamText({
-      model: openai.responses("openai/gpt-6-astra"),
-      maxRetries: 0,
-      system: `Você é diretor de arte de apps mobile premium de agendamento. Crie identidade visual E estrutura HTML únicas para o negócio descrito. Campos:
-1) "hero": HTML do topo da tela inicial (fica dentro de <section class="hero">). Marcadores: {{brand}} (obrigatório), {{tagline}}, {{hours}}. Obrigatório um <button data-act="book">texto</button> para agendar.
-2) "service": HTML de UM cartão de serviço (repetido pelo núcleo). Marcadores: {{name}} e {{price}} obrigatórios, {{minutes}}, {{category}}. Botões só com data-act="book" (agendar) ou data-act="detail" (ver detalhes); pelo menos um.
-3) "staff": HTML de UM cartão de profissional, sem botões. Marcadores: {{name}} obrigatório, {{role}}, {{initials}} (iniciais para avatar).
-0) "frame": MOLDURA da página inteira — você decide o layout (menu lateral, barra no topo, abas embaixo, painel dividido, faixa de marca, rodapé…) do jeito que combinar com o nicho. Marcadores obrigatórios {{nav}} (o núcleo coloca o menu) e {{main}} (o núcleo coloca o conteúdo de cada tela), cada um UMA vez; {{brand}} opcional. Sem botões.
-8b) "auth": tela de ENTRAR/CRIAR CONTA do SaaS (card central premium do nicho: marca forte, frase curta de valor, selo de segurança). Marcadores {{logo}} (imagem da marca, pode vir vazio), {{brand}}, {{title}} obrigatório, {{sub}}, {{form}} obrigatório (o núcleo insere o formulário funcional pronto), {{demo}} (botão de demonstração pronto). Sem botões próprios, sem formulário, sem inputs. Proibido inventar selos, certificações, criptografia, números ou promessas (ex.: "AES-256", "LGPD", "99,9%"): só os marcadores e no máximo rótulos curtos neutros.
-Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva textos com números, preços, depoimentos ou dados que não sejam marcadores. Proibido script, eventos, links, imagens.
-4) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estas do núcleo: ${selectors.join(", ")}. Variáveis :root --bg --fg --card --card2 --bd --mu --ac. Cor citada no pedido prevalece. Nunca esconda/mova seletores com "nav"; toque ≥44px; contraste legível; mobile até 520px. Máx. 10000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas, tipografia forte, espaçamento múltiplo de 8px, :active scale(.98).`,
-      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
-      output: Output.object({ schema: z.object({ css: z.string(), hero: z.string(), service: z.string(), staff: z.string() }) }),
-      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
-    });
-    return await result.output;
-  } catch (e) {
-    console.warn("[shell] agenda IA indisponível, visual nativo", (e as Error).message);
-    return null;
-  }
-}
-
-/** Abas declaradas: IA escreve CSS + HTML do topo e dos cartões (item/informação) com marcadores; núcleo faz troca de aba e ações. */
-export async function requestTabsShell(prompt: string, brand: string, selectors: string[]): Promise<{ css: string; head: string; item: string; info: string } | null> {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) return null;
-  try {
-    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
-    const result = streamText({
-      model: openai.responses("openai/gpt-6-astra"),
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(12_000), // atrasou → acabamento nativo; nunca estoura os 30s da borda
-      system: `Você é diretor de arte de apps mobile premium. O app tem as abas que o dono declarou (o núcleo já monta abas e barra inferior). Crie identidade visual E estrutura HTML únicas. Campos:
-1) "head": HTML do topo (dentro de <header>). Marcador {{brand}} obrigatório. Sem botões. Proibido inventar slogans, frases de efeito ou textos que não estejam no pedido; só nome e rótulos curtos.
-2) "item": HTML de UM cartão de item com preço (repetido pelo núcleo em todas as abas). Marcadores {{name}} e {{price}} obrigatórios, {{detail}}, {{label}} (texto da ação: Reservar/Adicionar/Assinar). Obrigatório exatamente um <button data-act="go">{{label}}</button>.
-3) "info": HTML de UM cartão informativo (texto sem preço). Marcador {{text}} obrigatório. Sem botões.
-0) "frame": MOLDURA da página inteira — você decide o layout (menu lateral, barra no topo, abas embaixo, painel dividido, faixa de marca, rodapé…) do jeito que combinar com o nicho. Marcadores obrigatórios {{nav}} (o núcleo coloca o menu) e {{main}} (o núcleo coloca o conteúdo de cada tela), cada um UMA vez; {{brand}} opcional. Sem botões.
-8b) "auth": tela de ENTRAR/CRIAR CONTA do SaaS (card central premium do nicho: marca forte, frase curta de valor, selo de segurança). Marcadores {{logo}} (imagem da marca, pode vir vazio), {{brand}}, {{title}} obrigatório, {{sub}}, {{form}} obrigatório (o núcleo insere o formulário funcional pronto), {{demo}} (botão de demonstração pronto). Sem botões próprios, sem formulário, sem inputs.
-Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva números, preços ou dados fora dos marcadores. Proibido script, eventos, links, imagens.
-4) "css": CSS puro (sem comentários, @import, url externa) para .x-* e estes do núcleo: ${selectors.join(", ")}. Cor citada no pedido prevalece. Nunca esconda/mova .m-nav; toque ≥44px; contraste legível; mobile até 520px. Máx. 10000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas, tipografia forte, espaçamento múltiplo de 8px, :active scale(.98).`,
-      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
-      output: Output.object({ schema: z.object({ css: z.string(), head: z.string(), item: z.string(), info: z.string() }) }),
-      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
-    });
-    return await result.output;
-  } catch (e) {
-    console.warn("[shell] abas IA indisponível, visual nativo", (e as Error).message);
-    return null;
-  }
-}
-
 /** SaaS: IA desenha topo, cartões (indicador, Kanban, plano) e CSS de painel premium; núcleo injeta dados e ações. */
 export async function requestSaasShell(prompt: string, brand: string, selectors: string[], views: string[] = [], viewIds: string[] = []): Promise<{ css: string; head: string; kpi: string; kcard: string; plan: string; nav: string; rec: string; auth: string; ehead: string; eform: string; empty: string; dash: string; frame: string; icons: Record<string, string> } | null> {
   const ad = await import("./saas/art-direction");

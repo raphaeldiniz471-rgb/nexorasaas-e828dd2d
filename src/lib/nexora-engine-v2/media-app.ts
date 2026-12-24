@@ -4,6 +4,7 @@
  * como "em breve" e não toca nada falso. Estado (fila, favoritos, playlists,
  * progresso, reproduções) persiste no navegador.
  */
+import { CARD_HOOK_JS } from "./universal/app-cards";
 import type { AppInput, AppItem } from "./apps";
 
 export type MediaType = "audio" | "video" | "youtube" | "vimeo" | "hls" | null;
@@ -69,7 +70,7 @@ function save(){localStorage.setItem(K,JSON.stringify({favs:S.favs,lists:S.lists
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function t(s){if(!isFinite(s))return"0:00";s=Math.floor(s);return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function cv(x,i){return'<div class="cv">'+(x.image?'<img src="'+e(x.image)+'" alt="" loading="lazy">':e(x.name.charAt(0).toUpperCase()))+(x.src?"":'<span class="soon">Em breve</span>')+"</div>"}
-function tile(i){var x=D.items[i];return'<button class="it" data-open="'+i+'" aria-label="'+e(x.name)+'">'+cv(x,i)+"<strong>"+e(x.name)+"</strong><small>"+e(x.by||x.genre)+(x.duration?" · "+e(x.duration):"")+"</small></button>"}
+${CARD_HOOK_JS}function tile(i){var x=D.items[i],T=nxCard("track",{name:e(x.name),by:e(x.by||x.genre||""),duration:e(x.duration||"")},{listen:'data-open="'+i+'"'});if(T)return'<div class="it x-card">'+cv(x,i)+T+"</div>";return'<button class="it" data-open="'+i+'" aria-label="'+e(x.name)+'">'+cv(x,i)+"<strong>"+e(x.name)+"</strong><small>"+e(x.by||x.genre)+(x.duration?" · "+e(x.duration):"")+"</small></button>"}
 function line(i){var x=D.items[i],f=S.favs.indexOf(i)>-1;return'<div class="li">'+cv(x,i)+"<div><strong>"+e(x.name)+'</strong><div class="m">'+e(x.by||x.genre)+'</div></div><button class="fav'+(f?" on":"")+'" data-fav="'+i+'" aria-label="Favoritar">'+(f?"♥":"♡")+'</button><button data-play="'+i+'"'+(x.src?"":" disabled")+">▶</button></div>"}
 function genres(){var g={};D.items.forEach(function(x,i){(g[x.genre]=g[x.genre]||[]).push(i)});return g}
 function idx(){return D.items.map(function(_,i){return i})}

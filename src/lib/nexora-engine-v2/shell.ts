@@ -232,6 +232,11 @@ function sanitizeTpl(raw: string, tokens: readonly string[], acts: readonly stri
   return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
 }
 
+/** Generic contract for app cards: only listed fields and actions survive. */
+export function sanitizeAppTemplate(raw: string, tokens: readonly string[], acts: readonly string[]): string {
+  const h = sanitizeTpl(raw, tokens, acts);
+  return h && balanced(h) ? h : "";
+}
 function balanced(h: string): boolean {
   const st: string[] = [];
   for (const m of h.matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/g)) {

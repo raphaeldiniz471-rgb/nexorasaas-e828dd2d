@@ -34,11 +34,13 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     expect(out).not.toContain('href=\\"#action_');
   });
   it("abas preservam catálogo, fotos e as ações reais, sem novos scripts", () => {
-    const withPhoto = tabs.replace(/(<article class="c" data-k="item"[^>]*>)/, '$1<img src="https://example.org/corte.jpg" alt="Corte">');
+    const withPhoto = tabs.replace(/(<article class="c[^\"]*" data-k="item"[^>]*>)/, '$1<img src="https://example.org/corte.jpg" alt="Corte">');
     const out = applyAppSynthesis(withPhoto, specimen(readAppDoc(withPhoto)!))!;
     expect(out).not.toBeNull();
     expect(scripts(out)).toEqual(scripts(withPhoto));
     expect(out).toContain('<img src="https://example.org/corte.jpg" alt="Corte">');
+    expect(out).toContain('class="c hl x-card"');
+    expect(out).toMatch(/<h3[^>]*>Corte<\/h3>/);
     expect(out).toMatch(/data-act="(?:reserve|order|plan)" data-item="Corte"/);
   });
   it("recusa preço, nome ou recurso inventado e ausência de ação/campo", () => {

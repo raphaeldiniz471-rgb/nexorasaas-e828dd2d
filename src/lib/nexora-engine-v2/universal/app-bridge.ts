@@ -16,7 +16,8 @@ const TABS: AppTemplate[] = [
   { id: "info", tokens: ["text"], required: ["text"], actions: [], title: "text" },
 ];
 const MODULAR: AppTemplate[] = CARD_KINDS.map(id => ({ id, tokens: CARD_TOKENS, required: id === "scale" ? ["name", "scale"] : ["name"], actions: id === "scale" ? [] : [id === "water" ? "water" : id === "task" || id === "dose" ? "check" : "open"], title: "name" }));
-export const actionText = (action: string) => ({ go: "{{label}}", detail: "Ver detalhes", book: "Agendar", water: "Adicionar 250 ml", check: "{{check}}", open: "Abrir" })[action as "go" | "detail" | "book" | "water" | "check" | "open"];
+const ACTION_TEXT: Record<string, string> = { go: "{{label}}", detail: "Ver detalhes", book: "Agendar", water: "Adicionar 250 ml", check: "{{check}}", open: "Abrir" };
+export const actionText = (action: string) => ACTION_TEXT[action] ?? "";
 export function readAppDoc(html: string): AppDoc | null {
   if (html.includes('data-app="booking"') && html.includes('id="bk-data"')) return { kind: "booking", templates: BOOKING };
   if (html.includes('data-app="tabbed"')) {
@@ -90,11 +91,10 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
     if (r.tpl !== doc.templates.length) return null;
     out = r.html;
   } else if (doc.kind === "tabs") {
-    // Native pictures belong to the item, not to the model's card specimen.
-    const pictures = new Map([...html.matchAll(/<article class="c" data-k="item"([^>]*)>([\s\S]*?)<\/article>/g)].map(m => [m[1]!, (m[2]!.match(/<img\b[^>]*>/g) ?? []).join("")]));
+    // The shared native adapter retains pictures, highlighted classes and interactive cards.
     const r = applyTabsShell(html, templates, []);
     if (r.tpl !== doc.templates.length) return null;
-    out = r.html.replace(/(<article class="c x-card" data-k="item"([^>]*)>)/g, (_m, open: string, attrs: string) => open + (pictures.get(attrs) ?? ""));
+    out = r.html;
   } else {
     const cards = sanitizeCards(templates);
     if (Object.keys(cards).length !== doc.templates.length) return null;

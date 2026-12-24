@@ -284,12 +284,14 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
   let out = applyThemeCss(html, o.css ?? null, selectors).html;
   const attr = (s: string, k: string) => s.match(new RegExp(`data-${k}="([^"]*)"`))?.[1] ?? "";
   const fill = (t: string, m: Record<string, string>) => t.replace(/\{\{(\w+)\}\}/g, (_x, n: string) => m[n] ?? "");
-  if (tpl.item) out = out.replace(/<article class="c" data-k="item"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => {
+  const media = (h: string) => (h.match(/<img\b[^>]*>/g) ?? []).join("");
+  const interactive = (h: string) => /<(?:form|input|textarea|select|audio|video|iframe|script)\b/i.test(h);
+  if (tpl.item) out = out.replace(/<article class="c([^\"]*)" data-k="item"([^>]*)>([\s\S]*?)<\/article>/g, (_m, classes: string, a: string, content: string) => {
     const act = attr(a, "a"), n = attr(a, "n"), p = attr(a, "p");
-    if (!TAB_LABEL[act]) return _m;
-    return `<article class="c x-card" data-k="item"${a}>${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: attr(a, "l") || TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
+    if (!TAB_LABEL[act] || interactive(content)) return _m;
+    return `<article class="c${classes} x-card" data-k="item"${a}>${media(content)}${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: attr(a, "l") || TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
   });
-  if (tpl.info) out = out.replace(/<article class="c" data-k="info"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => `<article class="c x-card" data-k="info"${a}>${fill(tpl.info, { text: attr(a, "d") })}</article>`);
+  if (tpl.info) out = out.replace(/<article class="c([^\"]*)" data-k="info"([^>]*)>([\s\S]*?)<\/article>/g, (_m, classes: string, a: string, content: string) => interactive(content) || /<button\b/.test(content) ? _m : `<article class="c${classes} x-card" data-k="info"${a}>${media(content)}${fill(tpl.info, { text: attr(a, "d") })}</article>`);
   // Hero da IA vive só na aba Início; o topo fino continua em todas as abas.
   // Topo da IA não é mais inserido: repetia o nome da marca. Saudação + capa nativas abrem a tela.
   delete tpl.head;

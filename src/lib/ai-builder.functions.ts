@@ -1429,38 +1429,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
         if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
-        // Booking and declared tabs now use the same validated tree compositor as websites/SaaS.
+        // Booking, tabs, routine, store, delivery, personal and media cards use the same validated tree compositor as websites/SaaS.
         let appComposed = false;
         if (v2.ok && (await import("./nexora-engine-v2/universal/app-bridge")).readAppDoc(v2.html)) {
           const composed = await (await import("./nexora-engine-v2/universal/app-compose.server")).composeApp(v2.html, v2Prompt);
           if (composed.applied) { v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:app-cards"] }; appComposed = true; }
           else v2 = { ok: false, reason: "APP_COMPOSITION_" + composed.reason, stages: ["app:composition_failed"], contract: null };
         }
-        // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
-        if (v2.ok && !appComposed && modularV2 && kindV2 !== "saas") {
-          try {
-            const sh = await import("./nexora-engine-v2/shell.server");
-            if (sh.isShellActive()) {
-              const r = (await import("./nexora-engine-v2/shell")).applyShell(v2.html, await sh.requestShellCss(v2Prompt, project.name ?? ""));
-              console.log("[ai-builder][shell]", { applied: r.applied, layout: r.layout, cards: r.cards ?? 0, reason: r.reason ?? null });
-              if (r.applied) v2 = { ...v2, html: r.html };
-            }
-          } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
-        } else if (v2.ok && !appComposed && kindV2 !== "saas" && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // unmigrated types keep their existing visual path
-          // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
-          try {
-            const sh = await import("./nexora-engine-v2/shell.server");
-            const left = 22_000 - (Date.now() - tRead); // orçamento restante: a IA de design sempre roda se couber, nunca estoura os 30s
-            const cap = <T,>(pr: Promise<T>): Promise<T | null> => Promise.race([pr, new Promise<null>((r) => setTimeout(() => r(null), Math.max(0, left)))]).catch(() => null);
-            if (sh.isShellActive() && left >= 6_000) {
-              const s = await import("./nexora-engine-v2/shell");
-              const sel = s.collectSelectors(v2.html);
-              const r = s.applyThemeCss(v2.html, await cap(sh.requestThemeCss(v2Prompt, project.name ?? "", String(kindV2 ?? "app"), sel)), sel);
-              console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
-              if (r.applied) v2 = { ...v2, html: r.html };
-            }
-          } catch (e) { console.warn("[ai-builder][shell-universal] ignorada", (e as Error).message); }
-        }
+        // Every app type is drawn by the universal compositor above; apps without composable cards keep the native drawing (no second visual AI).
+        void appComposed;
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
         if (kindV2 === "store" && !appHtml && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {

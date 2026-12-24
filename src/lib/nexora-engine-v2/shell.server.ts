@@ -17,30 +17,6 @@ export function isShellActive(): boolean {
 
 const schema = z.object({ css: z.string(), layout: z.string(), cards: z.object(Object.fromEntries(CARD_KINDS.map((k) => [k, z.string()])) as Record<(typeof CARD_KINDS)[number], z.ZodString>) });
 
-export async function requestShellCss(prompt: string, brand: string): Promise<ShellOutput | null> {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) return null;
-  try {
-    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
-    const result = streamText({
-      model: openai.responses("openai/gpt-6-astra"),
-      maxRetries: 0,
-      system: `Você é diretor de arte de apps mobile premium. Crie uma identidade visual e uma DISPOSIÇÃO DE TELA únicas para o app descrito. Responda dois campos:
-1) "layout": HTML da tela inicial (sem <html>/<body>). Use só div, section, header, aside, article, h2, h3, p, span, strong, em, small, ul, li, figure, hr, br, com atributos class/aria-*/role. Posicione livremente estes encaixes nativos (cada um no máximo uma vez, sempre vazio): ${SHELL_SLOTS.map((s) => `<nx-slot name="${s}"></nx-slot>`).join(" ")}. O encaixe "list" é obrigatório. top=saudação, hero=capa, days=dias, prog=progresso, list=tarefas do dia, timer=cronômetro. Crie grids, colunas, faixas, cartões assimétricos, rótulos e títulos de seção próprios com classes iniciadas em "x-". Texto só derivado do pedido: nunca invente números, depoimentos, preços ou dados. Proibido script, eventos, links, imagens, formulários.
-2) "css": CSS puro (sem comentários, @import, url externa ou fontes externas) usando seus seletores ".x-*" e estes do núcleo: ${SHELL_SELECTORS.join(", ")}. Variáveis em :root: --bg --fg --card --bd --mu --ac. Gradientes, sombras, raios, tipografia, microanimações. Nunca esconda ou mova .m-nav; toque ≥44px; contraste legível; largura máxima 520px mobile. Máx. 10000 caracteres; não escreva reset, box-sizing nem regras básicas de body (o núcleo já tem) — gaste tudo no acabamento visual. PADRÃO EMPRESARIAL obrigatório: profundidade em 3 camadas (fundo, superfície do cartão, cartão elevado — tons próximos e distintos); bordas finas translúcidas (1px, ~6–8% de opacidade) com sombra suave difusa; selos/pílulas translúcidos para duração, categoria e status; hierarquia tipográfica forte (título 800 com letter-spacing negativo, rótulos pequenos em caixa alta espaçada, legenda suave); espaçamento em múltiplos de 8px; estados :active com transform:scale(.98) e transições de 120–200ms; nenhum bloco cinza liso sem hierarquia.
-3) "cards": desenhe a ANATOMIA de cada tipo de cartão (${CARD_KINDS.join(", ")}) como HTML livre e único (mesmas tags + button). Use os marcadores ${CARD_TOKENS.map((t) => `{{${t}}}`).join(" ")} (name=título, detail=descrição, status, value=valor atual, check=rótulo do botão confirmar, done=classe quando concluído, scale=régua 0–10 nativa, bar=barra de água, ring=anel de progresso). Botões só com data-act: "open" (abre subtela), "check" (marca feito), "water" (+250 ml). Obrigatório: {{name}} em todos; task/dose → <button data-act="check">{{check}}</button>; water → data-act="water"; scale → {{scale}}; session/journal/goal → data-act="open". Nunca botão dentro de botão. Varie formato (faixa, tile, cartão com número gigante, linha do tempo) e estilize .x-* no css.`,
-      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
-      output: Output.object({ schema }),
-      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
-    });
-    return await result.output;
-  } catch (e) {
-    console.warn("[shell] IA indisponível, visual nativo", (e as Error).message);
-    return null;
-  }
-}
-
-/** Casca Universal: IA desenha a identidade visual (CSS) de qualquer app nativo usando suas classes reais. */
 /** Blindagem de cores: hex e cores em português do pedido viram regra obrigatória para a IA. */
 function colorLock(prompt: string): string {
   const hex = [...new Set(String(prompt).match(/#[0-9a-f]{6}\b/gi) ?? [])].slice(0, 8);

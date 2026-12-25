@@ -1,4 +1,8 @@
 /** Exportador: separa o HTML gerado em index.html + styles.css + app.js + README.md e empacota em ZIP (STORE, sem dependência). */
+import { compileSoftwarePackage } from "../universal/software";
+import { semanticSchema } from "./semantic-contract";
+import type { Requirements } from "../structure";
+
 export type ExportFiles = Record<string, string>;
 
 export function splitProject(html: string, name: string): ExportFiles {
@@ -11,7 +15,22 @@ export function splitProject(html: string, name: string): ExportFiles {
   });
   h = /<\/head>/i.test(h) ? h.replace(/<\/head>/i, '<link rel="stylesheet" href="styles.css">\n</head>') : '<link rel="stylesheet" href="styles.css">\n' + h;
   h = /<\/body>/i.test(h) ? h.replace(/<\/body>/i, '<script src="app.js"></script>\n</body>') : h + '\n<script src="app.js"></script>';
+  const modules: ExportFiles = {};
+  const data = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
+  if (data) {
+    try {
+      const d = JSON.parse(data) as { semantic?: unknown; ent?: Requirements["entities"]; routes?: Requirements["routes"] };
+      const parsed = semanticSchema.safeParse(d.semantic);
+      // Source export needs literal evidence already saved in the validated contract; no records or secrets enter it.
+      if (parsed.success && d.ent && d.routes) {
+        const prompt = parsed.data.business?.requirements.map(r => r.evidence).join("\n") ?? "";
+        const packageFiles = compileSoftwarePackage({ requirements: { entities: d.ent, routes: d.routes }, semantic: parsed.data }, prompt, name);
+        for (const [path, source] of Object.entries(packageFiles)) modules["software/" + path] = source;
+      }
+    } catch { modules["software/NOT_GENERATED.txt"] = "O contrato salvo não passou na validação modular. A exportação do aplicativo original foi preservada."; }
+  }
   return {
+    ...modules,
     "index.html": h,
     "styles.css": css.join("\n\n"),
     "app.js": js.join(";\n\n"),

@@ -6,6 +6,7 @@ import { businessBindings } from "./business-execution";
 import { structurePrompt } from "./prompt-layers";
 
 export type BusinessGuard = NonNullable<BusinessContract["guards"]>[number];
+type DraftGuard = BusinessGuard extends infer G ? G extends BusinessGuard ? Omit<G, "id" | "evidence"> : never : never;
 type Op = "gte" | "gt" | "lte" | "lt";
 type Reading = { guards: BusinessGuard[]; unresolved: Array<{ clause: string; reason: string }> };
 
@@ -28,7 +29,7 @@ export function nativeGuards(req: Requirements, prompt: string): Reading {
     const within = (name: string, from = 0, to = toks.length) => { const c = core(name); return c.length > 0 && c.every((w) => toks.some((t, i) => i >= from && i < to && t === w)); };
     const named = (e: Entity) => within(e.label) || within(e.singular);
     const fail = (reason: string) => { out.unresolved.push({ clause, reason }); };
-    const add = (g: Omit<BusinessGuard, "id" | "evidence">) => {
+    const add = (g: DraftGuard) => {
       const sig = JSON.stringify(g);
       if (seen.has(sig)) return;
       seen.add(sig);

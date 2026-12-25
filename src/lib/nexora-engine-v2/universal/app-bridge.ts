@@ -42,14 +42,16 @@ const fits = (p: string, v: string) => !["padding", "gap", "row-gap", "column-ga
 export const chromeParts = (kind: AppDoc["kind"]) => Object.keys(CHROME[kind]);
 export const cardTemplates = (doc: AppDoc) => doc.templates.filter(t => t.id !== CHROME_ID);
 function chromeCss(kind: AppDoc["kind"], sc: UniversalSynthesis["screens"][number]): string {
-  const scope = (list: string) => list.split(",").map(x => `body ${x}`).join(",");
+  const bodyClass = kind === "store" ? ".nx-store" : "";
+  const scope = (list: string) => list.split(",").map(x => `html body${bodyClass} ${x}`).join(",");
   const rules = (mobile: boolean) => sc.nodes.map(n => {
     const part = CHROME[kind][/^\{\{(\w+)\}\}$/.exec(n.text ?? "")?.[1] ?? ""]; if (!part) return "";
     const all = (mobile ? n.mobile : n.styles).filter(x => CHROME_PROPS.has(x.property) && fits(x.property, x.value));
     // A new surface always brings its own text colour, so a piece never ends with unreadable labels.
     const st = all.some(x => x.property === "color") ? all : all.filter(x => x.property !== "background"); if (!st.length) return "";
     // A restyled piece keeps a visible selected state, drawn with the project's own accent.
-    return `${scope(part.sel)}{${st.map(x => `${x.property}:${x.value}`).join(";")}}${part.on && st.some(x => x.property === "background" || x.property === "color") ? `${scope(part.on)}{${part.onCss}}` : ""}`;
+    const primary = st.some(x => x.property === "background" && x.value === "var(--nu-primary)");
+    return `${scope(part.sel)}{${st.map(x => `${x.property}:${primary && x.property === "color" ? "var(--nu-on-primary)" : x.value}`).join(";")}}${part.on && st.some(x => x.property === "background" || x.property === "color") ? `${scope(part.on)}{${part.onCss}}` : ""}`;
   }).join("");
   const mobile = rules(true);
   return rules(false) + (mobile ? `@media(max-width:700px){${mobile}}` : "");
@@ -159,6 +161,8 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
   const dark = doc.kind === "media" || html.includes("nx-dk");
   const bg = doc.kind === "media" ? "#0b0c10" : doc.kind === "store" ? (dark ? "#0d0f14" : "#ffffff") : "";
   const surface = bg ? (dark ? "#14161b" : "#f6f7f9") : "";
+  // Legacy !important appearance declarations must not defeat the accepted drawing. Position/display/dimensions and scripts stay untouched.
+  out = out.replace(/<style([^>]*)>([\s\S]*?)<\/style>/g, (_all, attrs: string, css: string) => `<style${attrs}>${css.replace(/([a-z-]+)\s*:\s*([^;{}]*?)\s*!important/g, (decl, property: string, value: string) => CHROME_PROPS.has(property) ? `${property}:${value}` : decl)}</style>`);
   return out.replace("</head>", `<style id="nx-app-free-style">${BASE_CSS}${bg ? `.nx-app-free,body{--nu-bg:${bg}}body{--nu-surface:${surface}}` : ""}${css.join("")}</style><script type="application/json" id="nx-app-composition">${safeJSON(checked.synthesis)}</script></head>`);
 }
 const COMPOSITION_RE = /<script type="application\/json" id="nx-app-composition">([\s\S]*?)<\/script>/;

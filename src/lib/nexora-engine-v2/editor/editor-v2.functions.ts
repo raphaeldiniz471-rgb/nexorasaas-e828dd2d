@@ -44,22 +44,26 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     // Desenho livre dos aplicativos: campo do cartão muda a árvore salva; novo visual é uma nova composição cobrada, com estorno se for recusada.
     const design = composedApp ? (await import("../universal/app-edit")).editAppDesign(html, data.prompt) : null;
     if (design) {
-      let next: string | null = null; const changes: string[] = [], missing: string[] = [];
+      let next: string | null = null, creditOp: string | null = null; const changes: string[] = [], missing: string[] = [];
       if (design.kind === "local") { next = design.html; changes.push(...design.changes); missing.push(...design.missing); }
       else {
         const { OPERATION } = await import("@/lib/credit-engine/policy");
-        const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
+        const { reserveCredits, releaseCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
         const reservation = await reserveCredits({ userId: context.userId, operation: OPERATION.VISUAL_SIMPLE, idempotencyKey: buildIdempotencyKey(["app-redraw", data.projectId, data.prompt.slice(0, 80), Math.floor(Date.now() / 60_000)]), projectId: data.projectId, metadata: { surface: "app-redraw" } });
         if (!reservation.ok) missing.push(reservation.message);
+        else if (reservation.duplicate) missing.push("este mesmo desenho já está em processamento; aguarde a conclusão antes de tentar novamente");
         else {
           const { stripAppSynthesis } = await import("../universal/app-bridge");
           const composed = await (await import("../universal/app-compose.server")).composeApp(stripAppSynthesis(html), `Aplicativo ${project.name}. Pedido de aparência do dono: ${stripPaymentKeysV2(data.prompt)}`).catch(() => ({ applied: false as const, reason: "unavailable" }));
-          if (composed.applied) { await confirmCredits(reservation.operationId); next = composed.html; changes.push("Cartões, topo, menu e gavetas redesenhados; funções e dados continuam os mesmos."); }
+          if (composed.applied) { creditOp = reservation.operationId; next = composed.html; changes.push("Cartões, topo, menu e gavetas redesenhados; funções e dados continuam os mesmos."); }
           else { await releaseCredits(reservation.operationId, "APP_COMPOSITION_" + composed.reason); missing.push("o novo desenho não passou na conferência; nada foi alterado e os créditos voltaram"); }
         }
       }
       const safePrompt = stripPaymentKeysV2(data.prompt);
-      const saved = next ? await saveVersion(sb, context.userId, project.id, next, safePrompt) : { versionId: null, publishedSlug: null };
+      let saved: { versionId: string | null; publishedSlug: string | null } = { versionId: null, publishedSlug: null };
+      try { if (next) saved = await saveVersion(sb, context.userId, project.id, next, safePrompt); }
+      catch (e) { if (creditOp) await (await import("@/lib/credit-engine/engine.server")).releaseCredits(creditOp, "app_redraw_save_failed"); throw e; }
+      if (creditOp) await (await import("@/lib/credit-engine/engine.server")).confirmCredits(creditOp);
       const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ");
       await sb.from("ai_builder_messages").insert([
         { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },

@@ -10,9 +10,6 @@ import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
 import { semanticSchema, validateSemantic } from "./semantic-contract";
 
-/** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
-const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
-
 /** Rótulos das telas do SaaS (para a IA escolher um ícone por tela). */
 export function saasViewIds(html: string): string[] {
   const m = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
@@ -116,13 +113,8 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "dashboard");
       return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings, synthesisParts: composed.parts, ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}), ...(composed.panelSkip ? { synthesisPanelSkipped: composed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: composed.reason } };
     }
-    const sh = await import("../shell.server");
-    if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
-    const s = await import("../shell");
-    const sel = [...new Set([...s.collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
-    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html), saasViewIds(html)), new Promise<null>((r) => setTimeout(() => r(null), 100_000))]).catch(() => null);
-    const r = s.applySaasShell(html, ai, sel);
-    return { ok: true, data: { shell: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
+    // Only the compiled contract may ask for a new appearance; old HTML is not sent to a second generator.
+    return { ok: true, data: { shell: "native", synthesisSkipped: "unsupported_document" } };
   }
   if (step === "design") {
     // Reserva: se a IA de desenho falhou, a IA 2 ainda escreve o CSS sobre as classes reais. Falha → visual nativo.
@@ -135,13 +127,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (!composed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: composed.reason } };
       return { ok: true, data: { design: "synthesis", html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}) } };
     }
-    if (!html || /id="nx-shell"/.test(html)) return { ok: true };
-    const { collectSelectors, applyThemeCss } = await import("../shell");
-    const { requestThemeCss } = await import("../shell.server");
-    const sel = [...new Set([...collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
-    const css = await Promise.race([requestThemeCss(`${prompt}\nSaaS web profissional (desktop com barra lateral e mobile): painel com KPIs, quadro Kanban (.nx-kb colunas e cartões arrastáveis), grade de cartões (.nx-dg), barras de análise (.nx-br), tabelas e formulários.`, String(job.data.brand ?? "SaaS"), "saas", sel), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
-    const r = applyThemeCss(html, css, sel);
-    return { ok: true, data: { design: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
+    return { ok: true, data: { design: "native", synthesisPageSkipped: "unsupported_document" } };
   }
   if (step === "operate") {
     // Telas de trabalho sob medida: uma chamada, sozinha nesta etapa; qualquer falha mantém os cadastros nativos já prontos.

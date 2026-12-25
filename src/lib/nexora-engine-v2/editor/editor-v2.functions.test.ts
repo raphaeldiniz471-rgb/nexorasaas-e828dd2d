@@ -89,6 +89,16 @@ describe("aplicativos compostos: salvar, recusar e estornar o desenho", () => {
     const r = await run({ data: { projectId: "project", prompt: "Redesenhe o visual" }, context: { userId: "user" } });
     expect(r.status).toBe("not_applied"); expect(designMocks.compose).not.toHaveBeenCalled(); expect(mocks.rpc).not.toHaveBeenCalled();
   });
+  it("falha ao salvar estorna e não confirma cobrança", async () => {
+    designMocks.compose.mockResolvedValue({ applied: true, html: "new-design" }); mocks.rpc.mockResolvedValue({ data: null, error: { message: "falha simulada" } });
+    await expect(run({ data: { projectId: "project", prompt: "Redesenhe o visual" }, context: { userId: "user" } })).rejects.toThrow("falha simulada");
+    expect(designMocks.confirm).not.toHaveBeenCalled(); expect(designMocks.release).toHaveBeenCalledWith("op", "app_redraw_save_failed");
+  });
+  it("reserva repetida não gera de novo nem salva", async () => {
+    designMocks.reserve.mockResolvedValue({ ok: true, operationId: "op", duplicate: true });
+    const r = await run({ data: { projectId: "project", prompt: "Redesenhe o visual" }, context: { userId: "user" } });
+    expect(r.status).toBe("not_applied"); expect(designMocks.compose).not.toHaveBeenCalled(); expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("campo opcional do cartão muda sem cobrar IA", async () => {
     designMocks.edit.mockReturnValue({ kind: "local", html: "local-edit", changes: ["Campo retirado"], missing: [] });
     const r = await run({ data: { projectId: "project", prompt: "Oculte a descrição do cartão" }, context: { userId: "user" } });

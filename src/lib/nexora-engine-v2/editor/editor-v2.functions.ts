@@ -27,7 +27,8 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     const { stripPaymentKeysV2, PAY_LABEL } = await import("../payments");
     const adv = await import("./advisor");
     const { sb, project, html } = await load(data.projectId, context.userId);
-    if (!isV2App(html)) throw new Error("Este projeto não é um aplicativo do novo motor.");
+    const composedApp = html.includes('id="nx-app-composition"');
+    if (!isV2App(html) && !composedApp) throw new Error("Este projeto não é um aplicativo do novo motor.");
     const cur = readData(html);
     // Pergunta sobre o projeto → resposta pelos dados reais, sem mudar nada.
     if (cur && !(data.assetUrls?.length) && adv.isQuestion(data.prompt)) {
@@ -39,6 +40,32 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
         { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },
       ] as never);
       return { status: "answered" as const, summary, changes: [] as string[], missing: [] as string[], card: null, renamedTo: null, html: null, versionId: null, publishedSlug: null, publishRequired: false };
+    }
+    // Desenho livre dos aplicativos: campo do cartão muda a árvore salva; novo visual é uma nova composição cobrada, com estorno se for recusada.
+    const design = composedApp ? (await import("../universal/app-edit")).editAppDesign(html, data.prompt) : null;
+    if (design) {
+      let next: string | null = null; const changes: string[] = [], missing: string[] = [];
+      if (design.kind === "local") { next = design.html; changes.push(...design.changes); missing.push(...design.missing); }
+      else {
+        const { OPERATION } = await import("@/lib/credit-engine/policy");
+        const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
+        const reservation = await reserveCredits({ userId: context.userId, operation: OPERATION.VISUAL_SIMPLE, idempotencyKey: buildIdempotencyKey(["app-redraw", data.projectId, data.prompt.slice(0, 80), Math.floor(Date.now() / 60_000)]), projectId: data.projectId, metadata: { surface: "app-redraw" } });
+        if (!reservation.ok) missing.push(reservation.message);
+        else {
+          const { stripAppSynthesis } = await import("../universal/app-bridge");
+          const composed = await (await import("../universal/app-compose.server")).composeApp(stripAppSynthesis(html), `Aplicativo ${project.name}. Pedido de aparência do dono: ${stripPaymentKeysV2(data.prompt)}`).catch(() => ({ applied: false as const, reason: "unavailable" }));
+          if (composed.applied) { await confirmCredits(reservation.operationId); next = composed.html; changes.push("Cartões, topo, menu e gavetas redesenhados; funções e dados continuam os mesmos."); }
+          else { await releaseCredits(reservation.operationId, "APP_COMPOSITION_" + composed.reason); missing.push("o novo desenho não passou na conferência; nada foi alterado e os créditos voltaram"); }
+        }
+      }
+      const safePrompt = stripPaymentKeysV2(data.prompt);
+      const saved = next ? await saveVersion(sb, context.userId, project.id, next, safePrompt) : { versionId: null, publishedSlug: null };
+      const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ");
+      await sb.from("ai_builder_messages").insert([
+        { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },
+        { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },
+      ] as never);
+      return { status: next ? "applied" as const : "not_applied" as const, summary, changes, missing, card: null, renamedTo: null, html: next, ...saved, publishRequired: !!next && !!saved.publishedSlug };
     }
     const r = editV2(html, data.prompt, data.assetUrls ?? []);
     let out = r.html;

@@ -40,11 +40,14 @@ const CHROME_PROPS = new Set(["padding", "gap", "row-gap", "column-gap", "align-
 /** Sizes that could push a fixed bar or a touch target off a 351px phone are not carried over. */
 const fits = (p: string, v: string) => !["padding", "gap", "row-gap", "column-gap", "font-size"].includes(p) || (/^[\d.\spxrem]+$/.test(v) && [...v.matchAll(/([\d.]+)(px|rem)?/g)].every(m => Number(m[1]) * (m[2] === "rem" ? 16 : 1) <= (p === "font-size" ? 20 : 28) && (m[2] || Number(m[1]) === 0)) && (p !== "font-size" || parseFloat(v) * (v.endsWith("rem") ? 16 : 1) >= 11));
 export const chromeParts = (kind: AppDoc["kind"]) => Object.keys(CHROME[kind]);
+export const cardTemplates = (doc: AppDoc) => doc.templates.filter(t => t.id !== CHROME_ID);
 function chromeCss(kind: AppDoc["kind"], sc: UniversalSynthesis["screens"][number]): string {
   const scope = (list: string) => list.split(",").map(x => `body ${x}`).join(",");
   const rules = (mobile: boolean) => sc.nodes.map(n => {
     const part = CHROME[kind][/^\{\{(\w+)\}\}$/.exec(n.text ?? "")?.[1] ?? ""]; if (!part) return "";
-    const st = (mobile ? n.mobile : n.styles).filter(x => CHROME_PROPS.has(x.property) && fits(x.property, x.value)); if (!st.length) return "";
+    const all = (mobile ? n.mobile : n.styles).filter(x => CHROME_PROPS.has(x.property) && fits(x.property, x.value));
+    // A new surface always brings its own text colour, so a piece never ends with unreadable labels.
+    const st = all.some(x => x.property === "color") ? all : all.filter(x => x.property !== "background"); if (!st.length) return "";
     // A restyled piece keeps a visible selected state, drawn with the project's own accent.
     return `${scope(part.sel)}{${st.map(x => `${x.property}:${x.value}`).join(";")}}${part.on && st.some(x => x.property === "background" || x.property === "color") ? `${scope(part.on)}{${part.onCss}}` : ""}`;
   }).join("");
@@ -115,7 +118,7 @@ const BASE_CSS = `.nx-app-free,body{--nu-bg:var(--bg,transparent);--nu-fg:var(--
 export function applyAppSynthesis(html: string, raw: unknown): string | null {
   const doc = readAppDoc(html); if (!doc || html.includes('id="nx-app-composition"')) return null;
   const checked = validateAppSynthesis(raw, doc); if (!checked.ok) return null;
-  const templates: Record<string, string> = {}, css: string[] = [], cardTemplates = doc.templates.filter(t => t.id !== CHROME_ID);
+  const templates: Record<string, string> = {}, css: string[] = [], cards_ = cardTemplates(doc);
   for (const sc of checked.synthesis.screens) {
     if (sc.id === CHROME_ID) { css.push(chromeCss(doc.kind, sc)); continue; }
     const draw = renderSynthesis(sc, () => "", id => `#${id}`);
@@ -130,16 +133,16 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
   let out: string;
   if (doc.kind === "booking") {
     const r = applyBookingShell(html, templates, []);
-    if (r.tpl !== cardTemplates.length) return null;
+    if (r.tpl !== cards_.length) return null;
     out = r.html;
   } else if (doc.kind === "tabs") {
     // The shared native adapter retains pictures, highlighted classes and interactive cards.
     const r = applyTabsShell(html, templates, []);
-    if (r.tpl !== cardTemplates.length) return null;
+    if (r.tpl !== cards_.length) return null;
     out = r.html;
   } else if (doc.kind !== "modular") {
     const cards: Record<string, string> = {};
-    for (const t of cardTemplates) {
+    for (const t of cards_) {
       const h = sanitizeAppTemplate(templates[t.id] ?? "", t.tokens, t.actions);
       if (!h || t.required.some(k => !h.includes(`{{${k}}}`)) || t.actions.some(a => !h.includes(`data-act="${a}"`) && a === t.actions[0])) return null;
       cards[t.id] = h;
@@ -147,7 +150,7 @@ export function applyAppSynthesis(html: string, raw: unknown): string | null {
     out = html.replace("</head>", `<script type="application/json" id="nx-cards">${safeJSON(cards)}</script></head>`);
   } else {
     const cards = sanitizeCards(templates);
-    if (Object.keys(cards).length !== cardTemplates.length) return null;
+    if (Object.keys(cards).length !== cards_.length) return null;
     out = html.replace('<script type="application/json" id="m-data">', `<script type="application/json" id="nx-cards">${safeJSON(cards)}</script><script type="application/json" id="m-data">`);
   }
   const scripts = (h: string) => h.match(/<script(?![^>]*type="application\/json")[^>]*>[\s\S]*?<\/script>/g) ?? [];

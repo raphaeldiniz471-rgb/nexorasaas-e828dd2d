@@ -11,6 +11,8 @@ import type { UniversalSynthesis } from "./synthesis";
 const mock = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("./synthesis.server", () => ({ requestUniversalSynthesis: mock.request }));
 import { composeApp } from "./app-compose.server";
+import { editAppDesign, isAppDesignAsk } from "./app-edit";
+import { readAppSynthesis, reapplyAppSynthesis } from "./app-bridge";
 
 const prompt = "Crie um app chamado Obsidian para agendamento. Serviços:\n- Corte - R$ 40 (30 min)\n- Barba - R$ 30 (30 min)\nProfissionais: Lia\nHorário: 8h às 20h";
 const booking = renderBookingApp(nativeBookingSpec(prompt), { prompt });
@@ -75,10 +77,10 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
   it("rotina só pede os tipos existentes e preserva controles, estado e o executor", () => {
     const html = renderModularApp({ brand: "Minha Rotina", lead: "Organize o dia", theme: "dark", color: "#2563eb", timer: 60, flow: null, features: [{ name: "Tarefa", detail: "", k: "task" }, { name: "Água", detail: "", k: "water" }] });
     const doc = readAppDoc(html)!;
-    expect(doc.templates.map(t => t.id)).toEqual(["task", "water"]);
+    expect(doc.templates.map(t => t.id)).toEqual(["task", "water", "chrome"]);
     const s = specimen(doc);
     // The runtime's rich placeholders are optional; unused controls are not rendered by this specimen.
-    s.screens.forEach(sc => { const root = sc.nodes[0]!; const keep = new Set(["root", "text0", "cta"]); root.children = root.children.filter(k => keep.has(k)); sc.nodes = sc.nodes.filter(n => keep.has(n.id)); });
+    s.screens.forEach(sc => { const root = sc.nodes[0]!; const keep = sc.id === "chrome" ? new Set(sc.nodes.map(n => n.id)) : new Set(["root", "text0", "cta"]); root.children = root.children.filter(k => keep.has(k)); sc.nodes = sc.nodes.filter(n => keep.has(n.id)); });
     const out = applyAppSynthesis(html, s)!;
     expect(out).not.toBeNull();
     expect(scripts(out)).toEqual(scripts(html));
@@ -103,7 +105,7 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
   it.each(cases)("%s recebe o cartão livre sem trocar o executor", (kind, html, id) => {
     const doc = readAppDoc(html)!;
     expect(doc.kind).toBe(kind);
-    expect(doc.templates.map(t => t.id)).toEqual([id]);
+    expect(doc.templates.map(t => t.id)).toEqual([id, "chrome"]);
     const out = applyAppSynthesis(html, specimen(doc))!;
     expect(out).not.toBeNull();
     expect(scripts(out)).toEqual(scripts(html));
@@ -113,6 +115,35 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     expect(applyAppSynthesis(out, specimen(doc))).toBeNull();
     const bad = specimen(doc); bad.screens[0]!.nodes[1]!.text = "R$ 1,00";
     expect(applyAppSynthesis(html, bad)).toBeNull();
+  });
+  it.each(cases)("%s: topo, menu e gavetas recebem só aparência segura e a edição pelo chat reaplica o contrato", (_kind, html, id) => {
+    const doc = readAppDoc(html)!, s = specimen(doc), chrome = s.screens.find(x => x.id === "chrome")!;
+    const part = doc.templates.find(t => t.id === "chrome")!.tokens[1]!;
+    const node = chrome.nodes.find(n => n.text === `{{${part}}}`)!;
+    node.styles = [{ property: "background", value: "var(--nu-surface)" }, { property: "color", value: "var(--nu-fg)" }, { property: "display", value: "block" }, { property: "width", value: "40%" }, { property: "padding", value: "90px" }, { property: "border-radius", value: "18px" }];
+    const lone = chrome.nodes.find(n => n.text && n !== node && n.tag === "p"); if (lone) lone.styles = [{ property: "background", value: "var(--nu-primary)" }];
+    const out = applyAppSynthesis(html, s)!;
+    expect(out).not.toBeNull();
+    expect(scripts(out)).toEqual(scripts(html));
+    const css = out.match(/<style id="nx-app-free-style">([\s\S]*?)<\/style>/)![1]!;
+    expect(css).toContain("background:var(--nu-surface);color:var(--nu-fg);border-radius:18px}");
+    expect(css).not.toMatch(/width:40%|padding:90px|\{background:var\(--nu-primary\)\}/);
+    // Chat: hide an optional field, refuse a required one, and keep scripts and data.
+    expect(isAppDesignAsk("mude a cor para azul")).toBe(false);
+    expect(isAppDesignAsk("adicione o produto Bota R$ 90")).toBe(false);
+    expect(editAppDesign(out, "redesenhe o visual do aplicativo")).toEqual({ kind: "redraw" });
+    const optional = doc.templates[0]!.tokens.find(k => ["detail", "category", "by"].includes(k))!;
+    const word = ({ detail: "descrição", category: "categoria", by: "artista" } as Record<string, string>)[optional]!;
+    const hidden = editAppDesign(out, `oculte a ${word} do cartão`);
+    if (hidden?.kind !== "local" || !hidden.html) throw new Error("edição local esperada");
+    expect(scripts(hidden.html)).toEqual(scripts(html));
+    expect(readAppSynthesis(hidden.html)!.screens.find(x => x.id === id)!.nodes.some(n => n.text === `{{${optional}}}`)).toBe(false);
+    const back = editAppDesign(hidden.html, `mostre a ${word} no cartão`);
+    if (back?.kind !== "local" || !back.html) throw new Error("retorno do campo esperado");
+    expect(readAppSynthesis(back.html)!.screens.find(x => x.id === id)!.nodes.some(n => n.text === `{{${optional}}}`)).toBe(true);
+    const req = editAppDesign(out, "remova o preço do cartão");
+    if (doc.templates[0]!.required.includes("price")) expect(req).toMatchObject({ kind: "local", html: null });
+    expect(reapplyAppSynthesis(html, s)).toBeNull();
   });
   it("o encaixe só coloca valores e ações nativos no desenho", () => {
     const run = new Function("window", "document", `${CARD_HOOK_JS};return nxCard`) as (w: object, d: object) => (k: string, m: Record<string, string>, a: Record<string, string>) => string;

@@ -2017,7 +2017,7 @@ export function BuilderPage() {
                 console.log("[ai-builder] Form submitted:", t);
                 // Estimativa e confirmação antes de consumir créditos (custo vem do servidor).
                 try {
-                  const est = await estimateFn({ data: { message: t, hasVersion: !!detail.data?.current?.html } });
+                  const est = await estimateFn({ data: { message: t, hasVersion: !!detail.data?.current?.html, composedApp: html.includes('id="nx-app-composition"') } });
                   if (est && !est.unlimited) {
                     setPendingCredit({ estimate: est as CreditEstimate, text: t });
                     return;

@@ -56,7 +56,7 @@ function chromeCss(kind: AppDoc["kind"], sc: UniversalSynthesis["screens"][numbe
   const mobile = rules(true);
   return rules(false) + (mobile ? `@media(max-width:700px){${mobile}}` : "");
 }
-const withChrome = (doc: AppDoc | null): AppDoc | null => doc && { ...doc, templates: [...doc.templates, { id: CHROME_ID, tokens: ["brand", ...chromeParts(doc.kind)], required: ["brand"], actions: [], title: "brand" }] };
+const withChrome = (doc: AppDoc | null): AppDoc | null => doc && { ...doc, templates: [...doc.templates, { id: CHROME_ID, tokens: ["brand", ...chromeParts(doc.kind)], required: ["brand", ...chromeParts(doc.kind)], actions: [], title: "brand" }] };
 export const readAppDoc = (html: string): AppDoc | null => withChrome(readCards(html));
 function readCards(html: string): AppDoc | null {
   if (html.includes('data-app="booking"') && html.includes('id="bk-data"')) return { kind: "booking", templates: BOOKING };

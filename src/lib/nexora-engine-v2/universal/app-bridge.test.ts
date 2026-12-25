@@ -12,6 +12,7 @@ const mock = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("./synthesis.server", () => ({ requestUniversalSynthesis: mock.request }));
 import { composeApp } from "./app-compose.server";
 import { editAppDesign, isAppDesignAsk } from "./app-edit";
+import { appDesignMode } from "./app-edit-ask";
 import { readAppSynthesis, reapplyAppSynthesis } from "./app-bridge";
 
 const prompt = "Crie um app chamado Obsidian para agendamento. Serviços:\n- Corte - R$ 40 (30 min)\n- Barba - R$ 30 (30 min)\nProfissionais: Lia\nHorário: 8h às 20h";
@@ -130,6 +131,8 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     expect(css).not.toMatch(/width:40%|padding:90px|\{background:var\(--nu-primary\)\}/);
     // Chat: hide an optional field, refuse a required one, and keep scripts and data.
     expect(isAppDesignAsk("mude a cor para azul")).toBe(false);
+    expect(appDesignMode("Redesenhe o visual")).toBe("redraw");
+    expect(appDesignMode("Oculte a descrição do cartão")).toBe("local");
     expect(isAppDesignAsk("adicione o produto Bota R$ 90")).toBe(false);
     expect(editAppDesign(out, "redesenhe o visual do aplicativo")).toEqual({ kind: "redraw" });
     const optional = doc.templates[0]!.tokens.find(k => ["detail", "category", "by"].includes(k))!;
@@ -144,6 +147,11 @@ describe("Bloco 4 — árvores livres com execução nativa", () => {
     const req = editAppDesign(out, "remova o preço do cartão");
     if (doc.templates[0]!.required.includes("price")) expect(req).toMatchObject({ kind: "local", html: null });
     expect(reapplyAppSynthesis(html, s)).toBeNull();
+  });
+  it("uma moldura incompleta é recusada em vez de fingir desenho livre", () => {
+    const doc = readAppDoc(booking)!, s = specimen(doc), sc = s.screens.find(x => x.id === "chrome")!;
+    const n = sc.nodes.find(x => x.text === "{{nav}}")!; n.text = null;
+    expect(applyAppSynthesis(booking, s)).toBeNull();
   });
   it("o encaixe só coloca valores e ações nativos no desenho", () => {
     const run = new Function("window", "document", `${CARD_HOOK_JS};return nxCard`) as (w: object, d: object) => (k: string, m: Record<string, string>, a: Record<string, string>) => string;

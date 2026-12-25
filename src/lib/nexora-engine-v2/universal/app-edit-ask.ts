@@ -15,7 +15,9 @@ const PALETTE = /\b(cor|cores|tema|escuro|claro|dark|light)\b|#[0-9a-f]{3,6}\b/;
 export const asked = (t: string) => Object.keys(FIELDS).filter(k => FIELDS[k]!.words.some(w => new RegExp(`\\b${w}\\b`).test(t)));
 
 /** Only these sentences leave the usual editors; everything else keeps its current path. */
-export function isAppDesignAsk(prompt: string): boolean {
+export function appDesignMode(prompt: string): "local" | "redraw" | null {
   const t = flat(prompt);
-  return (REDRAW.test(t) && !PALETTE.test(t)) || (CARD.test(t) && (HIDE.test(t) || SHOW.test(t)) && asked(t).length > 0);
+  if (CARD.test(t) && (HIDE.test(t) || SHOW.test(t)) && asked(t).length > 0) return "local";
+  return REDRAW.test(t) && !PALETTE.test(t) ? "redraw" : null;
 }
+export const isAppDesignAsk = (prompt: string): boolean => appDesignMode(prompt) !== null;

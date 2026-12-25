@@ -77,16 +77,20 @@ export const listCreditEconomy = createServerFn({ method: "GET" })
  */
 export const estimateBuilderMessage = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((input: { message: string; hasVersion?: boolean }) => ({
+  .inputValidator((input: { message: string; hasVersion?: boolean; composedApp?: boolean }) => ({
     message: String(input.message ?? "").slice(0, 4000),
     hasVersion: Boolean(input.hasVersion),
+    composedApp: Boolean(input.composedApp),
   }))
   .handler(async ({ data, context }) => {
     const { classifyIntent } = await import("@/lib/ai-builder.functions");
-    const { builderIntentOperation } = await import("./policy");
+    const { builderIntentOperation, OPERATION } = await import("./policy");
     const { estimateOperation } = await import("./engine.server");
+    // This flag affects the quote only; the editor independently verifies the saved document before any debit.
+    const mode = data.hasVersion && data.composedApp ? (await import("../nexora-engine-v2/universal/app-edit-ask")).appDesignMode(data.message) : null;
+    if (mode === "local") return null;
     const intent = classifyIntent(data.message, data.hasVersion);
-    const operation = builderIntentOperation(intent);
+    const operation = mode === "redraw" ? OPERATION.VISUAL_SIMPLE : builderIntentOperation(intent);
     const estimate = await estimateOperation(context.userId, operation);
     return { ...estimate, intent, operation };
   });

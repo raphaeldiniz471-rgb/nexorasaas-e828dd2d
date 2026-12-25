@@ -12,6 +12,8 @@ const MAX_BODY = 64_000;
 /** Raised by the per-project effects trigger when an automatic deduction would leave a negative balance. */
 const SHORT = "Quantidade maior que o disponível: o saldo ficaria negativo.";
 const short = (e: { message?: string }) => /NX_INSUFFICIENT/.test(e.message ?? "");
+/** Raised by the per-project guard when a saved record would break a rule written by the owner; the text is built by the compiler. */
+const broken = (e: { message?: string } | null) => /NX_RULE (.{1,300})/.exec(e?.message ?? "")?.[1] ?? "";
 
 export const Route = createFileRoute("/api/public/app-records")({
   server: { handlers: {
@@ -75,15 +77,18 @@ export const Route = createFileRoute("/api/public/app-records")({
       if (d.a === "del") {
         const { error } = await t(d.e).delete().eq("id", d.id).eq("user_id", account.id);
         if (error && short(error)) return reply({ error: SHORT }, 409);
+        if (broken(error)) return reply({ error: broken(error) }, 409);
         return error ? reply({ error: error.code === "23503" ? "Remova os vínculos e anexos antes de excluir este registro." : "Não foi possível excluir" }, error.code === "23503" ? 409 : 500) : reply({ ok: true });
       }
       // put idempotente: atualiza a linha da própria conta; se não existir, cria com o dono forçado.
       const row = cleanRow(d.row);
       const up = await t(d.e).update(row as never).eq("id", d.id).eq("user_id", account.id).select("id,created_at");
+      if (broken(up.error)) return reply({ error: broken(up.error) }, 409);
       if (up.error) return short(up.error) ? reply({ error: SHORT }, 409) : reply({ error: "Não foi possível salvar: confira os campos." }, 400);
       if ((up.data as unknown[] | null)?.length) return reply({ ok: true, row: (up.data as unknown[])[0] });
       const ins = await t(d.e).insert({ ...row, id: d.id, user_id: account.id } as never).select("id,created_at").single();
       if (ins.error && short(ins.error)) return reply({ error: SHORT }, 409);
+      if (broken(ins.error)) return reply({ error: broken(ins.error) }, 409);
       if (ins.error) return reply({ error: ins.error.code === "23505" ? "Registro inválido" : "Não foi possível salvar: confira os campos." }, ins.error.code === "23505" ? 409 : 400);
       return reply({ ok: true, row: ins.data });
     },

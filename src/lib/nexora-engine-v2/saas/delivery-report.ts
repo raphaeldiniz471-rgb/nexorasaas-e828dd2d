@@ -74,6 +74,7 @@ export function deliveryReport(d: DeliveryInput): { text: string; checks: Delive
   const menu = semantic.screens.filter((s) => s.access === "authenticated").map((s) => s.label);
   if (menu.length) L.push("", `Telas internas (${menu.length})`, `• ${list(menu, 24)}`);
   section("Automações entre cadastros", (b?.effects ?? []).map((x) => x.kind === "create" ? `${label(x.entity)} cria um registro em ${label(x.to)}` : `${label(x.entity)} ${x.sign < 0 ? "diminui" : "aumenta"} ${fieldLabel(x.to, x.target)} de ${label(x.to)}`));
+  section("Regras que o banco recusa ao salvar", (b?.guards ?? []).map((g) => `${label(g.entity)}: ${g.message}`));
   section("Alertas ao salvar", (b?.rules ?? []).map((r) => `${label(r.entity)}: ${r.message}`));
   section("Listas de conferência", (b?.checklists ?? []).map((c) => `${label(c.entity)} dentro de ${label(c.parent)}`));
   section("Anexos", (b?.attachments ?? []).map((a) => `${label(a.entity)}: ${a.label}`));

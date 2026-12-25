@@ -6,6 +6,7 @@
  * rotas por hash, validação em tempo real, listas/quadro com busca, gaveta de cadastro/edição, indicadores e avisos.
  * Sem o script o app continua navegável por :target (HTML e CSS do compilador não dependem dele).
  */
+import { guardViolation } from "./business-execution";
 import { compositionMetric } from "./screen-synthesis";
 import { ruleMatches } from "./business-execution";
 import { CART_MATH } from "./pos-cart";
@@ -25,7 +26,7 @@ var local={key:function(s){return NS+s},list:function(s){try{var v=JSON.parse(lo
 var cloud={list:function(s){return who?local.list(s):[]},
  put:function(s,o){var en=ent(s),before=local.list(s);if(!who||!en||!TBL[s]||!local.put(s,o))return false;if(!enqueue({op:"put",e:s,id:o.id,row:toRow(en,o)})){local.write(s,before);return false}return true},
  del:function(s,id){var before=local.list(s);if(!who||!TBL[s]||!local.del(s,id))return false;if(!enqueue({op:"del",e:s,id:id})){local.write(s,before);return false}return true}};
-var adapter=window.nxStore||(CLOUD?cloud:local),store={list:function(s){return adapter.list(s)},put:function(s,o){if(!businessValid(s,o)){toast("Escolha um registro vinculado disponível.");return false}var ok=adapter.put(s,o);if(ok)renderAll();return ok},del:function(s,id){if(!businessDelete(s,id)){toast("Remova os registros vinculados antes de excluir.");return false}var ok=adapter.del(s,id);if(ok)renderAll();return ok}};window.nxStore=store;
+var adapter=window.nxStore||(CLOUD?cloud:local),store={list:function(s){return adapter.list(s)},put:function(s,o){if(!businessValid(s,o)){toast("Escolha um registro vinculado disponível.");return false}var gm=guardMsg(s,o,"put");if(gm){GERR=gm;toast(gm);return false}var ok=adapter.put(s,o);if(ok)renderAll();return ok},del:function(s,id){if(!businessDelete(s,id)){toast("Remova os registros vinculados antes de excluir.");return false}var gm=guardMsg(s,{id:id},"del");if(gm){GERR=gm;toast(gm);return false}var ok=adapter.del(s,id);if(ok)renderAll();return ok}};window.nxStore=store;
 function ent(s){return EN.filter(function(e){return e.slug===s})[0]}
 `;
 
@@ -203,7 +204,7 @@ function pull(){if(!who)return Promise.resolve();if(loading)return loading;var s
   ss.forEach(function(s){var en=ent(s),mine=local.list(s),rows=((j.rows||{})[s]||[]).map(function(r){return fromRow(en,r)});
    q.filter(function(m){return m.e===s}).forEach(function(m){rows=rows.filter(function(r){return r.id!==m.id});var o=m.op==="put"&&mine.filter(function(x){return x.id===m.id})[0];if(o)rows.unshift(o)});if(!local.write(s,rows))lastErr="Sem espaço para guardar dados neste aparelho"});renderAll();sync()},
   function(err){if(session!==epoch)return;if(err.status===401)signOut("Sua sessão expirou. Entre novamente.",true);else{lastErr="Sem conexão com o servidor";sync()}}).finally(function(){if(session!==epoch||loading!==task)return;loading=null;if(rev!==revision&&!qGet().length)pull()});loading=task;return task}
-function failMsg(){if(lastErr)return lastErr;return!CLOUD?"Não foi possível salvar neste aparelho.":!who?"Entre na sua conta para salvar.":"Este cadastro ainda não está ligado ao banco."}
+function failMsg(){if(GERR){var g=GERR;GERR="";return g}if(lastErr)return lastErr;return!CLOUD?"Não foi possível salvar neste aparelho.":!who?"Entre na sua conta para salvar.":"Este cadastro ainda não está ligado ao banco."}
 function sync(){var n=CLOUD&&who?qGet().length:0,t=!CLOUD?"Dados salvos neste aparelho":!who?"":n?n+(n===1?" alteração aguardando envio":" alterações aguardando envio"):lastErr||"Dados salvos na nuvem";
  document.querySelectorAll("[data-nx-sync]").forEach(function(el){el.textContent=t;el.dataset.state=!CLOUD?"local":n||lastErr?"wait":"ok"});
  document.querySelectorAll("[data-nx-who]").forEach(function(el){el.innerHTML=who?(ME&&ME.ph?'<img class="nx-who-ph" alt="" src="'+esc(ME.ph)+'">':"")+"<span>"+esc(who.n||who.e)+"</span>":"";el.hidden=!who});
@@ -311,7 +312,8 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
 document.addEventListener('reset',function(){setTimeout(syncChips,0)},true);
 document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-nx-facet],[data-nx-inspect]');if(!t)return;var sc=t.closest('.nx-screen');if(!sc)return;if(t.dataset.nxFacet){var scope=sc.id.slice(2);CF[scope]=CF[scope]||{};CF[scope][t.dataset.field]=t.dataset.value;renderAll();return}CS[sc.id]=t.dataset.record;renderAll();var inspector=sc.querySelector('[data-nx-inspector]');if(inspector){inspector.tabIndex=-1;inspector.focus({preventScroll:true});if(matchMedia('(max-width:860px)').matches)inspector.scrollIntoView({block:'start',behavior:'auto'})}});
 `;
-const BUSINESS = `var ruleMatches=${ruleMatches.toString()};` + String.raw`
+const BUSINESS = `var ruleMatches=${ruleMatches.toString()};var guardViolation=${guardViolation.toString()};` + String.raw`
+var GERR="";function guardMsg(s,o,op){var prev=store.list(s).filter(function(r){return r.id===o.id})[0]||null,g=(B.guards||[]).filter(function(g){return g.entity===s&&guardViolation(g,op,op==="del"?null:o,prev)})[0];return g?g.message:""}
 var B=D.business||{relations:[],checklists:[],attachments:[],rules:[]},ALERTS=[],bdlg=null,BCTX=null,bgen=0,RC=Object.create(null);
 // One parse per table per render: related names and alerts are looked up by id.
 function idx(s){return RC[s]||(RC[s]=store.list(s).reduce(function(m,r){if(r&&r.id!=null)m[r.id]=r;return m},Object.create(null)))}

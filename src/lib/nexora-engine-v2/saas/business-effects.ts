@@ -7,15 +7,15 @@ export type BusinessEffect = NonNullable<BusinessContract["effects"]>[number];
 type Relation = BusinessContract["relations"][number];
 type Mapping = Extract<BusinessEffect, { kind: "create" }>["set"][number];
 
-const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const words = (v: string) => plain(v).split(/[^a-z0-9]+/).filter(Boolean);
+export const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const words = (v: string) => plain(v).split(/[^a-z0-9]+/).filter(Boolean);
 /** Number and gender are grammar, not meaning: "pagas"/"pago" and "Paga" are the same stage. */
-const stem = (w: string) => {
+export const stem = (w: string) => {
   const s = w.length > 3 ? w.replace(/(?:oes|aes)$/, "ao").replace(/([aeiou])is$/, "$1l").replace(/([rz])es$/, "$1").replace(/s$/, "") : w;
   return s.length > 3 ? s.replace(/[aeo]$/, "") : s;
 };
 const STOP = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "em", "para", "com"]);
-const core = (v: string) => words(v).filter((w) => !STOP.has(w)).map(stem);
+export const core = (v: string) => words(v).filter((w) => !STOP.has(w)).map(stem);
 const numeric = (f: Field) => f.type === "number" || f.type === "money";
 
 const DECREASE = /^(?:baix(?:a|ar|am|e)|abat(?:e|er|em)|descont(?:a|ar|am)|reduz(?:ir|em)?|diminu(?:i|ir|em)|subtra(?:i|ir|em)|debit(?:a|ar|am)|retir(?:a|ar|am))$/;

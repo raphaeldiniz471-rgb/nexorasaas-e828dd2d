@@ -77,7 +77,7 @@ export async function planSaasContractWithAi(prompt: string, originalPrompt = pr
       entities: semanticPlanSchema.shape.entities,
       dashboard: semanticPlanSchema.shape.dashboard,
       screens: semanticPlanSchema.shape.screens.element.required({ composition: true }).array().min(1).max(24),
-      business: semanticPlanSchema.shape.business.unwrap().omit({ effects: true }), // effects are read natively, never inferred
+      business: semanticPlanSchema.shape.business.unwrap().omit({ effects: true, guards: true }), // effects are read natively, never inferred
       questions: semanticPlanSchema.shape.questions,
     }).strict();
     const schema = requireAll(await zodSchema(inferenceSchema).jsonSchema);

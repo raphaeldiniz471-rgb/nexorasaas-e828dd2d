@@ -305,7 +305,7 @@ function relabelEntity(st: EvolutionState, e: Entity, next: string) {
     const rename = (value: string) => value === old ? e.slug : value;
     for (const r of b.requirements) for (const f of r.fields) f.entity = rename(f.entity);
     for (const r of b.relations) { r.from.entity = rename(r.from.entity); r.to = rename(r.to); }
-    for (const c of [...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? [])]) c.entity = rename(c.entity);
+    for (const c of [...b.checklists, ...b.attachments, ...b.rules, ...(b.effects ?? []), ...(b.guards ?? [])]) c.entity = rename(c.entity);
     for (const x of b.effects ?? []) if (x.kind === "create") x.target = rename(x.target);
   }
   e.label = next; e.singular = singularOf(next);
@@ -323,6 +323,11 @@ function preserveFieldReferences(st: EvolutionState, e: Entity, f: Field) {
   for (const r of b?.relations ?? []) if (owns(r.from.entity)) r.from.field = rename(r.from.field);
   for (const c of b?.checklists ?? []) if (owns(c.entity)) { c.itemField = rename(c.itemField); c.checkedField = rename(c.checkedField); }
   for (const r of b?.rules ?? []) if (owns(r.entity)) { r.left = rename(r.left); if (r.right.field) r.right.field = rename(r.right.field); }
+  for (const g of b?.guards ?? []) if (owns(g.entity)) {
+    if (g.kind === "lock") g.when.field = rename(g.when.field);
+    else if (g.kind === "forward") g.field = rename(g.field);
+    else { g.left = rename(g.left); if (g.right.field) g.right.field = rename(g.right.field); }
+  }
   for (const x of b?.effects ?? []) {
     if (owns(x.entity) && x.when) x.when.field = rename(x.when.field);
     if (x.kind === "adjust") {

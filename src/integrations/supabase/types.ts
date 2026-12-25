@@ -21814,6 +21814,179 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v202a73dc439_clientes: {
+        Row: {
+          cpf: string | null
+          created_at: string
+          e_mail: string | null
+          endereco: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          endereco?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          endereco?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v202a73dc439_consultas_medicas: {
+        Row: {
+          created_at: string
+          data: string | null
+          diagnostico: string | null
+          horario: string | null
+          id: string
+          pet_atendido: string
+          status: string | null
+          user_id: string
+          valor_da_consulta: number | null
+          veterinario: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data?: string | null
+          diagnostico?: string | null
+          horario?: string | null
+          id?: string
+          pet_atendido: string
+          status?: string | null
+          user_id?: string
+          valor_da_consulta?: number | null
+          veterinario?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: string | null
+          diagnostico?: string | null
+          horario?: string | null
+          id?: string
+          pet_atendido?: string
+          status?: string | null
+          user_id?: string
+          valor_da_consulta?: number | null
+          veterinario?: string | null
+        }
+        Relationships: []
+      }
+      sx_v202a73dc439_medicamentos: {
+        Row: {
+          created_at: string
+          estoque_atual: number | null
+          id: string
+          nome_comercial: string
+          preco_de_venda: number | null
+          principio_ativo: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          estoque_atual?: number | null
+          id?: string
+          nome_comercial: string
+          preco_de_venda?: number | null
+          principio_ativo?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          estoque_atual?: number | null
+          id?: string
+          nome_comercial?: string
+          preco_de_venda?: number | null
+          principio_ativo?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v202a73dc439_pacientes_pets: {
+        Row: {
+          created_at: string
+          especie: string | null
+          id: string
+          idade: number | null
+          nome: string
+          peso: string | null
+          raca: string | null
+          tutor_responsavel: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome: string
+          peso?: string | null
+          raca?: string | null
+          tutor_responsavel?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome?: string
+          peso?: string | null
+          raca?: string | null
+          tutor_responsavel?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v202a73dc439_vendas_de_balcao: {
+        Row: {
+          cliente: string
+          created_at: string
+          data: string | null
+          forma_de_pagamento: string | null
+          id: string
+          total_da_venda: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente: string
+          created_at?: string
+          data?: string | null
+          forma_de_pagamento?: string | null
+          id?: string
+          total_da_venda?: number | null
+          user_id?: string
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data?: string | null
+          forma_de_pagamento?: string | null
+          id?: string
+          total_da_venda?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v205d1536eef_agendamentos: {
         Row: {
           created_at: string
@@ -22356,6 +22529,274 @@ export type Database = {
           responsavel?: string
           status?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_clientes: {
+        Row: {
+          classificacao: string | null
+          created_at: string
+          e_mail: string | null
+          empresa: string | null
+          id: string
+          nome: string
+          observacoes: string | null
+          status: string | null
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          classificacao?: string | null
+          created_at?: string
+          e_mail?: string | null
+          empresa?: string | null
+          id?: string
+          nome: string
+          observacoes?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          classificacao?: string | null
+          created_at?: string
+          e_mail?: string | null
+          empresa?: string | null
+          id?: string
+          nome?: string
+          observacoes?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_colaboradores: {
+        Row: {
+          cargo: string | null
+          created_at: string
+          departamento: string | null
+          email: string | null
+          id: string
+          nome: string
+          status: string | null
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cargo?: string | null
+          created_at?: string
+          departamento?: string | null
+          email?: string | null
+          id?: string
+          nome: string
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cargo?: string | null
+          created_at?: string
+          departamento?: string | null
+          email?: string | null
+          id?: string
+          nome?: string
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_lancamentos: {
+        Row: {
+          categoria: string | null
+          created_at: string
+          descricao: string
+          forma_pagamento: string | null
+          id: string
+          status: string | null
+          tipo: string | null
+          user_id: string
+          valor: number | null
+          vencimento: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          categoria?: string | null
+          created_at?: string
+          descricao: string
+          forma_pagamento?: string | null
+          id?: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+          vencimento?: string | null
+        }
+        Update: {
+          categoria?: string | null
+          created_at?: string
+          descricao?: string
+          forma_pagamento?: string | null
+          id?: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+          vencimento?: string | null
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_produtos: {
+        Row: {
+          categoria: string | null
+          codigo: string | null
+          created_at: string
+          custo: number | null
+          id: string
+          nome: string
+          preco_venda: number | null
+          quantidade: number | null
+          status: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          custo?: number | null
+          id?: string
+          nome: string
+          preco_venda?: number | null
+          quantidade?: number | null
+          status?: string | null
+          user_id?: string
+        }
+        Update: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          custo?: number | null
+          id?: string
+          nome?: string
+          preco_venda?: number | null
+          quantidade?: number | null
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_projetos: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          objetivo: string | null
+          prazo: string | null
+          prioridade: string | null
+          responsavel: string | null
+          status: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          objetivo?: string | null
+          prazo?: string | null
+          prioridade?: string | null
+          responsavel?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          objetivo?: string | null
+          prazo?: string | null
+          prioridade?: string | null
+          responsavel?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_tarefas: {
+        Row: {
+          created_at: string
+          id: string
+          prazo: string | null
+          prioridade: string | null
+          projeto: string | null
+          responsavel: string | null
+          status: string | null
+          titulo: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          prazo?: string | null
+          prioridade?: string | null
+          projeto?: string | null
+          responsavel?: string | null
+          status?: string | null
+          titulo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          prazo?: string | null
+          prioridade?: string | null
+          projeto?: string | null
+          responsavel?: string | null
+          status?: string | null
+          titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v22b95a8167d_vendas: {
+        Row: {
+          cliente: string
+          created_at: string
+          data: string | null
+          desconto: string | null
+          forma_pagamento: string | null
+          id: string
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente: string
+          created_at?: string
+          data?: string | null
+          desconto?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data?: string | null
+          desconto?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
         }
         Relationships: []
       }
@@ -23073,6 +23514,142 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v239d03bdec7_assinatura: {
+        Row: {
+          cliente: string
+          created_at: string
+          data_inicio: string | null
+          id: string
+          plano: string | null
+          status: string | null
+          user_id: string
+          valor_mensal: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          plano?: string | null
+          status?: string | null
+          user_id?: string
+          valor_mensal?: number | null
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          plano?: string | null
+          status?: string | null
+          user_id?: string
+          valor_mensal?: number | null
+        }
+        Relationships: []
+      }
+      sx_v239d03bdec7_cliente: {
+        Row: {
+          contato_responsavel: string | null
+          created_at: string
+          email: string | null
+          id: string
+          nome_empresa: string
+          segmento: string | null
+          status: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contato_responsavel?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_empresa: string
+          segmento?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Update: {
+          contato_responsavel?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_empresa?: string
+          segmento?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v239d03bdec7_fatura: {
+        Row: {
+          cliente: string
+          created_at: string
+          data_pagamento: string | null
+          data_vencimento: string | null
+          id: string
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente: string
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data_pagamento?: string | null
+          data_vencimento?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v239d03bdec7_oportunidade: {
+        Row: {
+          created_at: string
+          data_previsao: string | null
+          empresa: string
+          id: string
+          probabilidade: string | null
+          status: string | null
+          user_id: string
+          valor_estimado: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_previsao?: string | null
+          empresa: string
+          id?: string
+          probabilidade?: string | null
+          status?: string | null
+          user_id?: string
+          valor_estimado?: number | null
+        }
+        Update: {
+          created_at?: string
+          data_previsao?: string | null
+          empresa?: string
+          id?: string
+          probabilidade?: string | null
+          status?: string | null
+          user_id?: string
+          valor_estimado?: number | null
+        }
+        Relationships: []
+      }
       sx_v23d2350aeea_agenda_de_consultas: {
         Row: {
           created_at: string
@@ -23274,6 +23851,458 @@ export type Database = {
           id?: string
           nome_da_unidade?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_animais: {
+        Row: {
+          cliente: string | null
+          created_at: string
+          especie: string | null
+          id: string
+          idade: number | null
+          nome_do_pet: string
+          raca: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente?: string | null
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome_do_pet: string
+          raca?: string | null
+          user_id?: string
+        }
+        Update: {
+          cliente?: string | null
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome_do_pet?: string
+          raca?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_clientes: {
+        Row: {
+          cidade: string | null
+          cpf: string | null
+          created_at: string
+          e_mail: string | null
+          id: string
+          nome_completo: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cidade?: string | null
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome_completo: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cidade?: string | null
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome_completo?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_consultas: {
+        Row: {
+          animal: string | null
+          created_at: string
+          data_e_hora: string
+          diagnostico: string | null
+          id: string
+          status: string | null
+          user_id: string
+          valor_r: number | null
+          veterinario: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal?: string | null
+          created_at?: string
+          data_e_hora: string
+          diagnostico?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor_r?: number | null
+          veterinario?: string | null
+        }
+        Update: {
+          animal?: string | null
+          created_at?: string
+          data_e_hora?: string
+          diagnostico?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor_r?: number | null
+          veterinario?: string | null
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_fornecedores: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          id: string
+          razao_social: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          razao_social: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          razao_social?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_produtos: {
+        Row: {
+          categoria: string | null
+          codigo: string | null
+          created_at: string
+          estoque: number | null
+          id: string
+          nome_do_produto: string
+          preco_de_venda_r: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          estoque?: number | null
+          id?: string
+          nome_do_produto: string
+          preco_de_venda_r?: number | null
+          user_id?: string
+        }
+        Update: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          estoque?: number | null
+          id?: string
+          nome_do_produto?: string
+          preco_de_venda_r?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_vendas: {
+        Row: {
+          cliente: string | null
+          created_at: string
+          data: string
+          forma_de_pagamento: string | null
+          id: string
+          total_r: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente?: string | null
+          created_at?: string
+          data: string
+          forma_de_pagamento?: string | null
+          id?: string
+          total_r?: number | null
+          user_id?: string
+        }
+        Update: {
+          cliente?: string | null
+          created_at?: string
+          data?: string
+          forma_de_pagamento?: string | null
+          id?: string
+          total_r?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v23f2d44a0f8_veterinarios: {
+        Row: {
+          created_at: string
+          crmv: string | null
+          especialidade: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crmv?: string | null
+          especialidade?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          crmv?: string | null
+          especialidade?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v24b5650b4fc_arquivos: {
+        Row: {
+          autor: string | null
+          created_at: string
+          id: string
+          nome: string
+          origem: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor?: string | null
+          created_at?: string
+          id?: string
+          nome: string
+          origem?: string | null
+          user_id?: string
+        }
+        Update: {
+          autor?: string | null
+          created_at?: string
+          id?: string
+          nome?: string
+          origem?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v24b5650b4fc_pets: {
+        Row: {
+          created_at: string
+          especie: string | null
+          id: string
+          nome: string
+          tutor: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          especie?: string | null
+          id?: string
+          nome: string
+          tutor: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          especie?: string | null
+          id?: string
+          nome?: string
+          tutor?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v24b5650b4fc_tutores: {
+        Row: {
+          cpf: string | null
+          created_at: string
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cpf?: string | null
+          created_at?: string
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cpf?: string | null
+          created_at?: string
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v25b48b6457b_manutencao: {
+        Row: {
+          created_at: string
+          data_agendamento: string | null
+          id: string
+          status: string | null
+          tipo: string | null
+          user_id: string
+          valor: number | null
+          veiculo: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data_agendamento?: string | null
+          id?: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+          veiculo: string
+        }
+        Update: {
+          created_at?: string
+          data_agendamento?: string | null
+          id?: string
+          status?: string | null
+          tipo?: string | null
+          user_id?: string
+          valor?: number | null
+          veiculo?: string
+        }
+        Relationships: []
+      }
+      sx_v25b48b6457b_motorista: {
+        Row: {
+          cnh: string | null
+          created_at: string
+          id: string
+          nome_completo: string
+          pontuacao: string | null
+          status: string | null
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnh?: string | null
+          created_at?: string
+          id?: string
+          nome_completo: string
+          pontuacao?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cnh?: string | null
+          created_at?: string
+          id?: string
+          nome_completo?: string
+          pontuacao?: string | null
+          status?: string | null
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v25b48b6457b_veiculo: {
+        Row: {
+          ano: number | null
+          categoria: string | null
+          created_at: string
+          id: string
+          modelo: string | null
+          placa: string
+          status: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano?: number | null
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa: string
+          status?: string | null
+          user_id?: string
+        }
+        Update: {
+          ano?: number | null
+          categoria?: string | null
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v25b48b6457b_viagem: {
+        Row: {
+          created_at: string
+          destino: string | null
+          id: string
+          km_rodado: string | null
+          motorista: string | null
+          origem: string | null
+          status: string | null
+          user_id: string
+          veiculo: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          destino?: string | null
+          id?: string
+          km_rodado?: string | null
+          motorista?: string | null
+          origem?: string | null
+          status?: string | null
+          user_id?: string
+          veiculo: string
+        }
+        Update: {
+          created_at?: string
+          destino?: string | null
+          id?: string
+          km_rodado?: string | null
+          motorista?: string | null
+          origem?: string | null
+          status?: string | null
+          user_id?: string
+          veiculo?: string
         }
         Relationships: []
       }
@@ -23753,6 +24782,468 @@ export type Database = {
           prazo?: string | null
           status?: string
           titulo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v27e1a1d1023_fretes: {
+        Row: {
+          created_at: string
+          destino: string
+          id: string
+          origem: string
+          status: string
+          user_id: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          destino: string
+          id?: string
+          origem: string
+          status: string
+          user_id?: string
+          valor: number
+        }
+        Update: {
+          created_at?: string
+          destino?: string
+          id?: string
+          origem?: string
+          status?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      sx_v27e1a1d1023_motoristas: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v27e1a1d1023_veiculos: {
+        Row: {
+          created_at: string
+          id: string
+          modelo: string | null
+          placa: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28ca7d08374_assinatura: {
+        Row: {
+          cliente: string
+          created_at: string
+          data_inicio: string | null
+          id: string
+          plano: string | null
+          status: string | null
+          user_id: string
+          valor_mensal: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          plano?: string | null
+          status?: string | null
+          user_id?: string
+          valor_mensal?: number | null
+        }
+        Update: {
+          cliente?: string
+          created_at?: string
+          data_inicio?: string | null
+          id?: string
+          plano?: string | null
+          status?: string | null
+          user_id?: string
+          valor_mensal?: number | null
+        }
+        Relationships: []
+      }
+      sx_v28ca7d08374_cliente: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          nome_empresa: string
+          responsavel: string | null
+          status: string | null
+          user_id: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_empresa: string
+          responsavel?: string | null
+          status?: string | null
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          nome_empresa?: string
+          responsavel?: string | null
+          status?: string | null
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      sx_v28ca7d08374_fatura: {
+        Row: {
+          assinatura: string
+          created_at: string
+          id: string
+          metodo: string | null
+          status: string | null
+          user_id: string
+          valor: number | null
+          vencimento: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assinatura: string
+          created_at?: string
+          id?: string
+          metodo?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+          vencimento?: string | null
+        }
+        Update: {
+          assinatura?: string
+          created_at?: string
+          id?: string
+          metodo?: string | null
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+          vencimento?: string | null
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_animais: {
+        Row: {
+          cliente: string | null
+          created_at: string
+          especie: string | null
+          id: string
+          idade: number | null
+          nome_do_pet: string
+          raca: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente?: string | null
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome_do_pet: string
+          raca?: string | null
+          user_id?: string
+        }
+        Update: {
+          cliente?: string | null
+          created_at?: string
+          especie?: string | null
+          id?: string
+          idade?: number | null
+          nome_do_pet?: string
+          raca?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_clientes: {
+        Row: {
+          cidade: string | null
+          cpf: string | null
+          created_at: string
+          e_mail: string | null
+          id: string
+          nome_completo: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cidade?: string | null
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome_completo: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cidade?: string | null
+          cpf?: string | null
+          created_at?: string
+          e_mail?: string | null
+          id?: string
+          nome_completo?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_comprimidos: {
+        Row: {
+          created_at: string
+          f_3_campos_para_preencher_fornecedor_cnp: string
+          id: string
+          quantidade: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          f_3_campos_para_preencher_fornecedor_cnp: string
+          id?: string
+          quantidade?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          f_3_campos_para_preencher_fornecedor_cnp?: string
+          id?: string
+          quantidade?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_consultas: {
+        Row: {
+          animal: string | null
+          created_at: string
+          data_e_hora: string
+          diagnostico: string | null
+          id: string
+          status: string | null
+          user_id: string
+          valor_r: number | null
+          veterinario: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal?: string | null
+          created_at?: string
+          data_e_hora: string
+          diagnostico?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor_r?: number | null
+          veterinario?: string | null
+        }
+        Update: {
+          animal?: string | null
+          created_at?: string
+          data_e_hora?: string
+          diagnostico?: string | null
+          id?: string
+          status?: string | null
+          user_id?: string
+          valor_r?: number | null
+          veterinario?: string | null
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_fornecedores: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          id: string
+          razao_social: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          razao_social: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          id?: string
+          razao_social?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_produtos: {
+        Row: {
+          categoria: string | null
+          codigo: string | null
+          created_at: string
+          estoque: number | null
+          id: string
+          nome_do_produto: string
+          preco_de_venda_r: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          estoque?: number | null
+          id?: string
+          nome_do_produto: string
+          preco_de_venda_r?: number | null
+          user_id?: string
+        }
+        Update: {
+          categoria?: string | null
+          codigo?: string | null
+          created_at?: string
+          estoque?: number | null
+          id?: string
+          nome_do_produto?: string
+          preco_de_venda_r?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_remedio: {
+        Row: {
+          created_at: string
+          f_3_campos_para_preencher_fornecedor_cnp: string
+          id: string
+          quantidade: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          f_3_campos_para_preencher_fornecedor_cnp: string
+          id?: string
+          quantidade?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          f_3_campos_para_preencher_fornecedor_cnp?: string
+          id?: string
+          quantidade?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_vendas: {
+        Row: {
+          cliente: string | null
+          created_at: string
+          data: string
+          forma_de_pagamento: string | null
+          id: string
+          total_r: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente?: string | null
+          created_at?: string
+          data: string
+          forma_de_pagamento?: string | null
+          id?: string
+          total_r?: number | null
+          user_id?: string
+        }
+        Update: {
+          cliente?: string | null
+          created_at?: string
+          data?: string
+          forma_de_pagamento?: string | null
+          id?: string
+          total_r?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v28f45fa50cd_veterinarios: {
+        Row: {
+          created_at: string
+          crmv: string | null
+          especialidade: string | null
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crmv?: string | null
+          especialidade?: string | null
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          crmv?: string | null
+          especialidade?: string | null
+          id?: string
+          nome?: string
+          telefone?: string | null
           user_id?: string
         }
         Relationships: []
@@ -24429,6 +25920,87 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2b828641fb2_fretes: {
+        Row: {
+          created_at: string
+          destino: string | null
+          id: string
+          origem: string
+          status: string | null
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          destino?: string | null
+          id?: string
+          origem: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          destino?: string | null
+          id?: string
+          origem?: string
+          status?: string | null
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      sx_v2b828641fb2_motoristas: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          telefone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2b828641fb2_veiculos: {
+        Row: {
+          created_at: string
+          id: string
+          modelo: string | null
+          placa: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          placa?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2cacd4145f0_biblioteca_de_roteiros: {
         Row: {
           anexo_de_audio_ou_referencia: string | null
@@ -24948,6 +26520,105 @@ export type Database = {
           observacoes?: string | null
           paciente?: string
           posologia?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2d3d7cb2b40_manutencao: {
+        Row: {
+          created_at: string
+          dados: string | null
+          id: string
+          oficina: string | null
+          tipo_de_servico: string | null
+          user_id: string
+          valor: number | null
+          veiculo: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dados?: string | null
+          id?: string
+          oficina?: string | null
+          tipo_de_servico?: string | null
+          user_id?: string
+          valor?: number | null
+          veiculo: string
+        }
+        Update: {
+          created_at?: string
+          dados?: string | null
+          id?: string
+          oficina?: string | null
+          tipo_de_servico?: string | null
+          user_id?: string
+          valor?: number | null
+          veiculo?: string
+        }
+        Relationships: []
+      }
+      sx_v2d3d7cb2b40_ocorrencia: {
+        Row: {
+          created_at: string
+          dados: string | null
+          descricao: string | null
+          gravidade: string | null
+          id: string
+          user_id: string
+          veiculo: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dados?: string | null
+          descricao?: string | null
+          gravidade?: string | null
+          id?: string
+          user_id?: string
+          veiculo: string
+        }
+        Update: {
+          created_at?: string
+          dados?: string | null
+          descricao?: string | null
+          gravidade?: string | null
+          id?: string
+          user_id?: string
+          veiculo?: string
+        }
+        Relationships: []
+      }
+      sx_v2d3d7cb2b40_veiculo: {
+        Row: {
+          created_at: string
+          id: string
+          modelo: string | null
+          motorista: string | null
+          placa: string
+          quilometragem: string | null
+          status: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          motorista?: string | null
+          placa: string
+          quilometragem?: string | null
+          status?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          motorista?: string | null
+          placa?: string
+          quilometragem?: string | null
+          status?: string | null
           user_id?: string
         }
         Relationships: []
@@ -25635,6 +27306,217 @@ export type Database = {
           paciente?: string
           prescricao_medica?: string
           queixa_principal?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2efa61be0c3_cadastro_do_animal: {
+        Row: {
+          alergias_informadas: string | null
+          created_at: string
+          data_de_nascimento: string | null
+          especie: string | null
+          historico_de_servicos: string | null
+          id: string
+          imagens: string | null
+          nome: string
+          observacoes: string | null
+          peso: string | null
+          raca: string | null
+          sexo: string | null
+          user_id: string
+          vacinas_registradas: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alergias_informadas?: string | null
+          created_at?: string
+          data_de_nascimento?: string | null
+          especie?: string | null
+          historico_de_servicos?: string | null
+          id?: string
+          imagens?: string | null
+          nome: string
+          observacoes?: string | null
+          peso?: string | null
+          raca?: string | null
+          sexo?: string | null
+          user_id?: string
+          vacinas_registradas?: string | null
+        }
+        Update: {
+          alergias_informadas?: string | null
+          created_at?: string
+          data_de_nascimento?: string | null
+          especie?: string | null
+          historico_de_servicos?: string | null
+          id?: string
+          imagens?: string | null
+          nome?: string
+          observacoes?: string | null
+          peso?: string | null
+          raca?: string | null
+          sexo?: string | null
+          user_id?: string
+          vacinas_registradas?: string | null
+        }
+        Relationships: []
+      }
+      sx_v2efa61be0c3_cadastro_do_cliente: {
+        Row: {
+          alergias_informadas: string | null
+          cpf_ou_cnpj_opcional: string | null
+          created_at: string
+          data_de_cadastro: string | null
+          data_de_nascimento: string | null
+          e_mail: string | null
+          endereco: string | null
+          especie: string | null
+          historico_de_compras: string | null
+          historico_de_servicos: string | null
+          historico_financeiro: string | null
+          id: string
+          imagens: string | null
+          nome: string | null
+          nome_completo: string
+          observacoes: string | null
+          peso: string | null
+          raca: string | null
+          sexo: string | null
+          telefone: string | null
+          user_id: string
+          vacinas_registradas: string | null
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alergias_informadas?: string | null
+          cpf_ou_cnpj_opcional?: string | null
+          created_at?: string
+          data_de_cadastro?: string | null
+          data_de_nascimento?: string | null
+          e_mail?: string | null
+          endereco?: string | null
+          especie?: string | null
+          historico_de_compras?: string | null
+          historico_de_servicos?: string | null
+          historico_financeiro?: string | null
+          id?: string
+          imagens?: string | null
+          nome?: string | null
+          nome_completo: string
+          observacoes?: string | null
+          peso?: string | null
+          raca?: string | null
+          sexo?: string | null
+          telefone?: string | null
+          user_id?: string
+          vacinas_registradas?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          alergias_informadas?: string | null
+          cpf_ou_cnpj_opcional?: string | null
+          created_at?: string
+          data_de_cadastro?: string | null
+          data_de_nascimento?: string | null
+          e_mail?: string | null
+          endereco?: string | null
+          especie?: string | null
+          historico_de_compras?: string | null
+          historico_de_servicos?: string | null
+          historico_financeiro?: string | null
+          id?: string
+          imagens?: string | null
+          nome?: string | null
+          nome_completo?: string
+          observacoes?: string | null
+          peso?: string | null
+          raca?: string | null
+          sexo?: string | null
+          telefone?: string | null
+          user_id?: string
+          vacinas_registradas?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      sx_v2efa61be0c3_diretrizes: {
+        Row: {
+          acessibilidade: string | null
+          confirmacoes_de_acoes_criticas: string | null
+          created_at: string
+          dashboard_moderno: string | null
+          design_minimalista: string
+          estados_de_carregamento: string | null
+          experiencia_mobile: string | null
+          graficos_elegantes: string | null
+          hierarquia_visual_clara: string | null
+          id: string
+          mensagens_de_erro_claras: string | null
+          responsividade_completa: string | null
+          sidebar_inteligente: string | null
+          tabelas_avancadas: string | null
+          tipografia_profissional: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acessibilidade?: string | null
+          confirmacoes_de_acoes_criticas?: string | null
+          created_at?: string
+          dashboard_moderno?: string | null
+          design_minimalista: string
+          estados_de_carregamento?: string | null
+          experiencia_mobile?: string | null
+          graficos_elegantes?: string | null
+          hierarquia_visual_clara?: string | null
+          id?: string
+          mensagens_de_erro_claras?: string | null
+          responsividade_completa?: string | null
+          sidebar_inteligente?: string | null
+          tabelas_avancadas?: string | null
+          tipografia_profissional?: string | null
+          user_id?: string
+        }
+        Update: {
+          acessibilidade?: string | null
+          confirmacoes_de_acoes_criticas?: string | null
+          created_at?: string
+          dashboard_moderno?: string | null
+          design_minimalista?: string
+          estados_de_carregamento?: string | null
+          experiencia_mobile?: string | null
+          graficos_elegantes?: string | null
+          hierarquia_visual_clara?: string | null
+          id?: string
+          mensagens_de_erro_claras?: string | null
+          responsividade_completa?: string | null
+          sidebar_inteligente?: string | null
+          tabelas_avancadas?: string | null
+          tipografia_profissional?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2efa61be0c3_vendas: {
+        Row: {
+          created_at: string
+          descontos: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          descontos: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          descontos?: string
+          id?: string
           user_id?: string
         }
         Relationships: []

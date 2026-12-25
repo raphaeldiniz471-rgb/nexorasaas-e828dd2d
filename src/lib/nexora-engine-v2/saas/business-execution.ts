@@ -31,6 +31,14 @@ export function businessBindings(b: BusinessContract | undefined, req: Requireme
       if (!r) throw new Error("Vínculo de automação ausente");
       return { id: x.id, kind: x.kind, entity: entity(x.entity).slug, to: r.to, when, field: r.field, quantity: field(x.entity, x.quantity).name, target: field(r.to, x.target).name, sign: x.direction === "decrease" ? -1 : 1 };
     }),
+    guards: (b?.guards ?? []).map((g) => {
+      const slug = entity(g.entity).slug;
+      if (g.kind === "lock") return { id: g.id, kind: g.kind, entity: slug, field: field(g.entity, g.when.field).name, value: g.when.value, edit: g.edit, remove: g.remove, message: `Registro em "${g.when.value}" não aceita mais ${g.edit && g.remove ? "alteração nem exclusão" : g.edit ? "alteração" : "exclusão"}.` };
+      if (g.kind === "forward") { const f = field(g.entity, g.field); return { id: g.id, kind: g.kind, entity: slug, field: f.name, options: f.options ?? [], from: g.from, to: g.to, message: `${f.label} não pode voltar${g.from ? ` de "${g.from}"` : ""}${g.to ? ` para "${g.to}"` : " para uma etapa anterior"}.` }; }
+      const l = field(g.entity, g.left), r = g.right.field ? field(g.entity, g.right.field) : null, date = l.type === "date" || l.type === "datetime";
+      const text = { lte: ["não pode ser maior que", "não pode ser depois de"], lt: ["deve ser menor que", "deve ser antes de"], gte: ["não pode ser menor que", "não pode ser antes de"], gt: ["deve ser maior que", "deve ser depois de"] }[g.operator][date ? 1 : 0];
+      return { id: g.id, kind: g.kind, entity: slug, left: l.name, right: r ? r.name : null, literal: g.right.literal, date, operator: g.operator, message: `${l.label} ${text} ${r ? r.label : String(g.right.literal).replace(".", ",")}.` };
+    }),
     rules: (b?.rules ?? []).filter((r) => r.when === "record_change" && !b?.requirements.some((q) => q.status === "unsupported" && q.capabilities.includes(r.id))).map((r) => ({ id: r.id, entity: entity(r.entity).slug, when: r.when, left: field(r.entity, r.left).name, type: field(r.entity, r.left).type, operator: r.operator, field: r.right.field ? field(r.entity, r.right.field).name : null, literal: r.right.literal, message: r.message })),
   };
 }
@@ -51,4 +59,19 @@ export function ruleMatches(rule: BusinessBindings["rules"][number], row: Record
   if (typeof left !== typeof right) return false;
   const a = left as number, b = right as number;
   return rule.operator === "eq" ? left === right : rule.operator === "neq" ? left !== right : rule.operator === "gte" ? a >= b : rule.operator === "gt" ? a > b : rule.operator === "lte" ? a <= b : a < b;
+}
+/** True when saving (or deleting) would break a record rule; empty operands are unknown, never a violation. Self-contained: embedded in the browser runtime. */
+export function guardViolation(g: BusinessBindings["guards"][number], op: "put" | "del", next: Record<string, unknown> | null, prev: Record<string, unknown> | null): boolean {
+  if (g.kind === "lock") return !!prev && String(prev[g.field] == null ? "" : prev[g.field]) === g.value && (op === "del" ? g.remove : g.edit);
+  if (op === "del" || !next) return false;
+  if (g.kind === "forward") {
+    if (!prev) return false;
+    const a = g.options.indexOf(String(prev[g.field])), b = g.options.indexOf(String(next[g.field]));
+    return a >= 0 && b >= 0 && b < a && (g.from === null || g.options[a] === g.from) && (g.to === null || g.options[b] === g.to);
+  }
+  const lv = next[g.left], rv = g.right === null ? g.literal : next[g.right];
+  if (lv == null || lv === "" || rv == null || rv === "") return false;
+  const l = g.date ? Date.parse(String(lv)) : Number(lv), r = g.date ? Date.parse(String(rv)) : Number(rv);
+  if (!Number.isFinite(l) || !Number.isFinite(r)) return false;
+  return !(g.operator === "gte" ? l >= r : g.operator === "gt" ? l > r : g.operator === "lte" ? l <= r : l < r);
 }

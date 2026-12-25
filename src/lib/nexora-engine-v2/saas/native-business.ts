@@ -3,6 +3,7 @@ import { MAX_ENTITIES, MAX_FIELDS, type Entity, type Requirements } from "../str
 import { systemScreenKind } from "./prompt-rules";
 import { planningHold, sourceClauses, type BusinessContract, type PlanningHold } from "./business-contract";
 import { withEffects } from "./business-effects";
+import { withGuards } from "./business-guards";
 import { isValidationEvidence } from "./prompt-layers";
 import { missingDeclaredScreens, validateSemantic, type SemanticContract, type SemanticPlan } from "./semantic-contract";
 
@@ -122,7 +123,7 @@ export function nativeBusinessContract(req: Requirements, screens: Screen[], pro
   const over = req.overflow, note = (evidence: string, question: string) => { if (requirements.length < 48) requirements.push({ id: `t${requirements.length + 1}`, evidence, status: "unsupported", screens: [], fields: [], capabilities: [], question }); };
   if (over?.entities.length) note(over.entities[0] ?? "", `Este sistema comporta ${MAX_ENTITIES} cadastros. Ficaram de fora: ${over.entities.join(", ").slice(0, 400)}. Peça-os em um segundo sistema ou troque por um dos atuais.`);
   for (const f of over?.fields ?? []) note(f.entity, `O cadastro "${f.entity}" comporta ${MAX_FIELDS} campos. Ficaram de fora: ${f.fields.join(", ").slice(0, 400)}.`);
-  return withEffects({ version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] }, req, prompt);
+  return withGuards(withEffects({ version: "nexora.business.v1", requirements, relations, checklists: [], attachments, rules: [] }, req, prompt), req, prompt);
 }
 
 /** Native gate: a request that names nothing to register asks one plain question instead of delivering an empty system. */
@@ -145,6 +146,6 @@ export function withNativeBusiness(plan: SemanticPlan, prompt: string): Semantic
 export function withNativeEffects(plan: SemanticPlan, prompt: string): SemanticPlan {
   const b = plan.semantic.business;
   if (!b) return plan;
-  const next = { ...plan, semantic: { ...plan.semantic, business: withEffects(b, plan.requirements, prompt) } };
+  const next = { ...plan, semantic: { ...plan.semantic, business: withGuards(withEffects(b, plan.requirements, prompt), plan.requirements, prompt) } };
   return validateSemantic(next.semantic, next.requirements, prompt).length ? plan : next;
 }

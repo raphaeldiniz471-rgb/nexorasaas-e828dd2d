@@ -1121,7 +1121,7 @@ export function BuilderPage() {
     // Roteador universal: sem build de código, o pedido segue para o editor
     // de app/site pelo HTML — nunca trava em "gere o código antes".
     let codeFallthrough = false;
-    const editDoc = { html, versions: versionsCount, application: isApplicationProject, active: !!activeId };
+    const editDoc = { html, versions: versionsCount, application: isApplicationProject, active: !!activeId, prompt: t };
     if (activeId && editLane(editDoc) === "code") {
       setSending(true);
       setInput("");

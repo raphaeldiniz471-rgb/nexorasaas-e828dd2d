@@ -34,3 +34,17 @@ describe("Briefing — nome da loja", () => {
     expect(b.businessName).toBe("JL Store");
   });
 });
+
+import { editLane } from "../editor/route";
+describe("Aplicativos compostos — destino da edição de desenho", () => {
+  const doc = { html: '<body data-app="booking"><script id="nx-app-composition"></script>', versions: 1, application: true, active: true };
+  it("desenho do app vai para o editor de estado, sem depender de nx-data", () => {
+    expect(editLane({ ...doc, prompt: "Redesenhe o visual do aplicativo" })).toBe("state");
+    expect(editLane({ ...doc, prompt: "Oculte a descrição do cartão" })).toBe("state");
+  });
+  it("outros pedidos e documentos sem composição continuam no caminho anterior", () => {
+    expect(editLane({ ...doc, prompt: "Adicione um serviço de barba" })).toBe("code");
+    expect(editLane({ ...doc, html: '<body data-app="booking">', prompt: "Redesenhe o visual" })).toBe("code");
+    expect(editLane({ ...doc, active: false, prompt: "Redesenhe o visual" })).toBe("none");
+  });
+});

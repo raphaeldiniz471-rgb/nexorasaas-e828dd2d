@@ -52,3 +52,5 @@
 - SaaS semantic intent uses saas/semantic-contract.ts in the existing planner/job and #nx-data; structure.ts remains entity authority — separates future native visuals without parallel generation.
 
 - Compiled SaaS records reuse app sessions and project tables via app-records; edits preserve keys — avoids account leakage.
+
+- Generated-app design chat requests route through `universal/app-edit-ask.ts`, with the saved composition checked server-side; local field visibility edits are free, complete redraws reserve `VISUAL_SIMPLE` and keep native execution — avoids an HTML editor bypass or unmetered AI calls.

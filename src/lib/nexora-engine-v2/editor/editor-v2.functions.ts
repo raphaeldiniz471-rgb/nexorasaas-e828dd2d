@@ -49,7 +49,7 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
       else {
         const { OPERATION } = await import("@/lib/credit-engine/policy");
         const { reserveCredits, releaseCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
-        const reservation = await reserveCredits({ userId: context.userId, operation: OPERATION.VISUAL_SIMPLE, idempotencyKey: buildIdempotencyKey(["app-redraw", data.projectId, data.prompt.slice(0, 80), Math.floor(Date.now() / 60_000)]), projectId: data.projectId, metadata: { surface: "app-redraw" } });
+        const reservation = await reserveCredits({ userId: context.userId, operation: OPERATION.VISUAL_SIMPLE, idempotencyKey: buildIdempotencyKey(["app-redraw", data.projectId, project.current_version_id, data.prompt]), projectId: data.projectId, metadata: { surface: "app-redraw" } });
         if (!reservation.ok) missing.push(reservation.message);
         else if (reservation.duplicate) missing.push("este mesmo desenho já está em processamento; aguarde a conclusão antes de tentar novamente");
         else {

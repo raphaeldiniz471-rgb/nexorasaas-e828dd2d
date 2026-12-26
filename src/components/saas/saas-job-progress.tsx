@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions, retrySaasPlanning, saasInspectionDoc, reportSaasInspection } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions, retrySaasPlanning, saasInspectionDoc, reportSaasInspection, retrySaasInspection } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { captureSaasShot } from "./saas-visual-shot";
 import { inspectSaas } from "./saas-inspect";
 import { Progress } from "@/components/ui/progress";
@@ -13,10 +13,10 @@ const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
   { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
   { keys: ["shell", "design", "operate"], label: "Composição do painel e das telas" },
-  { keys: ["inspect"], label: "Teste automático e correções" },
+  { keys: ["repair", "inspect"], label: "Teste automático e correções" },
   { keys: ["deliver"], label: "Entrega final" },
 ];
-const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "operate", "inspect", "deliver", "done"];
+const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "operate", "repair", "inspect", "deliver", "done"];
 
 /**
  * Tela de construção do SaaS (falsa terminação): cobre a prévia enquanto o navegador avança a fila em
@@ -30,6 +30,7 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
   const retryPlanning = useServerFn(retrySaasPlanning);
   const inspectionDoc = useServerFn(saasInspectionDoc);
   const reportInspection = useServerFn(reportSaasInspection);
+  const retryInspection = useServerFn(retrySaasInspection);
   const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null; warnings?: string[]; screens?: string[] }>({ step: "plan", progress: 3, issues: [] });
   const [answer, setAnswer] = useState("");
   const [saving, setSaving] = useState(false);
@@ -41,14 +42,14 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
     let stop = false, fails = 0;
     const controller = new AbortController();
     type V = Awaited<ReturnType<typeof advance>>;
-    // Teste antes da entrega: abre o sistema numa área isolada e envia o que viu; falha do teste nunca trava a entrega.
+    // Teste antes da entrega: só um relato completo pode liberar as telas; defeitos seguem à correção no servidor.
     const inspect = async () => {
       for (let round = 0; round < 4 && !stop; round++) {
         const doc = await inspectionDoc({ data: { id } });
         if (!doc.html || !doc.hash) return;
         const none = { unavailable: true, runs: [] };
         const report = await inspectSaas(doc.html).catch(() => none);
-        // Relato recusado vira "não testado" (anotado no relatório), para a fila nunca ficar presa nesta etapa.
+        // Relato incompleto pausa a entrega; nunca é tratado como prova de sucesso.
         const sent = await reportInspection({ data: { id, hash: doc.hash, report } }).catch(() => reportInspection({ data: { id, hash: doc.hash as string, report: none } }));
         if (!sent.ok) return;
       }
@@ -167,6 +168,15 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
             catch (e) { setAnswerError(e instanceof Error ? e.message : "Não foi possível repetir a leitura."); }
             finally { setSaving(false); }
           }}>{saving ? "Repetindo…" : "Tentar a leitura novamente"}</Button>
+          {answerError && <p role="alert" className="text-sm text-destructive">{answerError}</p>}
+        </div>}
+        {s.hold && s.step === "inspect" && <div className="space-y-2">
+          <Button disabled={saving} onClick={async () => {
+            setSaving(true); setAnswerError("");
+            try { await retryInspection({ data: { id } }); setS(v => ({ ...v, hold: null })); setRevision(n => n + 1); }
+            catch (e) { setAnswerError(e instanceof Error ? e.message : "Não foi possível repetir o teste."); }
+            finally { setSaving(false); }
+          }}>Tentar o teste novamente</Button>
           {answerError && <p role="alert" className="text-sm text-destructive">{answerError}</p>}
         </div>}
         {s.step === "failed" && <p className="text-center text-sm text-destructive">A criação não foi concluída; confira os detalhes antes de usar o projeto.</p>}

@@ -37,11 +37,11 @@ Estas rotas EXISTEM no HTML final, inclusive as não selecionadas no CONTRATO RE
 A marca aparece como texto "${brand}". Outros textos só como legendas curtas de grupo, sem números. Sem b: e sem k:. O ícone de cada tela é colocado pelo sistema antes do nome.
 No celular o sistema transforma o menu em faixa horizontal no topo; em m apenas reduza espaçamentos.` : 'Em shell devolva { "t": "div", "x": "", "s": "", "m": "", "r": "", "c": [] }.'}`;
 /** Creator step: one call draws this project's working screens around their untouched native record areas. Failure keeps them native. */
-export async function composeSaasOperate(html: string, plan: SemanticPlan, prompt: string): Promise<ComposeResult> {
+export async function composeSaasOperate(html: string, plan: SemanticPlan, prompt: string, options?: { screenIds: string[]; diagnostic?: string; shell?: boolean }): Promise<ComposeResult> {
   try {
     const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
     if (typeof d.brand !== "string") return { applied: false, reason: "skipped" };
-    const ir = saasSynthesisIR(plan, d.brand, prompt), ids = operateScreenIds(html, plan);
+    const ir = saasSynthesisIR(plan, d.brand, prompt), ids = options?.screenIds ?? operateScreenIds(html, plan);
     if (!ids.length) return { applied: false, reason: "no_screens" };
     const tokens = visualTokens(prompt); ir.visual = { ...ir.visual, theme: tokens.mode, accent: tokens.primary };
     // Fact from the compiled screens, not a preference: boards scroll sideways when squeezed.
@@ -50,8 +50,9 @@ export async function composeSaasOperate(html: string, plan: SemanticPlan, promp
     const ws = html.indexOf('class="nx-screen nx-ws'), native = ws < 0 ? null : nativeNav(html.slice(html.lastIndexOf("<section", ws)));
     const labels = new Map((native?.hrefs ?? []).map(h => [h.slice(3).replace(/-/g, "_"), plan.semantic.screens.find(t => `#s-${t.id}` === h)?.label ?? native?.labels.get(h) ?? ""] as [string, string]).filter(([, l]) => l && !/[&<]/.test(l)));
     if (labels.size !== (native?.hrefs.length ?? 0)) labels.clear();
+    if (options?.shell === false) labels.clear();
     let frame: ReturnType<typeof shellFromWire> = null;
-    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide, [...labels], d.brand), wire: { schema: operateWireSchema, expand: raw => { frame = labels.size ? shellFromWire((raw as { shell?: unknown } | null)?.shell, labels) : null; return expandOperateWire(raw); } } });
+    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide, [...labels], d.brand) + (options?.diagnostic ? `\nCORREÇÃO: reescreva apenas a árvore solicitada para resolver estes defeitos observados. Preserve o objetivo, a copy e a paleta do pedido. Nunca tente corrigir scripts ou regras: ${options.diagnostic}` : ""), wire: { schema: operateWireSchema, expand: raw => { frame = labels.size ? shellFromWire((raw as { shell?: unknown } | null)?.shell, labels) : null; return expandOperateWire(raw); } } });
     if (!r.ok) return { applied: false, reason: r.reason };
     const base = mergeSaved(d.universal?.composition as UniversalSynthesis | undefined, r.synthesis), shell = frame as ReturnType<typeof shellFromWire>;
     // The frame is accepted or dropped on its own: a refused menu never costs the composed screens.
@@ -61,6 +62,23 @@ export async function composeSaasOperate(html: string, plan: SemanticPlan, promp
     const out = withShell ? framed : applySaasSynthesis(html, base, plan, d.brand, prompt);
     if (!out || auditCompiledApp(out, plan, prompt).length) return { applied: false, reason: "audit" };
     return { applied: true, html: out, warnings: r.synthesis.warnings.slice(0, 12), parts: withShell ? ["operate", "shell"] : ["operate"], pageSkip: null, panelSkip: null, shellSkip: withShell ? null : !shell ? "missing" : frameIssues.includes("Menu incompleto.") ? "menu_incomplete" : frameIssues.length ? "invalid" : "audit" };
+  } catch { return { applied: false, reason: "invalid" }; }
+}
+/** One failed module only. The validated visual tree is regenerated; no arbitrary model code is executed. */
+export async function repairSaasDesign(html: string, plan: SemanticPlan, prompt: string, screen: string, diagnostic: string, repairShell: boolean): Promise<ComposeResult> {
+  try {
+    const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+    const ir = saasSynthesisIR(plan, String(d.brand), prompt), target = ir.screens.find(s => s.id === screen);
+    if (!target || target.access === "owner") return { applied: false, reason: "unsupported_repair" };
+    if (target.blocks.includes("records")) return composeSaasOperate(html, plan, prompt, { screenIds: [screen], diagnostic, shell: repairShell });
+    if (repairShell) return { applied: false, reason: "unsupported_shell" };
+    const page = screen === publicHomeId(plan);
+    const result = await requestUniversalSynthesis({ prompt, ir, screenIds: [screen], brief: (page ? publicBrief(plan, ir, d.commercialCopy) : "") + `\nCORREÇÃO LOCAL: redesenhe somente esta tela para resolver os defeitos observados ${diagnostic}. Preserve o sentido da copy, as cores e as fontes reais. Não altere regras, scripts nem dados.` });
+    if (!result.ok) return { applied: false, reason: result.reason };
+    const nodes = result.synthesis.screens.flatMap(s => s.nodes), auth = ir.screens.find(s => s.blocks.includes("auth"))?.id;
+    if (page && (publicClaimIssues(nodes.map(n => n.text ?? ""), prompt).length || nodes.some(n => isRequestCopy(n.text ?? "")) || (auth && !nodes.some(n => n.target === auth)))) return { applied: false, reason: "claims" };
+    const out = applySaasSynthesis(html, mergeSaved(d.universal?.composition, result.synthesis), plan, d.brand, prompt);
+    return out && !auditCompiledApp(out, plan, prompt).length ? { applied: true, html: out, warnings: result.synthesis.warnings, parts: [screen], pageSkip: null, panelSkip: null } : { applied: false, reason: "audit" };
   } catch { return { applied: false, reason: "invalid" }; }
 }
 export async function composeSaasDashboard(html: string, plan: SemanticPlan, prompt: string, part: "dashboard" | "presentation" | "both" = "both"): Promise<ComposeResult> {

@@ -10,9 +10,8 @@ import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
 import { semanticSchema, validateSemantic } from "./semantic-contract";
 import { completeInspection, cureSaas, docHash, findings, hasFreeDesign, inspectionLines, inspectionSchema, INSPECT_ROUNDS, type InspectionState } from "./inspect";
-
-/** Creation ceiling: after this, optional design steps are not started (the native screens are already complete). */
-const CEILING_MS = 240_000;
+import { canBeginDesign, canBeginRepair, nextModule, repairDiagnostic, type ModuleResult, type RepairRequest } from "./module-work";
+import { operateScreenIds } from "../universal/saas-bridge";
 
 /** Rótulos das telas do SaaS (para a IA escolher um ícone por tela). */
 export function saasViewIds(html: string): string[] {
@@ -105,7 +104,31 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
     return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, base: html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
   }
-  if (["shell", "design", "operate"].includes(step) && Number(job.data.startedAt) > 0 && Date.now() - Number(job.data.startedAt) > CEILING_MS) return { ok: true, data: { ceilingSkipped: [...(Array.isArray(job.data.ceilingSkipped) ? job.data.ceilingSkipped : []), step] } };
+  if (["shell", "design", "operate"].includes(step) && !canBeginDesign(Number(job.data.startedAt) || 0, Date.now())) return { ok: true, data: { ceilingSkipped: [...(Array.isArray(job.data.ceilingSkipped) ? job.data.ceilingSkipped : []), step] } };
+  if (step === "repair") {
+    const request = job.data.visualRepair as RepairRequest | undefined;
+    if (!request) return { ok: true };
+    const html = String(job.data.html ?? ""), semantic = semanticSchema.safeParse(job.data.semantic);
+    // The durable request names exactly the document tested. Never replay a stale request or grant browser data authority.
+    if (request.hash !== docHash(html) || !semantic.success || !req) return { ok: false, hold: true, issues: ["Documento de correção inválido."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["O documento mudou antes da correção. A entrega foi pausada."] } } };
+    const prior = job.data.inspection as InspectionState | undefined;
+    const target = request.found.find(f => f.screen && f.free)?.screen?.replace(/-/g, "_");
+    let repaired: string | null = null, reason = "budget";
+    let attempts = request.attempts;
+    if (target && canBeginRepair(request, Date.now()) && !request.found.some(f => f.kind === "error")) {
+      attempts++;
+      const { repairSaasDesign } = await import("../universal/saas-compose.server");
+      const result = await repairSaasDesign(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), target, repairDiagnostic(request.found), request.found.some(f => f.shell && !f.free));
+      if (result.applied && result.html !== html) repaired = result.html;
+      reason = result.applied ? "applied" : result.reason;
+    }
+    const repairInfo = { ...request, attempts };
+    if (repaired) return { ok: true, data: { html: repaired, visualRepair: null, repairBudget: { startedAt: request.startedAt, attempts }, inspection: { ...prior, status: "healed", aiRepaired: [...(prior?.aiRepaired ?? []), target], open: [] } } };
+    // Native fallback is bounded and reported, never described as an AI repair or a successful inspection.
+    const cured = cureSaas(String(job.data.base ?? ""), html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), request.found, (prior?.rounds ?? 0) > 1);
+    if (cured && cured.html !== html) return { ok: true, data: { html: cured.html, visualRepair: null, repairBudget: { startedAt: repairInfo.startedAt, attempts }, repairSkipped: reason, inspection: { ...prior, status: "healed", removed: [...(prior?.removed ?? []), ...cured.removed], open: [] } } };
+    return { ok: false, hold: true, issues: ["O defeito não pôde ser corrigido."], data: { visualRepair: null, repairSkipped: reason, planningHold: { kind: "invalid", questions: [], reasons: ["O teste encontrou um defeito que não pôde corrigir. A entrega foi pausada."] } } };
+  }
   if (step === "inspect") {
     // The built app is opened by the owner's browser in an isolated frame; this step only waits for that report.
     const html = String(job.data.html ?? ""), state = job.data.inspection as (InspectionState & { hash?: string }) | undefined;
@@ -144,10 +167,16 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     // Telas de trabalho sob medida: uma chamada, sozinha nesta etapa; qualquer falha mantém os cadastros nativos já prontos.
     const html = String(job.data.html ?? ""), semantic = semanticSchema.safeParse(job.data.semantic);
     if (!html || !isCompiledApp(html) || !req || !semantic.success) return { ok: true };
+    const plan = { requirements: req, semantic: semantic.data };
+    const ids = Array.isArray(job.data.moduleIds) ? job.data.moduleIds as string[] : operateScreenIds(html, plan);
+    const results = (job.data.moduleResults ?? []) as ModuleResult[], id = nextModule(ids, results);
+    if (!id) return { ok: true };
     const { composeSaasOperate } = await import("../universal/saas-compose.server");
-    const composed = await composeSaasOperate(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""));
-    if (!composed.applied) return { ok: true, data: { synthesisOperateSkipped: composed.reason } };
-    return { ok: true, data: { html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.shellSkip ? { synthesisShellSkipped: composed.shellSkip } : {}) } };
+    const composed = await composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0 });
+    const moduleResults: ModuleResult[] = [...results, composed.applied ? { id, status: "applied" } : { id, status: "native", reason: composed.reason }];
+    const more = !!nextModule(ids, moduleResults);
+    if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason } };
+    return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.shellSkip ? { synthesisShellSkipped: composed.shellSkip } : {}) } };
   }
   if (step === "deliver") {
     // ENTREGA ÚNICA: só aqui o SaaS completo vira versão do projeto (e do link publicado, se houver).
@@ -260,10 +289,28 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     if (!r) throw new Error("Não encontrado.");
     const job: SaasJob = { id: r.id, step: r.step as SaasJob["step"], repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 };
     const lock = job.data["_lock"] as { at?: number } | null;
-    if (lock?.at && Date.now() - lock.at < 130_000 && job.step !== "done" && job.step !== "failed") return view(job);
-    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
-    await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
+    if (job.step === "done" || job.step === "failed" || job.data.planningHold) return view(job);
+    // A stale in-flight claim is not proof that generation failed; never spend again automatically.
+    if (lock?.at) return Date.now() - lock.at < 300_000 ? view(job) : view({ ...job, data: { ...job.data, planningHold: { kind: "invalid", questions: [], reasons: ["A chamada anterior não teve conclusão confirmada. A criação foi pausada para evitar uma cobrança duplicada."] } } });
+    const claim = { at: Date.now(), id: crypto.randomUUID() }, claimedAt = new Date().toISOString();
+    const { data: claimed } = await context.supabase.from("nx_saas_jobs").update({ data: { ...job.data, _lock: claim } as never, updated_at: claimedAt }).eq("id", job.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
+    if (!claimed) return view(job);
+    const j = await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
+    await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: { ...j.data, _lock: null } as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id).eq("user_id", context.userId).eq("updated_at", claimedAt);
     return view(j);
+  });
+
+/** An explicit retry of an unavailable browser test never repeats generation or clears a real defect. */
+export const retrySaasInspection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => { if (!/^[0-9a-f-]{36}$/i.test(String(d.id))) throw new Error("Pedido inválido."); return { id: String(d.id) }; })
+  .handler(async ({ data, context }) => {
+    const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data,updated_at").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    const d = (r?.data ?? {}) as Record<string, unknown>, state = d.inspection as InspectionState | undefined;
+    if (!r || r.step !== "inspect" || state?.status !== "skipped") throw new Error("Este teste não pode ser repetido.");
+    const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ data: { ...d, planningHold: null, inspection: null, awaiting: null, _lock: null } as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
+    if (!saved) throw new Error("O projeto mudou; reabra antes de testar novamente.");
+    return { ok: true };
   });
 
 /** Document the owner's browser must open before delivery; only while the job waits at the inspection step. */
@@ -288,20 +335,21 @@ export const reportSaasInspection = createServerFn({ method: "POST" })
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data,updated_at").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
     const d = (r?.data ?? {}) as Record<string, unknown>, html = String(d.html ?? "");
     if (!r || r.step !== "inspect" || !html || docHash(html) !== data.hash) return { ok: false };
-    const prior = d.inspection as InspectionState | undefined, rounds = (prior?.rounds ?? 0) + 1, removed = prior?.removed ?? [];
-    const semantic = semanticSchema.safeParse(d.semantic), req = d.req as Requirements | undefined;
+    const prior = d.inspection as InspectionState | undefined, rounds = (prior?.rounds ?? 0) + 1, removed = prior?.removed ?? [], aiRepaired = prior?.aiRepaired ?? [];
     const complete = completeInspection(data.report, html);
     const found = complete ? findings(data.report) : [];
     const screens = new Set(data.report.runs.flatMap((run) => run.screens.filter((s) => s.shown && !s.owner).map((s) => s.id))).size;
     let next: Record<string, unknown>;
-    const cured = found.length && rounds <= INSPECT_ROUNDS && semantic.success && req && hasFreeDesign(html)
-      ? cureSaas(String(d.base ?? ""), html, { requirements: req, semantic: semantic.data }, String(d.prompt ?? ""), found, rounds > 1) : null;
-    if (cured && cured.html !== html) next = { ...d, html: cured.html, awaiting: null, inspection: { status: "healed", rounds, screens, removed: [...removed, ...cured.removed], open: [] } };
-    else {
-      const state: InspectionState = !complete ? { status: "skipped", rounds, screens: 0, removed, open: [] } : { status: found.length ? "accepted" : removed.length ? "healed" : "passed", rounds, screens, removed, open: found.slice(0, 20) };
-      next = { ...d, awaiting: null, inspection: { ...state, hash: data.hash }, ...(found.length ? { planningHold: { kind: "invalid", questions: [], reasons: ["O teste automático encontrou um problema que não pôde corrigir. A entrega foi pausada; volte ao projeto para revisar o pedido."] } } : {}) };
+    const queued = found.length && rounds <= INSPECT_ROUNDS && hasFreeDesign(html);
+    if (queued) {
+      const budget = d.repairBudget as { startedAt: number; attempts: number } | undefined;
+      next = { ...d, awaiting: null, visualRepair: { hash: data.hash, found, startedAt: budget?.startedAt ?? Date.now(), attempts: budget?.attempts ?? 0 }, inspection: { status: "healed", rounds, screens, removed, aiRepaired, open: found.slice(0, 20) } };
     }
-    const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
+    else {
+      const state: InspectionState = !complete ? { status: "skipped", rounds, screens: 0, removed, aiRepaired, open: [] } : { status: found.length ? "accepted" : removed.length || aiRepaired.length ? "healed" : "passed", rounds, screens, removed, aiRepaired, open: found.slice(0, 20) };
+      next = { ...d, awaiting: null, inspection: { ...state, hash: data.hash }, ...(!complete || found.length ? { planningHold: { kind: "invalid", questions: [], reasons: [!complete ? "O teste automático não terminou. A entrega foi pausada; reabra o projeto para tentar o teste novamente." : "O teste automático encontrou um problema que não pôde corrigir. A entrega foi pausada; volte ao projeto para revisar o pedido."] } } : {}) };
+    }
+    const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ ...(queued ? { step: "repair" } : {}), data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
     return { ok: !!saved };
   });
 

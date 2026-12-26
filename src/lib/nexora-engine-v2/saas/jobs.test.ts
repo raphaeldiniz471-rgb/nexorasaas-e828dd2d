@@ -31,6 +31,6 @@ describe("fila de jobs SaaS", () => {
     }
     expect(j.step).toBe("done");
     for (const ran of seen) expect(ran.filter((s) => HEAVY_STEPS.includes(s as never)).length).toBeLessThanOrEqual(1);
-    expect(seen.length).toBe(6);
+    expect(seen.length).toBe(7);
   });
 });

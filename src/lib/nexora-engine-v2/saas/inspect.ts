@@ -81,13 +81,14 @@ export function cureSaas(native: string, current: string, plan: SemanticPlan, pr
 }
 
 const KIND: Record<Finding["kind"], string> = { error: "erro ao abrir o sistema", hidden: "a tela não abriu", empty: "a tela abriu vazia", overflow: "o conteúdo passou da largura da tela", dead_link: "um botão levava a uma tela inexistente", list: "a lista de registros não apareceu", form: "o botão de novo registro não abriu o formulário" };
-export type InspectionState = { status: "passed" | "healed" | "accepted" | "skipped"; rounds: number; screens: number; removed: string[]; open: Finding[] };
+export type InspectionState = { status: "passed" | "healed" | "accepted" | "skipped"; rounds: number; screens: number; removed: string[]; aiRepaired?: string[]; open: Finding[] };
 /** Lines for the delivery report: only what the inspection opened and what it changed. */
 export function inspectionLines(state: InspectionState | null | undefined, plan: SemanticPlan): string[] {
   if (!state || state.status === "skipped") return ["Teste automático não executado neste navegador: as telas não foram abertas antes da entrega."];
   const label = (id: string | null) => plan.semantic.screens.find(s => s.id === id || s.id.replace(/-/g, "_") === id)?.label ?? (id === "shell" ? "Menu do sistema" : "Sistema");
   const L = [`Teste automático: ${state.screens} ${state.screens === 1 ? "tela aberta" : "telas abertas"} em computador (1280px) e celular (351px)${state.open.length ? "" : ", sem erro, tela vazia ou conteúdo cortado"}.`];
   if (state.removed.length) L.push(`Correção automática: voltou ao desenho padrão — ${[...new Set(state.removed.map(label))].join(", ")}.`);
+  if (state.aiRepaired?.length) L.push(`Desenho corrigido por IA e reaberto no teste: ${[...new Set(state.aiRepaired.map(label))].join(", ")}.`);
   for (const f of state.open.slice(0, 8)) L.push(`Não corrigido: ${label(f.screen)} — ${KIND[f.kind]} (${f.width}px).`);
   return L;
 }

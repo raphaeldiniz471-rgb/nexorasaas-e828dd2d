@@ -65,6 +65,8 @@ describe("regras de registro lidas do pedido", () => {
     expect(none("Vendas (Valor, Desconto não pode ser maior, Status: Aberto, Pago)").guards).toEqual([]);
     expect(none("O sistema deve ser maior que os concorrentes.")).toEqual({ guards: [], unresolved: [] });
     expect(none("O valor deve ser maior que o esperado.").unresolved).toHaveLength(1);
+    expect(none("O status da venda não pode voltar de Aberto para Pago.").guards).toEqual([]);
+    expect(none("O status da venda não pode voltar de Aberto para Pago.").unresolved).toHaveLength(1);
   });
 
   it("recusa regra adulterada no contrato", () => {

@@ -52,9 +52,9 @@ export function nativeGuards(req: Requirements, prompt: string): Reading {
       const options = f.options ?? [], cited = options.filter((o) => within(o));
       if (cited.length > 2) { fail("o pedido cita mais de duas etapas na mesma regra"); continue; }
       const aimed = (o: string) => { const i = toks.indexOf(core(o)[0] ?? ""); return i > 0 && ["para", "pra", "ao", "a"].includes(raw[i - 1] ?? ""); };
-      const byIndex = [...cited].sort((a, b) => options.indexOf(b) - options.indexOf(a));
-      const to = cited.length === 2 ? byIndex[1] ?? null : cited.find(aimed) ?? null;
-      const from = cited.length === 2 ? byIndex[0] ?? null : cited.find((o) => !aimed(o)) ?? null;
+      const to = cited.find(aimed) ?? null;
+      const from = cited.find((o) => !aimed(o)) ?? null;
+      if (cited.length === 2 && (!to || !from || options.indexOf(to) >= options.indexOf(from))) { fail("as etapas citadas não descrevem um retorno na ordem declarada"); continue; }
       add({ kind: "forward", entity: e.label, field: f.label, from, to });
       continue;
     }

@@ -14,3 +14,5 @@
 - Booking, tabbed and modular card composition uses `app-compose.server.ts` through the existing complete-stream synthesizer; `app-bridge.ts` permits only native field placeholders/actions and adapts the tree to existing handlers, preserving scripts/data/media/interactive cards — no parallel executor, model HTML, inference replay or silent old-design delivery.
 
 - App fixed pieces are named placeholders in the same validated card composition; app-bridge applies only bounded visual styles to native selectors and app-edit mutates/revalidates optional card fields. Full redraw uses the existing owned version path and a version/request-scoped credit reservation — no second action runtime, free unmetered inference or claim of arbitrary native geometry.
+
+- Source-only modular exports use `software.ts` over the validated SaaS contract; record guards share the existing business binding and database installer — preserves Universal design and account authority without treating exported sources as autonomous deployment.

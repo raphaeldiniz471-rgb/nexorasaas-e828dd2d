@@ -19,6 +19,8 @@ export type DeliveryInput = {
   tables?: { expected: string[]; applied: string[] } | null;
   /** Contrato salvo fora do formato: só as telas foram lidas; vínculos e automações ficam sem conferência. */
   partial?: boolean;
+  /** Result of opening the built screens before delivery (inspect.ts); absent = not run. */
+  inspection?: string[];
 };
 
 /** Contrato válido inteiro; fora do formato, só as telas legíveis — o relatório avisa em vez de sumir do chat. */
@@ -79,6 +81,7 @@ export function deliveryReport(d: DeliveryInput): { text: string; checks: Delive
   section("Listas de conferência", (b?.checklists ?? []).map((c) => `${label(c.entity)} dentro de ${label(c.parent)}`));
   section("Anexos", (b?.attachments ?? []).map((a) => `${label(a.entity)}: ${a.label}`));
   L.push("", "Conferência da estrutura", ...checks.map((c) => `${c.ok === null ? "–" : c.ok ? "✓" : "✗"} ${c.label}${c.detail ? ` — ${c.detail}` : ""}`));
+  section("Teste automático antes da entrega", d.inspection ?? []);
   section("Pedido, mas não ativado", planningWarnings(semantic));
   const o = req.overflow;
   section("Acima da capacidade desta criação", [...(o?.entities.length ? [`Cadastros não criados: ${list(o.entities, 12)}`] : []), ...(o?.fields ?? []).map((f) => `${f.entity}: campos não criados — ${list(f.fields, 12)}`)]);

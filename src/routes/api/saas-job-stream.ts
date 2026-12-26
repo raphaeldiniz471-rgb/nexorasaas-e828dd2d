@@ -41,6 +41,7 @@ export const Route = createFileRoute("/api/saas-job-stream")({
                 job.data = { ...job.data, _lock: { at: Date.now() } };
                 await sb.from("nx_saas_jobs").update({ step: job.step, repairs: job.repairs, data: job.data as never, issues: job.issues as never, updated_at: new Date().toISOString() }).eq("id", job.id);
                 send(`data: ${JSON.stringify(view(job))}\n\n`);
+                if (job.data.awaiting) break; // o navegador testa o sistema e retoma a fila
               }
             } catch (e) {
               send(`event: error\ndata: ${JSON.stringify({ message: String((e as Error)?.message ?? e) })}\n\n`);

@@ -9,6 +9,10 @@ import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
 import { semanticSchema, validateSemantic } from "./semantic-contract";
+import { cureSaas, docHash, findings, hasFreeDesign, inspectionLines, inspectionSchema, INSPECT_ROUNDS, type InspectionState } from "./inspect";
+
+/** Creation ceiling: after this, optional design steps are not started (the native screens are already complete). */
+const CEILING_MS = 240_000;
 
 /** Rótulos das telas do SaaS (para a IA escolher um ícone por tela). */
 export function saasViewIds(html: string): string[] {
@@ -99,7 +103,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const { copy: commercialCopy, skip: copySkipped } = await requestCommercialCopyDetailed(brand, original, plan.requirements, plan.semantic.screens);
     const html = compileSemanticApp({ brand, prompt: original, plan, ...(commercialCopy ? { commercialCopy } : {}), ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
     if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
-    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
+    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, base: html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
+  }
+  if (["shell", "design", "operate"].includes(step) && Number(job.data.startedAt) > 0 && Date.now() - Number(job.data.startedAt) > CEILING_MS) return { ok: true, data: { ceilingSkipped: [...(Array.isArray(job.data.ceilingSkipped) ? job.data.ceilingSkipped : []), step] } };
+  if (step === "inspect") {
+    // The built app is opened by the owner's browser in an isolated frame; this step only waits for that report.
+    const html = String(job.data.html ?? ""), state = job.data.inspection as (InspectionState & { hash?: string }) | undefined;
+    if (!html || !isCompiledApp(html) || state?.hash === docHash(html)) return { ok: true };
+    return { ok: false, wait: true, issues: [] };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.
@@ -169,21 +180,21 @@ export const saasStepRunner: StepRunner = async (step, job) => {
         const applied = ((rows ?? []) as Array<{ created_tables: string[] | null }>).flatMap((r) => r.created_tables ?? []);
         const { deliveryReport, readDeliverySemantic } = await import("./delivery-report");
         const read = readDeliverySemantic(job.data.semantic);
-        const r = deliveryReport({ brand: String(job.data.brand ?? "SaaS"), prompt: String(job.data.prompt ?? ""), requirements: req, semantic: read.semantic, ...(read.partial ? { partial: true } : {}), sql: String(job.data.sql ?? ""), planner: String(job.data.planner ?? "native"), aiIssues: (job.data.planningAiIssues as string[] | undefined) ?? [], tables: expected.length ? { expected, applied } : null });
+        const r = deliveryReport({ brand: String(job.data.brand ?? "SaaS"), prompt: String(job.data.prompt ?? ""), requirements: req, semantic: read.semantic, ...(read.partial ? { partial: true } : {}), sql: String(job.data.sql ?? ""), planner: String(job.data.planner ?? "native"), aiIssues: (job.data.planningAiIssues as string[] | undefined) ?? [], ...(isCompiledApp(html) && semanticSchema.safeParse(job.data.semantic).success ? { inspection: inspectionLines(job.data.inspection as InspectionState | undefined, { requirements: req, semantic: semanticSchema.parse(job.data.semantic) }) } : {}), tables: expected.length ? { expected, applied } : null });
         const { error: sendError } = await sb.from("ai_builder_messages").insert({ project_id: pid, user_id: uid, role: "assistant", content: r.text } as never);
         // Só é devolvido como relatório o que de fato chegou ao chat.
         if (sendError) console.error("[saas] relatório de entrega não gravado no chat");
         else report = { text: r.text, failed: r.failed };
       }
     } catch { console.error("[saas] relatório de entrega não gerado"); /* informativo: nunca desfaz a entrega */ }
-    return { ok: true, data: { html: null, delivered: true, versionId, ...(report ? { report } : {}) } };
+    return { ok: true, data: { html: null, base: null, delivered: true, versionId, ...(report ? { report } : {}) } };
   }
   return { ok: true };
 };
 
 export const view = (j: SaasJob) => {
   const parsed = semanticSchema.safeParse(j.data.semantic);
-  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: parsed.success ? planningWarnings(parsed.data) : [] };
+  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], awaiting: j.step === "inspect" && j.data.awaiting === "inspect", screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: parsed.success ? planningWarnings(parsed.data) : [] };
 };
 
 export const startSaasJob = createServerFn({ method: "POST" })
@@ -197,7 +208,7 @@ export const startSaasJob = createServerFn({ method: "POST" })
       const { data: own } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
       if (!own) throw new Error("Projeto não encontrado.");
     }
-    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, step: "enrich", data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId, planningVersion: 2 } }).select("id").single();
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, step: "enrich", data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId, planningVersion: 2, startedAt: Date.now() } }).select("id").single();
     if (error) throw new Error("Não foi possível iniciar.");
     return { id: row.id };
   });
@@ -216,7 +227,7 @@ export const answerSaasQuestions = createServerFn({ method: "POST" })
     if (!row || hold?.kind !== "needs_input" || row.step === "done" || row.step === "failed") throw new Error("Este pedido não aguarda respostas.");
     const prompt = `${String(current.prompt ?? "")}\nEsclarecimentos do dono:\n${data.answer}`;
     if (prompt.length > 8000) throw new Error("O pedido com a resposta excede 8000 caracteres; nenhuma informação foi cortada.");
-    const next = { ...current, prompt, planningHold: null, semantic: null, req: null, _lock: null, planningVersion: 2 };
+    const next = { ...current, prompt, planningHold: null, semantic: null, req: null, _lock: null, planningVersion: 2, startedAt: Date.now() };
     const { data: saved, error } = await context.supabase.from("nx_saas_jobs").update({ step: "plan", repairs: 0, issues: [], data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", row.updated_at).select("id").maybeSingle();
     if (error || !saved) throw new Error("O pedido mudou; recarregue antes de responder novamente.");
     return { id: saved.id };
@@ -235,7 +246,7 @@ export const retrySaasPlanning = createServerFn({ method: "POST" })
     const hold = current.planningHold as PlanningHold | undefined, tries = Number(current.planRetries ?? 0);
     if (!row || row.step !== "plan" || hold?.kind !== "invalid") throw new Error("Este pedido não pode repetir a leitura.");
     if (tries >= 3) throw new Error("A leitura já foi repetida três vezes. Revise o pedido e envie novamente.");
-    const next = { ...current, planningHold: null, semantic: null, req: null, _lock: null, planRetries: tries + 1, planningVersion: 2 };
+    const next = { ...current, planningHold: null, semantic: null, req: null, _lock: null, planRetries: tries + 1, planningVersion: 2, startedAt: Date.now() };
     const { data: saved, error } = await context.supabase.from("nx_saas_jobs").update({ step: "plan", repairs: 0, issues: [], data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", row.updated_at).select("id").maybeSingle();
     if (error || !saved) throw new Error("O pedido mudou; recarregue antes de tentar novamente.");
     return { id: saved.id };
@@ -253,6 +264,43 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
     await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
     return view(j);
+  });
+
+/** Document the owner's browser must open before delivery; only while the job waits at the inspection step. */
+export const saasInspectionDoc = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => { if (!/^[0-9a-f-]{36}$/i.test(String(d.id))) throw new Error("Pedido inválido."); return { id: String(d.id) }; })
+  .handler(async ({ data, context }) => {
+    const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    const html = String(((r?.data ?? {}) as Record<string, unknown>).html ?? "");
+    return r?.step === "inspect" && html ? { html, hash: docHash(html) } : { html: null, hash: null };
+  });
+
+/** Browser report of the isolated run. It can only send free design back to native screens; it never saves data or skips the delivery audit. */
+export const reportSaasInspection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; hash: string; report: unknown }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(String(d.id)) || !/^[0-9a-f]{17,40}$/.test(String(d.hash))) throw new Error("Pedido inválido.");
+    return { id: String(d.id), hash: String(d.hash), report: inspectionSchema.parse(d.report) };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data,updated_at").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    const d = (r?.data ?? {}) as Record<string, unknown>, html = String(d.html ?? "");
+    if (!r || r.step !== "inspect" || !html || docHash(html) !== data.hash) return { ok: false };
+    const prior = d.inspection as InspectionState | undefined, rounds = (prior?.rounds ?? 0) + 1, removed = prior?.removed ?? [];
+    const semantic = semanticSchema.safeParse(d.semantic), req = d.req as Requirements | undefined;
+    const found = data.report.unavailable || !data.report.runs.length ? [] : findings(data.report);
+    const screens = new Set(data.report.runs.flatMap((run) => run.screens.filter((s) => s.shown).map((s) => s.id))).size;
+    let next: Record<string, unknown>;
+    const cured = found.length && rounds <= INSPECT_ROUNDS && semantic.success && req && hasFreeDesign(html)
+      ? cureSaas(String(d.base ?? ""), html, { requirements: req, semantic: semantic.data }, String(d.prompt ?? ""), found, rounds > 1) : null;
+    if (cured && cured.html !== html) next = { ...d, html: cured.html, awaiting: null, inspection: { status: "healed", rounds, screens, removed: [...removed, ...cured.removed], open: [] } };
+    else {
+      const state: InspectionState = data.report.unavailable || !data.report.runs.length ? { status: "skipped", rounds, screens: 0, removed, open: [] } : { status: found.length ? "accepted" : removed.length ? "healed" : "passed", rounds, screens, removed, open: found.slice(0, 20) };
+      next = { ...d, awaiting: null, inspection: { ...state, hash: data.hash } };
+    }
+    const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
+    return { ok: !!saved };
   });
 
 /** Retoma a construção: job ainda aberto deste projeto (aba fechada/recarregada no meio). */

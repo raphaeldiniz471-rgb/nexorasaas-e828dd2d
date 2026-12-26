@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions, retrySaasPlanning } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { advanceSaasJob, saasJobHtml, polishSaasJob, answerSaasQuestions, retrySaasPlanning, saasInspectionDoc, reportSaasInspection } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { captureSaasShot } from "./saas-visual-shot";
+import { inspectSaas } from "./saas-inspect";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,9 +13,10 @@ const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
   { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
   { keys: ["shell", "design", "operate"], label: "Composição do painel e das telas" },
+  { keys: ["inspect"], label: "Teste automático e correções" },
   { keys: ["deliver"], label: "Entrega final" },
 ];
-const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "operate", "deliver", "done"];
+const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "operate", "inspect", "deliver", "done"];
 
 /**
  * Tela de construção do SaaS (falsa terminação): cobre a prévia enquanto o navegador avança a fila em
@@ -26,6 +28,8 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
   const polish = useServerFn(polishSaasJob);
   const answerQuestions = useServerFn(answerSaasQuestions);
   const retryPlanning = useServerFn(retrySaasPlanning);
+  const inspectionDoc = useServerFn(saasInspectionDoc);
+  const reportInspection = useServerFn(reportSaasInspection);
   const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string; hold?: PlanningHold | null; warnings?: string[]; screens?: string[] }>({ step: "plan", progress: 3, issues: [] });
   const [answer, setAnswer] = useState("");
   const [saving, setSaving] = useState(false);
@@ -37,8 +41,19 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
     let stop = false, fails = 0;
     const controller = new AbortController();
     type V = Awaited<ReturnType<typeof advance>>;
+    // Teste antes da entrega: abre o sistema numa área isolada e envia o que viu; falha do teste nunca trava a entrega.
+    const inspect = async () => {
+      for (let round = 0; round < 4 && !stop; round++) {
+        const doc = await inspectionDoc({ data: { id } });
+        if (!doc.html || !doc.hash) return;
+        const report = await inspectSaas(doc.html).catch(() => ({ unavailable: true, runs: [] }));
+        const sent = await reportInspection({ data: { id, hash: doc.hash, report } });
+        if (!sent.ok) return;
+      }
+    };
     const finish = async (r: V) => {
         if (r.hold) return true;
+        if (r.awaiting) { await inspect().catch(() => null); return false; }
         if (r.step === "done") {
           // Revisão visual: foto da tela → IA corrige; qualquer falha ou demora entrega como está.
           setS({ ...r, step: "deliver", progress: 96, label: "Conferindo a entrega" });
@@ -98,7 +113,7 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
       if (!last || !(await finish(last))) tick();
     })();
     return () => { stop = true; controller.abort(); };
-  }, [id, advance, getHtml, polish, revision]);
+  }, [id, advance, getHtml, polish, inspectionDoc, reportInspection, revision]);
   const at = ORDER.indexOf(s.step);
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-background/95 p-6 backdrop-blur" role="status" aria-live="polite">

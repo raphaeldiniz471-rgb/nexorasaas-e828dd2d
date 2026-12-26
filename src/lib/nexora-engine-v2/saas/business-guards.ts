@@ -115,6 +115,7 @@ export function validateGuards(b: BusinessContract, req: Requirements, prompt: s
   for (const g of b.guards ?? []) {
     const e = ent(g.entity);
     if (!e || !prompt.includes(g.evidence)) { issues.push("Regra de registro sem evidência literal"); continue; }
+    if (g.kind === "check" && g.right.literal !== null && !writtenNumbers(g.evidence).includes(g.right.literal) && !(g.right.literal === 0 && /zero|negativ|positiv/.test(plain(g.evidence)))) issues.push("Limiar sem evidência literal");
     if (g.kind === "lock") {
       const f = fld(e, g.when.field);
       if (!f || !flow(f) || !f.options?.includes(g.when.value) || !g.edit && !g.remove) issues.push("Trava de etapa inválida");

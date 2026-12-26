@@ -272,8 +272,9 @@ export const saasInspectionDoc = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => { if (!/^[0-9a-f-]{36}$/i.test(String(d.id))) throw new Error("Pedido inválido."); return { id: String(d.id) }; })
   .handler(async ({ data, context }) => {
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
-    const html = String(((r?.data ?? {}) as Record<string, unknown>).html ?? "");
-    return r?.step === "inspect" && html ? { html, hash: docHash(html) } : { html: null, hash: null };
+    const d = (r?.data ?? {}) as Record<string, unknown>, html = String(d.html ?? ""), hash = html ? docHash(html) : null;
+    // Already judged: the same document is never opened twice.
+    return r?.step === "inspect" && html && (d.inspection as { hash?: string } | undefined)?.hash !== hash ? { html, hash } : { html: null, hash: null };
   });
 
 /** Browser report of the isolated run. It can only send free design back to native screens; it never saves data or skips the delivery audit. */

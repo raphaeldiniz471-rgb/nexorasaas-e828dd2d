@@ -46,8 +46,10 @@ export function SaasJobProgress({ id, onDone, onDismiss }: { id: string; onDone?
       for (let round = 0; round < 4 && !stop; round++) {
         const doc = await inspectionDoc({ data: { id } });
         if (!doc.html || !doc.hash) return;
-        const report = await inspectSaas(doc.html).catch(() => ({ unavailable: true, runs: [] }));
-        const sent = await reportInspection({ data: { id, hash: doc.hash, report } });
+        const none = { unavailable: true, runs: [] };
+        const report = await inspectSaas(doc.html).catch(() => none);
+        // Relato recusado vira "não testado" (anotado no relatório), para a fila nunca ficar presa nesta etapa.
+        const sent = await reportInspection({ data: { id, hash: doc.hash, report } }).catch(() => reportInspection({ data: { id, hash: doc.hash as string, report: none } }));
         if (!sent.ok) return;
       }
     };

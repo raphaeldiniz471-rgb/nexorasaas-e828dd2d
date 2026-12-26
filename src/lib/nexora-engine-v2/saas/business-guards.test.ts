@@ -55,6 +55,7 @@ describe("regras de registro lidas do pedido", () => {
     expect(broken({ ...base, cliente: "Bia", status: "Entregue" }, { ...base, status: "Entregue" })).toEqual(['Registro em "Entregue" não aceita mais alteração nem exclusão.']);
     expect(broken(null, { ...base, status: "Entregue" }, "del")).toHaveLength(1);
     expect(broken(null, base, "del")).toEqual([]);
+    expect(broken({ ...base, status: "Entregue" }, { ...base, status: "Entregue" })).toEqual([]);
   });
 
   it("não lê regra de frase de layout, declaração ou comparação sem campo", () => {

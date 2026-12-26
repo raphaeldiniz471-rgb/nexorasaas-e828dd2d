@@ -62,7 +62,10 @@ export function ruleMatches(rule: BusinessBindings["rules"][number], row: Record
 }
 /** True when saving (or deleting) would break a record rule; empty operands are unknown, never a violation. Self-contained: embedded in the browser runtime. */
 export function guardViolation(g: BusinessBindings["guards"][number], op: "put" | "del", next: Record<string, unknown> | null, prev: Record<string, unknown> | null): boolean {
-  if (g.kind === "lock") return !!prev && String(prev[g.field] == null ? "" : prev[g.field]) === g.value && (op === "del" ? g.remove : g.edit);
+  if (g.kind === "lock") {
+    const changed = next && prev && [...new Set([...Object.keys(next), ...Object.keys(prev)])].some(k => next[k] !== prev[k]);
+    return !!prev && String(prev[g.field] == null ? "" : prev[g.field]) === g.value && (op === "del" ? g.remove : g.edit && !!changed);
+  }
   if (op === "del" || !next) return false;
   if (g.kind === "forward") {
     if (!prev) return false;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { advanceJob, newJob, STEP_ORDER } from "./jobs";
-import { cureSaas, docHash, findings, inspectionLines, inspectionSchema, withProbe, type Inspection } from "./inspect";
+import { completeInspection, cureSaas, docHash, findings, inspectionLines, inspectionSchema, withProbe, type Inspection } from "./inspect";
 import { compileSemanticApp, auditCompiledApp } from "./visual-compiler";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { withNativeBusiness } from "./native-business";
@@ -42,6 +42,15 @@ describe("inspetor do SaaS (Fase 2)", () => {
     expect(findings(bad).map((f) => f.kind)).toEqual(["error", "overflow", "form", "hidden"]);
     expect(inspectionSchema.safeParse({ runs: [{ width: 351, errors: [], screens: [{ ...ok("s-a"), extra: 1 }] }] }).success).toBe(false);
   });
+  it("relatos incompletos nunca aprovam telas que não foram abertas nos dois tamanhos", () => {
+    const ids = [...native.matchAll(/<section id="(s-[^"]+)"/g)].map(m => m[1]!);
+    const report: Inspection = { runs: [1280,351].map(width => ({ width, errors: [], screens: ids.map(id => ok(id)) })) };
+    expect(completeInspection(report, native)).toBe(true);
+    expect(completeInspection({ runs: report.runs.slice(0,1) }, native)).toBe(false);
+    expect(completeInspection({ runs: [report.runs[0]!,report.runs[0]!] }, native)).toBe(false);
+    expect(completeInspection({ runs: report.runs.map(run => ({ ...run, screens: run.screens.slice(1) })) }, native)).toBe(false);
+    expect(completeInspection({ unavailable: true, runs: report.runs }, native)).toBe(false);
+  });
   it("auto-cura devolve só a parte com problema ao desenho nativo e mantém o restante auditado", () => {
     const p2 = "Crie um SaaS Nexus. Vendas (Nome, Valor, Data, Status: Nova|Fechada|Cancelada). Dashboard com indicadores e gráficos.";
     const plan2 = nativeSemanticPlan(parseRequirements(p2), p2), ir = saasSynthesisIR(plan2, "Nexus", p2);
@@ -57,7 +66,7 @@ describe("inspetor do SaaS (Fase 2)", () => {
     const homeNative = plan2.semantic.screens.find((s) => s.id.replace(/-/g, "_") === home)!.id;
     const cured = cureSaas(base, composed, plan2, p2, [{ screen: homeNative, kind: "overflow", width: 351, free: true, shell: false }], false)!;
     expect(cured.removed).toEqual([home]);
-    expect(cured.html).not.toContain("nx-free-public");
+    expect(cured.html).not.toContain('class="nx-free-host nx-free-public"');
     expect(cured.html).toContain("Análise financeira");
     expect(auditCompiledApp(cured.html, plan2, p2)).toEqual([]);
     // Problema numa tela nativa não remove desenho de ninguém; erro de execução ou segunda rodada volta tudo ao nativo.

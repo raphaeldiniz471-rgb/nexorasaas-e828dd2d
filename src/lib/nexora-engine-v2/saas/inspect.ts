@@ -6,8 +6,8 @@ import { auditCompiledApp } from "./visual-compiler";
 import { applySaasSynthesis } from "../universal/saas-bridge";
 import type { UniversalSynthesis } from "../universal/synthesis";
 
-export const INSPECT_WIDTHS = [1280, 351] as const;
-export const INSPECT_ROUNDS = 2;
+export { INSPECT_WIDTHS, INSPECT_ROUNDS, withProbe } from "./inspect-probe";
+import { INSPECT_WIDTHS } from "./inspect-probe";
 
 /** Stable fingerprint tying a report to the exact document that was opened. */
 export function docHash(html: string): string {
@@ -16,44 +16,24 @@ export function docHash(html: string): string {
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0") + html.length.toString(16);
 }
 
-/** Runs inside the isolated copy only; it is never saved. Storage is in memory because the frame has no origin. */
-const PROBE = String.raw`(function(){var N="__NX_NONCE__",errs=[],push=function(m){if(errs.length<8)errs.push(String(m).slice(0,160))};
-function mem(){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};return s}
-["localStorage","sessionStorage"].forEach(function(n){try{window[n].getItem("x")}catch(_){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
-addEventListener("error",function(e){push(e.message||"error")});
-addEventListener("unhandledrejection",function(e){push("promise: "+((e.reason&&e.reason.message)||e.reason))});
-function seen(el){var r=el.getBoundingClientRect();return r.width>0&&r.height>0}
-function run(){var out=[],scs=[].slice.call(document.querySelectorAll(".nx-screen")).slice(0,40),i=0,W=innerWidth;
- function done(){parent.postMessage({nx:N,width:W,errors:errs,screens:out},"*")}
- function next(){if(i>=scs.length){done();return}var sc=scs[i++];try{location.hash=sc.id}catch(_){}
-  setTimeout(function(){requestAnimationFrame(function(){var r={id:sc.id.slice(0,80),owner:sc.dataset.nxAud==="owner",shown:false,empty:false,overflow:0,dead:0,list:true,form:true,free:false,shell:false};
-   try{r.shown=getComputedStyle(sc).display!=="none";r.free=!!sc.querySelector("[data-nx-universal]");r.shell=!!sc.querySelector(".nu-shell");
-    if(r.shown){r.empty=!(sc.innerText||"").trim();r.overflow=Math.max(0,Math.round(document.documentElement.scrollWidth-W));
-     r.dead=[].filter.call(sc.querySelectorAll('a[href^="#s-"]'),function(a){return !document.getElementById(a.getAttribute("href").slice(1))}).length;
-     var l=sc.querySelector("[data-nx-list]");if(l)r.list=seen(l);
-     var b=[].filter.call(sc.querySelectorAll("[data-nx-new]"),seen)[0];
-     if(b){b.click();var d=document.querySelector("dialog[open]");r.form=!!d||[].some.call(sc.querySelectorAll("form"),seen);if(d&&d.close)d.close()}}
-   }catch(e){push("probe: "+(e&&e.message))}
-   out.push(r);next()})},60)}
- next()}
-if(document.readyState==="complete")setTimeout(run,350);else addEventListener("load",function(){setTimeout(run,350)});
-})();`;
-
-/** Inspection copy: the probe goes first so it sees every later error. A doc that already carries the app marker is refused. */
-export function withProbe(html: string, nonce: string): string | null {
-  if (!/^[a-z0-9]{16,40}$/.test(nonce) || /<meta name="nx-app"/.test(html)) return null;
-  const at = html.search(/<head[^>]*>/i);
-  if (at < 0) return null;
-  const end = html.indexOf(">", at) + 1;
-  return html.slice(0, end) + `<script>${PROBE.replace("__NX_NONCE__", nonce)}</script>` + html.slice(end);
-}
-
 const screenSchema = z.object({ id: z.string().max(80), owner: z.boolean(), shown: z.boolean(), empty: z.boolean(), overflow: z.number().int().min(0).max(100000), dead: z.number().int().min(0).max(1000), list: z.boolean(), form: z.boolean(), free: z.boolean(), shell: z.boolean() }).strict();
 export const inspectionSchema = z.object({
   unavailable: z.boolean().optional(),
   runs: z.array(z.object({ width: z.number().int().min(200).max(4000), errors: z.array(z.string().max(160)).max(8), screens: z.array(screenSchema).max(40) }).strict()).max(INSPECT_WIDTHS.length),
 }).strict();
 export type Inspection = z.infer<typeof inspectionSchema>;
+
+/** A truncated or duplicated run is never treated as proof of a passed inspection. */
+export function completeInspection(report: Inspection, html: string): boolean {
+  if (report.unavailable || report.runs.length !== INSPECT_WIDTHS.length) return false;
+  const expected = [...html.matchAll(/<section id="(s-[^"]+)"/g)].map(m => m[1] as string);
+  return expected.length > 0 && INSPECT_WIDTHS.every(width => {
+    const runs = report.runs.filter(run => run.width === width);
+    if (runs.length !== 1) return false;
+    const ids = runs[0]!.screens.map(s => s.id);
+    return new Set(ids).size === ids.length && expected.length === ids.length && expected.every(id => ids.includes(id));
+  });
+}
 
 export type Finding = { screen: string | null; kind: "error" | "hidden" | "empty" | "overflow" | "dead_link" | "list" | "form"; width: number; free: boolean; shell: boolean };
 /** Owner-only screens stay closed without an owner session, so they are not judged here. */

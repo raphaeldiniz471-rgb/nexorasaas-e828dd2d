@@ -1,4 +1,5 @@
-import { INSPECT_WIDTHS, withProbe, type Inspection } from "@/lib/nexora-engine-v2/saas/inspect";
+import { INSPECT_WIDTHS, withProbe } from "@/lib/nexora-engine-v2/saas/inspect-probe";
+import type { Inspection } from "@/lib/nexora-engine-v2/saas/inspect";
 
 /** Opens the built app in an isolated frame (scripts only: no origin, no session, no Nexora storage) at each width. Browser only. */
 export async function inspectSaas(html: string, timeoutMs = 15_000): Promise<Inspection> {

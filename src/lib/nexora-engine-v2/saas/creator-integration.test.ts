@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { runEngineV2 } from "../index";
 import { parseRequirements } from "../structure";
 import { newJob } from "./jobs";
+import { docHash } from "./inspect";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { saasStepRunner } from "./jobs.functions";
 import { auditCompiledApp, safeCover } from "./visual-compiler";
@@ -50,6 +51,16 @@ describe("Etapa 6 · integração do Criador", () => {
     const plan = nativeSemanticPlan(parseRequirements(prompt));
     const out = await saasStepRunner("deliver", newJob("test", 0, { prompt, req: plan.requirements, semantic: plan.semantic, html: r.html.replace('<script id="nx-runtime">', '<script id="nx-runtime">alert(1);') }));
     expect(out).toMatchObject({ ok: false, repairTo: "screens" });
+  });
+  it("a fila real só deixa inspect avançar depois do relato do mesmo documento", async () => {
+    const r = runEngineV2({ prompt });
+    if (!r.ok) throw new Error(r.reason);
+    const job = newJob("test", 0, { prompt, html: r.html });
+    expect(await saasStepRunner("inspect", job)).toMatchObject({ ok: false, wait: true });
+    job.data.inspection = { status: "passed", hash: docHash(r.html), rounds: 1 };
+    expect(await saasStepRunner("inspect", job)).toEqual({ ok: true });
+    job.data.html = r.html + " ";
+    expect(await saasStepRunner("inspect", job)).toMatchObject({ ok: false, wait: true });
   });
   it("capa rejeita script, caminho estranho e credenciais", () => {
     expect(safeCover("javascript:alert(1)")).toBeNull();

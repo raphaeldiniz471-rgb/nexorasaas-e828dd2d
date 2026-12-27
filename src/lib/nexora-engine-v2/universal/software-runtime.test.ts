@@ -9,6 +9,8 @@ import { linkSoftware, memoryClient, softwareDocument, softwarePublishedDocument
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
 import { parseRequirements } from "../structure";
+import { compileSemanticApp } from "../saas/visual-compiler";
+import { softwareManifest } from "./software";
 
 const prompt = `Crie o Caixa Certo: sistema de vendas.\nVendas (Cliente, Valor: dinheiro, Valor do desconto: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue, Cancelado).\nClientes (Nome, Telefone).\nO valor do desconto não pode ser maior que o valor.\nDepois de entregue a venda não pode ser alterada nem excluída.`;
 const files = () => compileSoftwarePackage(withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt), prompt, "Caixa Certo");
@@ -138,4 +140,41 @@ describe("execução dos módulos gerados", () => {
     mkdirSync("/tmp/browser/f2-run", { recursive: true });
     writeFileSync("/tmp/browser/f2-run/doc.html", doc.html);
   });
+
+  it("reabre o HTML salvo usando data.software, reidrata a sessão no host e mantém credenciais fora do iframe", () => {
+    const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt);
+    const savedHtml = compileSemanticApp({ plan, prompt, brand: "Caixa Certo" });
+    if (!savedHtml) throw new Error("Não foi possível compilar o documento salvo.");
+    const dataMatch = savedHtml.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
+    if (!dataMatch) throw new Error("Documento salvo sem #nx-data.");
+    const savedData = JSON.parse(dataMatch[1]!) as { software?: unknown };
+    const expectedManifest = softwareManifest(plan);
+    expect(savedData.software).toEqual(expectedManifest);
+
+    // A reabertura recompila o pacote a partir do contrato e usa o manifesto canônico salvo.
+    const packageFiles = compileSoftwarePackage(plan, prompt, "Caixa Certo");
+    expect(JSON.parse(packageFiles["manifest.json"]!)).toEqual(savedData.software);
+    const firstOpen = softwarePublishedDocument(packageFiles, transpile, "00000000-0000-4000-8000-000000000001", "Caixa Certo");
+    const reloadedDocument = softwarePublishedDocument(packageFiles, transpile, "00000000-0000-4000-8000-000000000001", "Caixa Certo");
+    if ("errors" in firstOpen || "errors" in reloadedDocument) throw new Error("Falha ao reidratar o pacote publicado.");
+    expect(firstOpen.modules).toEqual(expectedManifest.modules.map(module => module.id));
+    expect(reloadedDocument.modules).toEqual(firstOpen.modules);
+
+    // A sessão é recuperada/validada no host após novo documento; o iframe só recebe o papel.
+    expect(reloadedDocument.html).toContain("localStorage.getItem(key)");
+    expect(reloadedDocument.html).toContain('body:JSON.stringify({a:"me",s:session})');
+    expect(reloadedDocument.html).toContain("save(session,d.r)");
+    expect(reloadedDocument.html).toContain('frame.srcdoc=childDoc.replace("NX_RUNTIME_SENTINEL"');
+    expect(reloadedDocument.html).toContain('kind:"session-role",role:role');
+
+    // Extrai o template srcdoc real embutido no host e inspeciona o escopo isolado.
+    const childMatch = reloadedDocument.html.match(/childDoc=("(?:\\.|[^"\\])*");/);
+    if (!childMatch) throw new Error("Documento publicado sem template isolado do iframe.");
+    const childDocument = JSON.parse(childMatch[1]!) as string;
+    expect(childDocument).toContain("default-src 'none'");
+    expect(childDocument).not.toMatch(/localStorage|app-auth|authorization|Bearer|nx_sess/i);
+    expect(childDocument).not.toContain("NX_TEST_SESSION_SECRET_7f3a");
+    expect(reloadedDocument.html).not.toContain("NX_TEST_SESSION_SECRET_7f3a");
+  });
+
 });

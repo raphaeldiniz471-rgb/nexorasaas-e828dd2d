@@ -174,7 +174,6 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
         ok: false,
         reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato SaaS falhou."}`,
         stages: ["universal:ir"],
-        repaired: [],
         contract,
       };
     }

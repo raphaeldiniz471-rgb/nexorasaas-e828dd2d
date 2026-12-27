@@ -16,3 +16,5 @@
 - App fixed pieces are named placeholders in the same validated card composition; app-bridge applies only bounded visual styles to native selectors and app-edit mutates/revalidates optional card fields. Full redraw uses the existing owned version path and a version/request-scoped credit reservation — no second action runtime, free unmetered inference or claim of arbitrary native geometry.
 
 - Source-only modular exports use `software.ts` over the validated SaaS contract; record guards share the existing business binding and database installer — preserves Universal design and account authority without treating exported sources as autonomous deployment.
+
+- Modular source runs are opt-in through SoftwarePreview and software-runtime: compile local imports plus a self-hosted React runtime (rebuild with scripts/build-software-react.ts); use a no-origin frame with network blocked and memory-only records, never an app-account session or silent replacement of the published renderer — separates source execution from cloud authority.

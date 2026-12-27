@@ -100,7 +100,7 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
         }
         const files: Record<string, string> = {};
         for (const [path, content] of Object.entries(splitProject(html, brand))) if (path.startsWith("software/")) files[path.slice(9)] = content;
-        const result = softwareDocument(files, (source, path) => transform(source, { transforms: path.endsWith(".tsx") ? ["typescript", "jsx", "imports"] : path.endsWith(".ts") ? ["typescript", "imports"] : ["imports"], jsxRuntime: "automatic", production: true, filePath: path }).code, runtime, nonce, brand, { cloud });
+        const result = softwareDocument(files, (source, path) => transform(source, { transforms: path.endsWith(".tsx") ? ["typescript", "jsx", "imports"] : path.endsWith(".ts") ? ["typescript", "imports"] : ["imports"], jsxRuntime: "automatic", production: true, filePath: path }).code, runtime, nonce, brand, { cloud, role: cloud ? "owner" : "client" });
         if ("errors" in result) throw new Error(result.errors.join(" · "));
         modules = result.modules;
         setDoc(result.html); setStatus("Abrindo módulos…");

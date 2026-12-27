@@ -103,7 +103,7 @@ describe("editor universal — frentes C e D", () => {
     expect(published.html).toContain("nx_s");
     expect(published.html).toContain("/api/public/app-records");
     expect(published.html).toContain('authorization:"Bearer "+token');
-    expect(published.html).toContain("ownerOnly");
+    expect(published.html).toContain('ownerOnly=["vendas"]');
     expect(published.html).toContain('kind:"session-role"');
     expect(published.html).not.toContain("sample-secret-token");
   });

@@ -70,7 +70,10 @@ export const Route = createFileRoute("/s/$slug")({
             const saved = data.software;
             const validSaved = !!saved && !!saved["manifest.json"] && !!saved["rules/check.js"] && !!saved["rules/bindings.json"]
               && Object.entries(saved).every(([file, source]) => typeof source === "string" && file.length <= 180 && !file.startsWith("/") && !file.split("/").includes(".."));
-            const files: Record<string, string> = validSaved ? saved! : compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"), site.project_id);
+            const compiled = compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"));
+            const savedMatchesContract = validSaved && Object.keys(saved!).length === Object.keys(compiled).length
+              && Object.entries(compiled).every(([file, source]) => saved![file] === source);
+            const files: Record<string, string> = savedMatchesContract ? saved! : compiled;
             const published = softwarePublishedDocument(
               files,
               (source, file) => transform(source, {

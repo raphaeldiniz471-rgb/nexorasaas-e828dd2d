@@ -143,3 +143,5 @@ O script pode precisar de E2E_MODULE_LABEL, rótulos de campos e URLs adaptados 
 - WEB-05/06 usam falha local controlada no navegador. WEB-07/08 usam interceptação de rede local do Playwright; execute apenas em projeto de teste exclusivo.
 - WEB-08 pode ter persistido o registro no servidor mesmo que o navegador não tenha recebido a resposta. Confira manualmente antes de repetir o teste.
 - O resultado do script é evidência E2E somente para os fluxos executados. Não substitui DB-01..DB-08, inspeção de RLS ou auditoria de segurança.
+
+Atualizado para disparo de sincronização.

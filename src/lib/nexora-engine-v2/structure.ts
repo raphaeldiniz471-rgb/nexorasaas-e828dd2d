@@ -260,7 +260,7 @@ export function formulasFor(prompt: string, fields: Field[]): Field[] {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
     let rhs = m[2].trim().replace(/[.,;:]+$/, "");
-    while ((rhs.match(/\\)/g)?.length ?? 0) > (rhs.match(/\\(/g)?.length ?? 0)) rhs = rhs.replace(/\\)[^)]*$/, "").trim();
+    while ((rhs.match(/\)/g)?.length ?? 0) > (rhs.match(/\(/g)?.length ?? 0)) rhs = rhs.replace(/\)[^)]*$/, "").trim();
     const expr = compileFormula(rhs, [...fields, ...out]);
     if (!expr) continue;
     out.push({ name, label: cap(m[1].trim()), type: "calc", required: false, expr });

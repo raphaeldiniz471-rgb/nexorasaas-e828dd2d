@@ -44,6 +44,29 @@ describe("execução dos módulos gerados", () => {
     const up = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "../../../segredo";\nexport const View = () => x;` }, transpile);
     expect("errors" in up).toBe(true);
   });
+  it("reporta módulos com falha e oferece recuperação isolada sem alterar os vizinhos", () => {
+    const f = files();
+    f["modules/quebrado/View.tsx"] = `export const View = () => { throw new Error("Falha intencional"); };`;
+    f["modules/saudavel/View.tsx"] = `export const View = () => <div>Saudável</div>;`;
+    const manifest = JSON.parse(f["manifest.json"]) as { modules: { id: string; label: string; view: string }[] };
+    manifest.modules = [
+      { id: "quebrado", label: "Quebrado", view: "modules/quebrado/View.tsx" },
+      { id: "saudavel", label: "Saudável", view: "modules/saudavel/View.tsx" },
+    ];
+    f["manifest.json"] = JSON.stringify(manifest);
+    const doc = softwareDocument(f, transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Teste");
+    if ("errors" in doc) throw new Error(doc.errors.join("; "));
+    expect(doc.html).toContain("failedModules:failed.slice(0,8)");
+    expect(doc.html).toContain('failed.indexOf(id)');
+    expect(doc.html).toContain('id+": "+(e&&e.message)');
+    expect(doc.html).toContain("mounted:mounted||[]");
+    expect(doc.html).toContain("modules/quebrado/View.tsx");
+    expect(doc.html).toContain("modules/saudavel/View.tsx");
+    expect(doc.html).toContain("nx-module-error");
+    expect(doc.html).toContain("Tentar recarregar módulo");
+    expect(doc.html).toContain('self.setState({e:null})');
+    expect(doc.html).toContain('views.map(function(v){return v.id})');
+  });
   it("monta um documento fechado, sem rede", () => {
     const doc = softwareDocument(files(), transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Caixa </script> Certo");
     if ("errors" in doc) throw new Error(doc.errors.join("; "));

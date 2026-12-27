@@ -98,7 +98,7 @@ export function softwareDocument(files: Record<string, string>, transpile: Trans
   if ("errors" in linked) return linked;
   const host = HOST.replace("__CFG__", () => q({ nonce, brand: brand.slice(0, 80), modules, cloud: options.cloud === true })).replace("__CLIENT__", () => inline(memoryClient.toString())).replace("__BRIDGE__", () => inline(frameClient.toString()));
   const title = brand.replace(/[<>&"]/g, "").slice(0, 80);
-  return { modules: modules.map(m => m.id), html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none';"><title>${title}</title><style>${CSS}</style></head><body><div id="root"></div><script>${inline(runtime)}</script><script>${linked.code}</script><script>${host}</script></body></html>` };
+  return { modules: modules.map(m => m.id), html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data: blob:; connect-src 'none'; form-action 'none';"><title>${title}</title><style>${CSS}</style></head><body><div id="root"></div><script>${inline(runtime)}</script><script>${linked.code}</script><script>${host}</script></body></html>` };
 }
 
 /** Public host for the modular package. The React frame never receives the app token or direct network access. */

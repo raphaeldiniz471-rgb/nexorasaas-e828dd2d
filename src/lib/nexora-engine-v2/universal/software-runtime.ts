@@ -1,4 +1,4 @@
-/** Links validated module sources into a scripts-only frame. The frame has no origin, direct network access or app token.
+/** Links validated module sources into a scripts-only frame. The frame has no origin, direct API access or app token; HTTPS images are allowed.
  * Local mode uses memory; cloud mode delegates bounded record requests to the parent host and verified app API. */
 export type Transpile = (source: string, path: string) => string;
 import { BUDGET_NAME, createSoftwareBudget, instrumentSoftware } from "./software-budget";

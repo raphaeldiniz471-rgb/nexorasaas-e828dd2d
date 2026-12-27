@@ -126,7 +126,7 @@ var frame=document.getElementById("nx-modules"),form=document.getElementById("nx
 var project=${q(projectId)},nonce=${q(nonce)},allAllowed=${q(child.modules)},ownerOnly=${q(child.ownerModules)},allowed=allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0}),token="",role="client",last=0,busy=false,key="nx-sess:"+project,childDoc="",runtimeText="";
 function say(s){status.textContent=s}
 function show(yes){frame.hidden=!yes;form.hidden=yes;logout.hidden=!yes}
-function mount(){if(runtimeText&&childDoc)frame.srcdoc=childDoc.replace("NX_RUNTIME_SENTINEL",runtimeText.replace(/<\\/script/gi,"<\\\\/script"))}
+function mount(){if(runtimeText&&childDoc){last=0;frame.srcdoc=childDoc.replace("NX_RUNTIME_SENTINEL",runtimeText.replace(/<\\/script/gi,"<\\\\/script"))}}
 function sendRole(){if(frame.contentWindow)frame.contentWindow.postMessage({nx:nonce,kind:"session-role",role:role},"*")}
 function save(s,r){token=s;role=r==="owner"?"owner":"client";allowed=role==="owner"?allAllowed.slice():allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0});try{localStorage.setItem(key,JSON.stringify({s:s,r:role}))}catch(_){}mount();show(true);say("Conta conectada. Seus registros ficam protegidos pela sessão do aplicativo.");sendRole()}
 frame.addEventListener("load",sendRole);
@@ -135,7 +135,7 @@ switcher.addEventListener("click",function(){mode.value=mode.value==="signup"?"l
 mode.value="login";toggle();
 form.addEventListener("submit",async function(e){e.preventDefault();if(busy)return;busy=true;var data=new FormData(form),action=mode.value;try{say("Validando acesso…");var body=action==="signup"?{a:"signup",p:project,n:String(data.get("name")||""),e:String(data.get("email")||""),pw:String(data.get("password")||"")}:{a:"login",p:project,e:String(data.get("email")||""),pw:String(data.get("password")||"")};var response=await fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});var result=await response.json();if(!response.ok||!result.s)throw new Error(result.error||"Não foi possível entrar.");save(result.s,result.r)}catch(err){say(err&&err.message||"Não foi possível entrar.")}finally{busy=false}});
 google.addEventListener("click",function(){var ret=location.href.split("#")[0];location.href="/api/public/app-auth?p="+encodeURIComponent(project)+"&r="+encodeURIComponent(ret)});
-logout.addEventListener("click",function(){token="";role="client";allowed=allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0});try{localStorage.removeItem(key)}catch(_){}frame.srcdoc="";show(false);say("Sessão encerrada.")});
+logout.addEventListener("click",function(){if(busy){say("Aguarde a operação terminar antes de sair.");return}token="";role="client";allowed=allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0});try{localStorage.removeItem(key)}catch(_){}frame.srcdoc="";show(false);say("Sessão encerrada.")});
 function respond(id,result,error){if(frame.contentWindow)frame.contentWindow.postMessage({nx:nonce,kind:"record-result",id:id,result:result||{},error:error||undefined},"*")}
 addEventListener("message",async function(e){if(e.source!==frame.contentWindow||!e.data||e.data.nx!==nonce)return;
 if(Array.isArray(e.data.mounted)){if(e.data.ok===false)say((e.data.errors||[]).join(" · ")||"Um módulo não abriu corretamente.");return}

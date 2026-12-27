@@ -104,7 +104,7 @@ describe("editor universal — frentes C e D", () => {
     expect(published.html).toContain("nx_s");
     expect(published.html).toContain("/api/public/app-records");
     expect(published.html).toContain('authorization:"Bearer "+token');
-    const childStart = published.html.indexOf("var childDoc=") + "var childDoc=".length;
+    const childStart = published.html.indexOf("\nchildDoc=") + "\nchildDoc=".length;
     const childEnd = published.html.indexOf(";\nfetch(\"/nx-react-runtime.js\"", childStart);
     const childDoc = JSON.parse(published.html.slice(childStart, childEnd));
     expect(childDoc).toContain("connect-src 'none'");

@@ -272,7 +272,7 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(stages.schema).toBeNull();
     expect(stages.changes).toEqual([]);
     expect(stages.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
-    expect(stages.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s)) ?? false).toBe(false);
+    expect(stages.schema?.statements.some((s) => /drop|truncate/i.test(s)) ?? false).toBe(false);
     expect(data(run("Troque a cor principal para #0d9488").html).tokens.primary).toBe("#0d9488");
     const withKpi = run("Adicione um indicador de Faturamento Total no painel").html;
     expect(data(editV2(withKpi, "Remova o indicador Faturamento Total").html).dash).toEqual([]);

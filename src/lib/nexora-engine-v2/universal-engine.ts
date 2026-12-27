@@ -61,7 +61,7 @@ export interface UniversalContract { lane: string; kind: string; families: strin
 export type UniversalCreation = V2Result & { contract: UniversalContract | null };
 
 const isModularSoftware = (ir: UniversalIR) =>
-  ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas" || (ir.meta.intentLane === "modular" && ir.entities.length > 0);
+  ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas";
 
 /** Convert only validated IR declarations; the prompt is evidence, never a second source of schema. */
 export function semanticPlanFromUniversalIR(ir: UniversalIR, prompt: string): SemanticPlan {

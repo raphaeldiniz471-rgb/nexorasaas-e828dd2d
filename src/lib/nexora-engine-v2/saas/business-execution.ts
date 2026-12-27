@@ -34,7 +34,7 @@ export function businessBindings(b: BusinessContract | undefined, req: Requireme
     guards: (b?.guards ?? []).map((g) => {
       const slug = entity(g.entity).slug;
       if (g.kind === "lock") return { id: g.id, kind: g.kind, entity: slug, field: field(g.entity, g.when.field).name, value: g.when.value, edit: g.edit, remove: g.remove, message: `Registro em "${g.when.value}" não aceita mais ${g.edit && g.remove ? "alteração nem exclusão" : g.edit ? "alteração" : "exclusão"}.` };
-      if (g.kind === "forward") { const f = field(g.entity, g.field); return { id: g.id, kind: g.kind, entity: slug, field: f.name, options: f.options ?? [], from: g.from, to: g.to, message: `${f.label} não pode voltar${g.from ? ` de "${g.from}"` : ""}${g.to ? ` para "${g.to}"` : " para uma etapa anterior"}.` }; }
+      if (g.kind === "forward") { const f = field(g.entity, g.field); return { id: g.id, kind: g.kind, entity: slug, field: f.name, options: f.options ?? [], from: g.from, to: g.to, disallowed: g.disallowed ?? [], message: `${f.label} não pode voltar${g.from ? ` de "${g.from}"` : ""}${g.to ? ` para "${g.to}"` : " para uma etapa anterior"}.` }; }
       const l = field(g.entity, g.left), r = g.right.field ? field(g.entity, g.right.field) : null, date = l.type === "date" || l.type === "datetime";
       const text = { lte: ["não pode ser maior que", "não pode ser depois de"], lt: ["deve ser menor que", "deve ser antes de"], gte: ["não pode ser menor que", "não pode ser antes de"], gt: ["deve ser maior que", "deve ser depois de"] }[g.operator][date ? 1 : 0];
       return { id: g.id, kind: g.kind, entity: slug, left: l.name, right: r ? r.name : null, literal: g.right.literal, date, operator: g.operator, message: `${l.label} ${text} ${r ? r.label : String(g.right.literal).replace(".", ",")}.` };
@@ -70,7 +70,7 @@ export function guardViolation(g: BusinessBindings["guards"][number], op: "put" 
   if (g.kind === "forward") {
     if (!prev) return false;
     const a = g.options.indexOf(String(prev[g.field])), b = g.options.indexOf(String(next[g.field]));
-    return a >= 0 && b >= 0 && b < a && (g.from === null || g.options[a] === g.from) && (g.to === null || g.options[b] === g.to);
+    return a >= 0 && b >= 0 && ((g.disallowed ?? []).some(pair => pair.from === g.options[a] && pair.to === g.options[b]) || (b < a && (g.from === null || g.options[a] === g.from) && (g.to === null || g.options[b] === g.to)));
   }
   const lv = next[g.left], rv = g.right === null ? g.literal : next[g.right];
   if (lv == null || lv === "" || rv == null || rv === "") return false;

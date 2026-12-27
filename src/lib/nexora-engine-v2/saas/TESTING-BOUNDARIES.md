@@ -47,3 +47,29 @@ Relatórios devem indicar explicitamente a camada executada:
 - **E2E navegador:** navegador/ambiente, fluxo executado e artefatos observados.
 
 Se uma camada não foi executada, deve aparecer como pendente — nunca inferida a partir de uma camada inferior.
+
+
+## 5. Matriz E2E — WEB-01 a WEB-09 (navegador real)
+
+Executar em navegador real (Playwright/Chromium ou navegador manual) contra projeto de teste publicado ou ambiente isolado. Para cada caso, registrar ID, data/hora com fuso, URL/ambiente, navegador e versão, projeto/versão, conta de teste (sem credenciais), passos, resultado e evidência: captura, vídeo, trace ou log de rede sanitizado. Ocultar cookies, tokens, cabeçalhos Authorization, senhas e dados pessoais.
+
+| ID | Fluxo | Critério objetivo de aprovação | Evidência mínima |
+|---|---|---|---|
+| WEB-01 | Login de duas contas (sessões independentes) | A e B entram com credenciais distintas; cada sessão permanece vinculada à conta correta, sem assumir a identidade da outra. | Capturas/vídeo dos dois logins e identidade de cada sessão; trace sem credenciais. |
+| WEB-02 | Criação de registro pela interface | A cria registro pela interface; recebe confirmação e o registro aparece na listagem da própria conta. | Formulário, confirmação, linha criada e requisição/resposta sanitizada. |
+| WEB-03 | Recarga da página | Após recarregar, a sessão válida é restaurada e o registro continua acessível à mesma conta. | Capturas antes/depois e evidência de nova consulta após a recarga. |
+| WEB-04 | Reabertura do projeto | Fechar e reabrir recupera a versão esperada, módulos e dados persistidos, sem depender da memória da aba anterior. | IDs de projeto/versão, captura da reabertura e registro recuperado. |
+| WEB-05 | Falha de módulo (fallback isolado) | Falha controlada em módulo de teste mostra fallback apenas nele; módulos vizinhos continuam utilizáveis e sem perda de estado. | Vídeo/capturas do fallback e dos módulos vizinhos; log sanitizado. |
+| WEB-06 | Recuperação/retry do módulo sem afetar vizinhos | Após corrigir/remover a falha, retry carrega o módulo; vizinhos continuam funcionais e não são reinicializados indevidamente. | Vídeo do retry e evidência de funcionamento contínuo dos vizinhos. |
+| WEB-07 | Timeout de 25 s no host publicado (libera busy) | Requisição de teste retida por mais de 25 s atinge timeout; busy é liberado e a interface volta a aceitar navegação/ações permitidas. | Trace com duração, log/captura do timeout e estado de busy após término. |
+| WEB-08 | Escrita incerta (bloqueio até conferência) | Resposta perdida após envio marca estado incerto e bloqueia novas escritas até conferência explícita; após conferir, retoma sem duplicar/perder registro. | Trace da escrita, captura do bloqueio, ação de conferência e leitura final. |
+| WEB-09 | Download e extração real do ZIP pelo navegador | Navegador baixa ZIP; extração real contém index.html, styles.css, app.js e toda a árvore software/ íntegra. | ZIP baixado, listagem da extração, hashes/comparação byte a byte e captura do download. |
+
+### Classificação e registro das evidências WEB
+
+- **APROVADO:** critério objetivo observado e evidência mínima anexada.
+- **REPROVADO:** fluxo executado e pelo menos um critério contradito; registrar passo, resultado e evidência reproduzível.
+- **BLOQUEADO/PENDENTE:** ambiente, fixture controlada, credencial descartável ou evidência indisponível. Ausência de execução nunca é aprovação.
+- Falhas controladas em WEB-05/06 e interceptações em WEB-07/08 somente em projeto descartável; nunca introduzir defeitos ou atrasos em projeto com usuários reais.
+- WEB-03/04 exigem nova leitura após recarga/reabertura. Inspeção de HTML, SSR ou mocks não substitui navegador real.
+- Sanitizar traces/logs antes de compartilhar; nunca anexar tokens, cookies, senhas, cabeçalhos Authorization ou dados pessoais.

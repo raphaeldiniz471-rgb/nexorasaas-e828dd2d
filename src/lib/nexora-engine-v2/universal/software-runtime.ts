@@ -105,13 +105,12 @@ export function softwareDocument(files: Record<string, string>, transpile: Trans
 export function softwarePublishedDocument(
   files: Record<string, string>,
   transpile: Transpile,
-  runtime: string,
   projectId: string,
   brand: string,
 ): { html: string; modules: string[] } | { errors: string[] } {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(projectId)) return { errors: ["Projeto inválido."] };
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
-  const child = softwareDocument(files, transpile, runtime, nonce, brand, { cloud: true });
+  const child = softwareDocument(files, transpile, "NX_RUNTIME_SENTINEL", nonce, brand, { cloud: true });
   if ("errors" in child) return child;
   const safeBrand = brand.replace(/[<>&"]/g, "").slice(0, 80) || "Aplicativo";
   const host = `(function(){
@@ -139,7 +138,8 @@ if(action!=="list"&&(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(Stri
 if(action==="put"&&(!body.row||typeof body.row!=="object"||Array.isArray(body.row)||Object.keys(body.row).length>60||Object.keys(body.row).some(function(k){return !/^[a-z][a-z0-9_]{0,62}$/.test(k)}))){respond(id,null,"Campos inválidos.");return}
 busy=true;try{var response=await fetch("/api/public/app-records",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(Object.assign({},body,{p:project})),cache:"no-store",redirect:"error"});var result=await response.json();if(!response.ok||result.error)respond(id,null,result.error||"Não foi possível concluir.");else respond(id,result)}catch(_){respond(id,null,"Não foi possível confirmar a operação. Confira os registros antes de tentar novamente.")}finally{busy=false}
 });
-frame.srcdoc=${q(child.html)};
+var childDoc=${q(child.html)};
+fetch("/nx-react-runtime.js",{cache:"force-cache"}).then(function(r){if(!r.ok)throw new Error("runtime");return r.text()}).then(function(runtime){frame.srcdoc=childDoc.replace("NX_RUNTIME_SENTINEL",runtime.replace(/<\\/script/gi,"<\\\\/script"))}).catch(function(){say("Não foi possível carregar o runtime do aplicativo.")});
 try{var saved=JSON.parse(localStorage.getItem(key)||"null"),session=saved&&saved.s;if(session){fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"me",s:session}),cache:"no-store"}).then(async function(r){var d=await r.json();if(r.ok)save(session);else{localStorage.removeItem(key);say("Entre para acessar o aplicativo.")}}).catch(function(){say("Entre para acessar o aplicativo.")})}}catch(_){}
 })();`;
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><meta name="description" content="${safeBrand}"><title>${safeBrand}</title><style>*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#0f172a;font:15px/1.5 system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:700;font-size:20px}.muted{color:#64748b;font-size:13px}form{max-width:420px;margin:7vh auto;padding:24px;background:white;border:1px solid #e2e8f0;border-radius:16px;display:grid;gap:12px}label{display:grid;gap:5px;font-size:13px}input{padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}button{padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:white;font:inherit;cursor:pointer}button[type=submit]{background:#0f172a;color:white}iframe{width:100%;height:calc(100vh - 95px);min-height:620px;border:1px solid #e2e8f0;border-radius:14px;background:white}#nx-status{min-height:22px;color:#475569;font-size:13px}#nx-logout{font-size:13px}</style></head><body><div class="shell"><header class="top"><div><div class="brand">${safeBrand}</div><div class="muted">Aplicativo modular Nexora</div></div><button id="nx-logout" hidden type="button">Sair da conta</button></header><p id="nx-status" role="status">Entre ou crie sua conta para acessar os módulos.</p><form id="nx-auth"><input id="nx-mode" type="hidden" value="login"><label id="nx-name" hidden>Nome<input name="name" autocomplete="name" minlength="2" maxlength="80"></label><label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="255"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"></label><button type="submit">Continuar</button><button id="nx-switch" type="button">Criar uma conta</button></form><iframe id="nx-modules" title="Módulos do aplicativo" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" hidden></iframe></div><script>${host}</script></body></html>`;

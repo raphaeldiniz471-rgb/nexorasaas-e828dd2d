@@ -63,8 +63,8 @@ export function memoryClient(check: (entity: string, op: "put" | "del", next: Re
   };
 }
 
-const HOST = String.raw`(function(){var cfg=__CFG__,errs=[],sent=false;
-function say(ok,mounted){parent.postMessage({nx:cfg.nonce,ok:ok&&!errs.length,errors:errs.slice(0,8),mounted:mounted||[]},"*")}
+const HOST = String.raw`(function(){var cfg=__CFG__,errs=[],failed=[],sent=false;
+function say(ok,mounted){parent.postMessage({nx:cfg.nonce,ok:ok&&!errs.length&&!failed.length,errors:errs.slice(0,8),failedModules:failed.slice(0,8),mounted:mounted||[]},"*")}
 function fail(m){if(errs.length<8)errs.push(String(m).slice(0,200));say(false)}
 addEventListener("error",function(e){fail(e.message||"erro")});
 addEventListener("unhandledrejection",function(e){fail((e.reason&&e.reason.message)||e.reason)});
@@ -75,8 +75,8 @@ var views=cfg.modules.map(function(m){return{id:m.id,label:m.label,View:load(m.v
 function Guard(p){R.Component.call(this,p);this.state={e:null}}
 Guard.prototype=Object.create(R.Component.prototype);Guard.prototype.constructor=Guard;
 Guard.getDerivedStateFromError=function(e){return{e:e}};
-Guard.prototype.componentDidCatch=function(e){fail(this.props.id+": "+(e&&e.message))};
-Guard.prototype.render=function(){return this.state.e?h("p",{role:"alert"},"Este módulo falhou ao abrir."):this.props.children};
+Guard.prototype.componentDidCatch=function(e){var id=this.props.id;if(failed.indexOf(id)<0)failed.push(id);fail(id+": "+(e&&e.message))};
+Guard.prototype.render=function(){var self=this;if(!this.state.e)return this.props.children;return h("div",{role:"alert",className:"nx-module-error"},h("p",null,"Este módulo falhou ao abrir."),h("button",{type:"button",onClick:function(){var id=self.props.id,idx=failed.indexOf(id);if(idx>=0)failed.splice(idx,1);errs=errs.filter(function(message){return message.indexOf(id+": ")!==0});self.setState({e:null});say(true,views.map(function(v){return v.id}))}},"Tentar recarregar módulo"))};
 function App(){var s=R.useState(views[0]?views[0].id:""),on=s[0],set=s[1];
  R.useEffect(function(){if(!sent){sent=true;say(true,views.map(function(v){return v.id}))}},[]);
  return h("div",{className:"nxs"},h("header",null,h("strong",null,cfg.brand),h("span",null,cfg.cloud?"Conta real · alterações exigem sua confirmação":"Execução local dos módulos · registros só nesta janela")),

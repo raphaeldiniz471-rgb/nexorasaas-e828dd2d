@@ -36,10 +36,13 @@ describe("editor universal — frentes C e D", () => {
     expect(classifyEditIntent("adicione uma tela e mude a cor para verde")).toBe("structure");
   });
 
-  it("cria Fornecedores e sincroniza o pacote modular com manifesto, regras e View", () => {
-    const result = editV2(original, "adicione a tela Fornecedores com Nome, CNPJ e Telefone");
+  it("cria Fornecedores e sincroniza só o módulo alterado no pacote modular", () => {
+    const baseline = editV2(original, "mude a cor principal para azul");
+    const before = data(baseline.html);
+    const result = editV2(baseline.html, "adicione a tela Fornecedores com Nome, CNPJ e Telefone");
     expect(result.changes.join(" ")).toContain("Fornecedores");
     const saved = data(result.html);
+    expect(saved.software!["modules/clientes/View.tsx"]).toBe(before.software!["modules/clientes/View.tsx"]);
     const suppliers = saved.ent.find((entity) => entity.slug === "fornecedores");
     expect(suppliers?.fields.map((field) => field.label)).toEqual(["Nome", "CNPJ", "Telefone"]);
     expect(saved.software).toBeDefined();
@@ -48,9 +51,12 @@ describe("editor universal — frentes C e D", () => {
     expect(saved.software!["modules/fornecedores/View.tsx"]).toContain("Fornecedores");
   });
 
-  it("adiciona Total = Valor * Quantidade apenas como fórmula validada", () => {
-    const result = editV2(original, "adicione o campo Total = Valor * Quantidade em Vendas");
+  it("adiciona Total = Valor * Quantidade apenas como fórmula validada no módulo Vendas", () => {
+    const baseline = editV2(original, "mude a cor principal para azul");
+    const before = data(baseline.html);
+    const result = editV2(baseline.html, "adicione o campo Total = Valor * Quantidade em Vendas");
     const saved = data(result.html);
+    expect(saved.software!["modules/clientes/View.tsx"]).toBe(before.software!["modules/clientes/View.tsx"]);
     const sales = saved.ent.find((entity) => entity.slug === "vendas");
     const total = sales?.fields.find((field) => field.label === "Total");
     expect(total?.type).toBe("calc");

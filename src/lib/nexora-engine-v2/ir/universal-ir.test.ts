@@ -246,7 +246,7 @@ describe("Universal IR — integridade estrutural e contratos", () => {
     }).ok).toBe(false);
     expect(validateIR({
       ...ir,
-      modules: ir.modules.map((module, index) => index === 0
+      modules: ir.modules.map((module) => module.block !== "commerce"
         ? { ...module, capabilities: ["commerce.payment"] }
         : module),
     }).ok).toBe(false);

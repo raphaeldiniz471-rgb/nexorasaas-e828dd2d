@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileSoftwarePackage, softwareManifest } from "./software";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
-import { parseRequirements } from "../structure";
+import { compileFormula, parseRequirements } from "../structure";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
 import { splitProject } from "../saas/exporter";
 import { build, transform } from "esbuild";
@@ -36,6 +36,30 @@ describe("pacote de software modular", () => {
     const result = await build({ entryPoints: [join(dir, "modules/vendas/View.tsx"), join(dir, "modules/vendas/repository.ts"), join(dir, "rules/check.js")], outdir: "/tmp/f1-source-test-output", write: false, bundle: true, platform: "browser", format: "esm", external: ["react"], jsx: "automatic" });
     expect(result.errors).toEqual([]);
     for (const [name, content] of Object.entries(files)) if (/\.tsx?$/.test(name)) expect((await transform(content, { loader: name.endsWith("tsx") ? "tsx" : "ts", jsx: "automatic" })).warnings).toEqual([]);
+  });
+  it("compila fórmulas somente com campos numéricos existentes", () => {
+    const fields = [
+      { name: "valor", label: "Valor", type: "money" as const, required: true },
+      { name: "quantidade", label: "Quantidade", type: "number" as const, required: true },
+      { name: "nome", label: "Nome", type: "text" as const, required: false },
+    ];
+    expect(compileFormula("Valor * Quantidade", fields)).toBeTruthy();
+    expect(compileFormula("Valor * CampoInexistente", fields)).toBeNull();
+    expect(compileFormula("Valor * Nome", fields)).toBeNull();
+    expect(compileFormula("Valor * (Quantidade + 2)", fields)).toBeTruthy();
+    expect(compileFormula("Valor; alert(1)", fields)).toBeNull();
+  });
+  it("bloqueia transições de status explicitamente proibidas", () => {
+    const p = plan();
+    const business = p.semantic.business!;
+    const forward = business.guards?.find((g) => g.kind === "forward");
+    expect(forward?.kind).toBe("forward");
+    if (!forward || forward.kind !== "forward") throw new Error("Regra forward ausente");
+    forward.disallowed = [{ from: "Aberto", to: "Entregue" }];
+    const bindings = compileSoftwarePackage(p, prompt, "Caixa Certo");
+    const guards = JSON.parse(bindings["rules/bindings.json"] ?? "{}").guards;
+    const rule = guards.find((g: { kind: string }) => g.kind === "forward");
+    expect(rule.disallowed).toEqual([{ from: "Aberto", to: "Entregue" }]);
   });
   it("não compila contrato adulterado ou fora do escopo", () => {
     const p = plan();

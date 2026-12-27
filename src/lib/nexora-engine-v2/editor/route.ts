@@ -9,11 +9,11 @@ export type EditIntent = "question" | "design" | "structure" | "media";
 
 /** Classifica a intenção sem executar ações; pedidos compostos continuam sendo processados pelo editor completo. */
 export function classifyEditIntent(prompt: string, assetCount = 0): EditIntent {
-  const t = prompt.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
-  if (assetCount > 0 || /\\b(foto|imagem|arquivo|anexo|banner|logo|midia|video|audio)\\b/.test(t) && /\\b(troque|mude|adicione|use|coloque|anexe|aplique|substitua)\\b/.test(t)) return "media";
-  const action = /\\b(adicione|adicionar|crie|criar|remova|remover|exclua|excluir|apague|apagar|renomeie|renomear|mude|mudar|altere|alterar|troque|trocar|deixe|deixar|coloque|colocar|mostre|mostrar|inclua|incluir)\\b/.test(t);
-  if (!action && (/\\?$/.test(t) || /^(o que|como|por que|porque|qual|quais|quando|onde|quem|quanto|quantos|quantas)\\b/.test(t))) return "question";
-  if (/\\b(cor|cores|tema|escuro|claro|dark|light|visual|aparencia|layout|estilo|espacamento|tipografia|fonte)\\b/.test(t)) return "design";
+  const t = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (assetCount > 0 || /\b(foto|imagem|arquivo|anexo|banner|logo|midia|video|audio)\b/.test(t) && /\b(troque|mude|adicione|use|coloque|anexe|aplique|substitua)\b/.test(t)) return "media";
+  const action = /\b(adicione|adicionar|crie|criar|remova|remover|exclua|excluir|apague|apagar|renomeie|renomear|mude|mudar|altere|alterar|troque|trocar|deixe|deixar|coloque|colocar|mostre|mostrar|inclua|incluir)\b/.test(t);
+  if (!action && (/\?$/.test(t) || /^(o que|como|por que|porque|qual|quais|quando|onde|quem|quanto|quantos|quantas)\b/.test(t))) return "question";
+  if (/\b(cor|cores|tema|escuro|claro|dark|light|visual|aparencia|layout|estilo|espacamento|tipografia|fonte)\b/.test(t)) return "design";
   return "structure";
 }
 

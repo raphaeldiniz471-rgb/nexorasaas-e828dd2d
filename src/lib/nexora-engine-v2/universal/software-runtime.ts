@@ -114,12 +114,12 @@ export function softwarePublishedDocument(
   if ("errors" in child) return child;
   const safeBrand = brand.replace(/[<>&"]/g, "").slice(0, 80) || "Aplicativo";
   const host = `(function(){
-var frame=document.getElementById("nx-modules"),form=document.getElementById("nx-auth"),status=document.getElementById("nx-status"),name=document.getElementById("nx-name"),mode=document.getElementById("nx-mode"),switcher=document.getElementById("nx-switch"),logout=document.getElementById("nx-logout");
+var frame=document.getElementById("nx-modules"),form=document.getElementById("nx-auth"),status=document.getElementById("nx-status"),nameLabel=document.getElementById("nx-name"),nameField=document.querySelector("#nx-name input"),mode=document.getElementById("nx-mode"),switcher=document.getElementById("nx-switch"),logout=document.getElementById("nx-logout");
 var project=${q(projectId)},nonce=${q(nonce)},allowed=${q(child.modules)},token="",last=0,busy=false,key="nx-sess:"+project;
 function say(s){status.textContent=s}
 function show(yes){frame.hidden=!yes;form.hidden=yes;logout.hidden=!yes}
 function save(s){token=s;try{localStorage.setItem(key,JSON.stringify({s:s}))}catch(_){}show(true);say("Conta conectada. Seus registros ficam protegidos pela sessão do aplicativo.")}
-function toggle(){var signup=mode.value==="signup";name.hidden=!signup;name.required=signup;switcher.textContent=signup?"Já tenho conta · Entrar":"Criar uma conta"}
+function toggle(){var signup=mode.value==="signup";nameLabel.hidden=!signup;nameField.required=signup;switcher.textContent=signup?"Já tenho conta · Entrar":"Criar uma conta"}
 switcher.addEventListener("click",function(){mode.value=mode.value==="signup"?"login":"signup";toggle()});
 mode.value="login";toggle();
 form.addEventListener("submit",async function(e){e.preventDefault();if(busy)return;busy=true;var data=new FormData(form),action=mode.value;try{say("Validando acesso…");var body=action==="signup"?{a:"signup",p:project,n:String(data.get("name")||""),e:String(data.get("email")||""),pw:String(data.get("password")||"")}:{a:"login",p:project,e:String(data.get("email")||""),pw:String(data.get("password")||"")};var response=await fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});var result=await response.json();if(!response.ok||!result.s)throw new Error(result.error||"Não foi possível entrar.");save(result.s)}catch(err){say(err&&err.message||"Não foi possível entrar.")}finally{busy=false}});

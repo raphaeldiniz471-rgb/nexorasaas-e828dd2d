@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { transform } from "sucrase";
+import * as React from "react";
+import * as jsx from "react/jsx-runtime";
+import { renderToString } from "react-dom/server";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { compileSoftwarePackage } from "./software";
+import { linkSoftware, memoryClient, softwareDocument, type Transpile } from "./software-runtime";
+import { nativeSemanticPlan } from "../saas/semantic-contract";
+import { withNativeBusiness } from "../saas/native-business";
+import { parseRequirements } from "../structure";
+
+const prompt = `Crie o Caixa Certo: sistema de vendas.\nVendas (Cliente, Valor: dinheiro, Valor do desconto: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue, Cancelado).\nClientes (Nome, Telefone).\nO valor do desconto não pode ser maior que o valor.\nDepois de entregue a venda não pode ser alterada nem excluída.`;
+const files = () => compileSoftwarePackage(withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt), prompt, "Caixa Certo");
+const transpile: Transpile = (source, path) => transform(source, { transforms: path.endsWith(".tsx") ? ["typescript", "jsx", "imports"] : path.endsWith(".ts") ? ["typescript", "imports"] : ["imports"], jsxRuntime: "automatic", production: true, filePath: path }).code;
+const load = (code: string) => { const g = globalThis as Record<string, unknown>; g["__nxReact"] = { react: React, "react/jsx-runtime": jsx }; new Function(code)(); return g["__nxLoad"] as (id: string) => Record<string, unknown>; };
+
+describe("execução dos módulos gerados", () => {
+  it("liga o pacote e desenha o módulo React de verdade", () => {
+    const linked = linkSoftware(files(), transpile);
+    if ("errors" in linked) throw new Error(linked.errors.join("; "));
+    const run = load(linked.code);
+    const View = run("modules/vendas/View.tsx")["View"] as React.FC<{ client: unknown }>;
+    const html = renderToString(React.createElement(View, { client: memoryClient(() => []) }));
+    expect(html).toContain("Vendas");
+    expect(html).toContain('name="valor_do_desconto"');
+  });
+  it("aplica as regras do próprio pacote aos registros da execução", async () => {
+    const linked = linkSoftware(files(), transpile);
+    if ("errors" in linked) throw new Error(linked.errors.join("; "));
+    const check = load(linked.code)("rules/check.js")["check"] as Parameters<typeof memoryClient>[0];
+    const client = memoryClient(check);
+    await expect(client.put("vendas", { id: "a", valor: 100, valor_do_desconto: 150, status: "Aberto" })).rejects.toThrow();
+    await client.put("vendas", { id: "a", valor: 100, valor_do_desconto: 10, status: "Entregue" });
+    await expect(client.remove("vendas", "a")).rejects.toThrow();
+    expect((await client.list("vendas")).rows).toHaveLength(1);
+  });
+  it("recusa importação fora do pacote e código que não compila", () => {
+    const f = files();
+    const bad = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "https://evil.example/x.js";\nimport fs from "node:fs";\nexport const View = () => null;` }, transpile);
+    expect("errors" in bad && bad.errors).toHaveLength(2);
+    const broken = linkSoftware({ ...f, "modules/vendas/View.tsx": "export const View = () => <div>;" }, transpile);
+    expect("errors" in broken && broken.errors[0]).toContain("modules/vendas/View.tsx");
+    const up = linkSoftware({ ...f, "modules/vendas/View.tsx": `import x from "../../../segredo";\nexport const View = () => null;` }, transpile);
+    expect("errors" in up).toBe(true);
+  });
+  it("monta um documento fechado, sem rede", () => {
+    const doc = softwareDocument(files(), transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Caixa </script> Certo");
+    if ("errors" in doc) throw new Error(doc.errors.join("; "));
+    expect(doc.modules).toEqual(["vendas", "clientes"]);
+    expect(doc.html).toContain("default-src 'none'");
+    expect(doc.html.match(/<\/script>/g)).toHaveLength(3);
+    expect(doc.html).not.toMatch(/<script[^>]+src=/);
+    expect("errors" in softwareDocument(files(), transpile, "", "x", "X")).toBe(true);
+    mkdirSync("/tmp/browser/f2-run", { recursive: true });
+    writeFileSync("/tmp/browser/f2-run/doc.html", doc.html);
+  });
+});

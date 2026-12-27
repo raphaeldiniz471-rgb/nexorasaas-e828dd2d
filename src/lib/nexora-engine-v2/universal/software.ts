@@ -11,7 +11,7 @@ const model = (e: Entity) => `export type RecordData = { id: string; created_at?
 
 export function softwareManifest(plan: SemanticPlan) {
   return { version: "nexora.software.v1" as const, execution: "source_only" as const,
-    modules: plan.requirements.entities.map(e => ({ id: e.slug, model: `modules/${e.slug}/model.ts`, repository: `modules/${e.slug}/repository.ts`, view: `modules/${e.slug}/View.tsx`, fields: e.fields.length })),
+    modules: plan.requirements.entities.map(e => ({ id: e.slug, label: e.label, model: `modules/${e.slug}/model.ts`, repository: `modules/${e.slug}/repository.ts`, view: `modules/${e.slug}/View.tsx`, fields: e.fields.length })),
     screens: plan.semantic.screens.map(s => ({ id: s.id, module: s.entity, access: s.access, audience: s.audience ?? "client" })),
     limitations: ["Source modules are not deployed by the Creator yet.", "Account isolation and business enforcement remain in the existing verified app API.", "The list API returns at most 1000 records; this source package never claims complete totals."] };
 }

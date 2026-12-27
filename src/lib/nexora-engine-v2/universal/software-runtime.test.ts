@@ -158,7 +158,7 @@ describe("execução dos módulos gerados", () => {
     const savedPrompt = [
       ...(savedSemantic.data.business?.requirements.map(requirement => requirement.evidence) ?? []),
       ...savedSemantic.data.screens.flatMap(screen => screen.blocks.map(block => block.evidence ?? "")),
-    ].filter(Boolean).join("\\n");
+    ].filter(Boolean).join("\n");
     const rehydratedPlan = {
       requirements: {
         entities: savedData.ent as typeof plan.requirements.entities,

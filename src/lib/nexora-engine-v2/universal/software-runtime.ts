@@ -95,9 +95,10 @@ export function softwareDocument(files: Record<string, string>, transpile: Trans
   let manifest: Manifest;
   try { manifest = JSON.parse(files["manifest.json"] ?? "") as Manifest; } catch { return { errors: ["Pacote sem manifesto válido."] }; }
   const modules = (manifest.modules ?? []).flatMap(m => {
-    const screen = (manifest.screens ?? []).find(s => s.module === m.id);
+    const screens = (manifest.screens ?? []).filter(s => s.module === m.id);
+    const ownerOnly = screens.some(screen => screen.audience === "owner");
     return typeof m.id === "string" && typeof m.view === "string" && Object.prototype.hasOwnProperty.call(files, m.view)
-      ? [{ id: m.id, label: typeof m.label === "string" ? m.label : m.id, view: m.view, audience: screen?.audience === "owner" ? "owner" as const : "client" as const }]
+      ? [{ id: m.id, label: typeof m.label === "string" ? m.label : m.id, view: m.view, audience: ownerOnly ? "owner" as const : "client" as const }]
       : [];
   });
   if (!modules.length || !files["rules/check.js"]) return { errors: ["Pacote sem módulos executáveis."] };

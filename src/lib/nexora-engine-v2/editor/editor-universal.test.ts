@@ -92,7 +92,7 @@ describe("editor universal — frentes C e D", () => {
     files["manifest.json"] = JSON.stringify(manifest);
     const published = softwarePublishedDocument(files, (_source, path) =>
       path.endsWith("View.tsx") ? "module.exports = { View: function View(){ return null; } };" : "module.exports = { check: function(){ return []; } };",
-    "00000000-0000-4000-8000-000000000001", "Gestor Comercial");
+    "00000000-0000-4000-8000-000000000001", "Gestor Comercial", { primary: "#22c55e", mode: "dark" });
     expect("errors" in published).toBe(false);
     if ("errors" in published) return;
     expect(published.html).toContain('sandbox="allow-scripts allow-forms"');
@@ -107,6 +107,8 @@ describe("editor universal — frentes C e D", () => {
     const childEnd = published.html.indexOf(";\nfetch(\"/nx-react-runtime.js\"", childStart);
     const childDoc = JSON.parse(published.html.slice(childStart, childEnd));
     expect(childDoc).toContain("connect-src 'none'");
+    expect(childDoc).toContain("--nx-primary:#22c55e");
+    expect(childDoc).toContain("color-scheme:dark");
     expect(childDoc).not.toContain("nx-sess");
     expect(published.html).toContain('ownerOnly=["vendas"]');
     expect(published.html).toContain('kind:"session-role"');

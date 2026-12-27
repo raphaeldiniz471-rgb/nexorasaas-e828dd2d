@@ -26,6 +26,35 @@ describe("ponte dos módulos nativos", () => {
     const unknown = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
     await expect(sendSoftwareRequest(request, "test", new AbortController().signal, unknown)).rejects.toBeInstanceOf(SoftwareOutcomeUnknown);
   });
+
+  it("mantém novas escritas bloqueadas após uma resposta explicitamente incerta", async () => {
+    const host = { postMessage: vi.fn() };
+    let receive: ((e: MessageEvent) => void) | undefined;
+    vi.stubGlobal("parent", host);
+    vi.stubGlobal("addEventListener", (_name: string, listener: (e: MessageEvent) => void) => { receive = listener; });
+    const client = frameClient("testnonce");
+    const write = client.put("vendas", { id: p, valor: 100 });
+    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", error: "Resultado incerto", unknown: true } } as MessageEvent);
+    await expect(write).rejects.toThrow("Resultado incerto");
+    await expect(client.put("vendas", { id: p, valor: 200 })).rejects.toThrow("Confira a alteração não confirmada");
+    expect(host.postMessage).toHaveBeenCalledTimes(1);
+  });
+  it("ignora resposta tardia depois do timeout e não destrava novas escritas", async () => {
+    vi.useFakeTimers();
+    const host = { postMessage: vi.fn() };
+    let receive: ((e: MessageEvent) => void) | undefined;
+    vi.stubGlobal("parent", host);
+    vi.stubGlobal("addEventListener", (_name: string, listener: (e: MessageEvent) => void) => { receive = listener; });
+    const client = frameClient("testnonce");
+    const write = client.put("vendas", { id: p, valor: 100 });
+    const timedOut = expect(write).rejects.toThrow("Operação não confirmada");
+    await vi.advanceTimersByTimeAsync(90_000);
+    await timedOut;
+    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", result: { ok: true } } } as MessageEvent);
+    await expect(client.put("vendas", { id: p, valor: 200 })).rejects.toThrow("Confira a alteração não confirmada");
+    expect(host.postMessage).toHaveBeenCalledTimes(1);
+  });
+
   it("só recebe respostas do próprio pai e bloqueia novas escritas após timeout", async () => {
     vi.useFakeTimers();
     const host = { postMessage: vi.fn() };

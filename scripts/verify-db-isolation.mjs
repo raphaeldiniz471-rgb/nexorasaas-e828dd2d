@@ -114,6 +114,12 @@ add("DB-06-del-foreign",records,delForeign.status,"qualquer status; integridade 
   delForeign.status === null ? "sessão B indisponível" : brief(delForeign) + "; 200 pode ser idempotente",null);
 const verifyA = sessions.a ? await post(records,{a:"list",p:A,e:[E]},sessions.a) : {status:null};
 const integrity = verifyA.status === 200 && hasId(verifyA,idA) && same(verifyA,idA);
+const delRow = out.find((x) => x.id === "DB-06-del-foreign");
+if (delRow) {
+  const delVerified = delForeign.status !== null && integrity;
+  delRow.result = delVerified ? "APROVADO" : "REPROVADO";
+  delRow.obtained += delVerified ? "; releitura de A confirmou integridade" : "; releitura de A não confirmou integridade";
+}
 add("DB-06-integrity",records,verifyA.status,"200; registro A intacto após operações de B",
   integrity ? "200; registro A intacto" : verifyA.status === null ? "sessão A indisponível" : "registro A ausente/alterado",integrity);
 

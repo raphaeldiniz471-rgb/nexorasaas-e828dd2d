@@ -33,7 +33,7 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     const { classifyEditIntent } = await import("./route");
     const intent = classifyEditIntent(data.prompt, data.assetUrls?.length ?? 0);
     // Pergunta sobre o projeto → resposta pelos dados reais, sem mudar nada.
-    if (cur && intent === "question" && adv.isQuestion(data.prompt)) {
+    if (cur && intent === "question") {
       const tips = adv.suggest(cur);
       const summary = adv.answer(cur, data.prompt) + (tips.length ? `\n\nSugestão: ${tips.join("; ")}.` : "");
       const safeQ = stripPaymentKeysV2(data.prompt);

@@ -67,7 +67,7 @@ describe("execução dos módulos gerados", () => {
     expect(doc.html).toContain('self.setState({e:null})');
     expect(doc.html).toContain('views.map(function(v){return v.id})');
   });
-  it("monta um documento fechado, sem rede", () => {
+  it("monta um documento isolado, sem acesso direto à API", () => {
     const doc = softwareDocument(files(), transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Caixa </script> Certo");
     if ("errors" in doc) throw new Error(doc.errors.join("; "));
     expect(doc.modules).toEqual(["vendas", "clientes"]);

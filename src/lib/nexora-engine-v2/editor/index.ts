@@ -179,8 +179,11 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   if (intent === "question") { out.missing.push("Este pedido parece uma pergunta, não uma alteração. Pergunte sobre o sistema no chat ou diga diretamente o que deseja mudar."); return out; }
   // Camaleão: apps utilitários editam categorias/campos/nome/cor sem perder o que o usuário salvou.
   if (html.includes('id="nx-cham"')) { const c = editChameleon(html, prompt); if (c) { out.html = c.html; out.changes.push(...c.changes); } else out.missing.push("não entendi o ajuste — tente: adicione a categoria X, mude a categoria X para Y, adicione um campo X"); return out; }
-  // SaaS compilado (Etapa 5): edita o estado do contrato e recompila, preservando chave de dados e tabelas.
-  if (isCompiledApp(html)) { const c = editCompiledApp(html, prompt, pickColor); return { ...out, ...c }; }
+  // SaaS compilado: mídia só entra quando o contrato tiver um destino de imagem explícito; não inventamos um campo.
+  if (isCompiledApp(html)) {
+    if (intent === "media") { out.missing.push("não encontrei um campo de imagem compatível neste contrato modular; diga em qual tela e campo a imagem deve aparecer"); return out; }
+    const c = editCompiledApp(html, prompt, pickColor); return { ...out, ...c };
+  }
   // Site livre / vitrine: altera o estado salvo e remonta pelo compilador do site.
   if (isSiteDoc(html)) return { ...out, ...editSite(html, prompt, pickColor, assetUrls) };
   // 0) Evolução: nova aba em app com barra inferior (aditivo, sem regerar o app).

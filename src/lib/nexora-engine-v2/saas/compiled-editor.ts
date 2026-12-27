@@ -12,18 +12,29 @@ import { evolveContract, type SchemaEvolution } from "./evolution";
 import { validateSemantic } from "./semantic-contract";
 import type { CommercialCopy } from "./presentation-ai";
 import { guardRequirements } from "./contract-guard";
+import { compileSoftwarePackage } from "../universal/software";
 import { LAYOUT_STYLE_ID } from "../../site-state/layout";
 import { editSynthesis } from "../universal/synthesis-edit";
 import { publicHomeId, saasSynthesisIR, withoutOperateScreens } from "../universal/saas-bridge";
 import { PALETTE_STYLE_ID } from "../../site-state/palette";
 
-type Data = { universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
+type Data = { software?: Record<string, string>; universal?: { composition: import("../universal/synthesis").UniversalSynthesis }; commercialCopy?: CommercialCopy; presentation?: SavedPresentation; key?: string; brand: string; cover?: string | null; home?: string | null; ent: Requirements["entities"]; routes: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; semantic: SemanticContract; tokens?: { niche?: SaasNiche; primary?: string; mode?: ThemeMode; density?: VisualTokens["density"] } };
 /** `schema`: SQL aditivo que o servidor executa nas tabelas do app ANTES de salvar a versão. */
 export type CompiledEdit = { html: string; changes: string[]; missing: string[]; renamedTo: string | null; schema: SchemaEvolution | null };
 
 const DATA_RE = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/;
 const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const isCompiledApp = (html: string) => html.includes(`data-compiler="${VISUAL_VERSION}"`);
+
+/** O pacote-fonte modular é persistido junto do contrato na própria versão HTML; nenhuma tabela nova é necessária. */
+export function syncSoftwarePackage(html: string, plan: { semantic: SemanticContract; requirements: Requirements }, prompt: string, brand: string): string {
+  const files = compileSoftwarePackage(plan, prompt, brand);
+  const match = DATA_RE.exec(html);
+  if (!match) throw new Error("SOFTWARE_DATA_MISSING");
+  const saved = JSON.parse(match[1] ?? "{}") as Record<string, unknown>;
+  saved["software"] = files;
+  return html.replace(DATA_RE, `<script type="application/json" id="nx-data">${JSON.stringify(saved).replace(/</g, "\\\\u003c")}</script>`);
+}
 
 function readCompiled(html: string): Data | null {
   try { const d = JSON.parse(DATA_RE.exec(html)?.[1] ?? "") as Data; return d && d.semantic && Array.isArray(d.ent) ? d : null; } catch { return null; }
@@ -145,5 +156,7 @@ export function editCompiledApp(html: string, prompt: string, color: string | nu
     next = next.replace(DATA_RE, () => `<script type="application/json" id="nx-data">${JSON.stringify({ ...d, brand, tokens }).replace(/</g, "\\u003c")}</script>`);
   }
   if (auditCompiledApp(next, plan, evidence, tokens).length) return refuse("não consegui aplicar com segurança: a combinação deixaria texto sem contraste ou telas quebradas");
+  try { next = syncSoftwarePackage(next, plan, evidence, brand); }
+  catch { return refuse("não consegui sincronizar o pacote modular validado; a versão anterior foi preservada"); }
   return { ...out, html: next, schema: evo.structural ? evo.schema : null };
 }

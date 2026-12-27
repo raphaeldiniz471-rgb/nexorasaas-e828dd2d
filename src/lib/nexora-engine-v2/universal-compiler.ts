@@ -30,12 +30,23 @@ export interface CompileUniversalInput {
   prompt?: string;
 }
 export interface CompiledUniversalScreen { id: string; path: string; access: IRScreen["access"]; fileName: string; html: string; bindings: CapabilityBinding[]; /** true = gate without content. */ protected: boolean; /** true = private screen running only on this device. */ devicePreview: boolean }
+export interface UniversalDesignTokens {
+  mode: "dark" | "light";
+  primary?: string;
+  background?: string;
+  foreground?: string;
+  fontFamily: string;
+  displayFont: string;
+  radius: number;
+}
 export interface CompiledUniversalProject {
   version: typeof UNIVERSAL_COMPILER_VERSION;
   stage: "compiled_preview" | "local_runtime";
   /** True only for device-local execution; server-enforced capabilities stay pending. */
   executable: boolean;
   design: UniversalDesign;
+  /** Visual tokens derived only from the validated IR; no runtime or business authority. */
+  tokens: UniversalDesignTokens;
   screens: CompiledUniversalScreen[];
   bindings: CapabilityBinding[];
   warnings: string[];
@@ -131,6 +142,14 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   if (families.has("booking") && !content.services.length) warnings.push("Agenda sem serviços literais fornecidos ao compilador.");
   for (const ent of ir.entities) if (recordView(ent.view) !== ent.view) warnings.push(`${ent.label}: a visão "${ent.view}" ainda não é desenhada por este compilador; os registros aparecem em fichas.`);
   if (runtime?.privatePreview && ir.screens.some(x => x.access !== "public")) warnings.push("Prévia de gestão: telas privadas funcionam só neste aparelho, sem conta nem proteção; não é isolamento entre usuários.");
+  const tokens: UniversalDesignTokens = {
+    mode: ir.visual.theme,
+    ...(ir.visual.accent ? { primary: ir.visual.accent } : {}),
+    ...(ir.visual.palette ? { background: ir.visual.palette.bg, foreground: ir.visual.palette.fg } : {}),
+    fontFamily: ir.visual.fontFamily,
+    displayFont: ir.visual.displayFont,
+    radius: ir.visual.radius,
+  };
   const css = universalCSS(ir, design);
   const cents = (price: number | undefined) => price === undefined ? null : Math.round(price * 100);
   const gated = (s: IRScreen) => s.access !== "public" && !runtime?.privatePreview;
@@ -190,5 +209,5 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}${free ? SYNTHESIS_CSS + free.css : ""}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${free ? "" : home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
     return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen, devicePreview };
   });
-  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, screens, bindings, warnings } };
+  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, tokens, screens, bindings, warnings } };
 }

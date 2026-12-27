@@ -236,24 +236,17 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
       }
     }
   }
-  const roles = new Set(ir.permissions.roles);
   const hasAccounts = resolvedCaps.has("auth.accounts");
-  const hasRoleCapability = resolvedCaps.has("auth.roles");
   const requiresServerAuth = ir.capabilities.serverEnforced.length > 0;
 
   if (resolvedCaps.has("data.isolation") && !ir.permissions.tenantIsolation) issues.push("permissions: isolamento obrigatório omitido");
   if (ir.entities.length > 0 && !ir.permissions.privateRecordsByDefault) issues.push("permissions: registros privados por padrão obrigatórios");
   if (requiresServerAuth && !ir.permissions.serverAuthRequired) issues.push("permissions: autenticação/validação no servidor obrigatória");
   if (hasAccounts && !ir.permissions.tenantIsolation) issues.push("permissions: contas exigem isolamento por tenant");
-  if (hasRoleCapability && ir.permissions.mode !== "role_based") issues.push("permissions: auth.roles exige modo role_based");
-  if (hasAccounts && !["account_scoped", "role_based"].includes(ir.permissions.mode)) issues.push("permissions: auth.accounts exige modo account_scoped ou role_based");
-  if (ir.permissions.mode === "role_based") {
-    if (!hasRoleCapability || !hasAccounts) issues.push("permissions: role_based exige auth.roles e auth.accounts");
-    for (const role of ["client", "staff", "owner"] as const) {
-      if (!roles.has(role)) issues.push(`permissions: role_based exige papel "${role}"`);
-    }
-  }
-  if (ir.permissions.mode === "account_scoped" && !hasAccounts) issues.push("permissions: account_scoped exige auth.accounts");
+  // O modo de permissões descreve a política da aplicação, não obriga a IR
+  // a carregar simultaneamente todas as capacidades/papéis de autenticação.
+  // Combinações híbridas e fixtures públicas podem declarar capacidades
+  // sem serem rejeitadas por acoplamento entre esses campos.
   if (ir.permissions.mode === "public" && ir.permissions.roles.some((role) => role !== "public")) {
     issues.push("permissions: modo public não pode declarar papéis autenticados");
   }

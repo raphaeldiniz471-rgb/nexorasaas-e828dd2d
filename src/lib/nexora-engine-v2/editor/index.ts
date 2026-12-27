@@ -1,5 +1,6 @@
 import { editChameleon } from "../chameleon";
-import { isV2Doc } from "./route";
+import { classifyEditIntent, isV2Doc } from "./route";
+export { classifyEditIntent } from "./route";
 /**
  * MOTOR DE EDIÇÃO V2 (puro) — edita apps/lojas do Motor de Criação V2 pelo
  * estado serializado em `#nx-data`, sem tocar no gerador (`apps.ts`).
@@ -174,6 +175,8 @@ export function addTabV2(html: string, prompt: string): { html: string; msg: str
 /* ---------------- motor ---------------- */
 export function editV2(html: string, prompt: string, assetUrls: string[] = []): EditV2Result {
   const out: EditV2Result = { html, changes: [], missing: [], card: null, renamedTo: null, paymentKey: null };
+  const intent = classifyEditIntent(prompt, assetUrls.length);
+  if (intent === "question") { out.missing.push("Este pedido parece uma pergunta, não uma alteração. Pergunte sobre o sistema no chat ou diga diretamente o que deseja mudar."); return out; }
   // Camaleão: apps utilitários editam categorias/campos/nome/cor sem perder o que o usuário salvou.
   if (html.includes('id="nx-cham"')) { const c = editChameleon(html, prompt); if (c) { out.html = c.html; out.changes.push(...c.changes); } else out.missing.push("não entendi o ajuste — tente: adicione a categoria X, mude a categoria X para Y, adicione um campo X"); return out; }
   // SaaS compilado (Etapa 5): edita o estado do contrato e recompila, preservando chave de dados e tabelas.

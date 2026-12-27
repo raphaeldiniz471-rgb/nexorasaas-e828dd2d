@@ -198,27 +198,70 @@ export function parseRequirements(prompt: string): Requirements {
   return { entities: selected, routes: nativeRoutes(text, selected), dash: requestedDashboard(text, selected), ...(overflow.entities.length || overflow.fields.length ? { overflow } : {}) };
 }
 
-/** Fórmulas do prompt: "Total = Valor * Quantidade". Só nomes de campos existentes, números e + - * / ( ) — compila para expressão segura. */
+/** Compila apenas aritmética e referências explícitas a campos numéricos. Retorna null para qualquer sintaxe inválida. */
+export function compileFormula(rhs: string, fields: Field[]): string | null {
+  const byName = new Map(fields.map((f) => [slugify(f.label), f]));
+  for (const f of fields) byName.set(slugify(f.name), f);
+  // Também aceita apenas a representação canônica emitida por esta função, para auditoria posterior.
+  const source = rhs.replace(/\\(\\+o\\.([a-z][a-z0-9_]*)\\|\\|0\\)/g, "$2");
+  const tokens: string[] = [];
+  let at = 0;
+  const tokenRe = /^(?:\\d+(?:[.,]\\d+)?|[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|[()+*/-])/;
+  while (at < source.length) {
+    if (/\\s/.test(source[at] ?? "")) { at++; continue; }
+    const m = source.slice(at).match(tokenRe);
+    if (!m) return null;
+    tokens.push(m[0].trim());
+    at += m[0].length;
+  }
+  if (!tokens.length) return null;
+  let i = 0;
+  const primary = (): string | null => {
+    const t = tokens[i];
+    if (t === "+" || t === "-") { i++; const v = primary(); return v === null ? null : t + "(" + v + ")"; }
+    if (t === "(") { i++; const v = expression(); if (v === null || tokens[i] !== ")") return null; i++; return "(" + v + ")"; }
+    if (!t) return null;
+    i++;
+    if (/^\\d/.test(t)) return String(Number(t.replace(",", ".")));
+    const field = byName.get(slugify(t));
+    if (!field || !["number", "money", "calc"].includes(field.type)) return null;
+    return "(Number(o[" + JSON.stringify(field.name) + "] ?? 0))";
+  };
+  const product = (): string | null => {
+    let left = primary();
+    if (left === null) return null;
+    while (tokens[i] === "*" || tokens[i] === "/") {
+      const op = tokens[i++]!, right = primary();
+      if (right === null) return null;
+      left = "(" + left + op + right + ")";
+    }
+    return left;
+  };
+  const expression = (): string | null => {
+    let left = product();
+    if (left === null) return null;
+    while (tokens[i] === "+" || tokens[i] === "-") {
+      const op = tokens[i++]!, right = product();
+      if (right === null) return null;
+      left = "(" + left + op + right + ")";
+    }
+    return left;
+  };
+  const compiled = expression();
+  if (compiled === null || i !== tokens.length) return null;
+  return compiled;
+}
+
+/** Fórmulas do prompt: "Total = Valor * Quantidade". */
 export function formulasFor(prompt: string, fields: Field[]): Field[] {
   const out: Field[] = [];
-  const byName = new Map(fields.map((f) => [slugify(f.label), f]));
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .+\-*/()]{3,120})/g)) {
+  const byName = new Set(fields.map((f) => slugify(f.label)));
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\\s*=\\s*([A-Za-zÀ-ú0-9 .,+\\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
-    let rhs = m[2].trim();
-    while ((rhs.match(/\)/g)?.length ?? 0) > (rhs.match(/\(/g)?.length ?? 0)) rhs = rhs.replace(/\)[^)]*$/, "").trim();
-    const toks = rhs.match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
-    let ok = toks.length >= 3, used = 0;
-    const js = toks.map((t) => {
-      if (/^[-+*/()]$/.test(t)) return t;
-      if (/^\d/.test(t)) return t.replace(",", ".");
-      const f = byName.get(slugify(t));
-      if (!f || !["money", "number", "calc"].includes(f.type)) { ok = false; return ""; }
-      used++; return `(+o.${/^[a-z]/.test(f.name) ? f.name : "f_" + f.name}||0)`;
-    }).join("");
-    if (!ok || !used) continue;
-    try { new Function("o", "return " + js); } catch { continue; }
-    out.push({ name, label: cap(m[1].trim()), type: "calc", required: false, expr: js });
+    const expr = compileFormula(m[2].trim(), [...fields, ...out]);
+    if (!expr) continue;
+    out.push({ name, label: cap(m[1].trim()), type: "calc", required: false, expr });
   }
   return out;
 }

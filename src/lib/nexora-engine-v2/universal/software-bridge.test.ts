@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
-import { softwareRequest, sendSoftwareRequest, SoftwareOutcomeUnknown } from "./software-bridge";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { softwareRequest, sendSoftwareRequest, SoftwareOutcomeUnknown, frameClient } from "./software-bridge";
 const p = "00000000-0000-4000-8000-000000000001";
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 describe("ponte dos módulos nativos", () => {
   it("fixa o projeto e recusa inspect, outros cadastros e dados indevidos", () => {
     expect(softwareRequest({ a: "list", p: "other", e: ["vendas"] }, p, ["vendas"])).toEqual({ a: "list", p, e: ["vendas"] });
@@ -24,5 +25,24 @@ describe("ponte dos módulos nativos", () => {
     await expect(sendSoftwareRequest(request, "test", new AbortController().signal, known)).rejects.toThrow("Regra recusou");
     const unknown = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
     await expect(sendSoftwareRequest(request, "test", new AbortController().signal, unknown)).rejects.toBeInstanceOf(SoftwareOutcomeUnknown);
+  });
+  it("só recebe respostas do próprio pai e bloqueia novas escritas após timeout", async () => {
+    vi.useFakeTimers();
+    const host = { postMessage: vi.fn() };
+    let receive: ((e: MessageEvent) => void) | undefined;
+    vi.stubGlobal("parent", host);
+    vi.stubGlobal("addEventListener", (_name: string, listener: (e: MessageEvent) => void) => { receive = listener; });
+    const client = frameClient("testnonce");
+    const page = client.list("vendas");
+    const reply = (source: unknown, nx: string) => receive?.({ source, data: { nx, kind: "record-result", id: "1", result: { rows: { vendas: [{ id: p }] } } } } as MessageEvent);
+    reply({}, "testnonce"); reply(host, "othernonce");
+    expect(vi.getTimerCount()).toBe(1);
+    reply(host, "testnonce");
+    await expect(page).resolves.toEqual({ rows: [{ id: p }], complete: false });
+    const write = client.put("vendas", { id: p, valor: 100 });
+    const refused = expect(write).rejects.toThrow("Operação não confirmada");
+    await vi.advanceTimersByTimeAsync(90_000); await refused;
+    await expect(client.put("vendas", { id: p, valor: 100 })).rejects.toThrow("Confira a alteração não confirmada");
+    expect(host.postMessage).toHaveBeenCalledTimes(2);
   });
 });

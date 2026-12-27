@@ -100,3 +100,48 @@ export function softwareDocument(files: Record<string, string>, transpile: Trans
   const title = brand.replace(/[<>&"]/g, "").slice(0, 80);
   return { modules: modules.map(m => m.id), html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none';"><title>${title}</title><style>${CSS}</style></head><body><div id="root"></div><script>${inline(runtime)}</script><script>${linked.code}</script><script>${host}</script></body></html>` };
 }
+
+/** Public host for the modular package. The React frame never receives the app token or direct network access. */
+export function softwarePublishedDocument(
+  files: Record<string, string>,
+  transpile: Transpile,
+  runtime: string,
+  projectId: string,
+  brand: string,
+): { html: string; modules: string[] } | { errors: string[] } {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(projectId)) return { errors: ["Projeto inválido."] };
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  const child = softwareDocument(files, transpile, runtime, nonce, brand, { cloud: true });
+  if ("errors" in child) return child;
+  const safeBrand = brand.replace(/[<>&"]/g, "").slice(0, 80) || "Aplicativo";
+  const host = `(function(){
+var frame=document.getElementById("nx-modules"),form=document.getElementById("nx-auth"),status=document.getElementById("nx-status"),name=document.getElementById("nx-name"),mode=document.getElementById("nx-mode"),switcher=document.getElementById("nx-switch"),logout=document.getElementById("nx-logout");
+var project=${q(projectId)},nonce=${q(nonce)},allowed=${q(child.modules)},token="",last=0,busy=false,key="nx-sess:"+project;
+function say(s){status.textContent=s}
+function show(yes){frame.hidden=!yes;form.hidden=yes;logout.hidden=!yes}
+function save(s){token=s;try{localStorage.setItem(key,JSON.stringify({s:s}))}catch(_){}show(true);say("Conta conectada. Seus registros ficam protegidos pela sessão do aplicativo.")}
+function toggle(){var signup=mode.value==="signup";name.hidden=!signup;name.required=signup;switcher.textContent=signup?"Já tenho conta · Entrar":"Criar uma conta"}
+switcher.addEventListener("click",function(){mode.value=mode.value==="signup"?"login":"signup";toggle()});
+mode.value="login";toggle();
+form.addEventListener("submit",async function(e){e.preventDefault();if(busy)return;busy=true;var data=new FormData(form),action=mode.value;try{say("Validando acesso…");var body=action==="signup"?{a:"signup",p:project,n:String(data.get("name")||""),e:String(data.get("email")||""),pw:String(data.get("password")||"")}:{a:"login",p:project,e:String(data.get("email")||""),pw:String(data.get("password")||"")};var response=await fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});var result=await response.json();if(!response.ok||!result.s)throw new Error(result.error||"Não foi possível entrar.");save(result.s)}catch(err){say(err&&err.message||"Não foi possível entrar.")}finally{busy=false}});
+logout.addEventListener("click",function(){token="";try{localStorage.removeItem(key)}catch(_){}show(false);say("Sessão encerrada.")});
+function respond(id,result,error){if(frame.contentWindow)frame.contentWindow.postMessage({nx:nonce,kind:"record-result",id:id,result:result||{},error:error||undefined},"*")}
+addEventListener("message",async function(e){if(e.source!==frame.contentWindow||!e.data||e.data.nx!==nonce)return;
+if(Array.isArray(e.data.mounted)){if(e.data.ok===false)say((e.data.errors||[]).join(" · ")||"Um módulo não abriu corretamente.");return}
+if(e.data.kind!=="records")return;
+var id=String(e.data.id),body=e.data.body;
+if(!token){respond(id,null,"Entre na sua conta para acessar os registros.");return}
+if(!/^\\d{1,8}$/.test(id)||Number(id)<=last||busy||!body||typeof body!=="object"){respond(id,null,"Operação inválida ou em andamento.");return}
+last=Number(id);
+var action=body.a,entities=action==="list"?body.e:[body.e];
+if(!["list","put","del"].includes(action)||!Array.isArray(entities)&&action==="list"||!Array.isArray(entities)||!entities.length||entities.some(function(x){return typeof x!=="string"||allowed.indexOf(x)<0})){respond(id,null,"Módulo ou operação não autorizado.");return}
+if(action!=="list"&&(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(body.id||"")))){respond(id,null,"Registro inválido.");return}
+if(action==="put"&&(!body.row||typeof body.row!=="object"||Array.isArray(body.row)||Object.keys(body.row).length>60||Object.keys(body.row).some(function(k){return !/^[a-z][a-z0-9_]{0,62}$/.test(k)}))){respond(id,null,"Campos inválidos.");return}
+busy=true;try{var response=await fetch("/api/public/app-records",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(Object.assign({},body,{p:project})),cache:"no-store",redirect:"error"});var result=await response.json();if(!response.ok||result.error)respond(id,null,result.error||"Não foi possível concluir.");else respond(id,result)}catch(_){respond(id,null,"Não foi possível confirmar a operação. Confira os registros antes de tentar novamente.")}finally{busy=false}
+});
+frame.srcdoc=${q(child.html)};
+try{var saved=JSON.parse(localStorage.getItem(key)||"null"),session=saved&&saved.s;if(session){fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"me",s:session}),cache:"no-store"}).then(async function(r){var d=await r.json();if(r.ok)save(session);else{localStorage.removeItem(key);say("Entre para acessar o aplicativo.")}}).catch(function(){say("Entre para acessar o aplicativo.")})}}catch(_){}
+})();`;
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><meta name="description" content="${safeBrand}"><title>${safeBrand}</title><style>*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#0f172a;font:15px/1.5 system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:700;font-size:20px}.muted{color:#64748b;font-size:13px}form{max-width:420px;margin:7vh auto;padding:24px;background:white;border:1px solid #e2e8f0;border-radius:16px;display:grid;gap:12px}label{display:grid;gap:5px;font-size:13px}input{padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}button{padding:10px 14px;border:1px solid #cbd5e1;border-radius:8px;background:white;font:inherit;cursor:pointer}button[type=submit]{background:#0f172a;color:white}iframe{width:100%;height:calc(100vh - 95px);min-height:620px;border:1px solid #e2e8f0;border-radius:14px;background:white}#nx-status{min-height:22px;color:#475569;font-size:13px}#nx-logout{font-size:13px}</style></head><body><div class="shell"><header class="top"><div><div class="brand">${safeBrand}</div><div class="muted">Aplicativo modular Nexora</div></div><button id="nx-logout" hidden type="button">Sair da conta</button></header><p id="nx-status" role="status">Entre ou crie sua conta para acessar os módulos.</p><form id="nx-auth"><input id="nx-mode" type="hidden" value="login"><label id="nx-name" hidden>Nome<input name="name" autocomplete="name" minlength="2" maxlength="80"></label><label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="255"></label><label>Senha<input name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"></label><button type="submit">Continuar</button><button id="nx-switch" type="button">Criar uma conta</button></form><iframe id="nx-modules" title="Módulos do aplicativo" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" hidden></iframe></div><script>${host}</script></body></html>`;
+  return { html, modules: child.modules };
+}

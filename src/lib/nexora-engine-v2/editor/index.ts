@@ -182,7 +182,9 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   // SaaS compilado: mídia só entra quando o contrato tiver um destino de imagem explícito; não inventamos um campo.
   if (isCompiledApp(html)) {
     if (intent === "media") { out.missing.push("não encontrei um campo de imagem compatível neste contrato modular; diga em qual tela e campo a imagem deve aparecer"); return out; }
-    const c = editCompiledApp(html, prompt, pickColor); return { ...out, ...c };
+    const c = editCompiledApp(html, prompt, pickColor);
+    if (assetUrls.length) c.missing.push("A alteração estrutural/visual foi aplicada, mas o anexo não foi incorporado: indique um campo de imagem compatível para receber o arquivo.");
+    return { ...out, ...c };
   }
   // Site livre / vitrine: altera o estado salvo e remonta pelo compilador do site.
   if (isSiteDoc(html)) return { ...out, ...editSite(html, prompt, pickColor, assetUrls) };

@@ -11,6 +11,7 @@ import type { UniversalDesignInput } from "./universal/design";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
 import { buildBriefing } from "./core/briefing";
 import { runEngineV2, type V2Input, type V2Result } from "./index";
+import { compileSemanticApp, auditCompiledApp } from "./saas/visual-compiler";
 import { compileSoftwarePackage } from "./universal/software";
 import { withNativeBusiness } from "./saas/native-business";
 import { validateSemantic, SEMANTIC_VERSION, type SemanticContract, type SemanticPlan } from "./saas/semantic-contract";
@@ -170,13 +171,22 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     const universal = compileUniversalProject({ ir, prompt: input.prompt });
     const universalStages = ["universal:ir", "universal:compile", "universal:modular"];
     if (!universal.ok) return { ok: false, reason: `INVALID_UNIVERSAL_IR: ${universal.issues.slice(0, 8).join("; ")}`, stages: universalStages, contract };
-    const built = runEngineV2(input);
-    if (!built.ok) return { ...built, stages: [...universalStages, ...built.stages], contract };
     try {
+      // The validated IR is the single source for both the SaaS document shell and its modular package.
+      // Do not invoke runEngineV2 here: it reparses the prompt through the legacy SaaS compiler.
       const plan = semanticPlanFromUniversalIR(ir, input.prompt);
+      const shell = compileSemanticApp({
+        brand: ir.meta.brand,
+        prompt: input.prompt,
+        plan,
+        cover: input.visuals?.hero ?? input.images?.find(Boolean) ?? null,
+      });
+      if (!shell || auditCompiledApp(shell, plan, input.prompt).length) {
+        return { ok: false, reason: "INVALID_SAAS_DOCUMENT", stages: [...universalStages, "universal:semantic"], contract };
+      }
       const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand);
-      const html = injectModularPackage(built.html, ir, plan, files, universal.project.tokens, universal.project.design);
-      return { ...built, html, stages: [...universalStages, ...built.stages], contract };
+      const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design);
+      return { ok: true, html, stages: [...universalStages, "universal:semantic", "saas:compiled", "gate"], repaired: [], contract };
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "INVALID_SOFTWARE_CONTRACT", stages: universalStages, contract };
     }

@@ -106,7 +106,7 @@ describe("editor universal — frentes C e D", () => {
     const childStart = published.html.indexOf("var childDoc=") + "var childDoc=".length;
     const childEnd = published.html.indexOf(";\nfetch(\"/nx-react-runtime.js\"", childStart);
     const childDoc = JSON.parse(published.html.slice(childStart, childEnd));
-    expect(childDoc).not.toContain("authorization");
+    expect(childDoc).toContain("connect-src 'none'");
     expect(childDoc).not.toContain("nx-sess");
     expect(published.html).toContain('ownerOnly=["vendas"]');
     expect(published.html).toContain('kind:"session-role"');

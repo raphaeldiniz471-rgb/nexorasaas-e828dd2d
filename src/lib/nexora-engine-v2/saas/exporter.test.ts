@@ -7,11 +7,13 @@ import { withNativeBusiness } from "./native-business";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp } from "./visual-compiler";
 
-const prompt = \`Crie o Caixa Certo: sistema de vendas.
-Vendas (Cliente, Valor: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue).
-Clientes (Nome, Telefone).
-A quantidade deve ser maior que zero.
-Depois de entregue a venda não pode ser alterada nem excluída.\`;
+const prompt = [
+  "Crie o Caixa Certo: sistema de vendas.",
+  "Vendas (Cliente, Valor: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue).",
+  "Clientes (Nome, Telefone).",
+  "A quantidade deve ser maior que zero.",
+  "Depois de entregue a venda não pode ser alterada nem excluída.",
+].join("\n")
 
 function modularFixture() {
   const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt);

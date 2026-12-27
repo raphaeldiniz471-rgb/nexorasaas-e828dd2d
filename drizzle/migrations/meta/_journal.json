@@ -666,6 +666,13 @@
       "when": 1798284719542,
       "tag": "0094_validate_record_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798374393174,
+      "tag": "0095_native_module_validation_project",
+      "breakpoints": true
     }
   ]
 }

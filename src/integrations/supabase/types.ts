@@ -27521,6 +27521,31 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2f202260001_registros: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          user_id: string
+          valor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
       sx_v2f63f703211_categoria: {
         Row: {
           created_at: string

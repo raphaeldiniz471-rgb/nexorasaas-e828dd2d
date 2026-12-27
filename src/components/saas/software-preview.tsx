@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { useServerFn } from "@tanstack/react-start";
 import { ownerAppSession } from "@/lib/app-owner.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { softwareRequest, sendSoftwareRequest } from "@/lib/nexora-engine-v2/universal/software-bridge";
+import { softwareRequest, sendSoftwareRequest, SoftwareOutcomeUnknown } from "@/lib/nexora-engine-v2/universal/software-bridge";
 
 /** Explicit local run of the exported modules. Never replaces the accepted preview or mounts its session. */
 export function SoftwarePreview({ html, brand, projectId }: { html: string; brand: string; projectId?: string | null }) {
@@ -12,19 +12,30 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
   const [pending, setPending] = useState<{ text: string; decide: (approved: boolean) => void } | null>(null);
   const ownerSession = useServerFn(ownerAppSession);
   const frame = useRef<HTMLIFrameElement>(null);
+  const unknownProjects = useRef(new Set<string>());
   useEffect(() => {
     if (!open) return;
     let active = true, timer: ReturnType<typeof setTimeout> | undefined, confirmTimer: ReturnType<typeof setTimeout> | undefined;
-    let token = "", modules: string[] = [], busy = false, lastId = 0, count = 0;
-    const started = Date.now();
+    let token = "", modules: string[] = [], busy = false, lastId = 0, accountId = "";
+    let inFlight: string | null = null;
+    let cancelPending: (() => void) | undefined;
+    const calls: number[] = [];
     const abort = new AbortController();
     const nonce = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     setDoc(""); setError(""); setPending(null); setStatus("Compilando módulos…");
-    const { data: auth } = supabase.auth.onAuthStateChange(event => {
-      if (event === "SIGNED_OUT") { active = false; token = ""; abort.abort(); setDoc(""); setPending(null); setError("Entre novamente para continuar."); }
+    const invalidate = (message?: string) => {
+      if (inFlight && projectId) { unknownProjects.current.add(projectId); if (message) message += ` Uma alteração pode ter sido salva. Confira o registro ${inFlight} na prévia.`; }
+      active = false; token = ""; clearTimeout(timer); clearTimeout(confirmTimer); cancelPending?.(); abort.abort();
+      setDoc(""); setPending(null);
+      if (message) { setError(message); setStatus("Execução interrompida."); }
+    };
+    const { data: auth } = supabase.auth.onAuthStateChange((event, session) => {
+      const next = session?.user.id ?? "";
+      if (event === "SIGNED_OUT" || (accountId && next && accountId !== next)) invalidate("A conta mudou. Entre novamente para continuar.");
+      else if (next) accountId = next;
     });
     const onMessage = async (e: MessageEvent) => {
-      if (e.source !== frame.current?.contentWindow || !e.data || e.data.nx !== nonce) return;
+      if (!active || e.source !== frame.current?.contentWindow || !e.data || e.data.nx !== nonce) return;
       if (e.data.kind === "records") {
         if (!active || !cloud || !token || !projectId) return;
         const id = String(e.data.id), number = Number(id);
@@ -32,27 +43,40 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
         if (!/^\d{1,8}$/.test(id) || number <= lastId) return;
         lastId = number;
         const request = softwareRequest(e.data.body, projectId, modules);
-        if (!request || busy || ++count > 240 * (1 + Math.floor((Date.now() - started) / 60_000))) { respond(null, "Operação recusada. Aguarde e confira os dados."); return; }
+        const now = Date.now();
+        while (calls.length && calls[0]! < now - 60_000) calls.shift();
+        if (!request || busy || calls.length >= 240) { respond(null, "Operação recusada. Aguarde e confira os dados."); return; }
+        calls.push(now);
         busy = true;
         try {
           if (request.a !== "list") {
             const approved = await new Promise<boolean>(resolve => {
-              const decide = (yes: boolean) => { clearTimeout(confirmTimer); setPending(null); resolve(yes && active); };
+              let decided = false;
+              const decide = (yes: boolean) => { if (decided) return; decided = true; cancelPending = undefined; clearTimeout(confirmTimer); setPending(null); resolve(yes && active); };
+              cancelPending = () => decide(false);
               setPending({ text: JSON.stringify(request.a === "put" ? { cadastro: request.e, registro: request.id, valores: request.row } : { excluir: request.e, registro: request.id }, null, 2), decide });
               confirmTimer = setTimeout(() => decide(false), 60_000);
             });
             if (!approved || !active) { respond(null, "Alteração não autorizada."); return; }
           }
           if (!active) return;
+          inFlight = request.a === "list" ? null : request.id;
           const result = await sendSoftwareRequest(request, token, abort.signal);
+          inFlight = null;
           respond(result);
-        } catch (e) { respond(null, e instanceof Error ? e.message : "Operação não confirmada. Confira os registros antes de tentar novamente."); }
+        } catch (e) {
+          inFlight = null;
+          if (e instanceof SoftwareOutcomeUnknown) {
+            unknownProjects.current.add(projectId);
+            if (active) invalidate(`${e.message} Registro: ${request.a === "list" ? "—" : request.id}`);
+          } else if (active) respond(null, e instanceof Error ? e.message : "Operação não confirmada. Confira os registros antes de tentar novamente.");
+        }
         finally { busy = false; }
         return;
       }
       clearTimeout(timer);
       if (e.data.ok === true && Array.isArray(e.data.mounted)) setStatus(cloud ? "Módulos abertos na sua conta. Alterações reais exigem confirmação." : "Módulos abertos. Registros apenas nesta janela, sem acesso à conta.");
-      else { setError(Array.isArray(e.data.errors) ? e.data.errors.slice(0, 8).join(" · ") : "Erro na execução."); setStatus("Execução não aprovada."); setDoc(""); }
+      else invalidate(Array.isArray(e.data.errors) ? e.data.errors.slice(0, 8).join(" · ") : "Erro na execução.");
     };
     addEventListener("message", onMessage);
     void (async () => {
@@ -66,6 +90,7 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
         if (!active) return;
         if (cloud) {
           if (!projectId) throw new Error("Projeto indisponível.");
+          if (unknownProjects.current.has(projectId)) throw new Error("Há uma alteração não confirmada neste projeto. Confira os registros na prévia antes de recarregar o Criador e testar novamente.");
           let s: string | null = null;
           try { s = (JSON.parse(localStorage.getItem(`nx-sess:${projectId}`) ?? "null") as { s?: string } | null)?.s ?? null; } catch { /* only a session hint; verified on the server */ }
           const account = await ownerSession({ data: { projectId, s } });
@@ -79,10 +104,10 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
         if ("errors" in result) throw new Error(result.errors.join(" · "));
         modules = result.modules;
         setDoc(result.html); setStatus("Abrindo módulos…");
-        timer = setTimeout(() => { if (active) { setDoc(""); setStatus("Execução não confirmada."); setError("O aplicativo não confirmou a abertura dos módulos. Feche e tente novamente."); } }, 15_000);
-      } catch (e) { if (active) { setError(e instanceof Error ? e.message : "Falha ao abrir os módulos."); setStatus("Execução não iniciada."); } }
+        timer = setTimeout(() => { if (active) invalidate("O aplicativo não confirmou a abertura dos módulos. Feche e tente novamente."); }, 15_000);
+      } catch (e) { if (active) invalidate(e instanceof Error ? e.message : "Falha ao abrir os módulos."); }
     })();
-    return () => { active = false; token = ""; abort.abort(); clearTimeout(timer); clearTimeout(confirmTimer); setPending(null); auth.subscription.unsubscribe(); removeEventListener("message", onMessage); };
+    return () => { invalidate(); auth.subscription.unsubscribe(); removeEventListener("message", onMessage); };
   }, [open, html, brand, projectId, cloud, ownerSession]);
   if (!html.includes('"software"')) return null;
   return <>

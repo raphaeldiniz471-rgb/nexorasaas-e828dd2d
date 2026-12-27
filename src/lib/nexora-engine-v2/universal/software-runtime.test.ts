@@ -182,6 +182,7 @@ describe("execução dos módulos gerados", () => {
     expect(reloadedDocument.html).toContain("save(session,d.r)");
     expect(reloadedDocument.html).toContain('frame.srcdoc=childDoc.replace("NX_RUNTIME_SENTINEL"');
     expect(reloadedDocument.html).toContain('kind:"session-role",role:role');
+    expect(reloadedDocument.html).toContain('postMessage({nx:nonce,kind:"session-role",role:role},"*")');
 
     // Extrai o template srcdoc real embutido no host e inspeciona o escopo isolado.
     const childMatch = reloadedDocument.html.match(/childDoc=("(?:\\.|[^"\\])*");/);

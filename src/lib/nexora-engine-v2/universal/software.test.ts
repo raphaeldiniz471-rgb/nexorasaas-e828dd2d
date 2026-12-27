@@ -3,6 +3,7 @@ import { compileSoftwarePackage, softwareManifest } from "./software";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
 import { compileFormula, parseRequirements } from "../structure";
+import { businessBindings, guardViolation } from "../saas/business-execution";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
 import { splitProject } from "../saas/exporter";
 import { build, transform } from "esbuild";
@@ -56,10 +57,13 @@ describe("pacote de software modular", () => {
     expect(forward?.kind).toBe("forward");
     if (!forward || forward.kind !== "forward") throw new Error("Regra forward ausente");
     forward.disallowed = [{ from: "Aberto", to: "Entregue" }];
-    const bindings = compileSoftwarePackage(p, prompt, "Caixa Certo");
-    const guards = JSON.parse(bindings["rules/bindings.json"] ?? "{}").guards;
-    const rule = guards.find((g: { kind: string }) => g.kind === "forward");
+    const bindings = businessBindings(business, p.requirements);
+    const rule = bindings.guards.find((g) => g.kind === "forward");
+    expect(rule?.kind).toBe("forward");
+    if (!rule || rule.kind !== "forward") throw new Error("Binding forward ausente");
     expect(rule.disallowed).toEqual([{ from: "Aberto", to: "Entregue" }]);
+    expect(guardViolation(rule, "put", { status: "Entregue" }, { status: "Aberto" })).toBe(true);
+    expect(guardViolation(rule, "put", { status: "Pago" }, { status: "Aberto" })).toBe(false);
   });
   it("não compila contrato adulterado ou fora do escopo", () => {
     const p = plan();

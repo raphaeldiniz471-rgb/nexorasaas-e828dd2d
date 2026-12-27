@@ -13,7 +13,7 @@ const prompt = [
   "Clientes (Nome, Telefone).",
   "A quantidade deve ser maior que zero.",
   "Depois de entregue a venda não pode ser alterada nem excluída.",
-].join("\n")
+].join("\n");
 
 function modularFixture() {
   const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt);

@@ -44,7 +44,7 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
       return { status: "answered" as const, summary, changes: [] as string[], missing: [] as string[], card: null, renamedTo: null, html: null, versionId: null, publishedSlug: null, publishRequired: false };
     }
     // Desenho livre dos aplicativos: campo do cartão muda a árvore salva; novo visual é uma nova composição cobrada, com estorno se for recusada.
-    const design = composedApp && intent === "design" ? (await import("../universal/app-edit")).editAppDesign(html, data.prompt) : null;
+    const design = composedApp ? (await import("../universal/app-edit")).editAppDesign(html, data.prompt) : null;
     if (design) {
       let next: string | null = null, creditOp: string | null = null; const changes: string[] = [], missing: string[] = [];
       if (design.kind === "local") { next = design.html; changes.push(...design.changes); missing.push(...design.missing); }

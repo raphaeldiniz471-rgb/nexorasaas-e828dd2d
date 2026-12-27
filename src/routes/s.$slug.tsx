@@ -46,7 +46,7 @@ export const Route = createFileRoute("/s/$slug")({
         // Pacote React validado é publicado dentro de um frame isolado; o host mantém a sessão fora do frame.
         if (site.project_id && spec.html.includes(`data-compiler="nexora.visual.v1"`)) {
           try {
-            const raw = /<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/.exec(spec.html)?.[1] ?? "";
+            const raw = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(spec.html)?.[1] ?? "";
             const data = JSON.parse(raw) as {
               brand?: string; software?: Record<string, string>; semantic?: unknown;
               ent?: import("@/lib/nexora-engine-v2/structure").Requirements["entities"];
@@ -66,7 +66,7 @@ export const Route = createFileRoute("/s/$slug")({
             const evidence = [
               ...(parsed.data.business?.requirements.map((r) => r.evidence) ?? []),
               ...parsed.data.screens.flatMap((screen) => screen.blocks.map((block) => block.evidence ?? block.text)),
-            ].join("\\n");
+            ].join("\n");
             const saved = data.software;
             const validSaved = !!saved && !!saved["manifest.json"] && !!saved["rules/check.js"]
               && Object.entries(saved).every(([file, source]) => typeof source === "string" && file.length <= 180 && !file.startsWith("/") && !file.split("/").includes(".."));

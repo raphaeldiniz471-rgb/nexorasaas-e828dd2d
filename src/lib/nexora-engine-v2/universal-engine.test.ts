@@ -139,7 +139,7 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(saas.stages.slice(3)).toEqual(saasBase.stages);
     expect(saas.contract?.kind).toBe("saas");
     if (saas.ok) {
-      const raw = saas.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      const raw = saas.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();
       const data = JSON.parse(raw!) as {
         software?: Record<string, string>;
@@ -160,7 +160,7 @@ describe("Motor Universal — entrada do Criador", () => {
       expect(data.tokens?.mode).toMatch(/^(dark|light)$/);
       expect(data.designTokens?.fontFamily).toBeTruthy();
       expect(data.designTokens?.radius).toBeGreaterThanOrEqual(0);
-      expect(data.software?.["data/schema.sql"]).not.toMatch(/\\b(drop\\s+table|drop\\s+column|truncate)\\b/i);
+      expect(data.software?.["data/schema.sql"]).not.toMatch(/\b(drop\s+table|drop\s+column|truncate)\b/i);
     }
     const store = runUniversalCreation({ prompt: STORE });
     expect(store.contract?.families).toContain("commerce");

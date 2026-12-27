@@ -124,7 +124,7 @@ function injectModularPackage(
   tokens: UniversalDesignTokens,
   design: CompiledUniversalProject["design"],
 ): string {
-  const matches = [...html.matchAll(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/g)];
+  const matches = [...html.matchAll(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/g)];
   if (matches.length !== 1 || !matches[0]?.[1]) throw new Error("INVALID_SOFTWARE_DOCUMENT: #nx-data ausente ou ambíguo.");
   const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
   const manifest = JSON.parse(files["manifest.json"] ?? "{}") as Record<string, unknown>;

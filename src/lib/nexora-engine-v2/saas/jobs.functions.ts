@@ -9,7 +9,7 @@ import { auditCompiledApp, compileSemanticApp } from "./visual-compiler";
 import { isCompiledApp } from "./compiled-editor";
 import { planningHold, planningWarnings, type PlanningHold } from "./business-contract";
 import { semanticSchema, validateSemantic } from "./semantic-contract";
-import { completeInspection, cureSaas, docHash, findings, hasFreeDesign, inspectionLines, inspectionSchema, INSPECT_ROUNDS, type InspectionState } from "./inspect";
+import { classifyInspection, completeInspection, cureSaas, docHash, findings, hasFreeDesign, inspectionLines, inspectionSchema, INSPECT_ROUNDS, type InspectionState } from "./inspect";
 import { canBeginDesign, canBeginRepair, nextModule, repairDiagnostic, type ModuleResult, type RepairRequest } from "./module-work";
 import { operateScreenIds } from "../universal/saas-bridge";
 
@@ -102,7 +102,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const { copy: commercialCopy, skip: copySkipped } = await requestCommercialCopyDetailed(brand, original, plan.requirements, plan.semantic.screens);
     const html = compileSemanticApp({ brand, prompt: original, plan, ...(commercialCopy ? { commercialCopy } : {}), ...(key ? { key } : {}), cover: typeof cover === "string" ? cover : null });
     if (!html || auditCompiledApp(html, plan, original).length) return { ok: false, issues: ["Contrato semântico inválido para as telas."], repairTo: "plan" };
-    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, base: html, compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
+    return { ok: true, data: { screens: plan.semantic.screens.map((s) => s.label), html, base: html, moduleIds: null, moduleResults: [], inspection: null, visualRepair: null, repairBudget: null, synthesisParts: [], synthesisWarnings: [], ceilingSkipped: [], compiler: "native", copyProvider: commercialCopy ? "gemini" : "native", ...(copySkipped ? { copySkipped } : {}), req: plan.requirements } };
   }
   if (["shell", "design", "operate"].includes(step) && !canBeginDesign(Number(job.data.startedAt) || 0, Date.now())) return { ok: true, data: { ceilingSkipped: [...(Array.isArray(job.data.ceilingSkipped) ? job.data.ceilingSkipped : []), step] } };
   if (step === "repair") {
@@ -118,15 +118,15 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (target && canBeginRepair(request, Date.now()) && !request.found.some(f => f.kind === "error")) {
       attempts++;
       const { repairSaasDesign } = await import("../universal/saas-compose.server");
-      const result = await repairSaasDesign(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), target, repairDiagnostic(request.found), request.found.some(f => f.shell && !f.free));
+      const result = await repairSaasDesign(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), target, repairDiagnostic(request.found), request.found.some(f => f.shell && !f.free), String(job.data.base ?? ""));
       if (result.applied && result.html !== html) repaired = result.html;
       reason = result.applied ? "applied" : result.reason;
     }
     const repairInfo = { ...request, attempts };
-    if (repaired) return { ok: true, data: { html: repaired, visualRepair: null, repairBudget: { startedAt: request.startedAt, attempts }, inspection: { ...prior, status: "healed", aiRepaired: [...(prior?.aiRepaired ?? []), target], open: [] } } };
+    if (repaired) return { ok: true, data: { html: repaired, visualRepair: null, repairBudget: { startedAt: request.startedAt, attempts }, inspection: { ...prior, status: "checking", pendingAi: [...(prior?.pendingAi ?? []), target], open: request.found } } };
     // Native fallback is bounded and reported, never described as an AI repair or a successful inspection.
     const cured = cureSaas(String(job.data.base ?? ""), html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), request.found, (prior?.rounds ?? 0) > 1);
-    if (cured && cured.html !== html) return { ok: true, data: { html: cured.html, visualRepair: null, repairBudget: { startedAt: repairInfo.startedAt, attempts }, repairSkipped: reason, inspection: { ...prior, status: "healed", removed: [...(prior?.removed ?? []), ...cured.removed], open: [] } } };
+    if (cured && cured.html !== html) return { ok: true, data: { html: cured.html, visualRepair: null, repairBudget: { startedAt: repairInfo.startedAt, attempts }, repairSkipped: reason, inspection: { ...prior, status: "checking", pendingRemoved: [...(prior?.pendingRemoved ?? []), ...cured.removed], open: request.found } } };
     return { ok: false, hold: true, issues: ["O defeito não pôde ser corrigido."], data: { visualRepair: null, repairSkipped: reason, planningHold: { kind: "invalid", questions: [], reasons: ["O teste encontrou um defeito que não pôde corrigir. A entrega foi pausada."] } } };
   }
   if (step === "inspect") {
@@ -172,7 +172,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const results = (job.data.moduleResults ?? []) as ModuleResult[], id = nextModule(ids, results);
     if (!id) return { ok: true };
     const { composeSaasOperate } = await import("../universal/saas-compose.server");
-    const composed = await composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0 });
+    const composed = await composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0, native: String(job.data.base ?? html) });
     const moduleResults: ModuleResult[] = [...results, composed.applied ? { id, status: "applied" } : { id, status: "native", reason: composed.reason }];
     const more = !!nextModule(ids, moduleResults);
     if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason } };
@@ -337,16 +337,19 @@ export const reportSaasInspection = createServerFn({ method: "POST" })
     if (!r || r.step !== "inspect" || !html || docHash(html) !== data.hash) return { ok: false };
     const prior = d.inspection as InspectionState | undefined, rounds = (prior?.rounds ?? 0) + 1, removed = prior?.removed ?? [], aiRepaired = prior?.aiRepaired ?? [];
     const complete = completeInspection(data.report, html);
-    const found = complete ? findings(data.report) : [];
-    const screens = new Set(data.report.runs.flatMap((run) => run.screens.filter((s) => s.shown && !s.owner).map((s) => s.id))).size;
+    const classified = classifyInspection(data.report, html);
+    const found = complete ? findings(classified) : [];
+    const screens = new Set(classified.runs.flatMap((run) => run.screens.filter((s) => s.shown && !s.owner).map((s) => s.id))).size;
     let next: Record<string, unknown>;
     const queued = found.length && rounds <= INSPECT_ROUNDS && hasFreeDesign(html);
     if (queued) {
       const budget = d.repairBudget as { startedAt: number; attempts: number } | undefined;
-      next = { ...d, awaiting: null, visualRepair: { hash: data.hash, found, startedAt: budget?.startedAt ?? Date.now(), attempts: budget?.attempts ?? 0 }, inspection: { status: "healed", rounds, screens, removed, aiRepaired, open: found.slice(0, 20) } };
+      next = { ...d, awaiting: null, visualRepair: { hash: data.hash, found, startedAt: budget?.startedAt ?? Date.now(), attempts: budget?.attempts ?? 0 }, inspection: { ...prior, status: "repairing", rounds, screens, removed, aiRepaired, open: found.slice(0, 20) } };
     }
     else {
-      const state: InspectionState = !complete ? { status: "skipped", rounds, screens: 0, removed, aiRepaired, open: [] } : { status: found.length ? "accepted" : removed.length || aiRepaired.length ? "healed" : "passed", rounds, screens, removed, aiRepaired, open: found.slice(0, 20) };
+      const confirmedAi = complete && !found.length ? [...aiRepaired, ...(prior?.pendingAi ?? [])] : aiRepaired;
+      const confirmedRemoved = complete && !found.length ? [...removed, ...(prior?.pendingRemoved ?? [])] : removed;
+      const state: InspectionState = !complete ? { status: "skipped", rounds, screens: 0, removed, aiRepaired, open: [] } : { status: found.length ? "accepted" : confirmedRemoved.length || confirmedAi.length ? "healed" : "passed", rounds, screens, removed: confirmedRemoved, aiRepaired: confirmedAi, open: found.slice(0, 20) };
       next = { ...d, awaiting: null, inspection: { ...state, hash: data.hash }, ...(!complete || found.length ? { planningHold: { kind: "invalid", questions: [], reasons: [!complete ? "O teste automático não terminou. A entrega foi pausada; reabra o projeto para tentar o teste novamente." : "O teste automático encontrou um problema que não pôde corrigir. A entrega foi pausada; volte ao projeto para revisar o pedido."] } } : {}) };
     }
     const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ ...(queued ? { step: "repair" } : {}), data: next as never, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();

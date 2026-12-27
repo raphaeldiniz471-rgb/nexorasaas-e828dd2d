@@ -15,7 +15,8 @@ describe("soberania de SaaS", () => {
     expect(STEP_ORDER.indexOf("shell")).toBe(STEP_ORDER.indexOf("screens") + 1);
     expect(STEP_ORDER.indexOf("design")).toBe(STEP_ORDER.indexOf("shell") + 1);
     expect(STEP_ORDER.indexOf("operate")).toBe(STEP_ORDER.indexOf("design") + 1);
-    expect(STEP_ORDER.indexOf("inspect")).toBe(STEP_ORDER.indexOf("operate") + 1);
+    expect(STEP_ORDER.indexOf("repair")).toBe(STEP_ORDER.indexOf("operate") + 1);
+    expect(STEP_ORDER.indexOf("inspect")).toBe(STEP_ORDER.indexOf("repair") + 1);
     expect(STEP_ORDER.indexOf("deliver")).toBe(STEP_ORDER.indexOf("inspect") + 1);
   });
 });

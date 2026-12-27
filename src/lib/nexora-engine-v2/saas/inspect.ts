@@ -23,6 +23,15 @@ export const inspectionSchema = z.object({
 }).strict();
 export type Inspection = z.infer<typeof inspectionSchema>;
 
+/** Classification is compiled authority, not a flag supplied by the reporting browser. Observations remain diagnostic. */
+export function classifyInspection(report: Inspection, html: string): Inspection {
+  const sections = new Map([...html.matchAll(/<section id="(s-[^"]+)"([\s\S]*?)(?=<section id="s-|<div class="nx-toast|$)/g)].map(m => [m[1]!, m[2]!]));
+  return { ...report, runs: report.runs.map(run => ({ ...run, screens: run.screens.map(screen => {
+    const source = sections.get(screen.id) ?? "";
+    return { ...screen, owner: /data-nx-aud="owner"/.test(source.split(">")[0] ?? ""), free: /data-nx-universal=/.test(source), shell: /class="nu-shell"/.test(source) };
+  }) })) };
+}
+
 /** A truncated or duplicated run is never treated as proof of a passed inspection. */
 export function completeInspection(report: Inspection, html: string): boolean {
   if (report.unavailable || report.runs.length !== INSPECT_WIDTHS.length) return false;
@@ -81,10 +90,11 @@ export function cureSaas(native: string, current: string, plan: SemanticPlan, pr
 }
 
 const KIND: Record<Finding["kind"], string> = { error: "erro ao abrir o sistema", hidden: "a tela não abriu", empty: "a tela abriu vazia", overflow: "o conteúdo passou da largura da tela", dead_link: "um botão levava a uma tela inexistente", list: "a lista de registros não apareceu", form: "o botão de novo registro não abriu o formulário" };
-export type InspectionState = { status: "passed" | "healed" | "accepted" | "skipped"; rounds: number; screens: number; removed: string[]; aiRepaired?: string[]; open: Finding[] };
+export type InspectionState = { status: "passed" | "healed" | "accepted" | "skipped" | "repairing" | "checking"; rounds: number; screens: number; removed: string[]; aiRepaired?: string[]; pendingAi?: string[]; pendingRemoved?: string[]; open: Finding[] };
 /** Lines for the delivery report: only what the inspection opened and what it changed. */
 export function inspectionLines(state: InspectionState | null | undefined, plan: SemanticPlan): string[] {
   if (!state || state.status === "skipped") return ["Teste automático não executado neste navegador: as telas não foram abertas antes da entrega."];
+  if (state.status === "repairing" || state.status === "checking") return ["Correção em andamento: o novo desenho ainda não passou pela reabertura no teste."];
   const label = (id: string | null) => plan.semantic.screens.find(s => s.id === id || s.id.replace(/-/g, "_") === id)?.label ?? (id === "shell" ? "Menu do sistema" : "Sistema");
   const L = [`Teste automático: ${state.screens} ${state.screens === 1 ? "tela aberta" : "telas abertas"} em computador (1280px) e celular (351px)${state.open.length ? "" : ", sem erro, tela vazia ou conteúdo cortado"}.`];
   if (state.removed.length) L.push(`Correção automática: voltou ao desenho padrão — ${[...new Set(state.removed.map(label))].join(", ")}.`);

@@ -259,7 +259,9 @@ export function formulasFor(prompt: string, fields: Field[]): Field[] {
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .,+\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
-    const expr = compileFormula(m[2].trim().replace(/[.,;:]+$/, ""), [...fields, ...out]);
+    let rhs = m[2].trim().replace(/[.,;:]+$/, "");
+    while ((rhs.match(/\\)/g)?.length ?? 0) > (rhs.match(/\\(/g)?.length ?? 0)) rhs = rhs.replace(/\\)[^)]*$/, "").trim();
+    const expr = compileFormula(rhs, [...fields, ...out]);
     if (!expr) continue;
     out.push({ name, label: cap(m[1].trim()), type: "calc", required: false, expr });
   }

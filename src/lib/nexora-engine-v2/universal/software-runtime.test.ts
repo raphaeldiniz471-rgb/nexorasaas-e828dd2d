@@ -5,7 +5,7 @@ import * as jsx from "react/jsx-runtime";
 import { renderToString } from "react-dom/server";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { compileSoftwarePackage } from "./software";
-import { linkSoftware, memoryClient, softwareDocument, type Transpile } from "./software-runtime";
+import { linkSoftware, memoryClient, softwareDocument, softwarePublishedDocument, type Transpile } from "./software-runtime";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
 import { parseRequirements } from "../structure";
@@ -54,6 +54,14 @@ describe("execução dos módulos gerados", () => {
       { id: "saudavel", label: "Saudável", view: "modules/saudavel/View.tsx" },
     ];
     f["manifest.json"] = JSON.stringify(manifest);
+    const linked = linkSoftware(f, transpile);
+    if ("errors" in linked) throw new Error(linked.errors.join("; "));
+    const run = load(linked.code);
+    const healthy = run("modules/saudavel/View.tsx")["View"] as React.FC;
+    const broken = run("modules/quebrado/View.tsx")["View"] as React.FC;
+    expect(renderToString(React.createElement(healthy))).toContain("Saudável");
+    expect(() => renderToString(React.createElement(broken))).toThrow("Falha intencional");
+    expect(renderToString(React.createElement(healthy))).toContain("Saudável");
     const doc = softwareDocument(f, transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Teste");
     if ("errors" in doc) throw new Error(doc.errors.join("; "));
     expect(doc.html).toContain("failedModules:failed.slice(0,8)");
@@ -107,6 +115,16 @@ describe("execução dos módulos gerados", () => {
     expect(doc.modules).toContain("vendas");
     expect(doc.ownerModules).not.toContain("vendas");
     expect(doc.ownerModules).toContain("clientes");
+  });
+
+
+  it("aplica timeout de 25s no host publicado e sempre libera busy no finally", () => {
+    const doc = softwarePublishedDocument(files(), transpile, "00000000-0000-4000-8000-000000000001", "Caixa Certo");
+    if ("errors" in doc) throw new Error(doc.errors.join("; "));
+    expect(doc.html).toContain("setTimeout(function(){controller.abort()},25000)");
+    expect(doc.html).toContain("signal:controller.signal");
+    expect(doc.html).toContain("finally{clearTimeout(timer);busy=false}");
+    expect(doc.html).toContain('if(action!=="list")blocked=true');
   });
 
   it("monta um documento isolado, sem acesso direto à API", () => {

@@ -9,7 +9,7 @@ const q = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 const model = (e: Entity) => `export type RecordData = { id: string; created_at?: string;\n${e.fields.map(f => `  ${q(f.name)}${f.required ? "" : "?"}: ${["number", "money", "calc"].includes(f.type) ? "number" : f.options?.length ? f.options.map(q).join(" | ") : "string"} | null;`).join("\n")}\n};\n`;
 
 export function softwareManifest(plan: SemanticPlan) {
-  return { version: "nexora.software.v1" as const, execution: "source_only" as const,
+  return { version: "nexora.software.v1" as const, execution: "isolated_react" as const,
     modules: plan.requirements.entities.map(e => ({ id: e.slug, label: e.label, model: `modules/${e.slug}/model.ts`, repository: `modules/${e.slug}/repository.ts`, view: `modules/${e.slug}/View.tsx`, fields: e.fields.length })),
     screens: plan.semantic.screens.map(s => ({ id: s.id, module: s.entity, access: s.access, audience: s.audience ?? "client" })),
     limitations: ["Modules run only inside the isolated React frame; the app session token stays in the parent host.", "Account isolation and business enforcement remain in the existing verified app API.", "The list API returns at most 1000 records; this package never claims complete totals."] };

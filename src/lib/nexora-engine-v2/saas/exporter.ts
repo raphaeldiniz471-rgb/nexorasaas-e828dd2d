@@ -24,7 +24,7 @@ export function splitProject(html: string, name: string): ExportFiles {
       // Source export reuses the exact package synchronized with the saved version; legacy versions compile safely on demand.
       if (parsed.success && d.ent && d.routes) {
         const prompt = parsed.data.business?.requirements.map(r => r.evidence).join("\n") ?? "";
-        const saved = d.software && typeof d.software === "object" && d.software["manifest.json"] && d.software["rules/check.js"]
+        const saved = d.software && typeof d.software === "object" && d.software["manifest.json"] && d.software["rules/check.js"] && d.software["rules/bindings.json"]
           && Object.entries(d.software).every(([path, source]) => typeof source === "string" && path.length <= 180 && !path.startsWith("/") && !path.split("/").includes(".."))
           ? d.software : null;
         const packageFiles = saved ?? compileSoftwarePackage({ requirements: { entities: d.ent, routes: d.routes }, semantic: parsed.data }, prompt, name);

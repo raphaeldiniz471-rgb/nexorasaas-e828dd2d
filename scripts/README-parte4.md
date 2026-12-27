@@ -128,7 +128,7 @@ python scripts/verify-web-e2e.py
 - WEB-04: abre o app em nova aba e confirma a recuperação do estado salvo.
 - WEB-05: injeta falha controlada de carregamento em um único módulo e verifica o fallback.
 - WEB-06: aciona o retry do módulo e verifica a navegação dos módulos.
-- WEB-07: atrasa uma leitura real por mais de 25 segundos para observar o timeout do host e a recuperação da interface.
+- WEB-07: atrasa uma leitura real por mais de 25 segundos, verifica a recuperação da interface e tenta uma nova gravação descartável para confirmar a liberação do estado busy.
 - WEB-08: encaminha uma escrita descartável ao servidor, descarta a resposta antes de chegar ao navegador e verifica o aviso de resultado incerto/bloqueio de nova escrita.
 - WEB-09: baixa o ZIP pela interface de exportação, extrai o arquivo e verifica index.html, styles.css, app.js e software/.
 

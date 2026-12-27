@@ -48,7 +48,7 @@ export const Route = createFileRoute("/s/$slug")({
           try {
             const raw = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(spec.html)?.[1] ?? "";
             const data = JSON.parse(raw) as {
-              brand?: string; software?: Record<string, string>; semantic?: unknown;
+              brand?: string; software?: Record<string, string>; semantic?: unknown; tokens?: { primary?: string; mode?: "dark" | "light" };
               ent?: import("@/lib/nexora-engine-v2/structure").Requirements["entities"];
               routes?: import("@/lib/nexora-engine-v2/structure").Requirements["routes"];
               dash?: import("@/lib/nexora-engine-v2/structure").Requirements["dash"];
@@ -82,6 +82,7 @@ export const Route = createFileRoute("/s/$slug")({
               }).code,
               site.project_id,
               String(data.brand ?? "Aplicativo"),
+              data.tokens,
             );
             if (!("errors" in published)) { html = published.html; modular = true; }
           } catch (error) {

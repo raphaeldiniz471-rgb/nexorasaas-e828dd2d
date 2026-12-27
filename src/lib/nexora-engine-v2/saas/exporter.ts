@@ -19,12 +19,15 @@ export function splitProject(html: string, name: string): ExportFiles {
   const data = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
   if (data) {
     try {
-      const d = JSON.parse(data) as { semantic?: unknown; ent?: Requirements["entities"]; routes?: Requirements["routes"] };
+      const d = JSON.parse(data) as { semantic?: unknown; ent?: Requirements["entities"]; routes?: Requirements["routes"]; software?: Record<string, string> };
       const parsed = semanticSchema.safeParse(d.semantic);
-      // Source export needs literal evidence already saved in the validated contract; no records or secrets enter it.
+      // Source export reuses the exact package synchronized with the saved version; legacy versions compile safely on demand.
       if (parsed.success && d.ent && d.routes) {
         const prompt = parsed.data.business?.requirements.map(r => r.evidence).join("\n") ?? "";
-        const packageFiles = compileSoftwarePackage({ requirements: { entities: d.ent, routes: d.routes }, semantic: parsed.data }, prompt, name);
+        const saved = d.software && typeof d.software === "object" && d.software["manifest.json"] && d.software["rules/check.js"]
+          && Object.entries(d.software).every(([path, source]) => typeof source === "string" && path.length <= 180 && !path.startsWith("/") && !path.split("/").includes(".."))
+          ? d.software : null;
+        const packageFiles = saved ?? compileSoftwarePackage({ requirements: { entities: d.ent, routes: d.routes }, semantic: parsed.data }, prompt, name);
         for (const [path, source] of Object.entries(packageFiles)) modules["software/" + path] = source;
       }
     } catch { modules["software/NOT_GENERATED.txt"] = "O contrato salvo não passou na validação modular. A exportação do aplicativo original foi preservada."; }

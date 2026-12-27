@@ -41,8 +41,54 @@ export const Route = createFileRoute("/s/$slug")({
         }
 
         if (spec.kind !== "ai-builder" || !spec.html) return publicErrorResponse("unpublished");
-        let html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin, site.thumbnail_url);
-        if (site.project_id) html = injectAppAuthMeta(html, site.project_id, publicApiOrigin(request));
+        let html = "";
+        let modular = false;
+        // Pacote React validado é publicado dentro de um frame isolado; o host mantém a sessão fora do frame.
+        if (site.project_id && spec.html.includes(`data-compiler="nexora.visual.v1"`)) {
+          try {
+            const raw = /<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/.exec(spec.html)?.[1] ?? "";
+            const data = JSON.parse(raw) as {
+              brand?: string; software?: Record<string, string>; semantic?: unknown;
+              ent?: import("@/lib/nexora-engine-v2/structure").Requirements["entities"];
+              routes?: import("@/lib/nexora-engine-v2/structure").Requirements["routes"];
+              dash?: import("@/lib/nexora-engine-v2/structure").Requirements["dash"];
+              tables?: Record<string, string> | null;
+            };
+            const [{ softwarePublishedDocument }, { compileSoftwarePackage }, { semanticSchema }, { transform }] = await Promise.all([
+              import("@/lib/nexora-engine-v2/universal/software-runtime"),
+              import("@/lib/nexora-engine-v2/universal/software"),
+              import("@/lib/nexora-engine-v2/saas/semantic-contract"),
+              import("sucrase"),
+            ]);
+            const parsed = semanticSchema.safeParse(data.semantic);
+            if (!parsed.success || !data.ent || !data.routes) throw new Error("Contrato modular inválido");
+            const plan = { semantic: parsed.data, requirements: { entities: data.ent, routes: data.routes, dash: data.dash ?? [], ...(data.tables ? { tables: data.tables } : {}) } };
+            const evidence = [
+              ...(parsed.data.business?.requirements.map((r) => r.evidence) ?? []),
+              ...parsed.data.screens.flatMap((screen) => screen.blocks.map((block) => block.evidence ?? block.text)),
+            ].join("\\n");
+            const saved = data.software;
+            const validSaved = saved && saved["manifest.json"] && saved["rules/check.js"]
+              && Object.entries(saved).every(([file, source]) => typeof source === "string" && file.length <= 180 && !file.startsWith("/") && !file.split("/").includes(".."));
+            const files = validSaved ? saved : compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"), site.project_id);
+            const published = softwarePublishedDocument(
+              files,
+              (source, file) => transform(source, {
+                transforms: file.endsWith(".tsx") ? ["typescript", "jsx", "imports"] : file.endsWith(".ts") ? ["typescript", "imports"] : ["imports"],
+                jsxRuntime: "automatic", production: true, filePath: file,
+              }).code,
+              site.project_id,
+              String(data.brand ?? "Aplicativo"),
+            );
+            if (!("errors" in published)) { html = published.html; modular = true; }
+          } catch (error) {
+            console.error("[modular-publish]", error instanceof Error ? error.message : "failed");
+          }
+        }
+        if (!modular) {
+          html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin, site.thumbnail_url);
+          if (site.project_id) html = injectAppAuthMeta(html, site.project_id, publicApiOrigin(request));
+        }
 
         // Marca d'água da Nexora — removível apenas por projetos de contas Pro.
         let hideWatermark = false;
@@ -72,9 +118,10 @@ export const Route = createFileRoute("/s/$slug")({
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
-            "Content-Security-Policy":
-              "default-src 'self' https: data: blob:; script-src 'unsafe-inline' https://cdn.tailwindcss.com https:; style-src 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src https: data:; connect-src 'self' https:; frame-src https:; base-uri 'none'; object-src 'none'; frame-ancestors 'self'",
-            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "Content-Security-Policy": modular
+              ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-src 'self' about:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'"
+              : "default-src 'self' https: data: blob:; script-src 'unsafe-inline' https://cdn.tailwindcss.com https:; style-src 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src https: data:; connect-src 'self' https:; frame-src https:; base-uri 'none'; object-src 'none'; frame-ancestors 'self'",
+            "Referrer-Policy": modular ? "no-referrer" : "strict-origin-when-cross-origin",
             "X-Content-Type-Options": "nosniff",
           },
         });

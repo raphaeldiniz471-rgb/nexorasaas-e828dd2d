@@ -91,7 +91,7 @@ addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.nx==
 const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#0f172a;background:#f8fafc}.nxs>header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:14px 16px;background:#fff;border-bottom:1px solid #e2e8f0}.nxs>header span{font-size:12px;color:#64748b}.nxs>nav{display:flex;gap:8px;padding:10px 16px;overflow-x:auto}.nxs>nav button[aria-pressed=true]{background:#0f172a;color:#fff}main{padding:8px 16px 32px}h1{font-size:20px;margin:8px 0}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}label{display:grid;gap:4px;font-size:13px;color:#334155}input,select{width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}button{padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit;cursor:pointer;white-space:nowrap}form>button{background:#0f172a;color:#fff;align-self:end}section{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}[role=alert]{color:#b91c1c;font-weight:600}`;
 
 /** Self-contained run document for a scripts-only frame. `runtime` is the React bundle text served by the app itself. */
-export function softwareDocument(files: Record<string, string>, transpile: Transpile, runtime: string, nonce: string, brand: string, options: { cloud?: boolean; role?: "owner" | "admin" | "client" } = {}): { html: string; modules: string[] } | { errors: string[] } {
+export function softwareDocument(files: Record<string, string>, transpile: Transpile, runtime: string, nonce: string, brand: string, options: { cloud?: boolean; role?: "owner" | "admin" | "client" } = {}): { html: string; modules: string[]; ownerModules: string[] } | { errors: string[] } {
   if (!/^[a-z0-9]{16,40}$/.test(nonce)) return { errors: ["Sessão de execução inválida."] };
   let manifest: Manifest;
   try { manifest = JSON.parse(files["manifest.json"] ?? "") as Manifest; } catch { return { errors: ["Pacote sem manifesto válido."] }; }
@@ -107,7 +107,7 @@ export function softwareDocument(files: Record<string, string>, transpile: Trans
   if ("errors" in linked) return linked;
   const host = HOST.replace("__CFG__", () => q({ nonce, brand: brand.slice(0, 80), modules, cloud: options.cloud === true, role: options.role ?? "client" })).replace("__CLIENT__", () => inline(memoryClient.toString())).replace("__BRIDGE__", () => inline(frameClient.toString()));
   const title = brand.replace(/[<>&"]/g, "").slice(0, 80);
-  return { modules: modules.map(m => m.id), html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data: blob:; connect-src 'none'; form-action 'none';"><title>${title}</title><style>${CSS}</style></head><body><div id="root"></div><script>${inline(runtime)}</script><script>${linked.code}</script><script>${host}</script></body></html>` };
+  return { modules: modules.map(m => m.id), ownerModules: modules.filter(m => m.audience === "owner").map(m => m.id), html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data: blob:; connect-src 'none'; form-action 'none';"><title>${title}</title><style>${CSS}</style></head><body><div id="root"></div><script>${inline(runtime)}</script><script>${linked.code}</script><script>${host}</script></body></html>` };
 }
 
 /** Public host for the modular package. The React frame never receives the app token or direct network access. */
@@ -124,18 +124,18 @@ export function softwarePublishedDocument(
   const safeBrand = brand.replace(/[<>&"]/g, "").slice(0, 80) || "Aplicativo";
   const host = `(function(){
 var frame=document.getElementById("nx-modules"),form=document.getElementById("nx-auth"),status=document.getElementById("nx-status"),nameLabel=document.getElementById("nx-name"),nameField=document.querySelector("#nx-name input"),mode=document.getElementById("nx-mode"),switcher=document.getElementById("nx-switch"),logout=document.getElementById("nx-logout"),google=document.getElementById("nx-google");
-var project=${q(projectId)},nonce=${q(nonce)},allowed=${q(child.modules)},token="",role="client",last=0,busy=false,key="nx-sess:"+project;
+var project=${q(projectId)},nonce=${q(nonce)},allAllowed=${q(child.modules)},ownerOnly=${q(child.ownerModules)},allowed=allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0}),token="",role="client",last=0,busy=false,key="nx-sess:"+project;
 function say(s){status.textContent=s}
 function show(yes){frame.hidden=!yes;form.hidden=yes;logout.hidden=!yes}
 function sendRole(){if(frame.contentWindow)frame.contentWindow.postMessage({nx:nonce,kind:"session-role",role:role},"*")}
-function save(s,r){token=s;role=r==="owner"?"owner":"client";try{localStorage.setItem(key,JSON.stringify({s:s,r:role}))}catch(_){}show(true);say("Conta conectada. Seus registros ficam protegidos pela sessão do aplicativo.");sendRole()}
+function save(s,r){token=s;role=r==="owner"?"owner":"client";allowed=role==="owner"?allAllowed.slice():allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0});try{localStorage.setItem(key,JSON.stringify({s:s,r:role}))}catch(_){}show(true);say("Conta conectada. Seus registros ficam protegidos pela sessão do aplicativo.");sendRole()}
 frame.addEventListener("load",sendRole);
 function toggle(){var signup=mode.value==="signup";nameLabel.hidden=!signup;nameField.required=signup;switcher.textContent=signup?"Já tenho conta · Entrar":"Criar uma conta"}
 switcher.addEventListener("click",function(){mode.value=mode.value==="signup"?"login":"signup";toggle()});
 mode.value="login";toggle();
 form.addEventListener("submit",async function(e){e.preventDefault();if(busy)return;busy=true;var data=new FormData(form),action=mode.value;try{say("Validando acesso…");var body=action==="signup"?{a:"signup",p:project,n:String(data.get("name")||""),e:String(data.get("email")||""),pw:String(data.get("password")||"")}:{a:"login",p:project,e:String(data.get("email")||""),pw:String(data.get("password")||"")};var response=await fetch("/api/public/app-auth",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});var result=await response.json();if(!response.ok||!result.s)throw new Error(result.error||"Não foi possível entrar.");save(result.s,result.r)}catch(err){say(err&&err.message||"Não foi possível entrar.")}finally{busy=false}});
 google.addEventListener("click",function(){var ret=location.href.split("#")[0];location.href="/api/public/app-auth?p="+encodeURIComponent(project)+"&r="+encodeURIComponent(ret)});
-logout.addEventListener("click",function(){token="";try{localStorage.removeItem(key)}catch(_){}show(false);say("Sessão encerrada.")});
+logout.addEventListener("click",function(){token="";role="client";allowed=allAllowed.filter(function(id){return ownerOnly.indexOf(id)<0});try{localStorage.removeItem(key)}catch(_){}show(false);say("Sessão encerrada.")});
 function respond(id,result,error){if(frame.contentWindow)frame.contentWindow.postMessage({nx:nonce,kind:"record-result",id:id,result:result||{},error:error||undefined},"*")}
 addEventListener("message",async function(e){if(e.source!==frame.contentWindow||!e.data||e.data.nx!==nonce)return;
 if(Array.isArray(e.data.mounted)){if(e.data.ok===false)say((e.data.errors||[]).join(" · ")||"Um módulo não abriu corretamente.");return}

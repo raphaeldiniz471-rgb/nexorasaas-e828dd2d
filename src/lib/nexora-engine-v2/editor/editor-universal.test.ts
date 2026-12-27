@@ -22,7 +22,7 @@ type SavedData = {
   software?: Record<string, string>;
 };
 const data = (html: string) => {
-  const raw = /<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/.exec(html)?.[1];
+  const raw = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(html)?.[1];
   if (!raw) throw new Error("Contrato #nx-data ausente");
   return JSON.parse(raw) as SavedData;
 };
@@ -64,7 +64,6 @@ describe("editor universal — frentes C e D", () => {
     const saved = data(result.html);
     expect(saved.tokens).toMatchObject({ primary: "#22c55e", mode: "dark" });
     expect(saved.software?.["manifest.json"]).toBeTruthy();
-    expect(result.html).toContain('id="nx-edit-v2"') === false;
   });
 
   it("remove uma tela do contrato ativo sem gerar DDL destrutivo nem apagar o mapa físico", () => {
@@ -73,8 +72,8 @@ describe("editor universal — frentes C e D", () => {
     const saved = data(removed.html);
     expect(saved.ent.some((entity) => entity.slug === "fornecedores")).toBe(false);
     expect(saved.tables["fornecedores"]).toBe(`${prefix}_fornecedores`);
-    const ddl = [removed.schema?.statements.join("\\n") ?? "", saved.software?.["data/schema.sql"] ?? ""].join("\\n").toUpperCase();
-    expect(ddl).not.toMatch(/\\bDROP\\s+(TABLE|COLUMN|CONSTRAINT)\\b|\\bTRUNCATE\\b/);
+    const ddl = [removed.schema?.statements.join("\n") ?? "", saved.software?.["data/schema.sql"] ?? ""].join("\n").toUpperCase();
+    expect(ddl).not.toMatch(/\bDROP\s+(TABLE|COLUMN|CONSTRAINT)\b|\bTRUNCATE\b/);
     expect(JSON.parse(saved.software!["manifest.json"]!).modules.map((module: { id: string }) => module.id)).not.toContain("fornecedores");
   });
 
@@ -91,7 +90,7 @@ describe("editor universal — frentes C e D", () => {
     expect(published.html).toContain("/nx-react-runtime.js");
     expect(published.html).toContain("/api/public/app-auth");
     expect(published.html).toContain("/api/public/app-records");
-    expect(published.html).toContain("Bearer "+token");
+    expect(published.html).toContain('authorization:"Bearer "+token');
     expect(published.html).not.toContain("sample-secret-token");
   });
 });

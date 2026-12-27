@@ -4,7 +4,7 @@ import { compileEntitySchema } from "../structure";
 import type { Entity } from "../structure";
 import { businessBindings, guardViolation } from "../saas/business-execution";
 import { semanticSchema, validateSemantic, type SemanticPlan } from "../saas/semantic-contract";
-import { guardSchemaSql } from "../saas/contract-guard";
+import { guardRequirements, guardSchemaSql } from "../saas/contract-guard";
 
 const q = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 const model = (e: Entity) => `export type RecordData = { id: string; created_at?: string;\n${e.fields.map(f => `  ${q(f.name)}${f.required ? "" : "?"}: ${["number", "money", "calc"].includes(f.type) ? "number" : f.options?.length ? f.options.map(q).join(" | ") : "string"} | null;`).join("\n")}\n};\n`;
@@ -17,6 +17,7 @@ export function softwareManifest(plan: SemanticPlan) {
 }
 
 export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand: string, projectId?: string): Record<string, string> {
+  if (!guardRequirements(plan.requirements).ok) throw new Error("INVALID_SOFTWARE_RULE");
   const parsed = semanticSchema.safeParse(plan.semantic);
   if (!parsed.success || validateSemantic(parsed.data, plan.requirements, prompt).length) throw new Error("INVALID_SOFTWARE_CONTRACT");
   // Names used as paths or SQL must remain canonical, regardless of owner labels.

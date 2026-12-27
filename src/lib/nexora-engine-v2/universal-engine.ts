@@ -3,6 +3,7 @@
  * `runUniversalCreation` is the Creator entry; `runUniversalEngine` (own compiler) stays opt-in until account/cloud bindings exist here.
  */
 import { buildUniversalIR, type BuildIRInput } from "./ir/builder";
+import { readIntent } from "./universal-intent";
 import type { UniversalIR } from "./ir/schema";
 import { adaptPromptContent } from "./universal/adapter";
 import type { PublicContentInput } from "./universal/content";
@@ -165,7 +166,20 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     const named = input.projectName && input.projectName !== "Novo projeto" ? input.projectName.trim() : "";
     ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
     contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.block))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
-  } catch { /* Non-software legacy projects retain the existing recovery path. */ }
+  } catch (error) {
+    // An invalid SaaS IR must fail closed; it must never be reinterpreted by the
+    // legacy compiler as a different project type.
+    if (readIntent(input.prompt).kind === "saas") {
+      return {
+        ok: false,
+        reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato SaaS falhou."}`,
+        stages: ["universal:ir"],
+        repaired: [],
+        contract,
+      };
+    }
+    // Non-software legacy projects retain the existing recovery path.
+  }
 
   if (ir && isModularSoftware(ir)) {
     const universal = compileUniversalProject({ ir, prompt: input.prompt });

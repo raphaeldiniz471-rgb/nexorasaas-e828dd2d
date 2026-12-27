@@ -256,7 +256,7 @@ export function compileFormula(rhs: string, fields: Field[]): string | null {
 export function formulasFor(prompt: string, fields: Field[]): Field[] {
   const out: Field[] = [];
   const byName = new Set(fields.map((f) => slugify(f.label)));
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .,+\-*/()]{3,120})/g)) {
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .+\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
     let rhs = m[2].trim().replace(/[.,;:]+$/, "");

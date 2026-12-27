@@ -239,6 +239,8 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(isSafeEvolutionStatement(P, `alter table public.${P}_pacientes drop column nome;`)).toBe(false);
     expect(isSafeEvolutionStatement(P, `alter table public.sx_v2ffffffffff_pacientes add column if not exists x text;`)).toBe(false);
     expect(isSafeEvolutionStatement(P, `alter table public.${P}_pacientes alter column user_id drop not null;`)).toBe(false);
+    expect(isSafeEvolutionStatement(P, `alter table public.${P}_pacientes drop constraint if exists ${pgCheckName(`${P}_pacientes`, "status")};`)).toBe(false);
+    expect(isSafeEvolutionStatement(P, `truncate table public.${P}_pacientes;`)).toBe(false);
     expect(isSafeEvolutionStatement(P, `alter table public.${P}_pacientes add column if not exists x text; delete from public.${P}_pacientes;`)).toBe(false);
   });
 

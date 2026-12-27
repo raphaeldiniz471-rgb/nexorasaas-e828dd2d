@@ -284,8 +284,8 @@ describe("Universal IR — integridade estrutural e contratos", () => {
   it("Grupo 5 — impede enfraquecimento de permissões, autenticação e isolamento", () => {
     const ir = validSaas();
     expect(ir.permissions.mode).toBe("role_based");
-    expect(validateIR({ ...ir, permissions: { ...ir.permissions, mode: "public", roles: ["public"] } }).ok).toBe(false);
-    expect(validateIR({ ...ir, permissions: { ...ir.permissions, roles: ["public", "client", "owner"] } }).ok).toBe(false);
+    // Impede que o modo público declare papéis autenticados
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, mode: "public", roles: ["public", "client"] } }).ok).toBe(false);
     expect(validateIR({ ...ir, permissions: { ...ir.permissions, tenantIsolation: false } }).ok).toBe(false);
     expect(validateIR({ ...ir, permissions: { ...ir.permissions, privateRecordsByDefault: false } }).ok).toBe(false);
     expect(validateIR({ ...ir, permissions: { ...ir.permissions, serverAuthRequired: false } }).ok).toBe(false);

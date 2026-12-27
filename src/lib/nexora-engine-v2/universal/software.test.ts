@@ -5,7 +5,7 @@ import { withNativeBusiness } from "../saas/native-business";
 import { compileFormula, parseRequirements } from "../structure";
 import { businessBindings, guardViolation } from "../saas/business-execution";
 import { compileSemanticApp, auditCompiledApp } from "../saas/visual-compiler";
-import { splitProject } from "../saas/exporter";
+import { isSoftwarePackageIntact, splitProject } from "../saas/exporter";
 import { build, transform } from "esbuild";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -71,4 +71,38 @@ describe("pacote de software modular", () => {
     expect(() => compileSoftwarePackage(p, prompt, "X")).toThrow();
     expect(() => compileSoftwarePackage(plan(), prompt, "X", "not-a-project")).toThrow("INVALID_PROJECT");
   });
+  it("mantém manifesto, módulos e caminhos de arquivos em correspondência exata", () => {
+    const p = plan(), files = compileSoftwarePackage(p, prompt, "Caixa Certo");
+    const manifest = JSON.parse(files["manifest.json"]!) as {
+      version: string; execution: string;
+      modules: { id: string; model: string; repository: string; view: string; fields: number }[];
+      screens: { id: string; module: string | null }[];
+    };
+    expect(manifest.version).toBe("nexora.software.v1");
+    expect(manifest.execution).toBe("isolated_react");
+    expect(manifest.modules.map(m => m.id)).toEqual(p.requirements.entities.map(e => e.slug));
+    expect(new Set(manifest.modules.map(m => m.id)).size).toBe(manifest.modules.length);
+    for (const module of manifest.modules) {
+      expect(files[module.model]).toContain("export type RecordData");
+      expect(files[module.repository]).toContain("export const repository");
+      expect(files[module.view]).toContain("export function View");
+      for (const path of [module.model, module.repository, module.view]) {
+        expect(path.startsWith("/") || path.split("/").includes("..")).toBe(false);
+      }
+    }
+    for (const screen of manifest.screens) {
+      expect(screen.id).toBeTruthy();
+      if (screen.module) expect(p.requirements.entities.some(e => e.slug === screen.module || e.label === screen.module)).toBe(true);
+    }
+  });
+
+  it("aceita somente pacote idêntico ao recompilado, sem caminhos ou bytes adulterados", () => {
+    const compiled = compileSoftwarePackage(plan(), prompt, "Caixa Certo");
+    expect(isSoftwarePackageIntact({ ...compiled }, compiled)).toBe(true);
+    expect(isSoftwarePackageIntact({ ...compiled, "modules/vendas/model.ts": compiled["modules/vendas/model.ts"] + "\n// adulterado" }, compiled)).toBe(false);
+    expect(isSoftwarePackageIntact({ ...compiled, "../fora.ts": "export {};" }, compiled)).toBe(false);
+    expect(isSoftwarePackageIntact({ ...compiled, "modules/extra/View.tsx": "export {};" }, compiled)).toBe(false);
+    expect(isSoftwarePackageIntact({ ...compiled, "manifest.json": JSON.stringify({ version: "nexora.software.v0", execution: "isolated_react" }) }, compiled)).toBe(false);
+  });
+
 });

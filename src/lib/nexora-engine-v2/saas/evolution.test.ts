@@ -267,7 +267,12 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(order.indexOf("ent_prontuarios")).toBeLessThan(order.indexOf("ent_pacientes"));
     expect(data(run("Defina Atendimentos como tela inicial").html).home).toBe("ent_atendimentos");
     expect(data(run("Abra o sistema direto no Painel").html).home).toBe("painel");
-    expect(ent(run("etapas de Atendimentos: Novo, Em andamento, Finalizado").html, "atendimentos")?.fields.find((f) => f.name === "status")?.options).toEqual(["Novo", "Em andamento", "Finalizado"]);
+    const stages = run("etapas de Atendimentos: Novo, Em andamento, Finalizado");
+    expect(stages.html).toBe(html);
+    expect(stages.schema).toBeNull();
+    expect(stages.changes).toEqual([]);
+    expect(stages.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
+    expect(stages.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s)) ?? false).toBe(false);
     expect(data(run("Troque a cor principal para #0d9488").html).tokens.primary).toBe("#0d9488");
     const withKpi = run("Adicione um indicador de Faturamento Total no painel").html;
     expect(data(editV2(withKpi, "Remova o indicador Faturamento Total").html).dash).toEqual([]);

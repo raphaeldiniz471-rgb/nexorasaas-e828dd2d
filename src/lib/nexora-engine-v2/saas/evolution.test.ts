@@ -151,24 +151,25 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(kb.missing[0]).toContain("diga as etapas");
   });
 
-  it("etapas do Kanban mudam colunas e a regra do banco sem apagar registros antigos", () => {
+  it("etapas existentes não substituem restrições do banco em uma evolução aditiva", () => {
     const r = editV2(html, "As colunas do funil de atendimentos devem ser: Triagem, Em consulta, Aguardando retorno e Concluído");
-    expect(ent(r.html, "atendimentos")?.fields.find((f) => f.name === "status")?.options).toEqual(["Triagem", "Em consulta", "Aguardando retorno", "Concluído"]);
-    expect(r.html).toContain('data-col="Triagem"');
-    expect(r.html).not.toContain('data-col="Agendado"');
-    const n = pgCheckName(`${P}_atendimentos`, "status");
-    expect(r.schema?.statements).toEqual([`alter table public.${P}_atendimentos drop constraint if exists ${n};`, `alter table public.${P}_atendimentos add constraint ${n} check (status is null or status in ('Triagem', 'Em consulta', 'Aguardando retorno', 'Concluído')) not valid;`]);
-    expect(r.changes[0]).toContain("continuam salvos");
+    expect(r.html).toBe(html);
+    expect(r.schema).toBeNull();
+    expect(r.changes).toEqual([]);
+    expect(r.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
+    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s))).toBe(false);
     const add = editV2(html, "adicione a etapa Faltou depois de Agendado no kanban de Atendimentos");
-    expect(ent(add.html, "atendimentos")?.fields.find((f) => f.name === "status")?.options).toEqual(["Agendado", "Faltou", "Em atendimento", "Concluído"]);
+    expect(add.html).toBe(html);
+    expect(add.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
   });
 
-  it("remover campo obrigatório some da tela, libera a coluna e não apaga dados", () => {
+  it("campo obrigatório existente não é removido se isso exigir DDL destrutivo", () => {
     const step = editV2(html, "deixe o campo CPF obrigatório em Pacientes");
     const r = editV2(step.html, "remova o campo Nome completo de Pacientes");
-    expect(ent(r.html, "pacientes")?.fields.map((f) => f.name)).toEqual(["cpf", "telefone", "diagnostico_clinico"]);
-    expect(r.schema?.statements).toEqual([`alter table public.${P}_pacientes alter column nome_completo drop not null;`]);
-    expect(r.schema?.statements.some((s) => /drop column|drop table/.test(s))).toBe(false);
+    expect(r.html).toBe(step.html);
+    expect(r.schema).toBeNull();
+    expect(r.missing.join(" ")).toContain("coluna existente é NOT NULL");
+    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s))).toBe(false);
     const only = editV2(html, "remova o campo Nome completo de Pacientes");
     expect(only.html).toBe(html);
     expect(only.missing[0]).toContain("único campo obrigatório");

@@ -36,7 +36,7 @@ export function linkSoftware(files: Record<string, string>, transpile: Transpile
     table.push(`${q(path)}:[function(require,module,exports){${js}\n},${q(map)}]`);
   }
   if (errors.length) return { errors };
-  return { code: `(function(){const ${BUDGET_NAME}=(${createSoftwareBudget.toString()})();var D={${table.join(",\n")}},X=globalThis.__nxReact||{},E=${q(EXTERNAL)},C={};function load(id){if(C[id])return C[id].exports;var d=D[id];if(!d)throw new Error("Módulo ausente: "+id);var m=C[id]={exports:{}};d[0](function(s){var t=d[1][s];if(t)return load(t);if(E.indexOf(s)>=0&&X[s])return X[s];throw new Error("Importação não permitida: "+s)},m,m.exports);return m.exports}globalThis.__nxLoad=load})();` };
+  return { code: `(function(){const ${BUDGET_NAME}=(${createSoftwareBudget.toString()})();var D={${table.join(",\n")}},X=globalThis.__nxReact||{},E=${q(EXTERNAL)},C={};function load(id){if(C[id])return C[id].exports;var d=D[id];if(!d)throw new Error("Módulo ausente: "+id);var m=C[id]={exports:{}};try{d[0](function(s){var t=d[1][s];if(t)return load(t);if(E.indexOf(s)>=0&&X[s])return X[s];throw new Error("Importação não permitida: "+s)},m,m.exports)}catch(e){delete C[id];throw e}return m.exports}globalThis.__nxLoad=load})();` };
 }
 
 /** Records of this run only. The package's own rules/check.js decides refusals, exactly as the UI preflight would. */
@@ -70,7 +70,7 @@ addEventListener("unhandledrejection",function(e){fail((e.reason&&e.reason.messa
 if(!crypto.randomUUID)crypto.randomUUID=function(){var b=crypto.getRandomValues(new Uint8Array(16)),h=[].map.call(b,function(x){return(x+256).toString(16).slice(1)}).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20)};
 try{var X=globalThis.__nxReact,R=X.react,h=R.createElement,load=globalThis.__nxLoad;
 var rules=load("rules/check.js"),client=cfg.cloud?(__BRIDGE__)(cfg.nonce):(__CLIENT__)(rules.check);
-function loadViews(){return cfg.modules.filter(function(m){return m.audience!=="owner"||cfg.role==="owner"}).map(function(m){return{id:m.id,label:m.label,audience:m.audience,View:load(m.view).View}})}
+function loadViews(){return cfg.modules.filter(function(m){return m.audience!=="owner"||cfg.role==="owner"}).map(function(m){try{return{id:m.id,label:m.label,audience:m.audience,View:load(m.view).View}}catch(e){if(failed.indexOf(m.id)<0)failed.push(m.id);fail(m.id+": "+(e&&e.message));function LoadFailure(){return h("div",{role:"alert",className:"nx-module-error"},h("p",null,"Este módulo falhou ao abrir."),h("button",{type:"button",onClick:function(){try{var View=load(m.view).View;views=views.map(function(v){return v.id===m.id?{id:v.id,label:v.label,audience:v.audience,View:View}:v});var idx=failed.indexOf(m.id);if(idx>=0)failed.splice(idx,1);errs=errs.filter(function(message){return message.indexOf(m.id+": ")!==0});root.render(h(App));say(true,views.map(function(v){return v.id}))}catch(error){fail(m.id+": "+(error&&error.message))}}},"Tentar recarregar módulo"))}return{id:m.id,label:m.label,audience:m.audience,View:LoadFailure}})}}
 var views=loadViews();
 function Guard(p){R.Component.call(this,p);this.state={e:null}}
 Guard.prototype=Object.create(R.Component.prototype);Guard.prototype.constructor=Guard;

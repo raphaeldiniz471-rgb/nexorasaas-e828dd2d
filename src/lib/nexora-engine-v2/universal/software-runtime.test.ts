@@ -67,6 +67,32 @@ describe("execução dos módulos gerados", () => {
     expect(doc.html).toContain('self.setState({e:null})');
     expect(doc.html).toContain('views.map(function(v){return v.id})');
   });
+  it("isola falha de inicialização e permite recarregar o módulo sem manter cache parcial", () => {
+    const f = files();
+    f["modules/falha/View.tsx"] = `if (globalThis.__nxShouldFail) throw new Error("Falha na inicialização"); export const View = () => <div>Recuperado</div>;`;
+    const manifest = JSON.parse(f["manifest.json"]!) as { modules: { id: string; label: string; view: string }[] };
+    manifest.modules.push({ id: "falha", label: "Falha", view: "modules/falha/View.tsx" });
+    f["manifest.json"] = JSON.stringify(manifest);
+    const linked = linkSoftware(f, transpile);
+    if ("errors" in linked) throw new Error(linked.errors.join("; "));
+    const g = globalThis as Record<string, unknown>;
+    g["__nxShouldFail"] = true;
+    try {
+      const run = load(linked.code);
+      expect(() => run("modules/falha/View.tsx")).toThrow("Falha na inicialização");
+      g["__nxShouldFail"] = false;
+      expect(run("modules/falha/View.tsx")["View"]).toBeTypeOf("function");
+    } finally {
+      delete g["__nxShouldFail"];
+    }
+    const doc = softwareDocument(f, transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Teste");
+    if ("errors" in doc) throw new Error(doc.errors.join("; "));
+    expect(doc.html).toContain('try{return{id:m.id,label:m.label,audience:m.audience,View:load(m.view).View}}catch(e)');
+    expect(doc.html).toContain("function LoadFailure()");
+    expect(doc.html).toContain("Tentar recarregar módulo");
+    expect(doc.html).toContain('delete C[id]');
+  });
+
   it("mantém módulo compartilhado acessível ao cliente e restringe apenas módulos exclusivos do owner", () => {
     const f = files();
     const manifest = JSON.parse(f["manifest.json"]!) as { screens: { id: string; module: string | null; audience?: string }[] };

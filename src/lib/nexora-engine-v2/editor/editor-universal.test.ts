@@ -6,7 +6,7 @@ import { editV2 } from "./index";
 import { classifyEditIntent } from "./route";
 import { softwarePublishedDocument } from "../universal/software-runtime";
 
-const prompt = "Gestor Comercial. Clientes (Nome, Telefone). Vendas (Valor (R$), Quantidade, Status (Pendente, Pago)).";
+const prompt = "Gestor Comercial. Clientes (Nome, Telefone). Vendas (Valor, Quantidade).";
 const prefix = "sx_v2aabbccddee";
 const requirements = parseRequirements(prompt);
 const tables = Object.fromEntries(requirements.entities.map((entity) => [entity.slug, `${prefix}_${entity.slug}`]));

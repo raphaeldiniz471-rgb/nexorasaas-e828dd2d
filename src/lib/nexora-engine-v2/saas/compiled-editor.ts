@@ -32,7 +32,9 @@ export function syncSoftwarePackage(html: string, plan: { semantic: SemanticCont
   const match = DATA_RE.exec(html);
   if (!match) throw new Error("SOFTWARE_DATA_MISSING");
   const saved = JSON.parse(match[1] ?? "{}") as Record<string, unknown>;
-  saved["software"] = files;
+  const previous = saved["software"] && typeof saved["software"] === "object" ? saved["software"] as Record<string, string> : {};
+  // Recompile is deterministic, but unchanged module sources remain byte-for-byte identical; removed modules leave the active package.
+  saved["software"] = Object.fromEntries(Object.entries(files).map(([path, source]) => [path, previous[path] === source ? previous[path] : source]));
   return html.replace(DATA_RE, `<script type="application/json" id="nx-data">${JSON.stringify(saved).replace(/</g, "\\u003c")}</script>`);
 }
 

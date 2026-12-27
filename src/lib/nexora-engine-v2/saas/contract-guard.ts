@@ -3,7 +3,7 @@
  * antes de qualquer migration: identificadores, tipos, dono, RLS, grants, rotas e dinheiro.
  * Devolve erros cirúrgicos (por entidade/campo) para a IA reparar só o trecho quebrado.
  */
-import type { Requirements } from "../structure";
+import { compileFormula, type Requirements } from "../structure";
 
 export type GuardIssue = { code: string; where: string; fix: string };
 export type GuardResult = { ok: boolean; issues: GuardIssue[] };
@@ -33,7 +33,10 @@ export function guardRequirements(req: Requirements): GuardResult {
       names.add(f.name);
       if (f.type === "status" && !(f.options?.length)) add("STATUS_NO_OPTIONS", w, "Status precisa da lista de etapas.");
       if (MONEY_NAME.test(f.name) && (f.type === "text" || f.type === "longtext")) add("MONEY_AS_TEXT", w, "Valores monetários devem ser tipo money.");
-      if (f.type === "calc" && !f.expr) add("CALC_NO_EXPR", w, "Campo calculado precisa de fórmula.");
+      if (f.type === "calc") {
+        if (!f.expr) add("CALC_NO_EXPR", w, "Campo calculado precisa de fórmula.");
+        else if (!compileFormula(f.expr, e.fields.filter((candidate) => candidate.name !== f.name))) add("CALC_BAD_EXPR", w, "Use somente operações aritméticas e campos numéricos existentes.");
+      }
     }
   }
   const paths = new Set<string>();

@@ -102,7 +102,7 @@ export function SoftwarePreview({ html, brand, projectId }: { html: string; bran
         for (const [path, content] of Object.entries(splitProject(html, brand))) if (path.startsWith("software/")) files[path.slice(9)] = content;
         let theme: { primary?: string; mode?: "dark" | "light" } | undefined;
         try {
-          const raw = /<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/.exec(html)?.[1];
+          const raw = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(html)?.[1];
           const saved = raw ? JSON.parse(raw) as { tokens?: { primary?: string; mode?: "dark" | "light" } } : null;
           theme = saved?.tokens;
         } catch { /* older versions use the default palette */ }

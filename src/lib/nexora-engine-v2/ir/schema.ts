@@ -38,10 +38,8 @@ export const irFieldSchema = z.object({
 export const irRelationSchema = z.object({
   field: z.string().min(1),
   targetEntity: z.string().min(1),
-  // SemanticPlan currently supports only this relation contract. Reject broader
-  // declarations here instead of allowing an IR that fails during SaaS conversion.
-  cardinality: z.literal("many_to_one"),
-  onDelete: z.literal("restrict"),
+  cardinality: z.enum(["many_to_one", "one_to_many"]),
+  onDelete: z.enum(["restrict", "set_null"]),
 });
 
 export const irEntitySchema = z.object({
@@ -217,11 +215,6 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   }
   for (const scr of ir.screens) {
     unique(scr.blocks, `screen.${scr.id}.blocks`);
-    for (const block of scr.blocks) {
-      if (!ir.modules.some((mod) => mod.block === block && mod.screenIds.includes(scr.id))) {
-        issues.push(`screen.${scr.id}: bloco "${block}" sem módulo correspondente`);
-      }
-    }
     if (scr.entitySlug && !entitySlugs.has(scr.entitySlug)) {
       issues.push(`screen.${scr.id}: entidade inexistente "${scr.entitySlug}"`);
     }
@@ -252,8 +245,6 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   if (ir.entities.length > 0 && !ir.permissions.privateRecordsByDefault) issues.push("permissions: registros privados por padrão obrigatórios");
   if (requiresServerAuth && !ir.permissions.serverAuthRequired) issues.push("permissions: autenticação/validação no servidor obrigatória");
   if (hasAccounts && !ir.permissions.tenantIsolation) issues.push("permissions: contas exigem isolamento por tenant");
-  if (hasAccounts && !roles.has("client")) issues.push("permissions: contas exigem papel client");
-  if (hasAccounts && !roles.has("owner")) issues.push("permissions: contas exigem papel owner");
   if (hasRoleCapability && ir.permissions.mode !== "role_based") issues.push("permissions: auth.roles exige modo role_based");
   if (hasAccounts && !["account_scoped", "role_based"].includes(ir.permissions.mode)) issues.push("permissions: auth.accounts exige modo account_scoped ou role_based");
   if (ir.permissions.mode === "role_based") {

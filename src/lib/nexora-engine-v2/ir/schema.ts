@@ -38,8 +38,10 @@ export const irFieldSchema = z.object({
 export const irRelationSchema = z.object({
   field: z.string().min(1),
   targetEntity: z.string().min(1),
-  cardinality: z.enum(["many_to_one", "one_to_many"]),
-  onDelete: z.enum(["restrict", "set_null"]),
+  // SemanticPlan currently supports only this relation contract. Reject broader
+  // declarations here instead of allowing an IR that fails during SaaS conversion.
+  cardinality: z.literal("many_to_one"),
+  onDelete: z.literal("restrict"),
 });
 
 export const irEntitySchema = z.object({
@@ -162,15 +164,32 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   unique(ir.modules.map((m) => m.id), "modules");
   unique(ir.flows.map((f) => f.id), "flows");
   unique(ir.capabilities.resolved, "capabilities.resolved");
+  unique(ir.capabilities.requested, "capabilities.requested");
+  unique(ir.capabilities.autoAdded, "capabilities.autoAdded");
+  unique(ir.capabilities.serverEnforced, "capabilities.serverEnforced");
+  unique(ir.capabilities.unmetConditions.map((u) => u.capability), "capabilities.unmetConditions");
   const checkCaps = (ids: CapabilityId[], path: string) => {
     for (const id of ids) if (!resolvedCaps.has(id)) issues.push(`${path}: capacidade não resolvida "${id}"`);
   };
   checkCaps(ir.capabilities.requested, "capabilities.requested");
   checkCaps(ir.capabilities.autoAdded, "capabilities.autoAdded");
   checkCaps(ir.capabilities.serverEnforced, "capabilities.serverEnforced");
+  checkCaps(ir.capabilities.unmetConditions.map((u) => u.capability), "capabilities.unmetConditions");
+  const requestedCaps = new Set(ir.capabilities.requested);
+  const autoAddedCaps = new Set(ir.capabilities.autoAdded);
+  for (const id of requestedCaps) {
+    if (autoAddedCaps.has(id)) issues.push(`capabilities: "${id}" não pode ser requested e autoAdded`);
+  }
+  for (const id of ir.capabilities.resolved) {
+    const requiredByRegistry = CAPABILITY_REGISTRY[id].serverEnforced;
+    if (requiredByRegistry !== ir.capabilities.serverEnforced.includes(id)) {
+      issues.push(`capabilities: estado serverEnforced inconsistente para "${id}"`);
+    }
+  }
 
   for (const ent of ir.entities) {
     unique(ent.fields.map((f) => f.name), `entity.${ent.slug}.fields`);
+    unique(ent.relations.map((r) => r.field), `entity.${ent.slug}.relations`);
     for (const rel of ent.relations) {
       if (!ent.fields.some((f) => f.name === rel.field)) issues.push(`entity.${ent.slug}.relations: campo inexistente "${rel.field}"`);
       if (!entitySlugs.has(rel.targetEntity)) {
@@ -182,6 +201,9 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
     }
   }
   for (const mod of ir.modules) {
+    unique(mod.capabilities, `module.${mod.id}.capabilities`);
+    unique(mod.entitySlugs, `module.${mod.id}.entitySlugs`);
+    unique(mod.screenIds, `module.${mod.id}.screenIds`);
     checkCaps(mod.capabilities, `module.${mod.id}`);
     for (const cap of mod.capabilities) {
       if (CAPABILITY_REGISTRY[cap].block !== mod.block) issues.push(`module.${mod.id}: capacidade de outra família "${cap}"`);
@@ -194,11 +216,18 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
     }
   }
   for (const scr of ir.screens) {
+    unique(scr.blocks, `screen.${scr.id}.blocks`);
+    for (const block of scr.blocks) {
+      if (!ir.modules.some((mod) => mod.block === block && mod.screenIds.includes(scr.id))) {
+        issues.push(`screen.${scr.id}: bloco "${block}" sem módulo correspondente`);
+      }
+    }
     if (scr.entitySlug && !entitySlugs.has(scr.entitySlug)) {
       issues.push(`screen.${scr.id}: entidade inexistente "${scr.entitySlug}"`);
     }
   }
   for (const flow of ir.flows) {
+    unique(flow.capabilities, `flow.${flow.id}.capabilities`);
     checkCaps(flow.capabilities, `flow.${flow.id}`);
     if (flow.capabilities.some((c) => CAPABILITY_REGISTRY[c].serverEnforced) && !flow.serverEnforced) issues.push(`flow.${flow.id}: exige validação no servidor`);
     if (!screenIds.has(flow.fromScreen)) issues.push(`flow.${flow.id}: tela de origem "${flow.fromScreen}" inexistente`);
@@ -214,7 +243,28 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
       }
     }
   }
+  const roles = new Set(ir.permissions.roles);
+  const hasAccounts = resolvedCaps.has("auth.accounts");
+  const hasRoleCapability = resolvedCaps.has("auth.roles");
+  const requiresServerAuth = ir.capabilities.serverEnforced.length > 0;
+
   if (resolvedCaps.has("data.isolation") && !ir.permissions.tenantIsolation) issues.push("permissions: isolamento obrigatório omitido");
   if (ir.entities.length > 0 && !ir.permissions.privateRecordsByDefault) issues.push("permissions: registros privados por padrão obrigatórios");
+  if (requiresServerAuth && !ir.permissions.serverAuthRequired) issues.push("permissions: autenticação/validação no servidor obrigatória");
+  if (hasAccounts && !ir.permissions.tenantIsolation) issues.push("permissions: contas exigem isolamento por tenant");
+  if (hasAccounts && !roles.has("client")) issues.push("permissions: contas exigem papel client");
+  if (hasAccounts && !roles.has("owner")) issues.push("permissions: contas exigem papel owner");
+  if (hasRoleCapability && ir.permissions.mode !== "role_based") issues.push("permissions: auth.roles exige modo role_based");
+  if (hasAccounts && !["account_scoped", "role_based"].includes(ir.permissions.mode)) issues.push("permissions: auth.accounts exige modo account_scoped ou role_based");
+  if (ir.permissions.mode === "role_based") {
+    if (!hasRoleCapability || !hasAccounts) issues.push("permissions: role_based exige auth.roles e auth.accounts");
+    for (const role of ["client", "staff", "owner"] as const) {
+      if (!roles.has(role)) issues.push(`permissions: role_based exige papel "${role}"`);
+    }
+  }
+  if (ir.permissions.mode === "account_scoped" && !hasAccounts) issues.push("permissions: account_scoped exige auth.accounts");
+  if (ir.permissions.mode === "public" && ir.permissions.roles.some((role) => role !== "public")) {
+    issues.push("permissions: modo public não pode declarar papéis autenticados");
+  }
   return issues.length ? { ok: false, issues } : { ok: true, ir };
 }

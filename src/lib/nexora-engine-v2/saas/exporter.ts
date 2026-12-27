@@ -5,6 +5,21 @@ import type { Requirements } from "../structure";
 
 export type ExportFiles = Record<string, string>;
 
+const REQUIRED_SOFTWARE_FILES = ["manifest.json", "rules/check.js", "rules/bindings.json"] as const;
+/** Stored package is accepted only when its paths, manifest and every byte match a fresh contract compilation. */
+export function isSoftwarePackageIntact(candidate: unknown, compiled: ExportFiles): candidate is ExportFiles {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
+  const files = candidate as Record<string, unknown>;
+  const entries = Object.entries(files);
+  if (entries.length !== Object.keys(compiled).length || REQUIRED_SOFTWARE_FILES.some((path) => typeof files[path] !== "string")) return false;
+  if (entries.some(([path, source]) => typeof source !== "string" || path.length > 180 || path.startsWith("/") || path.split("/").includes("..") || !(path in compiled))) return false;
+  try {
+    const manifest = JSON.parse(String(files["manifest.json"])) as { version?: unknown; execution?: unknown };
+    if (manifest.version !== "nexora.software.v1" || manifest.execution !== "isolated_react") return false;
+  } catch { return false; }
+  return Object.entries(compiled).every(([path, source]) => files[path] === source);
+}
+
 export function splitProject(html: string, name: string): ExportFiles {
   const css: string[] = [];
   const js: string[] = [];
@@ -19,7 +34,13 @@ export function splitProject(html: string, name: string): ExportFiles {
   const data = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
   if (data) {
     try {
-      const d = JSON.parse(data) as { brand?: string; semantic?: unknown; ent?: Requirements["entities"]; routes?: Requirements["routes"]; dash?: Requirements["dash"]; tables?: Record<string, string> | null; software?: Record<string, string> };
+      const d = JSON.parse(data) as {
+        brand?: string; semantic?: unknown; ent?: Requirements["entities"]; routes?: Requirements["routes"];
+        dash?: Requirements["dash"]; tables?: Record<string, string> | null;
+        software?: Record<string, string>;
+        softwarePackage?: { version?: string; files?: Record<string, string> };
+        softwareManifest?: unknown;
+      };
       const parsed = semanticSchema.safeParse(d.semantic);
       // Recompile from the validated contract and reuse stored source only when every byte matches it.
       if (parsed.success && d.ent && d.routes) {
@@ -29,13 +50,18 @@ export function splitProject(html: string, name: string): ExportFiles {
         ].filter(Boolean).join("\n");
         const plan = { requirements: { entities: d.ent, routes: d.routes, dash: d.dash ?? [], ...(d.tables ? { tables: d.tables } : {}) }, semantic: parsed.data };
         const compiled = compileSoftwarePackage(plan, prompt, String(d.brand ?? name));
-        const saved = d.software && typeof d.software === "object" && d.software["manifest.json"] && d.software["rules/check.js"] && d.software["rules/bindings.json"]
-          && Object.entries(d.software).every(([path, source]) => typeof source === "string" && path.length <= 180 && !path.startsWith("/") && !path.split("/").includes(".."))
-          && Object.keys(d.software).length === Object.keys(compiled).length
-          && Object.entries(compiled).every(([path, source]) => d.software![path] === source)
-          ? d.software : null;
-        const packageFiles = saved ?? compiled;
-        for (const [path, source] of Object.entries(packageFiles)) modules["software/" + path] = source;
+        const hasLegacy = d.software !== undefined;
+        const hasPackage = d.softwarePackage !== undefined;
+        const packageFiles = d.softwarePackage?.files;
+        const packageVersionOk = !hasPackage || d.softwarePackage?.version === "nexora.software.v1";
+        const legacyOk = !hasLegacy || isSoftwarePackageIntact(d.software, compiled);
+        const packageOk = !hasPackage || (packageVersionOk && isSoftwarePackageIntact(packageFiles, compiled));
+        const manifestOk = d.softwareManifest === undefined || JSON.stringify(d.softwareManifest) === JSON.stringify(JSON.parse(compiled["manifest.json"]!));
+        const sourcesAgree = !hasLegacy || !hasPackage || JSON.stringify(d.software) === JSON.stringify(packageFiles);
+        const saved = (hasLegacy || hasPackage) && legacyOk && packageOk && manifestOk && sourcesAgree
+          ? (hasPackage ? packageFiles : d.software) : null;
+        const filesToExport = saved ?? compiled;
+        for (const [path, source] of Object.entries(filesToExport)) modules["software/" + path] = source;
       }
     } catch { modules["software/NOT_GENERATED.txt"] = "O contrato salvo não passou na validação modular. A exportação do aplicativo original foi preservada."; }
   }

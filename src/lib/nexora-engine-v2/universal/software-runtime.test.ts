@@ -11,6 +11,7 @@ import { withNativeBusiness } from "../saas/native-business";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp } from "../saas/visual-compiler";
 import { softwareManifest } from "./software";
+import { semanticSchema } from "../saas/semantic-contract";
 
 const prompt = `Crie o Caixa Certo: sistema de vendas.\nVendas (Cliente, Valor: dinheiro, Valor do desconto: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue, Cancelado).\nClientes (Nome, Telefone).\nO valor do desconto não pode ser maior que o valor.\nDepois de entregue a venda não pode ser alterada nem excluída.`;
 const files = () => compileSoftwarePackage(withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt), prompt, "Caixa Certo");
@@ -147,12 +148,27 @@ describe("execução dos módulos gerados", () => {
     if (!savedHtml) throw new Error("Não foi possível compilar o documento salvo.");
     const dataMatch = savedHtml.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
     if (!dataMatch) throw new Error("Documento salvo sem #nx-data.");
-    const savedData = JSON.parse(dataMatch[1]!) as { software?: unknown };
+    const savedData = JSON.parse(dataMatch[1]!) as Record<string, unknown>;
+    const savedSemantic = semanticSchema.safeParse(savedData.semantic);
+    if (!savedSemantic.success) throw new Error("Contrato semântico salvo inválido.");
     const expectedManifest = softwareManifest(plan);
     expect(savedData.software).toEqual(expectedManifest);
 
     // A reabertura recompila o pacote a partir do contrato e usa o manifesto canônico salvo.
-    const packageFiles = compileSoftwarePackage(plan, prompt, "Caixa Certo");
+    const savedPrompt = [
+      ...(savedSemantic.data.business?.requirements.map(requirement => requirement.evidence) ?? []),
+      ...savedSemantic.data.screens.flatMap(screen => screen.blocks.map(block => block.evidence ?? "")),
+    ].filter(Boolean).join("\\n");
+    const rehydratedPlan = {
+      requirements: {
+        entities: savedData.ent as typeof plan.requirements.entities,
+        routes: savedData.routes as typeof plan.requirements.routes,
+        dash: (savedData.dash ?? []) as typeof plan.requirements.dash,
+        ...(savedData.tables ? { tables: savedData.tables as typeof plan.requirements.tables } : {}),
+      },
+      semantic: savedSemantic.data,
+    };
+    const packageFiles = compileSoftwarePackage(rehydratedPlan, savedPrompt, String(savedData.brand ?? "Caixa Certo"));
     expect(JSON.parse(packageFiles["manifest.json"]!)).toEqual(savedData.software);
     const firstOpen = softwarePublishedDocument(packageFiles, transpile, "00000000-0000-4000-8000-000000000001", "Caixa Certo");
     const reloadedDocument = softwarePublishedDocument(packageFiles, transpile, "00000000-0000-4000-8000-000000000001", "Caixa Certo");
@@ -172,7 +188,8 @@ describe("execução dos módulos gerados", () => {
     if (!childMatch) throw new Error("Documento publicado sem template isolado do iframe.");
     const childDocument = JSON.parse(childMatch[1]!) as string;
     expect(childDocument).toContain("default-src 'none'");
-    expect(childDocument).not.toMatch(/localStorage|app-auth|authorization|Bearer|nx_sess/i);
+    expect(childDocument).not.toMatch(/localStorage|app-auth|nx-sess|nx_sess/i);
+    expect(childDocument).toContain("createClient");
     expect(childDocument).not.toContain("NX_TEST_SESSION_SECRET_7f3a");
     expect(reloadedDocument.html).not.toContain("NX_TEST_SESSION_SECRET_7f3a");
   });

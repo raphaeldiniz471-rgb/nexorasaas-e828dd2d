@@ -203,7 +203,7 @@ export function compileFormula(rhs: string, fields: Field[]): string | null {
   const byName = new Map(fields.map((f) => [slugify(f.label), f]));
   for (const f of fields) byName.set(slugify(f.name), f);
   // Também aceita apenas a representação canônica emitida por esta função, para auditoria posterior.
-  const source = rhs.replace(/\(\+o\.([a-z][a-z0-9_]*)\|\|0\)/g, "$2");
+  const source = rhs.replace(/\(\+o\.([a-z][a-z0-9_]*)\|\|0\)/g, "$1");
   const tokens: string[] = [];
   let at = 0;
   const tokenRe = /^(?:\d+(?:[.,]\d+)?|[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|[()+*/-])/;

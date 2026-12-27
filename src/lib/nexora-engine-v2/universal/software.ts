@@ -1,5 +1,4 @@
-/** Phase 1 source package. Pure compilation of the validated contract, never execution of model code.
- * The published app keeps its proven renderer; these modules are exported alongside it, not deployed silently. */
+/** Deterministic React source package compiled only from the validated contract; never executes model-generated arbitrary code. */
 import { compileEntitySchema } from "../structure";
 import type { Entity } from "../structure";
 import { businessBindings, guardViolation } from "../saas/business-execution";
@@ -13,7 +12,7 @@ export function softwareManifest(plan: SemanticPlan) {
   return { version: "nexora.software.v1" as const, execution: "source_only" as const,
     modules: plan.requirements.entities.map(e => ({ id: e.slug, label: e.label, model: `modules/${e.slug}/model.ts`, repository: `modules/${e.slug}/repository.ts`, view: `modules/${e.slug}/View.tsx`, fields: e.fields.length })),
     screens: plan.semantic.screens.map(s => ({ id: s.id, module: s.entity, access: s.access, audience: s.audience ?? "client" })),
-    limitations: ["Source modules are not deployed by the Creator yet.", "Account isolation and business enforcement remain in the existing verified app API.", "The list API returns at most 1000 records; this source package never claims complete totals."] };
+    limitations: ["Modules run only inside the isolated React frame; the app session token stays in the parent host.", "Account isolation and business enforcement remain in the existing verified app API.", "The list API returns at most 1000 records; this package never claims complete totals."] };
 }
 
 export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand: string, projectId?: string): Record<string, string> {
@@ -67,7 +66,18 @@ export function Records({ client, entity, title, fields }: { client: Client; ent
   </section>;
 }
 `,
-    "README.md": `# ${brand.replace(/[\r\n]/g, " ")} — módulos fonte\n\nFase 1, pacote de desenvolvimento. Não é uma implantação autônoma nem código ilimitado gerado pela IA.\n\n- modules/: modelos tipados, repositórios e componentes React por cadastro.\n- data/: esquema SQL auditado e cliente da API existente com sessão de conta do aplicativo.\n- rules/: regras resolvidas e verificação prévia, sem autoridade sobre o banco.\n- manifest.json: telas, permissões e limites.\n\nO aplicativo publicado ainda usa o desenho Universal e o executor verificados. Estes componentes são fonte de desenvolvimento; a instalação automática, a composição livre em React, testes em ambiente isolado, edição e publicação modular são trabalhos posteriores. Não execute schema.sql no banco da Nexora diretamente: a instalação e as regras passam pelo executor autorizado. Dependências para consumir os componentes: React e um compilador TypeScript/JSX. Não contém contas, registros, credenciais nem tokens.\n`
+    "README.md": `# ${brand.replace(/[\r\n]/g, " ")} — aplicativo modular
+
+Pacote compilado a partir do contrato validado. A URL publicada executa as Views React em um iframe isolado; o host controla login e operações de dados.
+
+- modules/: modelos tipados, repositórios e componentes React por cadastro.
+- data/: esquema SQL auditado e cliente da API existente com sessão da conta do aplicativo.
+- rules/: regras resolvidas e verificação prévia; o banco continua sendo a autoridade.
+- manifest.json: módulos, telas, permissões e limites.
+
+O token de sessão nunca entra no iframe. O host só encaminha operações para módulos permitidos, e a API aplica isolamento por conta e regras do banco. As Views geradas oferecem cadastros e listas básicos; composições e fluxos mais especializados podem continuar no motor Universal. A lista é limitada a 1.000 registros e não promete totais completos. Não execute schema.sql diretamente no banco da Nexora: alterações passam pelo executor autorizado. Não contém contas, registros, credenciais nem tokens.
+`
+
   };
   for (const e of plan.requirements.entities) {
     files[`modules/${e.slug}/model.ts`] = model(e);

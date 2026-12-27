@@ -20,7 +20,7 @@ describe("pacote de software modular", () => {
     expect(files["modules/vendas/repository.ts"]).toContain('client.put("vendas", row)');
     expect(files["data/schema.sql"]).toContain("enable row level security");
     expect(JSON.parse(files["rules/bindings.json"] ?? "{}").guards).toHaveLength(5);
-    expect(softwareManifest(p).execution).toBe("source_only");
+    expect(softwareManifest(p).execution).toBe("isolated_react");
     const html = compileSemanticApp({ plan: p, prompt, brand: "Caixa Certo" });
     expect(html).not.toBeNull();
     expect(auditCompiledApp(html!, p, prompt)).toEqual([]);

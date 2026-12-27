@@ -68,7 +68,7 @@ export const Route = createFileRoute("/s/$slug")({
               ...parsed.data.screens.flatMap((screen) => screen.blocks.map((block) => block.evidence ?? block.text)),
             ].join("\n");
             const saved = data.software;
-            const validSaved = !!saved && !!saved["manifest.json"] && !!saved["rules/check.js"]
+            const validSaved = !!saved && !!saved["manifest.json"] && !!saved["rules/check.js"] && !!saved["rules/bindings.json"]
               && Object.entries(saved).every(([file, source]) => typeof source === "string" && file.length <= 180 && !file.startsWith("/") && !file.split("/").includes(".."));
             const files: Record<string, string> = validSaved ? saved! : compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"), site.project_id);
             const published = softwarePublishedDocument(

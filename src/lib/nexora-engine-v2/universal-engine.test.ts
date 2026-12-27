@@ -125,13 +125,42 @@ describe("Motor Universal — entrada do Criador", () => {
   it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");
-    for (const prompt of [STORE, SITE, ROUTINE, SAAS]) {
+    for (const prompt of [STORE, SITE, ROUTINE]) {
       const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
       expect(r.ok).toBe(true);
       expect(r.stages[0]).toBe("universal:contract");
       expect(r.stages.slice(1)).toEqual(base.stages);
       if (r.ok && base.ok) expect(r.html).toBe(base.html);
       expect(r.contract?.capabilities.length).toBeGreaterThan(0);
+    }
+    const saas = runUniversalCreation({ prompt: SAAS }), saasBase = runEngineV2({ prompt: SAAS });
+    expect(saas.ok).toBe(true);
+    expect(saas.stages.slice(0, 3)).toEqual(["universal:ir", "universal:compile", "universal:modular"]);
+    expect(saas.stages.slice(3)).toEqual(saasBase.stages);
+    expect(saas.contract?.kind).toBe("saas");
+    if (saas.ok) {
+      const raw = saas.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      expect(raw).toBeTruthy();
+      const data = JSON.parse(raw!) as {
+        software?: Record<string, string>;
+        softwarePackage?: { version: string; files: Record<string, string> };
+        softwareManifest?: { version: string; modules: Array<{ id: string }> };
+        tokens?: { mode: string; primary?: string };
+        designTokens?: { mode: string; fontFamily: string; radius: number };
+        ent?: Array<{ slug: string }>;
+      };
+      expect(data.software?.["manifest.json"]).toBeTruthy();
+      expect(data.software?.["rules/check.js"]).toBeTruthy();
+      expect(data.software?.["rules/bindings.json"]).toBeTruthy();
+      expect(data.softwarePackage?.version).toBe("nexora.software.v1");
+      expect(data.softwarePackage?.files).toEqual(data.software);
+      expect(data.softwareManifest?.version).toBe("nexora.software.v1");
+      expect(data.softwareManifest?.modules.map((m) => m.id)).toEqual(expect.arrayContaining(["tutores", "pets"]));
+      expect(data.ent?.map((e) => e.slug)).toEqual(expect.arrayContaining(["tutores", "pets"]));
+      expect(data.tokens?.mode).toMatch(/^(dark|light)$/);
+      expect(data.designTokens?.fontFamily).toBeTruthy();
+      expect(data.designTokens?.radius).toBeGreaterThanOrEqual(0);
+      expect(data.software?.["data/schema.sql"]).not.toMatch(/\\b(drop\\s+table|drop\\s+column|truncate)\\b/i);
     }
     const store = runUniversalCreation({ prompt: STORE });
     expect(store.contract?.families).toContain("commerce");

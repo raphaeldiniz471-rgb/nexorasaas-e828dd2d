@@ -33,7 +33,7 @@ export function syncSoftwarePackage(html: string, plan: { semantic: SemanticCont
   if (!match) throw new Error("SOFTWARE_DATA_MISSING");
   const saved = JSON.parse(match[1] ?? "{}") as Record<string, unknown>;
   saved["software"] = files;
-  return html.replace(DATA_RE, `<script type="application/json" id="nx-data">${JSON.stringify(saved).replace(/</g, "\\\\u003c")}</script>`);
+  return html.replace(DATA_RE, `<script type="application/json" id="nx-data">${JSON.stringify(saved).replace(/</g, "\\u003c")}</script>`);
 }
 
 function readCompiled(html: string): Data | null {

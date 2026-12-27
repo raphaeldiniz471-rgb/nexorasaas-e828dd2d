@@ -98,14 +98,17 @@ async def choose_module(page):
         await nav.get_by_role("button").first.click()
     return frame
 
-async def create_record(page, suffix):
+async def create_record(page, suffix, wait_for_visible=True):
     frame = await choose_module(page)
     await frame.get_by_role("button", name=re.compile(NEW_BUTTON_RE, re.I)).first.click()
     for label, raw_value in FIELDS.items():
         await frame.get_by_label(label, exact=True).fill(raw_value.replace(UNIQUE_MARKER, suffix))
     await frame.get_by_role("button", name=re.compile(SAVE_BUTTON_RE, re.I)).last.click()
     unique_text = next(v.replace(UNIQUE_MARKER, suffix) for v in FIELDS.values() if UNIQUE_MARKER in v)
-    await frame.get_by_text(unique_text, exact=False).first.wait_for(state="visible", timeout=30000)
+    if wait_for_visible:
+        await frame.get_by_text(unique_text, exact=False).first.wait_for(state="visible", timeout=30000)
+    else:
+        await page.wait_for_timeout(1200)
     return unique_text
 
 async def record_result(case_id, page, detail=""):
@@ -176,6 +179,9 @@ async def run():
 
         # WEB-05/06 — one-shot controlled failure in a single module, then retry that module.
         fault_context = None
+        fault_page = None
+        fault_frame = None
+        fallback = None
         try:
             fault_context = await browser.new_context()
             await fault_context.add_init_script("""
@@ -204,6 +210,11 @@ async def run():
             fallback = fault_frame.get_by_role("alert").filter(has_text="Este módulo falhou ao abrir.")
             await fallback.wait_for(timeout=30000)
             await record_result("WEB-05", fault_page, "Falha controlada isolada exibiu fallback do módulo.")
+        except Exception as exc:
+            await record_failure("WEB-05", page_a, exc)
+        try:
+            if not fallback or not fault_page or not fault_frame:
+                raise AssertionError("WEB-05 não confirmou o fallback; retry não pode ser avaliado.")
             await fallback.get_by_role("button", name=re.compile(r"Tentar recarregar módulo", re.I)).click()
             await fallback.wait_for(state="detached", timeout=30000)
             nav = fault_frame.get_by_role("navigation", name="Módulos")
@@ -211,7 +222,7 @@ async def run():
             await nav.get_by_role("button").first.click()
             await record_result("WEB-06", fault_page, "Retry recuperou o módulo; navegação entre módulos continuou funcional.")
         except Exception as exc:
-            await record_failure("WEB-05/06", page_a, exc)
+            await record_failure("WEB-06", fault_page or page_a, exc)
         finally:
             if fault_context:
                 await fault_context.close()
@@ -240,7 +251,8 @@ async def run():
             await timeout_page.wait_for_timeout(27000)
             frame = await choose_module(timeout_page)
             await frame.get_by_role("navigation", name="Módulos").get_by_role("button").last.click()
-            await record_result("WEB-07", timeout_page, "Requisição list excedeu 25 s; host continuou navegável após abort.")
+            await create_record(timeout_page, uuid.uuid4().hex[:10])
+            await record_result("WEB-07", timeout_page, "Requisição list excedeu 25 s; nova escrita descartável foi aceita após liberação do busy.")
         except Exception as exc:
             await record_failure("WEB-07", page_a, exc)
         finally:
@@ -267,12 +279,12 @@ async def run():
                 await route.continue_()
             await uncertain_page.route("**/api/public/app-records", drop_write_response)
             await login(uncertain_page, app_a, EMAIL_A)
-            await create_record(uncertain_page, uuid.uuid4().hex[:10])
+            await create_record(uncertain_page, uuid.uuid4().hex[:10], wait_for_visible=False)
             await asyncio.wait_for(dropped.wait(), timeout=45)
             uncertain_frame = module_frame(uncertain_page)
             warning = uncertain_frame.get_by_text(re.compile(r"Confira o registro|atualize a página|não foi possível confirmar", re.I)).first
             await warning.wait_for(timeout=30000)
-            await create_record(uncertain_page, uuid.uuid4().hex[:10])
+            await create_record(uncertain_page, uuid.uuid4().hex[:10], wait_for_visible=False)
             blocked = uncertain_frame.get_by_text(re.compile(r"Confira o registro e atualize a página|Operação.*não confirmada|Alteração.*não autorizada", re.I)).first
             await blocked.wait_for(timeout=30000)
             await record_result("WEB-08", uncertain_page, "Resposta descartada após envio; UI informou incerteza e bloqueou nova escrita.")
@@ -301,7 +313,7 @@ async def run():
                 names = [n.replace("\\", "/") for n in archive.namelist()]
                 required = ("index.html", "styles.css", "app.js")
                 missing_files = [name for name in required if not any(n == name or n.endswith("/" + name) for n in names)]
-                software_files = [n for n in names if n.startswith("software/") and not n.endswith("/")]
+                software_files = [n for n in names if (n.startswith("software/") or "/software/" in n) and not n.endswith("/")]
                 if missing_files or not software_files:
                     raise AssertionError("ZIP sem arquivos obrigatórios ou sem software/.")
                 for member in archive.infolist():

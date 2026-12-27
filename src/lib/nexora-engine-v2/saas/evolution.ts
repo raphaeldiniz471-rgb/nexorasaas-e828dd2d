@@ -66,75 +66,7 @@ export function isSafeEvolutionStatement(prefix: string, stmt: string): boolean 
     new RegExp(`^create policy "[a-z0-9_]{1,40}_own" on ${T} for all to authenticated using \\(auth\\.uid\\(\\) = user_id\\) with check \\(auth\\.uid\\(\\) = user_id\\);$`),
     new RegExp(`^create index if not exists ${prefix}_[a-z0-9_]{1,40}_uidx on ${T} \\(user_id, created_at desc\\);$`),
     new RegExp(`^alter table ${T} add column if not exists ${C} (?:${types})(?: (?:${check}))?;$`),
-    new RegExp(`^alter table ${T} add constraint ${N} (?:${check}) not valid;/**
- * Motor de Evolução do SaaS compilado (puro, determinístico). O pedido no chat vira operações tipadas sobre o
- * contrato salvo em #nx-data: telas (criar, remover, renomear, ordenar, inicial), anatomia (tabela, kanban,
- * timeline, master-detail, cards), campos (criar, remover, renomear, obrigatoriedade, opções), etapas,
- * indicadores do painel e textos públicos. O banco recebe só SQL aditivo nas tabelas do próprio app:
- * tela/campo removido sai da interface e os dados continuam guardados.
- */
-import { MAX_ENTITIES, MAX_FIELDS, compileEntitySchema, formulasFor, guessType, parseRequirements, slugify, type DashWidget, type Entity, type EntityView, type Field, type FieldType, type Requirements } from "../structure";
-import { plain, statusOptions } from "./prompt-rules";
-import type { SemanticContract } from "./semantic-contract";
-import { nativeComposition } from "./native-business";
-
-type Screen = SemanticContract["screens"][number];
-type Block = Screen["blocks"][number];
-export type EvolutionState = { ent: Entity[]; routes: Requirements["routes"]; dash: DashWidget[]; tables: Record<string, string> | null; semantic: SemanticContract; home: string | null };
-export type SchemaEvolution = { prefix: string; statements: string[] };
-export type Evolution = { state: EvolutionState; changes: string[]; missing: string[]; rest: string; structural: boolean; schema: SchemaEvolution | null };
-type Ctx = { st: EvolutionState; changes: string[]; missing: string[]; sql: string[]; prefix: string | null };
-
-const MAX_DASH = 6, MAX_SCREEN_FIELDS = MAX_FIELDS;
-const RESERVED = new Set(["id", "user_id", "created_at", "select", "from", "where", "table", "user", "order", "group"]);
-const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz", calc: "numeric(18,4)" };
-const TYPE_NAME: Record<FieldType, string> = { text: "texto", email: "e-mail", phone: "telefone", number: "número", money: "valor em R$", date: "data", datetime: "data e hora", status: "opções", longtext: "texto longo", calc: "cálculo" };
-const VIEW_NAME: Record<EntityView, string> = { table: "tabela", kanban: "Kanban", timeline: "linha do tempo", master_detail: "lista + ficha (master-detail)", cards: "cartões", calendar: "calendário", pos: "balcão de venda (PDV)" };
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const words = (s: string) => plain(s).replace(/[^a-z0-9$]+/g, " ").trim();
-const unquote = (s: string) => s.trim().replace(/[.!?;,]+$/, "").replace(/^["“'«]+|["”'»]+$/g, "").trim();
-const article = (s: string) => s.trim().replace(/^(?:o|a|os|as|um|uma|uns|umas)\s+/i, "");
-const SCREEN_WORD = /^(?:(?:a|o)\s+)?(?:tela|aba|m[oó]dulo|cadastro|menu|se[cç][aã]o|p[aá]gina|lista|ficha|formul[aá]rio|kanban|funil|quadro|[aá]rea)\s+(?:de\s+|do\s+|da\s+|dos\s+|das\s+)?/i;
-const colOf = (f: Field) => (/^[a-z]/.test(f.name) ? f.name : "f_" + f.name);
-const lit = (s: string) => "'" + s.replace(/'/g, "''") + "'";
-const singularOf = (label: string) => label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, "");
-const safeText = (s: string, max: number) => (s.length >= 2 && s.length <= max && !/<\/?[a-z][^>]*>|javascript:|[{}`<>]|\b(?:function\s*\(|document\.|window\.)/i.test(s) ? s : null);
-const listLabels = (xs: string[]) => xs.map((x) => `"${x}"`).join(", ");
-
-/** Mesmo nome que o Postgres dá à regra CHECK de uma coluna (makeObjectName: tabela_coluna_check em 63 bytes). */
-export function pgCheckName(table: string, column: string): string {
-  let a = table.length, b = column.length;
-  while (a + b > 63 - 7) { if (a > b) a--; else b--; }
-  return `${table.slice(0, a)}_${column.slice(0, b)}_check`;
-}
-
-/** Prefixo das tabelas do app (sx_v2<projeto>) a partir do mapa salvo; sem mapa o app não tem banco. */
-export function tablePrefix(tables: Record<string, string> | null): string | null {
-  for (const [slug, t] of Object.entries(tables ?? {})) {
-    if (!t.endsWith("_" + slug)) continue;
-    const p = t.slice(0, -(slug.length + 1));
-    if (/^sx_[a-z0-9_]{4,40}$/.test(p)) return p;
-  }
-  return null;
-}
-
-/** Lista branca do SQL de evolução: só tabelas do prefixo, sem apagar tabela/coluna/dado. */
-export function isSafeEvolutionStatement(prefix: string, stmt: string): boolean {
-  if (!/^sx_[a-z0-9_]{4,40}$/.test(prefix)) return false;
-  const s = stmt.trim().replace(/\s+/g, " ");
-  if (/--|\/\*|;(?!$)/.test(s.replace(/'(?:[^']|'')*'/g, "''"))) return false;
-  const T = `public\\.${prefix}_[a-z0-9_]{1,40}`, C = "[a-z][a-z0-9_]{0,62}", L = "'(?:[^']|'')*'", N = `${prefix}_[a-z0-9_]*_check`;
-  const check = `check \\((${C})(?: is null or \\1)? in \\(${L}(?:, ${L})*\\)\\)|check \\(${C} >= 0\\)`;
-  const types = "text|integer|numeric\\(14,2\\)|numeric\\(18,4\\)|date|timestamptz";
-  return [
-    new RegExp(`^create table if not exists ${T} \\(id uuid primary key default gen_random_uuid\\(\\), user_id uuid not null default auth\\.uid\\(\\), .+, created_at timestamptz not null default now\\(\\)\\);$`),
-    new RegExp(`^grant select, insert, update, delete on ${T} to (?:authenticated|service_role);$`),
-    new RegExp(`^alter table ${T} enable row level security;$`),
-    new RegExp(`^create policy "[a-z0-9_]{1,40}_own" on ${T} for all to authenticated using \\(auth\\.uid\\(\\) = user_id\\) with check \\(auth\\.uid\\(\\) = user_id\\);$`),
-    new RegExp(`^create index if not exists ${prefix}_[a-z0-9_]{1,40}_uidx on ${T} \\(user_id, created_at desc\\);$`),
-    new RegExp(`^alter table ${T} add column if not exists ${C} (?:${types})(?: (?:${check}))?;$`),
-),
+    new RegExp(`^alter table ${T} add constraint ${N} (?:${check}) not valid;$`),
   ].some((re) => re.test(s));
 }
 

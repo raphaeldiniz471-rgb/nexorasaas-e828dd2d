@@ -13,6 +13,7 @@ export function classifyEditIntent(prompt: string, assetCount = 0): EditIntent {
   if (assetCount > 0 || /\b(foto|imagem|arquivo|anexo|banner|logo|midia|video|audio)\b/.test(t) && /\b(troque|mude|adicione|use|coloque|anexe|aplique|substitua)\b/.test(t)) return "media";
   const action = /\b(adicione|adicionar|crie|criar|remova|remover|exclua|excluir|apague|apagar|renomeie|renomear|mude|mudar|altere|alterar|troque|trocar|deixe|deixar|coloque|colocar|mostre|mostrar|inclua|incluir)\b/.test(t);
   if (!action && (/\?$/.test(t) || /^(o que|como|por que|porque|qual|quais|quando|onde|quem|quanto|quantos|quantas)\b/.test(t))) return "question";
+  if (action && /\b(tela|aba|campo|cadastro|modulo|etapa|coluna|indicador|regra|fornecedor|cliente|produto|venda)\b/.test(t)) return "structure";
   if (/\b(cor|cores|tema|escuro|claro|dark|light|visual|aparencia|layout|estilo|espacamento|tipografia|fonte)\b/.test(t)) return "design";
   return "structure";
 }

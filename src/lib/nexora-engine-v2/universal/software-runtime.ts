@@ -92,7 +92,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-
 type SoftwareTheme = { primary?: string; mode?: "dark" | "light" };
 function themeCss(theme?: SoftwareTheme): string {
   const raw = theme?.primary?.trim() ?? "";
-  const safe = /^#[0-9a-f]{3,8}$/i.test(raw) || /^oklch\\([0-9.%\\s/+-]+\\)$/i.test(raw) || /^(?:hsl|rgb)\\([0-9.%\\s,/-]+\\)$/i.test(raw);
+  const safe = /^#[0-9a-f]{3,8}$/i.test(raw) || /^oklch\([0-9.%\s/+-]+\)$/i.test(raw) || /^(?:hsl|rgb)\([0-9.%\s,/-]+\)$/i.test(raw);
   const primary = safe ? raw : "#0f172a";
   const dark = theme?.mode === "dark";
   let contrast = "#fff";

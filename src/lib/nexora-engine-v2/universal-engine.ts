@@ -129,6 +129,9 @@ function injectModularPackage(
   const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
   const manifest = JSON.parse(files["manifest.json"] ?? "{}") as Record<string, unknown>;
   const previousTokens = current.tokens && typeof current.tokens === "object" ? current.tokens as Record<string, unknown> : {};
+  const runtimeTokens: Record<string, unknown> = { ...previousTokens, mode: tokens.mode };
+  if (tokens.primary) runtimeTokens.primary = tokens.primary;
+  else delete runtimeTokens.primary;
   const payload = {
     ...current,
     brand: ir.meta.brand,
@@ -139,7 +142,7 @@ function injectModularPackage(
     software: files,
     softwarePackage: { version: "nexora.software.v1", files },
     softwareManifest: manifest,
-    tokens: { ...previousTokens, mode: tokens.mode, ...(tokens.primary ? { primary: tokens.primary } : {}) },
+    tokens: runtimeTokens,
     designTokens: tokens,
     universalDesign: design,
     irVersion: ir.version,

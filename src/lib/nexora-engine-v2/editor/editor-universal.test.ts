@@ -85,7 +85,11 @@ describe("editor universal — frentes C e D", () => {
 
   it("publica módulos em frame isolado e mantém a sessão fora dele", () => {
     const saved = data(editV2(original, "adicione a tela Fornecedores com Nome, CNPJ e Telefone").html);
-    const files = saved.software!;
+    const files = { ...saved.software! };
+    const manifest = JSON.parse(files["manifest.json"]!);
+    const ownerScreen = manifest.screens.find((screen: { module?: string }) => screen.module === "vendas");
+    if (ownerScreen) ownerScreen.audience = "owner";
+    files["manifest.json"] = JSON.stringify(manifest);
     const published = softwarePublishedDocument(files, (_source, path) =>
       path.endsWith("View.tsx") ? "module.exports = { View: function View(){ return null; } };" : "module.exports = { check: function(){ return []; } };",
     "00000000-0000-4000-8000-000000000001", "Gestor Comercial");
@@ -99,6 +103,8 @@ describe("editor universal — frentes C e D", () => {
     expect(published.html).toContain("nx_s");
     expect(published.html).toContain("/api/public/app-records");
     expect(published.html).toContain('authorization:"Bearer "+token');
+    expect(published.html).toContain("ownerOnly");
+    expect(published.html).toContain('kind:"session-role"');
     expect(published.html).not.toContain("sample-secret-token");
   });
 });

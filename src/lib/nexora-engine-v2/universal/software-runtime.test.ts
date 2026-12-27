@@ -4,14 +4,12 @@ import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import { renderToString } from "react-dom/server";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { compileSoftwarePackage } from "./software";
+import { compileSoftwarePackage, softwareManifest } from "./software";
 import { linkSoftware, memoryClient, softwareDocument, softwarePublishedDocument, type Transpile } from "./software-runtime";
-import { nativeSemanticPlan } from "../saas/semantic-contract";
+import { nativeSemanticPlan, semanticSchema } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp } from "../saas/visual-compiler";
-import { softwareManifest } from "./software";
-import { semanticSchema } from "../saas/semantic-contract";
 
 const prompt = `Crie o Caixa Certo: sistema de vendas.\nVendas (Cliente, Valor: dinheiro, Valor do desconto: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue, Cancelado).\nClientes (Nome, Telefone).\nO valor do desconto não pode ser maior que o valor.\nDepois de entregue a venda não pode ser alterada nem excluída.`;
 const files = () => compileSoftwarePackage(withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt), prompt, "Caixa Certo");

@@ -33,7 +33,8 @@ describe("editor universal — frentes C e D", () => {
     expect(classifyEditIntent("mude a cor para verde e use tema escuro")).toBe("design");
     expect(classifyEditIntent("adicione a tela Fornecedores com Nome, CNPJ e Telefone")).toBe("structure");
     expect(classifyEditIntent("troque a foto do produto por esta imagem")).toBe("media");
-    expect(classifyEditIntent("adicione uma tela e mude a cor para verde")).toBe("structure");
+    expect(classifyEditIntent("mude a cor para verde", 1)).toBe("design");
+    expect(classifyEditIntent("adicione uma tela e mude a cor para verde", 1)).toBe("structure");
   });
 
   it("cria Fornecedores e sincroniza só o módulo alterado no pacote modular", () => {

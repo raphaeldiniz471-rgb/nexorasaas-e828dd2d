@@ -70,8 +70,8 @@ describe("exporter", () => {
     for (const [path, expected] of Object.entries(packageFiles)) {
       const archivePath = "software/" + path;
       expect(restored[archivePath], "arquivo ausente ou alterado: " + archivePath).toBe(expected);
-      expect(new TextEncoder().encode(restored[archivePath]!).byteLength).toBe(
-        new TextEncoder().encode(expected).byteLength,
+      expect(new TextEncoder().encode(restored[archivePath]!)).toEqual(
+        new TextEncoder().encode(expected),
       );
     }
     expect(Object.keys(restored).some(path => path.startsWith("software/modules/"))).toBe(true);

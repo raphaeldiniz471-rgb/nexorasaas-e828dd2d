@@ -19,9 +19,9 @@ export const Route = createFileRoute("/api/saas-job-stream")({
         const { id } = (await request.json().catch(() => ({}))) as { id?: string };
         const { data: r } = await sb.from("nx_saas_jobs").select("*").eq("id", String(id ?? "")).eq("user_id", String(cl.claims.sub)).maybeSingle();
         if (!r) return new Response("Not found", { status: 404 });
-        // Trava única: outra aba/reconexão com construção ativa (<130s) não roda em paralelo.
+        // Atomic claim shared with polling: unknown in-flight work is never automatically replayed.
         const lk = ((r.data ?? {}) as { _lock?: { at?: number } })._lock;
-        if (lk?.at && Date.now() - lk.at < 130_000 && r.step !== "done" && r.step !== "failed") return new Response("Busy", { status: 409 });
+        if (lk?.at && r.step !== "done" && r.step !== "failed") return new Response("Busy", { status: 409 });
         const { advanceJob, STEP_ORDER } = await import("@/lib/nexora-engine-v2/saas/jobs");
         const { saasStepRunner, view } = await import("@/lib/nexora-engine-v2/saas/jobs.functions");
         const enc = new TextEncoder();
@@ -31,23 +31,30 @@ export const Route = createFileRoute("/api/saas-job-stream")({
             const beat = setInterval(() => send(": ping\n\n"), 3000);
             let job = { id: r.id, step: r.step, repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 } as Parameters<typeof advanceJob>[0];
             const t0 = Date.now();
+            let stamp = new Date().toISOString(), claimed = false;
             try {
               send(`data: ${JSON.stringify(view(job))}\n\n`);
               job.data = { ...job.data, _lock: { at: Date.now() } };
-              await sb.from("nx_saas_jobs").update({ data: job.data as never }).eq("id", job.id);
+              const claim = await sb.from("nx_saas_jobs").update({ data: job.data as never, updated_at: stamp }).eq("id", job.id).eq("updated_at", r.updated_at).select("id").maybeSingle();
+              if (!claim.data) return;
+              claimed = true;
               while (job.step !== "done" && job.step !== "failed" && !job.data.planningHold && Date.now() - t0 < 300_000) {
                 // Uma etapa por vez (todas marcadas como pesadas), salva e avisa o navegador.
                 job = await advanceJob(job, saasStepRunner, () => Date.now(), 1e9, 0, STEP_ORDER);
                 job.data = { ...job.data, _lock: job.data.awaiting ? null : { at: Date.now() } };
-                await sb.from("nx_saas_jobs").update({ step: job.step, repairs: job.repairs, data: job.data as never, issues: job.issues as never, updated_at: new Date().toISOString() }).eq("id", job.id);
+                const next = new Date().toISOString();
+                const saved = await sb.from("nx_saas_jobs").update({ step: job.step, repairs: job.repairs, data: job.data as never, issues: job.issues as never, updated_at: next }).eq("id", job.id).eq("updated_at", stamp).select("id").maybeSingle();
+                if (!saved.data) { claimed = false; break; }
+                stamp = next;
                 send(`data: ${JSON.stringify(view(job))}\n\n`);
                 if (job.data.awaiting) break; // o navegador testa o sistema e retoma a fila
               }
-            } catch (e) {
-              send(`event: error\ndata: ${JSON.stringify({ message: String((e as Error)?.message ?? e) })}\n\n`);
+            } catch {
+              job.data = { ...job.data, planningHold: { kind: "invalid", questions: [], reasons: ["A chamada não teve conclusão confirmada. A criação foi pausada para evitar repetir a cobrança."] } };
+              send(`event: error\ndata: ${JSON.stringify({ message: "Criação pausada." })}\n\n`);
             } finally {
               clearInterval(beat);
-              if (!job.data.awaiting) await sb.from("nx_saas_jobs").update({ data: { ...job.data, _lock: null } as never }).eq("id", job.id);
+              if (claimed && !job.data.awaiting) await sb.from("nx_saas_jobs").update({ data: { ...job.data, _lock: null } as never, updated_at: new Date().toISOString() }).eq("id", job.id).eq("updated_at", stamp);
               try { ctrl.close(); } catch { /* já fechado */ }
             }
           },

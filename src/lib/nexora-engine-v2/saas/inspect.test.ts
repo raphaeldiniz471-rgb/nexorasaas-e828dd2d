@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { advanceJob, newJob, STEP_ORDER } from "./jobs";
-import { completeInspection, cureSaas, docHash, findings, inspectionLines, inspectionSchema, withProbe, type Inspection } from "./inspect";
+import { classifyInspection, completeInspection, cureSaas, docHash, findings, inspectionLines, inspectionSchema, withProbe, type Inspection } from "./inspect";
 import { compileSemanticApp, auditCompiledApp } from "./visual-compiler";
 import { nativeSemanticPlan } from "./semantic-contract";
 import { withNativeBusiness } from "./native-business";
@@ -13,6 +13,18 @@ const native = compileSemanticApp({ brand: "Rota Certa", prompt, plan, cover: nu
 const ok = (id: string, over: Partial<Inspection["runs"][number]["screens"][number]> = {}) => ({ id, owner: false, shown: true, empty: false, overflow: 0, dead: 0, list: true, form: true, free: false, shell: false, ...over });
 
 describe("inspetor do SaaS (Fase 2)", () => {
+  it("o navegador não pode esconder defeitos marcando uma tela comum como exclusiva do dono", () => {
+    const report: Inspection = { runs: [{ width: 351, errors: [], screens: [ok("s-veiculos", { owner: true, shown: false, free: true, shell: true })] }] };
+    const read = classifyInspection(report, native);
+    expect(read.runs[0]!.screens[0]!.owner).toBe(false);
+    expect(read.runs[0]!.screens[0]!.free).toBe(false);
+    expect(findings(read).map(f => f.kind)).toEqual(["hidden"]);
+  });
+  it("uma correção candidata nunca é anunciada como reaberta ou aprovada", () => {
+    const state = { status: "checking" as const, rounds: 1, screens: 2, removed: [], pendingAi: ["veiculos"], open: [] };
+    expect(inspectionLines(state, plan).join(" ")).toContain("ainda não passou");
+    expect(inspectionLines(state, plan).join(" ")).not.toContain("sem erro");
+  });
   it("a fila espera o teste do navegador sem gastar reparo e segue depois do relato", async () => {
     let reported = false;
     const run = async (s: string) => s === "inspect" && !reported ? { ok: false as const, wait: true as const, issues: [] } : { ok: true as const };

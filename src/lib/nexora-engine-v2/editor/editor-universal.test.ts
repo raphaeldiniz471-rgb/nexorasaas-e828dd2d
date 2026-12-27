@@ -95,6 +95,8 @@ describe("editor universal — frentes C e D", () => {
     expect(published.html).not.toContain("allow-same-origin");
     expect(published.html).toContain("/nx-react-runtime.js");
     expect(published.html).toContain("/api/public/app-auth");
+    expect(published.html).toContain("Continuar com Google");
+    expect(published.html).toContain("nx_s");
     expect(published.html).toContain("/api/public/app-records");
     expect(published.html).toContain('authorization:"Bearer "+token');
     expect(published.html).not.toContain("sample-secret-token");

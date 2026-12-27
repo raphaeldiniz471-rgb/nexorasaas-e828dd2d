@@ -7,11 +7,11 @@ import { withNativeBusiness } from "./native-business";
 import { parseRequirements } from "../structure";
 import { compileSemanticApp } from "./visual-compiler";
 
-const prompt = `Crie o Caixa Certo: sistema de vendas.
+const prompt = \`Crie o Caixa Certo: sistema de vendas.
 Vendas (Cliente, Valor: dinheiro, Quantidade: número, Status: Aberto, Pago, Entregue).
 Clientes (Nome, Telefone).
 A quantidade deve ser maior que zero.
-Depois de entregue a venda não pode ser alterada nem excluída.`;
+Depois de entregue a venda não pode ser alterada nem excluída.\`;
 
 function modularFixture() {
   const plan = withNativeBusiness(nativeSemanticPlan(parseRequirements(prompt), prompt), prompt);
@@ -21,11 +21,12 @@ function modularFixture() {
 }
 
 function mutateNxData(html: string, mutate: (data: Record<string, any>) => void) {
-  const match = html.match(/(<script type="application\\/json" id="nx-data">)([\\s\\S]*?)(<\\/script>)/);
+  const match = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
   if (!match) throw new Error("Fixture sem nx-data.");
-  const data = JSON.parse(match[2]!) as Record<string, any>;
+  const data = JSON.parse(match[1]!) as Record<string, any>;
   mutate(data);
-  return html.replace(match[0], match[1] + JSON.stringify(data).replace(/</g, "\\u003c") + match[3]);
+  const replacement = '<script type="application/json" id="nx-data">' + JSON.stringify(data) + '</script>';
+  return html.replace(match[0], replacement);
 }
 
 describe("exporter", () => {
@@ -66,7 +67,7 @@ describe("exporter", () => {
 
     for (const [path, expected] of Object.entries(packageFiles)) {
       const archivePath = "software/" + path;
-      expect(restored[archivePath], `arquivo ausente ou alterado: ${archivePath}`).toBe(expected);
+      expect(restored[archivePath], "arquivo ausente ou alterado: " + archivePath).toBe(expected);
       expect(new TextEncoder().encode(restored[archivePath]!).byteLength).toBe(
         new TextEncoder().encode(expected).byteLength,
       );

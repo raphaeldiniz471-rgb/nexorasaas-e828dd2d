@@ -157,7 +157,7 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(r.schema).toBeNull();
     expect(r.changes).toEqual([]);
     expect(r.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
-    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s))).toBe(false);
+    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s)) ?? false).toBe(false);
     const add = editV2(html, "adicione a etapa Faltou depois de Agendado no kanban de Atendimentos");
     expect(add.html).toBe(html);
     expect(add.missing.join(" ")).toContain("exigiria substituir uma restrição existente");
@@ -169,7 +169,7 @@ describe("Motor de evolução do SaaS pelo chat", () => {
     expect(r.html).toBe(step.html);
     expect(r.schema).toBeNull();
     expect(r.missing.join(" ")).toContain("coluna existente é NOT NULL");
-    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s))).toBe(false);
+    expect(r.schema?.statements.some((s) => /\\b(drop|truncate)\\b/i.test(s)) ?? false).toBe(false);
     const only = editV2(html, "remova o campo Nome completo de Pacientes");
     expect(only.html).toBe(html);
     expect(only.missing[0]).toContain("único campo obrigatório");

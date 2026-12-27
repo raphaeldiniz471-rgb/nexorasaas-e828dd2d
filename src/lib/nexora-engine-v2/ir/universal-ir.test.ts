@@ -190,3 +190,119 @@ describe("Universal IR Builder (especificação neutra)", () => {
     expect(CAPABILITY_REGISTRY["commerce.payment"].requires).toContain("commerce.cart");
   });
 });
+
+describe("Universal IR — integridade estrutural e contratos", () => {
+  const validSaas = () => buildUniversalIR({
+    prompt: "Crie um SaaS de gestão para clínica veterinária.\nCadastros:\n- Clientes (Nome, Telefone)\n- Pets (Nome, Cliente, Espécie)\nCom permissões para equipe.",
+  });
+
+  it("Grupo 1 — rejeita versão, identificadores, campos e caminhos duplicados ou inválidos", () => {
+    const ir = validSaas();
+    expect(validateIR({ ...ir, version: "nexora.ir.v999" }).ok).toBe(false);
+    expect(validateIR({ ...ir, entities: [...ir.entities, ir.entities[0]!] }).ok).toBe(false);
+    expect(validateIR({ ...ir, entities: ir.entities.map((entity, index) => index ? entity : ({
+      ...entity, fields: [...entity.fields, entity.fields[0]!],
+    })) }).ok).toBe(false);
+    expect(validateIR({ ...ir, screens: [...ir.screens, { ...ir.screens[0]!, id: "outra_tela" }] }).ok).toBe(false);
+    const duplicatePaths = ir.screens.map((screen) => ({ ...screen, path: "/duplicado" }));
+    expect(validateIR({ ...ir, screens: duplicatePaths }).ok).toBe(false);
+  });
+
+  it("Grupo 2 — rejeita relações, telas, módulos e fluxos com referências quebradas", () => {
+    const ir = validSaas();
+    const entity = ir.entities.find((item) => item.relations.length > 0)!;
+    const brokenField = {
+      ...ir,
+      entities: ir.entities.map((item) => item.slug === entity.slug
+        ? { ...item, relations: item.relations.map((relation) => ({ ...relation, field: "campo_inexistente" })) }
+        : item),
+    };
+    expect(validateIR(brokenField).ok).toBe(false);
+    const brokenTarget = {
+      ...ir,
+      entities: ir.entities.map((item) => item.slug === entity.slug
+        ? { ...item, relations: item.relations.map((relation) => ({ ...relation, targetEntity: "entidade_inexistente" })) }
+        : item),
+    };
+    expect(validateIR(brokenTarget).ok).toBe(false);
+    expect(validateIR({ ...ir, screens: ir.screens.map((screen) => ({ ...screen, entitySlug: "nao_existe" })) }).ok).toBe(false);
+    expect(validateIR({ ...ir, modules: ir.modules.map((module) => ({ ...module, entitySlugs: ["nao_existe"] })) }).ok).toBe(false);
+    expect(validateIR({ ...ir, flows: [{ ...ir.flows[0]!, fromScreen: "tela_inexistente" }] }).ok).toBe(false);
+  });
+
+  it("Grupo 3 — mantém requested, autoAdded, resolved e serverEnforced coerentes", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual com Pix.\n- Camiseta R$ 100" });
+    expect(validateIR({
+      ...ir,
+      capabilities: { ...ir.capabilities, requested: [...ir.capabilities.requested, ir.capabilities.requested[0]!] },
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      capabilities: { ...ir.capabilities, autoAdded: [...ir.capabilities.autoAdded, ir.capabilities.requested[0]!] },
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      capabilities: { ...ir.capabilities, serverEnforced: ir.capabilities.serverEnforced.filter((id) => id !== "commerce.payment") },
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      modules: ir.modules.map((module, index) => index === 0
+        ? { ...module, capabilities: ["commerce.payment"] }
+        : module),
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      capabilities: { ...ir.capabilities, resolved: ["commerce.payment"] },
+    }).ok).toBe(false);
+  });
+
+  it("Grupo 4 — aceita somente relações preserváveis pelo SemanticPlan", () => {
+    const ir = validSaas();
+    const entity = ir.entities.find((item) => item.relations.length > 0)!;
+    const relation = entity.relations[0]!;
+    expect(validateIR(ir).ok).toBe(true);
+    expect(validateIR({
+      ...ir,
+      entities: ir.entities.map((item) => item.slug === entity.slug
+        ? { ...item, relations: [{ ...relation, cardinality: "one_to_many" }] }
+        : item),
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      entities: ir.entities.map((item) => item.slug === entity.slug
+        ? { ...item, relations: [{ ...relation, onDelete: "set_null" }] }
+        : item),
+    }).ok).toBe(false);
+    expect(validateIR({
+      ...ir,
+      entities: ir.entities.map((item) => item.slug === entity.slug
+        ? { ...item, relations: [relation, relation] }
+        : item),
+    }).ok).toBe(false);
+  });
+
+  it("Grupo 5 — impede enfraquecimento de permissões, autenticação e isolamento", () => {
+    const ir = validSaas();
+    expect(ir.permissions.mode).toBe("role_based");
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, mode: "public", roles: ["public"] } }).ok).toBe(false);
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, roles: ["public", "client", "owner"] } }).ok).toBe(false);
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, tenantIsolation: false } }).ok).toBe(false);
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, privateRecordsByDefault: false } }).ok).toBe(false);
+    expect(validateIR({ ...ir, permissions: { ...ir.permissions, serverAuthRequired: false } }).ok).toBe(false);
+  });
+
+  it("Grupo 6 — Builder mantém IR válida e determinística em SaaS, rotina, loja e site", () => {
+    const prompts = [
+      "Crie um SaaS chamado PetNexus com Tutores (nome, telefone) e Pets (nome, especie, tutor)",
+      "Crie um aplicativo de hábitos com checklist diário: beber água, treinar e ler",
+      "Crie uma loja virtual com carrinho e Pix.\n- Camiseta R$ 100",
+      "Crie um site institucional para Padaria Pão Quente",
+    ];
+    for (const prompt of prompts) {
+      const first = buildUniversalIR({ prompt });
+      const second = buildUniversalIR({ prompt });
+      expect(validateIR(first).ok).toBe(true);
+      expect(first).toEqual(second);
+    }
+  });
+});

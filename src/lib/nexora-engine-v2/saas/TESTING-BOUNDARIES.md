@@ -83,7 +83,7 @@ A cobertura unitária de reabertura em universal/software-runtime.test.ts verifi
 - correspondência entre o manifesto salvo e o pacote recompilado;
 - montagem dos módulos declarados em um novo documento publicado;
 - recuperação e validação da sessão pelo host após recarga (localStorage + ação me);
-- ausência de armazenamento, cabeçalho ou token de sessão no documento isolado do iframe.
+- ausência de armazenamento de sessão no iframe e confirmação de que a mensagem host → iframe transporta somente nonce e papel, não o token.
 
 ### Cadeia técnica de entrega
 

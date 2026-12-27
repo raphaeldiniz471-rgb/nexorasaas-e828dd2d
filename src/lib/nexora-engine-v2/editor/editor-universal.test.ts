@@ -110,6 +110,8 @@ describe("editor universal — frentes C e D", () => {
     expect(childDoc).not.toContain("nx-sess");
     expect(published.html).toContain('ownerOnly=["vendas"]');
     expect(published.html).toContain('kind:"session-role"');
+    expect(published.html).toContain("blocked=true");
+    expect(published.html).toContain("action!==\"list\"");
     expect(published.html).not.toContain("sample-secret-token");
   });
 });

@@ -138,6 +138,9 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(saas.stages).toEqual(["universal:ir", "universal:compile", "universal:modular", "universal:semantic", "saas:compiled", "gate"]);
     expect(saas.stages).not.toContain("briefing");
     expect(saas.contract?.kind).toBe("saas");
+    const legacySaas = runEngineV2({ prompt: SAAS });
+    expect(legacySaas.ok).toBe(false);
+    if (!legacySaas.ok) expect(legacySaas.reason).toBe("SAAS_REQUIRES_UNIVERSAL_ENGINE");
     if (saas.ok) {
       const raw = saas.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();

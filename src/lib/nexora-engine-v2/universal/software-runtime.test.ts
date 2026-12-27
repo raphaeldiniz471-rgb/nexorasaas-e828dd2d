@@ -67,6 +67,22 @@ describe("execução dos módulos gerados", () => {
     expect(doc.html).toContain('self.setState({e:null})');
     expect(doc.html).toContain('views.map(function(v){return v.id})');
   });
+  it("mantém módulo compartilhado acessível ao cliente e restringe apenas módulos exclusivos do owner", () => {
+    const f = files();
+    const manifest = JSON.parse(f["manifest.json"]!) as { screens: { id: string; module: string | null; audience?: string }[] };
+    manifest.screens = [
+      { id: "vendas_cliente", module: "vendas", audience: "client" },
+      { id: "vendas_owner", module: "vendas", audience: "owner" },
+      { id: "clientes_owner", module: "clientes", audience: "owner" },
+    ];
+    f["manifest.json"] = JSON.stringify(manifest);
+    const doc = softwareDocument(f, transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Caixa Certo");
+    if ("errors" in doc) throw new Error(doc.errors.join("; "));
+    expect(doc.modules).toContain("vendas");
+    expect(doc.ownerModules).not.toContain("vendas");
+    expect(doc.ownerModules).toContain("clientes");
+  });
+
   it("monta um documento isolado, sem acesso direto à API", () => {
     const doc = softwareDocument(files(), transpile, readFileSync("public/nx-react-runtime.js", "utf8"), "abcdef0123456789", "Caixa </script> Certo");
     if ("errors" in doc) throw new Error(doc.errors.join("; "));

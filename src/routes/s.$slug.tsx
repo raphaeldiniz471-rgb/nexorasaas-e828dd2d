@@ -119,7 +119,7 @@ export const Route = createFileRoute("/s/$slug")({
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
             "Content-Security-Policy": modular
-              ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-src 'self' about:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'"
+              ? "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data: blob:; connect-src 'self'; frame-src 'self' about:; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'"
               : "default-src 'self' https: data: blob:; script-src 'unsafe-inline' https://cdn.tailwindcss.com https:; style-src 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src https: data:; connect-src 'self' https:; frame-src https:; base-uri 'none'; object-src 'none'; frame-ancestors 'self'",
             "Referrer-Policy": modular ? "no-referrer" : "strict-origin-when-cross-origin",
             "X-Content-Type-Options": "nosniff",

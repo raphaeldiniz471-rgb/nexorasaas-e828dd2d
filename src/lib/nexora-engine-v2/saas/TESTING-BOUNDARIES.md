@@ -73,3 +73,27 @@ Executar em navegador real (Playwright/Chromium ou navegador manual) contra proj
 - Falhas controladas em WEB-05/06 e interceptações em WEB-07/08 somente em projeto descartável; nunca introduzir defeitos ou atrasos em projeto com usuários reais.
 - WEB-03/04 exigem nova leitura após recarga/reabertura. Inspeção de HTML, SSR ou mocks não substitui navegador real.
 - Sanitizar traces/logs antes de compartilhar; nunca anexar tokens, cookies, senhas, cabeçalhos Authorization ou dados pessoais.
+
+## 6. Fechamento da Frente 3.3 — reabertura e cadeia soberana
+
+A autoridade persistida do manifesto modular no documento compilado é #nx-data → data.software, produzido por softwareManifest(plan). Esse campo contém o manifesto (version, execution, modules, screens e limitações); as fontes executáveis são recompiladas a partir do contrato semântico validado, não presumidas como conteúdo de data.software.
+
+A cobertura unitária de reabertura em universal/software-runtime.test.ts verifica:
+- leitura do manifesto canônico data.software em um HTML real gerado por compileSemanticApp;
+- correspondência entre o manifesto salvo e o pacote recompilado;
+- montagem dos módulos declarados em um novo documento publicado;
+- recuperação e validação da sessão pelo host após recarga (localStorage + ação me);
+- ausência de armazenamento, cabeçalho ou token de sessão no documento isolado do iframe.
+
+### Cadeia técnica de entrega
+
+| Etapa | Contrato / evidência |
+|---|---|
+| 3.3.1 | UniversalIR como contrato declarativo da aplicação. |
+| 3.3.2 | compileSoftwarePackage gera fontes e manifesto determinísticos a partir do contrato validado. |
+| 3.3.3 | software-runtime + frameClient executam módulos no iframe isolado; host mantém a sessão e aplica timeout de 25 s nas operações de registros. |
+| 3.3.4 | Exportação ZIP real, extração com fflate.unzipSync e comparação byte a byte das fontes modulares. |
+
+**Status de fechamento:** a cobertura automatizada de contrato/reabertura está adicionada nesta entrega. A homologação final da suíte completa deve ser registrada a partir da execução no sandbox Lovable sobre o commit desta entrega. Testes de banco real e E2E em navegador continuam sendo camadas separadas e não são inferidos pelos testes unitários.
+
+Após a suíte completa aprovar e os critérios das camadas externas serem tratados conforme o ambiente de homologação, a Frente 3.3 pode ser formalmente encerrada e a Fase 4 (Créditos/Economia) iniciada. Nenhuma alteração de runEngineV2, migrations, RLS ou dados de produção faz parte deste fechamento.

@@ -1,6 +1,5 @@
-/** Phase 2, step 1: links the compiled source package into one script and a self-contained document that
- * runs the React modules inside a scripts-only frame (no origin, no network, no Nexora session).
- * Records live in the frame's memory; this is a local run of the modules, never the published app or cloud data. */
+/** Links validated module sources into a scripts-only frame. The frame has no origin, direct network access or app token.
+ * Local mode uses memory; cloud mode delegates bounded record requests to the parent host and verified app API. */
 export type Transpile = (source: string, path: string) => string;
 import { BUDGET_NAME, createSoftwareBudget, instrumentSoftware } from "./software-budget";
 import { frameClient } from "./software-bridge";
@@ -90,7 +89,7 @@ addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.nx==
 
 const CSS = `*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#0f172a;background:#f8fafc}.nxs>header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:14px 16px;background:#fff;border-bottom:1px solid #e2e8f0}.nxs>header span{font-size:12px;color:#64748b}.nxs>nav{display:flex;gap:8px;padding:10px 16px;overflow-x:auto}.nxs>nav button[aria-pressed=true]{background:#0f172a;color:#fff}main{padding:8px 16px 32px}h1{font-size:20px;margin:8px 0}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}label{display:grid;gap:4px;font-size:13px;color:#334155}input,select{width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}button{padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit;cursor:pointer;white-space:nowrap}form>button{background:#0f172a;color:#fff;align-self:end}section{overflow-x:auto}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}[role=alert]{color:#b91c1c;font-weight:600}`;
 
-/** Self-contained run document for a scripts-only frame. `runtime` is the React bundle text served by the app itself. */
+/** Isolated React document. `runtime` is the React bundle text served by the app itself; cloud mode still keeps credentials in the parent. */
 export function softwareDocument(files: Record<string, string>, transpile: Transpile, runtime: string, nonce: string, brand: string, options: { cloud?: boolean; role?: "owner" | "admin" | "client" } = {}): { html: string; modules: string[]; ownerModules: string[] } | { errors: string[] } {
   if (!/^[a-z0-9]{16,40}$/.test(nonce)) return { errors: ["Sessão de execução inválida."] };
   let manifest: Manifest;

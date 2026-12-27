@@ -256,7 +256,7 @@ describe("Universal IR — integridade estrutural e contratos", () => {
     }).ok).toBe(false);
   });
 
-  it("Grupo 4 — aceita somente relações preserváveis pelo SemanticPlan", () => {
+  it("Grupo 4 — aceita enums canônicos e rejeita relações duplicadas ou referências inválidas", () => {
     const ir = validSaas();
     const entity = ir.entities.find((item) => item.relations.length > 0)!;
     const relation = entity.relations[0]!;
@@ -266,13 +266,13 @@ describe("Universal IR — integridade estrutural e contratos", () => {
       entities: ir.entities.map((item) => item.slug === entity.slug
         ? { ...item, relations: [{ ...relation, cardinality: "one_to_many" }] }
         : item),
-    }).ok).toBe(false);
+    }).ok).toBe(true);
     expect(validateIR({
       ...ir,
       entities: ir.entities.map((item) => item.slug === entity.slug
         ? { ...item, relations: [{ ...relation, onDelete: "set_null" }] }
         : item),
-    }).ok).toBe(false);
+    }).ok).toBe(true);
     expect(validateIR({
       ...ir,
       entities: ir.entities.map((item) => item.slug === entity.slug

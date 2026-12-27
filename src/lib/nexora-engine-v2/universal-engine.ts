@@ -11,6 +11,11 @@ import type { UniversalDesignInput } from "./universal/design";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
 import { buildBriefing } from "./core/briefing";
 import { runEngineV2, type V2Input, type V2Result } from "./index";
+import { compileSoftwarePackage } from "./universal/software";
+import { withNativeBusiness } from "./saas/native-business";
+import { validateSemantic, SEMANTIC_VERSION, type SemanticContract, type SemanticPlan } from "./saas/semantic-contract";
+import type { Entity, Requirements } from "./structure";
+import type { UniversalDesignTokens } from "./universal-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -55,18 +60,125 @@ export function runUniversalEngine(input: UniversalEngineInput): UniversalEngine
 export interface UniversalContract { lane: string; kind: string; families: string[]; capabilities: string[]; serverEnforced: string[]; unmet: string[] }
 export type UniversalCreation = V2Result & { contract: UniversalContract | null };
 
+const isModularSoftware = (ir: UniversalIR) =>
+  ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas" || (ir.meta.intentLane === "modular" && ir.entities.length > 0);
+
+/** Convert only validated IR declarations; the prompt is evidence, never a second source of schema. */
+export function semanticPlanFromUniversalIR(ir: UniversalIR, prompt: string): SemanticPlan {
+  if (!ir.entities.length) throw new Error("INVALID_SOFTWARE_CONTRACT: O software modular precisa declarar ao menos um cadastro.");
+  if (ir.entities.some((e) => e.fields.length > 20 || e.label.length > 80 || e.fields.some((f) => f.label.length > 80))) {
+    throw new Error("INVALID_SOFTWARE_CONTRACT: O contrato excede os limites de cadastros/campos.");
+  }
+  const entities: Entity[] = ir.entities.map((e) => ({
+    slug: e.slug, label: e.label, singular: e.singular, view: e.view,
+    fields: e.fields.map((f) => ({ name: f.name, label: f.label, type: f.type, required: f.required, ...(f.options ? { options: f.options } : {}), ...(f.expr ? { expr: f.expr } : {}) })),
+  }));
+  const routes: Requirements["routes"] = ir.screens.map((screen) => ({
+    path: screen.path, view: screen.entitySlug ? `entity:${screen.entitySlug}` : screen.id,
+    label: screen.label, auth: screen.access !== "public",
+  }));
+  const requirements: Requirements = { entities, routes, dash: [] };
+  const semantic: SemanticContract = {
+    version: SEMANTIC_VERSION,
+    intent: ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas" ? "saas" : "application",
+    questions: [],
+    screens: ir.screens.map((screen) => {
+      const entity = screen.entitySlug ? ir.entities.find((e) => e.slug === screen.entitySlug) : undefined;
+      const kind: SemanticContract["screens"][number]["kind"] = entity ? "list"
+        : screen.blocks.includes("dashboard") ? "dashboard"
+        : screen.blocks.includes("auth") ? "auth"
+        : screen.blocks.includes("presentation") ? "presentation" : "settings";
+      return {
+        id: screen.id, path: screen.path, label: screen.label, purpose: screen.label, kind,
+        access: screen.access === "public" ? "public" : "authenticated",
+        entity: entity?.slug ?? null, fields: entity?.fields.map((field) => field.label) ?? [],
+        blocks: [], actions: [], composition: null,
+        ...(screen.access === "owner" ? { audience: "owner" as const } : {}),
+      };
+    }),
+  };
+  const plan = withNativeBusiness({ requirements, semantic }, prompt);
+  const expectedRelations = ir.entities.flatMap((entity) => entity.relations.map((relation) => {
+    const field = entity.fields.find((candidate) => candidate.name === relation.field);
+    const target = ir.entities.find((candidate) => candidate.slug === relation.targetEntity);
+    if (!field || !target || relation.cardinality !== "many_to_one" || relation.onDelete !== "restrict") {
+      throw new Error("INVALID_SOFTWARE_RELATION: Relação não suportada pelo contrato de negócio.");
+    }
+    return { entity: entity.label, field: field.label, target: target.label };
+  }));
+  const actualRelations = plan.semantic.business?.relations ?? [];
+  if (actualRelations.length !== expectedRelations.length || expectedRelations.some((expected) =>
+    !actualRelations.some((actual) => actual.from.entity === expected.entity && actual.from.field === expected.field && actual.to === expected.target && actual.onDelete === "restrict"))) {
+    throw new Error("INVALID_SOFTWARE_RELATION: As relações do IR não puderam ser preservadas integralmente.");
+  }
+  const issues = validateSemantic(plan.semantic, plan.requirements, prompt);
+  if (issues.length) throw new Error(`INVALID_SOFTWARE_CONTRACT: ${issues.slice(0, 8).join("; ")}`);
+  return plan;
+}
+
+function injectModularPackage(
+  html: string,
+  ir: UniversalIR,
+  plan: SemanticPlan,
+  files: Record<string, string>,
+  tokens: UniversalDesignTokens,
+  design: CompiledUniversalProject["design"],
+): string {
+  const matches = [...html.matchAll(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/g)];
+  if (matches.length !== 1 || !matches[0]?.[1]) throw new Error("INVALID_SOFTWARE_DOCUMENT: #nx-data ausente ou ambíguo.");
+  const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
+  const manifest = JSON.parse(files["manifest.json"] ?? "{}") as Record<string, unknown>;
+  const previousTokens = current.tokens && typeof current.tokens === "object" ? current.tokens as Record<string, unknown> : {};
+  const payload = {
+    ...current,
+    brand: ir.meta.brand,
+    ent: plan.requirements.entities,
+    routes: plan.requirements.routes,
+    dash: plan.requirements.dash ?? [],
+    semantic: plan.semantic,
+    software: files,
+    softwarePackage: { version: "nexora.software.v1", files },
+    softwareManifest: manifest,
+    tokens: { ...previousTokens, mode: tokens.mode, ...(tokens.primary ? { primary: tokens.primary } : {}) },
+    designTokens: tokens,
+    universalDesign: design,
+    irVersion: ir.version,
+  };
+  const serialized = JSON.stringify(payload).replace(/</g, "\\u003c");
+  if (serialized.length > 2_000_000) throw new Error("SOFTWARE_PACKAGE_TOO_LARGE");
+  const tag = matches[0][0];
+  return html.replace(tag, `<script type="application/json" id="nx-data">${serialized}</script>`);
+}
+
 /**
- * Creator entry: the universal contract is read first, then the project is built by the proven
- * builders (accounts, cloud records, photos and per-project design), never by one shared visual.
- * A contract failure never blocks creation.
+ * Creator entry: software intent is compiled from the validated IR into the same modular
+ * package consumed by preview/publication. Non-software projects retain their proven builders.
  */
 export function runUniversalCreation(input: V2Input): UniversalCreation {
+  let ir: UniversalIR | null = null;
   let contract: UniversalContract | null = null;
   try {
     const named = input.projectName && input.projectName !== "Novo projeto" ? input.projectName.trim() : "";
-    const ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
+    ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
     contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.block))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
-  } catch { /* contract is advisory: creation proceeds */ }
+  } catch { /* Non-software legacy projects retain the existing recovery path. */ }
+
+  if (ir && isModularSoftware(ir)) {
+    const universal = compileUniversalProject({ ir, prompt: input.prompt });
+    const universalStages = ["universal:ir", "universal:compile", "universal:modular"];
+    if (!universal.ok) return { ok: false, reason: `INVALID_UNIVERSAL_IR: ${universal.issues.slice(0, 8).join("; ")}`, stages: universalStages, contract };
+    const built = runEngineV2(input);
+    if (!built.ok) return { ...built, stages: [...universalStages, ...built.stages], contract };
+    try {
+      const plan = semanticPlanFromUniversalIR(ir, input.prompt);
+      const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand);
+      const html = injectModularPackage(built.html, ir, plan, files, universal.project.tokens, universal.project.design);
+      return { ...built, html, stages: [...universalStages, ...built.stages], contract };
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "INVALID_SOFTWARE_CONTRACT", stages: universalStages, contract };
+    }
+  }
+
   const built = runEngineV2(input);
   return { ...built, stages: [contract ? "universal:contract" : "universal:no-contract", ...built.stages], contract };
 }

@@ -34,7 +34,7 @@ export const businessSchema = z.object({
   guards: z.array(z.discriminatedUnion("kind", [
     z.object({ id: key, kind: z.literal("check"), entity: name, left: name, operator: z.enum(["gte", "gt", "lte", "lt"]), right: z.object({ field: name.nullable(), literal: z.number().finite().nullable() }).strict(), evidence: z.string().trim().min(1).max(1200) }).strict(),
     z.object({ id: key, kind: z.literal("lock"), entity: name, when: stage, edit: z.boolean(), remove: z.boolean(), evidence: z.string().trim().min(1).max(1200) }).strict(),
-    z.object({ id: key, kind: z.literal("forward"), entity: name, field: name, from: name.nullable(), to: name.nullable(), evidence: z.string().trim().min(1).max(1200) }).strict(),
+    z.object({ id: key, kind: z.literal("forward"), entity: name, field: name, from: name.nullable(), to: name.nullable(), disallowed: z.array(z.object({ from: name, to: name }).strict()).max(16).optional(), evidence: z.string().trim().min(1).max(1200) }).strict(),
   ])).max(12).optional(),
 }).strict();
 export type BusinessContract = z.infer<typeof businessSchema>;

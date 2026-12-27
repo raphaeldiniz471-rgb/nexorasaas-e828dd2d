@@ -186,6 +186,9 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (!req || !job.data.semantic) return { ok: false, issues: ["Contrato ausente na entrega."], repairTo: "plan" };
       const issues = auditCompiledApp(html, { requirements: req, semantic: job.data.semantic as ReturnType<typeof nativeSemanticPlan>["semantic"] }, String(job.data.prompt ?? ""));
       if (issues.length) return { ok: false, issues, repairTo: "screens" };
+      const inspection = job.data.inspection as (InspectionState & { hash?: string }) | undefined;
+      if (!inspection || inspection.hash !== docHash(html) || !["passed", "healed"].includes(inspection.status) || inspection.open.length) return { ok: false, hold: true, issues: ["A inspeção deste documento ainda não confirmou a entrega."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A inspeção deste documento não foi confirmada. A entrega foi pausada."] } } };
+
     }
     if (!pid || !uid || !html) return { ok: true };
     const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
@@ -296,7 +299,8 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const { data: claimed } = await context.supabase.from("nx_saas_jobs").update({ data: { ...job.data, _lock: claim } as never, updated_at: claimedAt }).eq("id", job.id).eq("user_id", context.userId).eq("updated_at", r.updated_at).select("id").maybeSingle();
     if (!claimed) return view(job);
     const j = await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
-    await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: { ...j.data, _lock: null } as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id).eq("user_id", context.userId).eq("updated_at", claimedAt);
+    const { data: saved } = await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: { ...j.data, _lock: null } as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id).eq("user_id", context.userId).eq("updated_at", claimedAt).select("id").maybeSingle();
+    if (!saved) throw new Error("A conclusão desta etapa não foi confirmada. Reabra o projeto antes de continuar.");
     return view(j);
   });
 
@@ -334,7 +338,7 @@ export const reportSaasInspection = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("step,data,updated_at").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
     const d = (r?.data ?? {}) as Record<string, unknown>, html = String(d.html ?? "");
-    if (!r || r.step !== "inspect" || !html || docHash(html) !== data.hash) return { ok: false };
+    if (!r || r.step !== "inspect" || !html || docHash(html) !== data.hash || (d.inspection as { hash?: string } | undefined)?.hash === data.hash) return { ok: false };
     const prior = d.inspection as InspectionState | undefined, rounds = (prior?.rounds ?? 0) + 1, removed = prior?.removed ?? [], aiRepaired = prior?.aiRepaired ?? [];
     const complete = completeInspection(data.report, html);
     const classified = classifyInspection(data.report, html);

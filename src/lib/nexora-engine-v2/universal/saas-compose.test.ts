@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 const mock = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("./synthesis.server", () => ({ requestUniversalSynthesis: mock.request }));
-import { composeSaasDashboard } from "./saas-compose.server";
+import { composeSaasDashboard, repairSaasDesign } from "./saas-compose.server";
 import { saasSynthesisIR, publicHomeId } from "./saas-bridge";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { parseRequirements } from "../structure";
@@ -18,6 +18,23 @@ function pieces() {
 }
 beforeEach(() => mock.request.mockReset());
 describe("Checkpoint de composição SaaS", () => {
+  it("a correção chama a IA uma vez para a tela afetada e preserva a outra composição", async () => {
+    const f = pieces();
+    mock.request.mockResolvedValueOnce({ ok: true, synthesis: f.dashboard });
+    const a = await composeSaasDashboard(f.html, plan, prompt, "dashboard");
+    if (!a.applied) throw Error(a.reason);
+    mock.request.mockResolvedValueOnce({ ok: true, synthesis: f.page });
+    const b = await composeSaasDashboard(a.html, plan, prompt, "presentation");
+    if (!b.applied) throw Error(b.reason);
+    const fixed = { ...f.dashboard, screens: f.dashboard.screens.map(s => ({ ...s, nodes: s.nodes.map(n => n.tag === "h1" ? { ...n, text: "Operação de vendas" } : n) })) };
+    mock.request.mockResolvedValueOnce({ ok: true, synthesis: fixed });
+    const r = await repairSaasDesign(b.html, plan, prompt, f.dashboard.screens[0]!.id, '[{"kind":"overflow","width":351}]', false, f.html);
+    expect(mock.request).toHaveBeenCalledTimes(3);
+    expect(mock.request.mock.calls[2]![0].screenIds).toEqual([f.dashboard.screens[0]!.id]);
+    expect(r.applied).toBe(true); if (!r.applied) throw Error(r.reason);
+    expect(r.html).toContain("Operação de vendas"); expect(r.html).toContain("Vendas sob seu controle");
+    expect(auditCompiledApp(r.html, plan, prompt)).toEqual([]);
+  });
   it("cada etapa faz uma chamada e a segunda preserva painel, fontes e script único", async () => {
     const f = pieces(); mock.request.mockResolvedValueOnce({ ok: true, synthesis: f.dashboard });
     const a = await composeSaasDashboard(f.html, plan, prompt, "dashboard");

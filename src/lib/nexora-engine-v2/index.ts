@@ -13,7 +13,6 @@ import { buildBriefing } from "./core/briefing";
 import { auditHtmlLeaks } from "./core/sanitizer";
 import type { Briefing } from "./core/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
-import { parseRequirements } from "./structure";
 import { parseCatalogIntent, synthesizeCatalog, isPlausibleItem } from "./intent";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
 import { buildModularSpec, renderModularApp } from "./app-modular";

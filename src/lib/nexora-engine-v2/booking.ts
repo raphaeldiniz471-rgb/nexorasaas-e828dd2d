@@ -52,8 +52,8 @@ function closedOf(p: string): number[] {
   return out;
 }
 function waOf(p: string): string {
-  const m = p.match(/(?:whats\w*|telefone|contato)[^\d+]{0,20}(\+?55)?\s*\(?(\d{2})\)?\s*9?\s*(\d{4,5})[-\s]?(\d{4})/i);
-  return m ? `https://wa.me/55${m[2]}${m[3]}${m[4]}` : "";
+  const m = p.match(/(?:whats\w*|telefone|contato)[^\d+]{0,20}(?:\+?55\s*)?\(?(\d{2})\)?\s*((?:9\s*)?\d{4,5})[-\s]?(\d{4})/i);
+  return m ? `https://wa.me/55${m[1]}${m[2].replace(/\s/g, "")}${m[3]}` : "";
 }
 function staffOf(p: string): BookingStaff[] {
   const m = p.match(/(?:barbeiros?|profissionais|equipe|cabeleireir[oa]s?|especialistas?|atendentes?)\s*:\s*([^\n.]+)/i);

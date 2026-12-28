@@ -76,12 +76,29 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
     expect(data.open).toBe(9);
     expect(data.close).toBe(19);
     expect(data.closed).toEqual(expect.arrayContaining([0, 1]));
-    // Bug preexistente em booking.ts: waOf descarta o nono dígito; correção fica fora desta subetapa.
-    expect(data.wa).toBe("https://wa.me/552199998888");
+    expect(data.wa).toBe("https://wa.me/5521999998888");
     expect(data.source).toBe("nativo");
     expect(data.hero).toBe(hero);
   });
 
+  it.each([
+    ["21999998888", "https://wa.me/5521999998888"],
+    ["(21) 99999-8888", "https://wa.me/5521999998888"],
+    ["21 99999 8888", "https://wa.me/5521999998888"],
+    ["(21) 9 9999-8888", "https://wa.me/5521999998888"],
+    ["+55 (21) 99999-8888", "https://wa.me/5521999998888"],
+    ["55 21 99999-8888", "https://wa.me/5521999998888"],
+    ["21 3333-4444", "https://wa.me/552133334444"],
+    ["(21) 3333-4444", "https://wa.me/552133334444"],
+  ])("normaliza WhatsApp %s sem perder dígitos nem duplicar o código do país", (phone, expected) => {
+    const prompt = BOOKING.replace("WhatsApp: (21) 99999-8888", "WhatsApp: " + phone);
+    const result = runUniversalCreation({ prompt });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const raw = result.html.match(/<script type="application\/json" id="bk-data">([\s\S]*?)<\/script>/)?.[1];
+    expect(raw).toBeTruthy();
+    expect(JSON.parse(raw!).wa).toBe(expected);
+  });
   it("preserva data-app=booking e recebe nx-app por injeção posterior do host", () => {
     const result = runUniversalCreation({ prompt: BOOKING });
     expect(result.ok).toBe(true);

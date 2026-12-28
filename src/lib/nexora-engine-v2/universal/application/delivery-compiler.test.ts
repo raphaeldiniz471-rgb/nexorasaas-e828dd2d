@@ -35,7 +35,7 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
   it("preserva dados nativos, cloud, rastreamento, Pix e metadado Universal Delivery", () => {
     const result = runUniversalCreation({
       prompt: DELIVERY,
-      cloud: { url: "https://cloud.example.com", key: "public-key", app: "hamburgueria-horizonte", guest: true },
+      cloud: { url: "https://cloud.example.com", key: "public-key", app: "app-horizonte-123", pay: "/api/public/app-pay", guest: true },
       itemImages: { "Hambúrguer Clássico": "https://images.example.com/burger.jpg" },
     });
     expect(result.ok).toBe(true);
@@ -48,7 +48,9 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
     expect(data.addons).toEqual(expect.arrayContaining([expect.objectContaining({ name: expect.stringMatching(/Queijo extra/i), price: 5 })]));
     expect(data.fee).toBe(4);
     expect(data.free).toBe(60);
-    expect(data.cloud).toMatchObject({ app: "hamburgueria-horizonte", guest: true });
+    expect(data.pays).toContain("pix");
+    expect(data.id).toBe("app-horizonte-123");
+    expect(data.cloud).toMatchObject({ app: "app-horizonte-123", pay: "/api/public/app-pay", guest: true });
     expect(data.items[0].img).toBe("https://images.example.com/burger.jpg");
     expect(data.universalDelivery).toEqual({ lane: "delivery", primaryKind: "commerce", pixKeyPresent: true });
     expect(result.html).toContain("nx_dlv_orders");
@@ -103,6 +105,9 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
     const website = runUniversalCreation({ prompt: "Crie um site institucional para a Clínica Horizonte. Sobre: Atendimento desde 2010." });
     expect(website.ok).toBe(true);
     expect(website.stages).toContain("universal:website");
+    const booking = runUniversalCreation({ prompt: "Crie um aplicativo de agendamento para barbearia com serviços, profissionais e horários disponíveis." });
+    expect(booking.ok).toBe(true);
+    expect(booking.stages).not.toContain("universal:delivery");
     const routine = runUniversalCreation({ prompt: "Crie um aplicativo de hábitos com checklist diário: Beber água, Treinar e Ler." });
     expect(routine.ok).toBe(true);
     expect(routine.stages).not.toContain("universal:delivery");

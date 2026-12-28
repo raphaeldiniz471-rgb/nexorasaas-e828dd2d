@@ -1400,15 +1400,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][booking]", { source: spec.source, services: spec.services.length, staff: spec.staff.length });
           } catch (e) { console.warn("[ai-builder][booking] ignorado", (e as Error).message); }
         }
-        if (!appHtml && kindV2 !== "saas") try {
-          const bpm = await import("./nexora-engine-v2/app-blueprint");
-          if (bpm.isApplicationPrompt(v2Prompt) && !bpm.isCommercialStorePrompt(v2Prompt) && !(await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) {
-            const raw = await (await import("./nexora-engine-v2/app-blueprint.server")).requestAppBlueprint(v2Prompt);
-            const bp = bpm.normalizeBlueprint(raw, v2Prompt);
-            if (bp.items.length) appHtml = bpm.renderBlueprintApp(bp, { prompt: v2Prompt, itemImages, appId: String(project.id), cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
-            console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
-          }
-        } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
+        // Delivery segue exclusivamente pelo UniversalIR; app-blueprint permanece como referência.
         // Sites: read and write visitor copy once, before compiling. Failure uses the existing refund path.
         let siteEditorial: Awaited<ReturnType<typeof import("./nexora-engine-v2/site/reading.server").readSiteEditorial>> | null = null;
         if (freeSite) {
@@ -1440,7 +1432,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         void appComposed;
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
-        if (kindV2 === "store" && !appHtml && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {
+        if (kindV2 === "store" && !appHtml && (!v2.ok || !v2.stages.includes("universal:delivery")) && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {
           const { pickListItems } = await import("./nexora-engine-v2/apps");
           const want = pickListItems(v2Prompt);
           const okCat = (h: string) => want.every((it) => h.includes(JSON.stringify(it.name).slice(1, -1)) && (!it.price || h.includes(it.price)));

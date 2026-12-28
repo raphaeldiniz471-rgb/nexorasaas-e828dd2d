@@ -235,6 +235,8 @@ describe("Universal runtime — Bloco 3", () => {
       enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null,
       freeShippingThresholdCents: 11000, supportedRegions: [],
     };
+    ir.capabilities.resolved.push("commerce.shipping");
+    ir.capabilities.requested.push("commerce.shipping");
     ir.commerce!.capabilities.shipping = true;
 
     // A página é produzida pelo compilador a partir do contrato comercial, não de HTML de teste.

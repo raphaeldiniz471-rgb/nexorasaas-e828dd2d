@@ -41,6 +41,20 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(validateIR(ir).ok).toBe(true);
   });
 
+  it("bloqueia carrinho de visitante quando o prompt exige login obrigatório", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com login obrigatório para comprar." });
+    expect(ir.commerce?.cart.guestAllowed).toBe(false);
+    expect(ir.commerce?.cart.maxLines).toBe(60);
+    expect(ir.commerce?.cart.totalsAuthority).toBe("server");
+  });
+
+  it("permite carrinho de visitante em loja comum sem exigência de login", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout." });
+    expect(ir.commerce?.cart.guestAllowed).toBe(true);
+    expect(ir.commerce?.cart.maxLines).toBe(60);
+    expect(ir.commerce?.cart.totalsAuthority).toBe("server");
+  });
+
   it("mapeia carrinho e pedido para autoridade do servidor", () => {
     const ir = buildUniversalIR({
       prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho, checkout, frete, estoque e cupons.\nTapete: R$ 190,00",

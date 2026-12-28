@@ -287,7 +287,7 @@ describe("Universal runtime — Bloco 3", () => {
       "Camisa — Cor: Azul, Tamanho: P", "Camisa — Cor: Vermelha, Tamanho: M",
     ]);
     expect(b.read<unknown[]>("cart")).toEqual([]);
-    const message = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!);
+    const message = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!).replace(/\u00a0/g, " ");
     expect(message).toContain("1x Camisa — Cor: Azul, Tamanho: P — R$ 55,00");
     expect(message).toContain("1x Camisa — Cor: Vermelha, Tamanho: M — R$ 62,00");
     expect(message).toContain("Frete selecionado: SEDEX");

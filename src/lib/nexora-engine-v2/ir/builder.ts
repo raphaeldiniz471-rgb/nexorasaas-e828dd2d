@@ -378,17 +378,31 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
         active: true,
       };
     });
-    const coupons = (ops?.coupons ?? []).slice(0, 50).flatMap(coupon => {
-      const value = coupon.kind === "pct" ? coupon.value : toCents(coupon.value);
-      return value != null && value > 0 ? [{
-        code: coupon.code.toUpperCase(),
-        kind: coupon.kind === "pct" ? "percentage" as const : "fixed" as const,
-        value,
-        minimumOrderCents: toCents(coupon.min),
-        maximumDiscountCents: null,
-        usageLimit: null,
-      }] : [];
-    });
+    // Cupons só existem quando o prompt declara código e regra de desconto.
+    const coupons = [...prompt.matchAll(/\bcupom\s+["“']?([A-Za-z0-9_-]{3,40})["”']?([^\n.;]{0,180})/gi)]
+      .slice(0, 50)
+      .flatMap(match => {
+        const code = match[1]!.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
+        const rule = match[2] ?? "";
+        const percentage = rule.match(/(\d{1,3})\s*%/);
+        const fixed = rule.match(/R\$\s*(\d{1,5}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,5}(?:,\d{1,2})?)/i);
+        if (code.length < 3 || (!percentage && !fixed)) return [];
+        const kind = percentage ? "percentage" as const : "fixed" as const;
+        const value = percentage ? Number(percentage[1]) : toCents(fixed![1]);
+        if (value == null || value <= 0 || (kind === "percentage" && (!Number.isInteger(value) || value > 100))) return [];
+        const minimum = rule.match(/compras?\s+(?:acima|a partir)\s+de\s+R\$\s*(\d{1,5}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,5}(?:,\d{1,2})?)/i);
+        const maximum = rule.match(/(?:teto|desconto\s+m[aá]ximo|m[aá]ximo\s+de\s+desconto)[^\dR$]{0,16}R\$\s*(\d{1,5}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,5}(?:,\d{1,2})?)/i);
+        const usage = rule.match(/(?:limite|m[aá]ximo)\s+de\s+(\d{1,7})\s+(?:usos?|utiliza[cç][oõ]es?|resgates?)/i);
+        return [{
+          code,
+          kind,
+          value,
+          minimumOrderCents: minimum ? toCents(minimum[1]) : null,
+          maximumDiscountCents: maximum ? toCents(maximum[1]) : null,
+          usageLimit: usage ? Number(usage[1]) : null,
+        }];
+      })
+      .filter((coupon, index, all) => all.findIndex(other => other.code === coupon.code) === index);
     const hasShipping = capRes.resolved.includes("commerce.shipping");
     const hasPayment = capRes.resolved.includes("commerce.payment");
     // Só declara métodos explicitamente mencionados; PAC/SEDEX não implicam integração real.

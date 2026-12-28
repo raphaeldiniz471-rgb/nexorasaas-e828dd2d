@@ -15,7 +15,9 @@ function withCapabilities(caps: CapabilityId[]): UniversalIR {
   const resolved = resolveCapabilities(caps);
   const screens = resolved.blocks.map((block, i) => ({ id: block, path: i ? `/${block}` : "/", label: block, access: "public" as const, blocks: [block], entitySlug: null }));
   return {
-    ...base, screens, flows: [], entities: [],
+    ...base,
+    ...(resolved.blocks.includes("commerce") ? { commerce: buildUniversalIR({ prompt: "Loja com catálogo de produtos e carrinho" }).commerce } : {}),
+    screens, flows: [], entities: [],
     modules: resolved.blocks.map(block => ({ id: `mod_${block}`, block, label: block, capabilities: resolved.resolved.filter(c => CAPABILITY_REGISTRY[c].block === block), entitySlugs: [], screenIds: [block] })),
     permissions: { mode: "public", roles: ["public"], privateRecordsByDefault: true, serverAuthRequired: true, tenantIsolation: resolved.resolved.includes("data.isolation") },
     capabilities: { requested: resolved.requested, resolved: resolved.resolved, autoAdded: resolved.autoAdded, serverEnforced: resolved.serverEnforced, unmetConditions: [] },
@@ -150,7 +152,7 @@ describe("Universal compiler — Bloco 2", () => {
   });
   it.each([
     "presentation.pages", "commerce.cart", "booking.slots", "records.crud", "routine.checklist", "dashboard.metrics", "finance.ledger", "auth.accounts", "media.catalog",
-  ] as CapabilityId[])("desenha a família nativa de %s sem gerador por nicho", cap => {
+  ] as CapabilityId[])( "desenha a família nativa de %s sem gerador por nicho", cap => {
     const ir = withCapabilities([cap]);
     const p = project(compileUniversalProject({ ir }));
     const family = CAPABILITY_REGISTRY[cap].block;

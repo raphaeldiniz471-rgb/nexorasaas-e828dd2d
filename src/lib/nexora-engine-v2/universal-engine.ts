@@ -3,7 +3,6 @@
  * `runUniversalCreation` is the Creator entry; `runUniversalEngine` (own compiler) stays opt-in until account/cloud bindings exist here.
  */
 import { buildUniversalIR, type BuildIRInput } from "./ir/builder";
-import { readIntent } from "./universal-intent";
 import type { UniversalIR } from "./ir/schema";
 import { adaptPromptContent } from "./universal/adapter";
 import type { PublicContentInput } from "./universal/content";
@@ -12,7 +11,7 @@ import type { UniversalSynthesis } from "./universal/synthesis";
 import type { UniversalDesignInput } from "./universal/design";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
 import { buildBriefing } from "./core/briefing";
-import { runEngineV2, type V2Input, type V2Result } from "./index";
+import type { V2Input, V2Result } from "./index";
 import { compileSemanticApp, auditCompiledApp } from "./saas/visual-compiler";
 import { compileSoftwarePackage } from "./universal/software";
 import { withNativeBusiness } from "./saas/native-business";
@@ -325,25 +324,12 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     ir = buildUniversalIR({ prompt: input.prompt, ...(named.length >= 2 ? { brand: named } : {}), ...(input.userImages ? { userImages: input.userImages } : {}), ...(input.blueprint ? { reference: input.blueprint } : {}) });
     contract = { lane: ir.meta.intentLane, kind: ir.meta.primaryKind, families: [...new Set(ir.modules.map((m) => m.block))], capabilities: ir.capabilities.resolved, serverEnforced: ir.capabilities.serverEnforced, unmet: ir.capabilities.unmetConditions.map((u) => `${u.capability}: ${u.reason}`) };
   } catch (error) {
-    // An invalid SaaS IR must fail closed; it must never be reinterpreted by the
-    // legacy compiler as a different project type.
-    if (readIntent(input.prompt).kind === "store") {
-      return {
-        ok: false,
-        reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato universal da loja falhou."}`,
-        stages: ["universal:ir"],
-        contract,
-      };
-    }
-    if (readIntent(input.prompt).kind === "saas" || readIntent(input.prompt).site) {
-      return {
-        ok: false,
-        reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato universal falhou."}`,
-        stages: ["universal:ir"],
-        contract,
-      };
-    }
-    // Non-software legacy projects retain the existing recovery path.
+    return {
+      ok: false,
+      reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato universal falhou."}`,
+      stages: ["universal:ir"],
+      contract,
+    };
   }
 
   if (ir && isBookingApplication(ir)) return compileUniversalBooking(ir, input, contract!);
@@ -367,7 +353,7 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     if (!universal.ok) return { ok: false, reason: `INVALID_UNIVERSAL_IR: ${universal.issues.slice(0, 8).join("; ")}`, stages: universalStages, contract };
     try {
       // The validated IR is the single source for both the SaaS document shell and its modular package.
-      // Do not invoke runEngineV2 here: it reparses the prompt through the legacy SaaS compiler.
+      // Do not reparse the prompt through the legacy SaaS compiler.
       const plan = semanticPlanFromUniversalIR(ir, input.prompt);
       const shell = compileSemanticApp({
         brand: ir.meta.brand,
@@ -386,7 +372,11 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     }
   }
 
-  const built = runEngineV2(input);
-  return { ...built, stages: [contract ? "universal:contract" : "universal:no-contract", ...built.stages], contract };
+  return {
+    ok: false,
+    reason: `UNSUPPORTED_UNIVERSAL_LANE: ${ir?.meta.intentLane ?? "unknown"}`,
+    stages: ["universal:ir"],
+    contract,
+  };
 }
 

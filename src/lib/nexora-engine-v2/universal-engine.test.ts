@@ -4,6 +4,7 @@ import { JSDOM } from "jsdom";
 import { runUniversalEngine, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
 import { adaptPromptContent, readPrice } from "./universal/adapter";
 import { buildUniversalIR } from "./ir/builder";
+import * as builderModule from "./ir/builder";
 import { effectivePrices } from "./catalog-overrides";
 
 type Ok = Extract<UniversalEngineResult, { ok: true }>;
@@ -217,6 +218,66 @@ describe("Motor Universal — entrada do Criador", () => {
       ["Terno Clássico", 1190.5],
       ["Gravata", 39.9],
     ]);
+  });
+
+  it("falha fechada se a construção da UniversalIR lançar exceção", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const builder = vi.spyOn(builderModule, "buildUniversalIR").mockImplementationOnce(() => {
+      throw new Error("IR_READ_FAILURE");
+    });
+    const legacy = vi.spyOn(engineModule, "runEngineV2");
+    try {
+      const result = runUniversalCreation({ prompt: ROUTINE });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.reason).toBe("INVALID_UNIVERSAL_IR: IR_READ_FAILURE");
+      expect(result.stages).toEqual(["universal:ir"]);
+      expect(legacy).not.toHaveBeenCalled();
+    } finally {
+      builder.mockRestore();
+      legacy.mockRestore();
+    }
+  });
+
+  it("falha fechada para lane não reconhecida sem executar o gerador legado", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const validIR = buildUniversalIR({ prompt: ROUTINE });
+    const unsupportedIR = {
+      ...validIR,
+      meta: { ...validIR.meta, intentLane: "unrecognized" },
+      application: undefined,
+    } as unknown as ReturnType<typeof buildUniversalIR>;
+    const builder = vi.spyOn(builderModule, "buildUniversalIR").mockReturnValueOnce(unsupportedIR);
+    const legacy = vi.spyOn(engineModule, "runEngineV2");
+    try {
+      const result = runUniversalCreation({ prompt: ROUTINE });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.reason).toBe("UNSUPPORTED_UNIVERSAL_LANE: unrecognized");
+      expect(result.stages).toEqual(["universal:ir"]);
+      expect(legacy).not.toHaveBeenCalled();
+    } finally {
+      builder.mockRestore();
+      legacy.mockRestore();
+    }
+  });
+
+  it("Website, Commerce e SaaS compilam sem ApplicationContract", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const commerceIR = buildUniversalIR({ prompt: STORE });
+    const websiteIR = buildUniversalIR({ prompt: SITE });
+    const saasIR = buildUniversalIR({ prompt: SAAS });
+    expect(commerceIR.application).toBeUndefined();
+    expect(websiteIR.application).toBeUndefined();
+    expect(saasIR.application).toBeUndefined();
+
+    const commerce = runUniversalCreation({ prompt: STORE });
+    const website = runUniversalCreation({ prompt: SITE });
+    const saas = runUniversalCreation({ prompt: SAAS });
+    expect(commerce.ok).toBe(true);
+    expect(website.ok).toBe(true);
+    expect(saas.ok).toBe(true);
+    if (commerce.ok) expect(commerce.stages).toContain("universal:commerce");
+    if (website.ok) expect(website.stages).toContain("universal:website");
+    if (saas.ok) expect(saas.stages).toContain("saas:compiled");
   });
 
   it("loja sem produtos falha fechada sem executar o gerador legado", async () => {

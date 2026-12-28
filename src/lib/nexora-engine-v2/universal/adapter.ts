@@ -78,7 +78,8 @@ export function adaptPromptContent(promptRaw: string, ir: UniversalIR, media?: {
   }
   if (families.has("commerce")) {
     const key = keyMaker();
-    out.catalog = fallbackBlueprint(prompt).items.slice(0, 200).flatMap((i) => toItem(key, i.name, i.price, i.description) ?? []);
+    const products = ir.commerce?.products ?? [];
+    out.catalog = fallbackBlueprint(prompt).items.slice(0, 200).flatMap((i, index) => toItem((label) => products[index]?.id ?? key(label), i.name, i.price, i.description) ?? []);
     const pix = pixKeyFromPrompt(prompt);
     if (pix && has("commerce.payment") && /^[A-Za-z0-9@.+_-]{3,77}$/.test(pix)) out.pixKey = pix;
   }

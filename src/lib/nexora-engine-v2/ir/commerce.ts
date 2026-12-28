@@ -1,0 +1,137 @@
+/** Typed, declarative commerce contracts for UniversalIR. These describe a store;
+ * they do not replace the native commerce runtime or grant payment authority. */
+import { z } from "zod";
+
+const key = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
+const cents = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+
+export const commerceStoreSchema = z.object({
+  id: key,
+  slug: key,
+  name: z.string().min(1).max(120),
+  currency: z.literal("BRL"),
+  locale: z.literal("pt-BR"),
+}).strict();
+
+export const commerceCategorySchema = z.object({
+  id: key,
+  slug: key,
+  name: z.string().min(1).max(80),
+  parentId: key.nullable(),
+}).strict();
+
+export const commerceProductSchema = z.object({
+  id: key,
+  slug: key,
+  name: z.string().min(1).max(160),
+  description: z.string().max(1000).nullable(),
+  categoryId: key.nullable(),
+  priceCents: cents.nullable(),
+  variantIds: z.array(key),
+  inventoryTracked: z.boolean(),
+  active: z.boolean(),
+}).strict();
+
+export const commerceProductVariantSchema = z.object({
+  id: key,
+  productId: key,
+  sku: z.string().max(80).nullable(),
+  attributes: z.record(z.string(), z.string().max(80)),
+  priceCents: cents.nullable(),
+}).strict();
+
+export const commerceInventorySchema = z.object({
+  productId: key,
+  variantId: key.nullable(),
+  tracked: z.boolean(),
+  initialQuantity: z.number().int().nonnegative().nullable(),
+  lowStockThreshold: z.number().int().nonnegative().nullable(),
+}).strict();
+
+export const commerceCartSchema = z.object({
+  maxLines: z.number().int().min(1).max(200),
+  maxQuantityPerLine: z.number().int().min(1).max(99),
+  guestAllowed: z.boolean(),
+  totalsAuthority: z.literal("server"),
+}).strict();
+
+export const commerceShippingQuoteSchema = z.object({
+  enabled: z.boolean(),
+  strategy: z.enum(["regional_uf", "fixed", "external_provider", "none"]),
+  calculationAuthority: z.literal("server"),
+  fixedFeeCents: cents.nullable(),
+  freeShippingThresholdCents: cents.nullable(),
+  supportedRegions: z.array(z.string().regex(/^[A-Z]{2}$/)),
+}).strict();
+
+export const commerceCouponSchema = z.object({
+  code: z.string().min(3).max(32).regex(/^[A-Z0-9_-]+$/),
+  kind: z.enum(["percentage", "fixed"]),
+  value: z.number().positive(),
+  minimumOrderCents: cents.nullable(),
+  maximumDiscountCents: cents.nullable(),
+  usageLimit: z.number().int().positive().nullable(),
+}).strict();
+
+export const commerceOrderSchema = z.object({
+  idStrategy: z.literal("server_generated"),
+  statuses: z.array(z.enum(["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"])).min(1),
+  priceAuthority: z.literal("server"),
+  paymentConfirmation: z.literal("verified_gateway"),
+  stockCommit: z.literal("server_transaction"),
+}).strict();
+
+export const commerceContractSchema = z.object({
+  store: commerceStoreSchema,
+  categories: z.array(commerceCategorySchema).max(100),
+  products: z.array(commerceProductSchema).max(200),
+  variants: z.array(commerceProductVariantSchema).max(1000),
+  inventory: z.array(commerceInventorySchema).max(1200),
+  cart: commerceCartSchema,
+  shipping: commerceShippingQuoteSchema,
+  coupons: z.array(commerceCouponSchema).max(50),
+  order: commerceOrderSchema,
+}).strict();
+
+export type CommerceStore = z.infer<typeof commerceStoreSchema>;
+export type CommerceCategory = z.infer<typeof commerceCategorySchema>;
+export type CommerceProduct = z.infer<typeof commerceProductSchema>;
+export type CommerceProductVariant = z.infer<typeof commerceProductVariantSchema>;
+export type CommerceInventory = z.infer<typeof commerceInventorySchema>;
+export type CommerceCart = z.infer<typeof commerceCartSchema>;
+export type CommerceShippingQuote = z.infer<typeof commerceShippingQuoteSchema>;
+export type CommerceCoupon = z.infer<typeof commerceCouponSchema>;
+export type CommerceOrder = z.infer<typeof commerceOrderSchema>;
+export type CommerceContract = z.infer<typeof commerceContractSchema>;
+
+/** Referential integrity for stable commerce identities inside one UniversalIR. */
+export function validateCommerceContract(raw: unknown): { ok: true; contract: CommerceContract } | { ok: false; issues: string[] } {
+  const parsed = commerceContractSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, issues: parsed.error.issues.map(i => `commerce.${i.path.join(".")}: ${i.message}`) };
+  const contract = parsed.data;
+  const issues: string[] = [];
+  const unique = (values: string[], path: string) => {
+    if (new Set(values).size !== values.length) issues.push(`commerce.${path}: identificadores duplicados`);
+  };
+  unique(contract.categories.map(x => x.id), "categories.id");
+  unique(contract.categories.map(x => x.slug), "categories.slug");
+  unique(contract.products.map(x => x.id), "products.id");
+  unique(contract.products.map(x => x.slug), "products.slug");
+  unique(contract.variants.map(x => x.id), "variants.id");
+  unique(contract.inventory.map(x => `${x.productId}:${x.variantId ?? "base"}`), "inventory.product_variant");
+  unique(contract.coupons.map(x => x.code), "coupons.code");
+  const categoryIds = new Set(contract.categories.map(x => x.id));
+  const productIds = new Set(contract.products.map(x => x.id));
+  const variantIds = new Set(contract.variants.map(x => x.id));
+  for (const category of contract.categories) if (category.parentId && !categoryIds.has(category.parentId)) issues.push(`commerce.categories.${category.id}: categoria pai inexistente`);
+  for (const product of contract.products) {
+    if (product.categoryId && !categoryIds.has(product.categoryId)) issues.push(`commerce.products.${product.id}: categoria inexistente`);
+    for (const variantId of product.variantIds) if (!variantIds.has(variantId)) issues.push(`commerce.products.${product.id}: variação inexistente "${variantId}"`);
+  }
+  for (const variant of contract.variants) if (!productIds.has(variant.productId)) issues.push(`commerce.variants.${variant.id}: produto inexistente`);
+  for (const stock of contract.inventory) {
+    if (!productIds.has(stock.productId)) issues.push(`commerce.inventory.${stock.productId}: produto inexistente`);
+    if (stock.variantId && !variantIds.has(stock.variantId)) issues.push(`commerce.inventory.${stock.productId}: variação inexistente`);
+  }
+  return issues.length ? { ok: false, issues } : { ok: true, contract };
+}

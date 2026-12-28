@@ -80,6 +80,127 @@ export const irFlowSchema = z.object({
   serverEnforced: z.boolean(),
 });
 
+
+const applicationBaseSchema = z.object({
+  brand: z.string().min(1).max(80),
+  tagline: z.string().max(160).nullable(),
+  accentColor: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
+});
+const declaredApplicationTabSchema = z.object({
+  title: z.string().min(1).max(45),
+  lines: z.array(z.string().max(1000)).max(20),
+  icon: z.string().max(2000),
+});
+const collectionShape = {
+  noun: z.string().min(1).max(60), plural: z.string().min(1).max(80),
+  icon: z.string().min(1).max(40), color: z.string().min(1).max(60),
+  categories: z.array(z.string().min(1).max(80)).max(100),
+  fields: z.array(z.object({
+    key: z.string().min(1).max(60), label: z.string().min(1).max(100),
+    type: z.enum(["text", "long", "date", "number", "select", "check", "money"]),
+    options: z.array(z.string().max(100)).max(100).optional(),
+  })).max(100),
+  tabs: z.array(z.string().max(45)).max(6),
+  samples: z.array(z.record(z.string())).max(200),
+  tools: z.array(z.object({
+    id: z.enum(["timer", "pomodoro", "checklist", "counter", "scaler", "streak", "budget", "quicknote", "custom"]),
+    label: z.string().min(1).max(80), min: z.number().finite().optional(),
+    inputs: z.array(z.string().max(80)).max(3).optional(),
+    op: z.enum(["sum", "mul", "div", "diff", "pct", "avg"]).optional(),
+    unit: z.string().max(24).optional(),
+  })).max(20),
+};
+export const deliveryApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("delivery"),
+  delivery: z.object({
+    items: z.array(z.object({
+      name: z.string().min(1).max(160), priceBrl: z.string().nullable(),
+      priceCents: z.number().int().nonnegative().nullable(), description: z.string().nullable(),
+      category: z.string().nullable(), image: z.string().nullable(),
+    })).max(200),
+    addons: z.array(z.object({ name: z.string().min(1), priceCents: z.number().int().positive() })).max(100),
+    deliveryFeeCents: z.number().int().nonnegative().nullable(),
+    freeDeliveryOverCents: z.number().int().nonnegative().nullable(),
+    payments: z.array(z.string().min(1)).max(20), trackingSteps: z.array(z.string().min(1)).max(20),
+    hasAdmin: z.boolean(), courierMarker: z.string().min(1).max(32), pixKey: z.string().nullable(),
+  }).strict(),
+}).strict();
+export const bookingApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("booking"),
+  booking: z.object({
+    services: z.array(z.object({
+      name: z.string().min(1).max(160), priceCents: z.number().int().nonnegative().nullable(),
+      priceBrl: z.string().nullable(), minutes: z.number().int().nonnegative(), category: z.string().nullable(),
+    })).max(200),
+    staff: z.array(z.object({ name: z.string().min(1).max(80), role: z.string().nullable() })).max(50),
+    hours: z.object({ open: z.number().int().min(0).max(24), close: z.number().int().min(0).max(24) }).strict(),
+    closedDays: z.array(z.number().int().min(0).max(6)).max(7), whatsapp: z.string().nullable(),
+  }).strict(),
+}).strict();
+const onboardingFlowSchema = z.object({
+  niche: z.enum(["fitness", "nutrition", "study", "finance", "skincare", "habits", "language"]),
+  title: z.string().min(1).max(100),
+  steps: z.array(z.object({
+    id: z.string().min(1).max(40), q: z.string().min(1).max(300), t: z.enum(["text", "num", "opt"]),
+    opts: z.array(z.object({ l: z.string(), v: z.string(), next: z.string().optional() })).optional(),
+    next: z.string().optional(), min: z.number().optional(), max: z.number().optional(),
+  })).max(50),
+}).strict();
+export const modularApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("modular"),
+  routine: z.object({
+    timerSeconds: z.number().int().nonnegative(),
+    features: z.array(z.object({
+      name: z.string().min(1).max(100), detail: z.string().max(500),
+      widgetKind: z.enum(["session", "scale", "water", "dose", "journal", "goal", "task"]),
+    })).max(100),
+    onboarding: z.object({
+      askGoal: z.boolean(), askLevel: z.boolean(), askTime: z.boolean(), flow: onboardingFlowSchema.nullable(),
+    }).strict().nullable(),
+  }).strict(),
+}).strict();
+export const chameleonApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("chameleon"), collection: z.object(collectionShape).strict(),
+}).strict();
+export const chameleonTabsApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("chameleon-tabs"), declaredTabs: z.array(declaredApplicationTabSchema).min(2).max(6),
+  collection: z.object(collectionShape).strict(),
+}).strict();
+export const tabsApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("tabs"),
+  tabs: z.object({
+    declaredTabs: z.array(declaredApplicationTabSchema).min(2).max(6),
+    pixKey: z.string().nullable(), whatsapp: z.string().nullable(),
+  }).strict(),
+}).strict();
+export const mediaApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("media"),
+  media: z.object({
+    tracks: z.array(z.object({
+      name: z.string().min(1).max(160), by: z.string().nullable(), genre: z.string().max(80),
+      src: z.string().url().nullable(), type: z.enum(["audio", "video", "youtube", "vimeo", "hls"]).nullable(),
+      image: z.string().url().nullable(), description: z.string().nullable(), duration: z.string().nullable(),
+    })).max(500),
+    isVideo: z.boolean(),
+  }).strict(),
+}).strict();
+export const screensApplicationSchema = applicationBaseSchema.extend({
+  lane: z.literal("screens"),
+  screens: z.array(z.object({
+    title: z.string().min(1).max(80), lines: z.array(z.string().max(2000)).max(100),
+  }).strict()).min(1).max(30),
+}).strict();
+export const applicationContractSchema = z.discriminatedUnion("lane", [
+  deliveryApplicationSchema, bookingApplicationSchema, modularApplicationSchema, chameleonApplicationSchema,
+  chameleonTabsApplicationSchema, tabsApplicationSchema, mediaApplicationSchema, screensApplicationSchema,
+]);
+export type ApplicationContract = z.infer<typeof applicationContractSchema>;
+export function validateApplicationContract(raw: unknown): { ok: true; application: ApplicationContract } | { ok: false; issues: string[] } {
+  const parsed = applicationContractSchema.safeParse(raw);
+  return parsed.success ? { ok: true, application: parsed.data }
+    : { ok: false, issues: parsed.error.issues.map(i => `${i.path.join(".") || "application"}: ${i.message}`) };
+}
+
 export const universalIRSchema = z.object({
   version: z.literal(IR_VERSION),
   meta: z.object({
@@ -119,6 +240,7 @@ export const universalIRSchema = z.object({
     userImageCount: z.number().int().nonnegative(),
   }),
   commerce: commerceContractSchema.optional(),
+  application: applicationContractSchema.optional(),
   facts: z.object({
     sectionsCount: z.number().int().nonnegative(),
     itemsCount: z.number().int().nonnegative(),
@@ -138,7 +260,7 @@ export type IREntity = z.infer<typeof irEntitySchema>;
 export type IRScreen = z.infer<typeof irScreenSchema>;
 export type IRModule = z.infer<typeof irModuleSchema>;
 export type IRFlow = z.infer<typeof irFlowSchema>;
-export type UniversalIR = z.infer<typeof universalIRSchema> & { commerce?: CommerceContract };
+export type UniversalIR = z.infer<typeof universalIRSchema> & { commerce?: CommerceContract; application?: ApplicationContract };
 
 /** Valida estrutura Zod + integridade referencial da IR (entidades, telas, fluxos e dependências). */
 export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: false; issues: string[] } {
@@ -151,6 +273,14 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   }
   const ir = parsed.data;
   const issues: string[] = [];
+
+  if (ir.application) {
+    const allowedKinds = ir.application.lane === "delivery" ? ["application", "hybrid", "commerce"] : ["application", "hybrid"];
+    if (!allowedKinds.includes(ir.meta.primaryKind)) issues.push(`application: lane "${ir.application.lane}" exige primaryKind ${allowedKinds.join(" ou ")}, recebido "${ir.meta.primaryKind}"`);
+    if (ir.application.lane !== ir.meta.intentLane) issues.push(`application: lane "${ir.application.lane}" incompatível com intentLane "${ir.meta.intentLane}"`);
+    const appVal = validateApplicationContract(ir.application);
+    if (!appVal.ok) issues.push(...appVal.issues);
+  }
   if (ir.commerce) {
     if (ir.meta.primaryKind !== "commerce" && ir.meta.primaryKind !== "hybrid") issues.push("commerce: contrato comercial exige primaryKind commerce ou hybrid");
     const commerce = validateCommerceContract(ir.commerce);

@@ -17,12 +17,12 @@ import { declaredEntities, parseRequirements, slugify, type Entity, type Field }
 import { readFreeSite } from "../site/free";
 import { readShowcase } from "../site/showcase";
 import { siteDesign } from "../site/design";
-import { nativeBookingSpec } from "../booking";
-import { extractOps, fallbackBlueprint, pickAccentHex } from "../app-blueprint";
-import { extractDeclaredTabs, pickAddress, pickHeaderBrand, WA } from "../prompt-tabs";
-import { buildChameleonSpec, pickChameleonBrand } from "../chameleon";
-import { extractFeatures } from "../app-modular";
-import { extractMediaItems } from "../media-app";
+import { nativeBookingSpec, normalizeBookingSpec } from "../booking";
+import { courierMarker, extractOps, fallbackBlueprint, normalizeBlueprint, pickAccentHex } from "../app-blueprint";
+import { extractDeclaredTabs, navIcon, pickAddress, pickHeaderBrand, WA } from "../prompt-tabs";
+import { buildChameleonSpec, pickChameleonBrand, withDeclaredTabs } from "../chameleon";
+import { buildModularSpec, extractFeatures, widgetKind } from "../app-modular";
+import { extractMediaItems, isVideoApp } from "../media-app";
 import { parseCatalogIntent, wantsLightTheme } from "../intent";
 import type { Blueprint } from "../vision";
 
@@ -160,7 +160,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const bp = wantsCommerce ? fallbackBlueprint(prompt, 200) : null;
   const ops = wantsCommerce ? extractOps(prompt) : null;
   const catIntent = wantsCommerce ? parseCatalogIntent(prompt) : null;
-  const chamSpec = intent.chameleon && !req.entities.length ? buildChameleonSpec(prompt, brand) : null;
+  const chamSpec = intent.chameleon ? buildChameleonSpec(prompt, brand) : null;
   const routineFeatures = wantsRoutine ? extractFeatures(prompt) : [];
   const tabs = intent.tabsDeclared ? extractDeclaredTabs(prompt) : [];
   const mediaItems = wantsMedia ? extractMediaItems(prompt) : [];
@@ -462,6 +462,116 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     };
   })() : undefined;
 
+
+  // ApplicationContract: projeção factual dos leitores legados; não compila HTML nem altera seus contratos.
+  const toApplicationCents = (value: string | number | null | undefined): number | null => {
+    if (value == null || value === "") return null;
+    const raw = typeof value === "number" ? null : String(value).replace(/[^0-9,.\-]/g, "");
+    const parsed = typeof value === "number" ? value : Number(raw!.includes(",") ? raw!.replace(/\./g, "").replace(",", ".") : raw!);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) : null;
+  };
+  const brl = (value: number | null): string | null => value == null || !Number.isFinite(value) ? null : `R$ ${value.toFixed(2).replace(".", ",")}`;
+  const appBase = { brand, tagline: bookingSpec?.tagline ?? bp?.tagline ?? free?.lead ?? null, accentColor: pickAccentHex(prompt) };
+  const collectionData = (spec: ReturnType<typeof buildChameleonSpec>) => ({
+    noun: spec.noun, plural: spec.plural, icon: spec.icon, color: spec.color, categories: spec.categories,
+    fields: spec.fields.map(field => ({
+      key: field.key, label: field.label,
+      type: field.type === "number" && /R\$/i.test(field.label) ? "money" as const : field.type,
+      ...(field.options?.length ? { options: field.options } : {}),
+    })),
+    tabs: spec.tabs, samples: spec.samples,
+    tools: (spec.tools ?? []).map(tool => ({
+      id: tool.id, label: tool.label,
+      ...(tool.min !== undefined ? { min: tool.min } : {}), ...(tool.inputs ? { inputs: tool.inputs } : {}),
+      ...(tool.op ? { op: tool.op } : {}), ...(tool.unit ? { unit: tool.unit } : {}),
+    })),
+  });
+  let application: ApplicationContract | undefined;
+  switch (intent.lane) {
+    case "delivery": {
+      const spec = normalizeBlueprint(null, prompt);
+      application = { ...appBase, lane: "delivery", delivery: {
+        items: spec.items.map(item => ({
+          name: item.name, priceBrl: item.price, priceCents: toApplicationCents(item.price),
+          description: item.description, category: item.category ?? null, image: item.image ?? null,
+        })),
+        addons: spec.addons.map(addon => ({ name: addon.name, priceCents: toApplicationCents(addon.price)! })),
+        deliveryFeeCents: toApplicationCents(spec.deliveryFee), freeDeliveryOverCents: toApplicationCents(spec.freeDeliveryOver),
+        payments: spec.payments, trackingSteps: spec.trackingSteps, hasAdmin: spec.hasAdmin,
+        courierMarker: courierMarker(prompt), pixKey: spec.ops?.pixKey || null,
+      }};
+      break;
+    }
+    case "booking": {
+      const spec = normalizeBookingSpec(null, prompt);
+      application = { ...appBase, tagline: spec.tagline, lane: "booking", booking: {
+        services: spec.services.map(service => ({
+          name: service.name, priceCents: toApplicationCents(service.price), priceBrl: brl(service.price),
+          minutes: service.minutes, category: service.category,
+        })),
+        staff: spec.staff, hours: { open: spec.open, close: spec.close }, closedDays: spec.closed,
+        whatsapp: spec.wa || null,
+      }};
+      break;
+    }
+    case "modular": {
+      const spec = buildModularSpec(prompt, brand, free?.lead ?? "");
+      const flow = spec.flow;
+      application = { ...appBase, tagline: spec.lead || null, lane: "modular", routine: {
+        timerSeconds: spec.timer,
+        features: spec.features.map(feature => ({ name: feature.name, detail: feature.detail, widgetKind: feature.k ?? widgetKind(feature.name) })),
+        onboarding: flow ? {
+          askGoal: flow.steps.some(step => step.id === "goal" || /objetivo/i.test(step.q)),
+          askLevel: flow.steps.some(step => step.id === "level" || /nível|experiência/i.test(step.q)),
+          askTime: flow.steps.some(step => /^(time|hours?)$/i.test(step.id) || /tempo|horas por dia/i.test(step.q)),
+          flow,
+        } : null,
+      }};
+      break;
+    }
+    case "chameleon": {
+      if (chamSpec) application = { ...appBase, lane: "chameleon", collection: collectionData(chamSpec) };
+      break;
+    }
+    case "chameleon-tabs": {
+      if (chamSpec) {
+        const spec = withDeclaredTabs(chamSpec, tabs);
+        application = { ...appBase, lane: "chameleon-tabs",
+          declaredTabs: tabs.map((tab, index) => ({ title: tab.title, lines: tab.lines, icon: navIcon(tab.title, index) })),
+          collection: collectionData(spec),
+        };
+      }
+      break;
+    }
+    case "tabs": {
+      application = { ...appBase, lane: "tabs", tabs: {
+        declaredTabs: tabs.map((tab, index) => ({ title: tab.title, lines: tab.lines, icon: navIcon(tab.title, index) })),
+        pixKey: null, whatsapp: WA(prompt) || null,
+      }};
+      break;
+    }
+    case "media": {
+      application = { ...appBase, lane: "media", media: {
+        tracks: mediaItems.map(item => ({
+          name: item.name, by: item.by, genre: item.genre, src: item.src, type: item.type,
+          image: item.image, description: item.description, duration: item.duration,
+        })),
+        isVideo: isVideoApp(prompt),
+      }};
+      break;
+    }
+    case "screens": {
+      const declared = extractDeclaredTabs(prompt);
+      const lines = prompt.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      application = { ...appBase, lane: "screens", screens: declared.length
+        ? declared.map(tab => ({ title: tab.title, lines: tab.lines }))
+        : [{ title: brand, lines }],
+      };
+      break;
+    }
+    default: break;
+  }
+
   // Identidade visual determinística (herda imagem de referência quando fornecida)
   const design = siteDesign(brand, prompt, input.reference ?? null);
   const refAccent = input.reference?.palette.accent && /^#[0-9a-f]{6}$/i.test(input.reference.palette.accent) ? input.reference.palette.accent : null;
@@ -477,6 +587,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     capabilities: { requested: capRes.requested, resolved: capRes.resolved, autoAdded: capRes.autoAdded, serverEnforced: capRes.serverEnforced, unmetConditions: cond.unmet },
     visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: pickAccentHex(prompt) ?? showcase?.accent ?? refAccent, fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette, userImageCount: input.userImages?.length ?? 0 },
     ...(commerce ? { commerce } : {}),
+    ...(application ? { application } : {}),
     facts: { sectionsCount: free?.sections.length ?? 0, itemsCount, servicesCount, staffCount: bookingSpec?.staff.length ?? 0, featuresCount: routineFeatures.length, mediaCount: mediaItems.length, whatsapp: WA(prompt) || null, address: pickAddress(prompt) || null, pixConfigured: Boolean(ops?.pixKey) },
   };
 

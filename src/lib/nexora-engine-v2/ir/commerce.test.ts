@@ -66,6 +66,28 @@ describe("UniversalIR — contratos comerciais", () => {
     if (!checked.ok) expect(checked.issues.join(" ")).toContain("categoria inexistente");
   });
 
+  it("preserva a hierarquia declarada e rejeita categorias órfãs ou ciclos", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\\nTapete: R$ 190,00" });
+    const contract = structuredClone(ir.commerce!);
+    contract.categories = [
+      { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },
+      { id: "category_child", slug: "camisas", name: "Camisas", parentId: "category_root" },
+    ];
+    contract.products[0]!.categoryId = "category_child";
+    expect(validateCommerceContract(contract)).toMatchObject({ ok: true });
+
+    contract.categories[1]!.parentId = "category_missing";
+    const orphan = validateCommerceContract(contract);
+    expect(orphan.ok).toBe(false);
+    if (!orphan.ok) expect(orphan.issues.join(" ")).toContain("categoria pai inexistente");
+
+    contract.categories[1]!.parentId = "category_root";
+    contract.categories[0]!.parentId = "category_child";
+    const cyclic = validateCommerceContract(contract);
+    expect(cyclic.ok).toBe(false);
+    if (!cyclic.ok) expect(cyclic.issues.join(" ")).toContain("ciclo na hierarquia");
+  });
+
   it("não injeta contrato comercial em site institucional", () => {
     const ir = buildUniversalIR({ prompt: "Crie um site institucional para uma clínica veterinária." });
     expect(ir.commerce).toBeUndefined();

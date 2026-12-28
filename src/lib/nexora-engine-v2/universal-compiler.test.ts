@@ -11,16 +11,40 @@ function project(result: CompileUniversalResult) {
   return result.project;
 }
 function withCapabilities(caps: CapabilityId[]): UniversalIR {
-  const base = buildUniversalIR({ prompt: "Crie um site institucional para Aurora" });
   const resolved = resolveCapabilities(caps);
+  const isCommerce = resolved.blocks.includes("commerce");
+  const base = buildUniversalIR({ prompt: "Crie um site institucional para Aurora" });
   const screens = resolved.blocks.map((block, i) => ({ id: block, path: i ? `/${block}` : "/", label: block, access: "public" as const, blocks: [block], entitySlug: null }));
+  const resolvedCaps = isCommerce ? Array.from(new Set([...resolved.resolved, "commerce.catalog" as const, "commerce.cart" as const])) : resolved.resolved;
+  const has = (id: CapabilityId) => resolvedCaps.includes(id);
+  const rawCommerce = isCommerce ? buildUniversalIR({ prompt: "Loja com catálogo de produtos e carrinho.\nTapete: R$ 190,00\nBolsa: R$ 80,00" }).commerce : undefined;
+  const commerce = rawCommerce ? {
+    ...rawCommerce,
+    capabilities: {
+      catalog: has("commerce.catalog"),
+      cart: has("commerce.cart"),
+      inventory: has("commerce.inventory"),
+      shipping: has("commerce.shipping"),
+      payment: has("commerce.payment"),
+      coupons: has("commerce.coupons"),
+    },
+    shipping: { ...rawCommerce.shipping, enabled: has("commerce.shipping") },
+    order: { ...rawCommerce.order, paymentConfirmation: has("commerce.payment") ? "verified_gateway" as const : "manual" as const },
+    products: rawCommerce.products.map(p => ({ ...p, inventoryTracked: has("commerce.inventory") })),
+    coupons: has("commerce.coupons") ? rawCommerce.coupons : [],
+  } : undefined;
+
   return {
     ...base,
-    ...(resolved.blocks.includes("commerce") ? { commerce: buildUniversalIR({ prompt: "Loja com catálogo de produtos e carrinho" }).commerce } : {}),
+    meta: {
+      ...base.meta,
+      primaryKind: isCommerce ? (resolved.blocks.length > 1 ? "hybrid" as const : "commerce" as const) : base.meta.primaryKind,
+    },
+    ...(commerce ? { commerce } : {}),
     screens, flows: [], entities: [],
-    modules: resolved.blocks.map(block => ({ id: `mod_${block}`, block, label: block, capabilities: resolved.resolved.filter(c => CAPABILITY_REGISTRY[c].block === block), entitySlugs: [], screenIds: [block] })),
+    modules: resolved.blocks.map(block => ({ id: `mod_${block}`, block, label: block, capabilities: resolvedCaps.filter(c => CAPABILITY_REGISTRY[c].block === block), entitySlugs: [], screenIds: [block] })),
     permissions: { mode: "public", roles: ["public"], privateRecordsByDefault: true, serverAuthRequired: true, tenantIsolation: resolved.resolved.includes("data.isolation") },
-    capabilities: { requested: resolved.requested, resolved: resolved.resolved, autoAdded: resolved.autoAdded, serverEnforced: resolved.serverEnforced, unmetConditions: [] },
+    capabilities: { requested: resolved.requested, resolved: resolvedCaps, autoAdded: resolved.autoAdded, serverEnforced: resolved.serverEnforced, unmetConditions: [] },
   };
 }
 const doc = (html: string) => new JSDOM(html).window.document;

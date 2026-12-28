@@ -146,6 +146,42 @@ describe("Universal runtime — Bloco 3", () => {
     expect(card.querySelector("[data-nx-product-price]")!.textContent!.replace(/\u00a0/g, " ")).toBe("R$ 62,00");
     expect(b.all("[data-nx-line]")).toHaveLength(0);
   });
+  it("variantes distintas coexistem como linhas separadas com título e preço unitário próprios", () => {
+    const b = boot(page("commerce", { ir: commerceWithVariants(), content: CONTENT }));
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="camisa"]').closest("article")!;
+    const size = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Tamanho"]')!;
+    const color = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Cor"]')!;
+    add(b, "camisa");
+    size.value = "M"; size.dispatchEvent(new b.w.Event("change"));
+    add(b, "camisa");
+    expect(b.all('[data-nx-line^="camisa__"]')).toHaveLength(2);
+    expect(b.text('[data-nx-line="camisa__camisa_p_azul"] .nu-line-t')).toBe("Camisa — Cor: Azul, Tamanho: P");
+    expect(b.text('[data-nx-line="camisa__camisa_p_azul"] strong')).toBe("R$ 55,00");
+    expect(b.text('[data-nx-line="camisa__camisa_m_azul"] .nu-line-t')).toBe("Camisa — Cor: Azul, Tamanho: M");
+    expect(b.text('[data-nx-line="camisa__camisa_m_azul"] strong')).toBe("R$ 60,00");
+    color.value = "Vermelha"; color.dispatchEvent(new b.w.Event("change"));
+    add(b, "camisa");
+    expect(b.all('[data-nx-line^="camisa__"]')).toHaveLength(3);
+    expect(b.text('[data-nx-line="camisa__camisa_m_vermelha"] strong')).toBe("R$ 62,00");
+  });
+  it("repetir a mesma variante incrementa uma linha até maxQuantityPerLine", () => {
+    const ir = commerceWithVariants();
+    ir.commerce!.cart!.maxQuantityPerLine = 2;
+    const b = boot(page("commerce", { ir, content: CONTENT }));
+    add(b, "camisa"); add(b, "camisa"); add(b, "camisa");
+    expect(b.all('[data-nx-line^="camisa__"]')).toHaveLength(1);
+    expect(b.text('[data-nx-line="camisa__camisa_p_azul"] [data-nx-qty]')).toBe("2");
+    expect(b.read<Array<{ id: string; variantId: string; q: number }>>("cart")).toEqual([{ id: "camisa", variantId: "camisa_p_azul", q: 2 }]);
+  });
+  it("respeita maxLines e não adiciona uma nova linha além do limite declarado", () => {
+    const ir = commerceWithVariants();
+    ir.commerce!.cart!.maxLines = 1;
+    const b = boot(page("commerce", { ir, content: CONTENT }));
+    add(b, "tapete"); add(b, "caneta");
+    expect(b.all("[data-nx-line]")).toHaveLength(1);
+    expect(b.d.querySelector('[data-nx-line="tapete"]')).not.toBeNull();
+    expect(b.text(".nu-status")).toContain("limite de 1 linhas");
+  });
   it("produtos sem variantes permanecem simples e não recebem seletores artificiais", () => {
     const b = boot(page("commerce"));
     const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="tapete"]').closest("article")!;

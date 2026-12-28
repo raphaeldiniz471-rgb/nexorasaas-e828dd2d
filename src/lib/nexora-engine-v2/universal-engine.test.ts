@@ -31,9 +31,9 @@ describe("Motor Universal — Bloco 4: pedido → conteúdo factual → telas", 
     const r = run(STORE);
     expect(r.ir.meta.brand).toBe("JL Moda");
     expect(r.content.catalog).toEqual([
-      { id: "terno_slim_fit", title: "Terno Slim Fit", price: 200 },
-      { id: "terno_classico", title: "Terno Clássico", price: 1190.5 },
-      { id: "gravata", title: "Gravata", price: 39.9 },
+      { id: "product_001", title: "Terno Slim Fit", price: 200 },
+      { id: "product_002", title: "Terno Clássico", price: 1190.5 },
+      { id: "product_003", title: "Gravata", price: 39.9 },
     ]);
     expect(r.content.pixKey).toBe("loja@jlmoda.com");
     const html = r.project.screens[0]!.html;

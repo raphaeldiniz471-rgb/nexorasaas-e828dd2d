@@ -56,6 +56,18 @@ function boot(html: string, storage: Record<string, string> = {}, blockStorage =
 type Order = { id: string; status: string; total: number; items: Array<{ id: string; q: number; cents: number | null }> };
 const add = (b: ReturnType<typeof boot>, id: string) => b.$<HTMLButtonElement>(`[data-nx-action="add_cart"][data-nx-id="${id}"]`).click();
 
+function commerceWithShipping(): UniversalIR {
+  const ir = commerceWithVariants();
+  ir.commerce = {
+    ...ir.commerce!,
+    capabilities: { ...ir.commerce!.capabilities, shipping: true },
+    products: [{ id: "tapete", slug: "tapete", name: "Tapete", description: null, categoryId: null, priceCents: 19000, image: null, variantIds: [], inventoryTracked: false, active: true }],
+    variants: [],
+    shipping: { fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"], methods: [{ id: "pac", label: "PAC", feeCents: 1890 }, { id: "sedex", label: "SEDEX", feeCents: 2990 }], enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null, freeShippingThresholdCents: 18000, supportedRegions: [] },
+  };
+  return ir;
+}
+
 function commerceWithVariants(): UniversalIR {
   const ir = irFor();
   ir.meta.primaryKind = "commerce";
@@ -138,6 +150,39 @@ describe("Universal runtime — Bloco 3", () => {
     expect(card.querySelector("[data-nx-variant-attribute]")).toBeNull();
     expect(card.querySelector("[data-nx-variants]")).toBeNull();
     expect(card.querySelector("strong")!.textContent!.replace(/\u00a0/g, " ")).toBe("R$ 190,00");
+  });
+  it("checkout apresenta somente métodos de frete declarados e informa o limite de frete grátis sem calcular tarifa", () => {
+    const b = boot(page("commerce", { ir: commerceWithShipping(), content: CONTENT }));
+    add(b, "tapete");
+    b.$('[data-nx-action="checkout"]').click();
+    const select = b.$<HTMLSelectElement>("[data-nx-shipping-select]");
+    expect([...select.options].map(x => [x.value, x.textContent])).toEqual([["pac", "PAC"], ["sedex", "SEDEX"]]);
+    expect(b.text("[data-nx-free-shipping]")).toContain("Seu subtotal alcança o limite informado para frete grátis");
+    expect(b.text(".nu-dialog")).toContain("A elegibilidade e o valor final dependem da confirmação do servidor");
+    expect(b.text(".nu-dialog [data-nx-total]")).toBe("R$ 190,00");
+    expect(UNIVERSAL_RUNTIME).toContain('calculationAuthority==="server"');
+  });
+  it("seleção do frete aparece no resumo do pedido e na mensagem WhatsApp sem alterar o total", () => {
+    const b = boot(page("commerce", { ir: commerceWithShipping(), content: CONTENT }));
+    add(b, "tapete");
+    b.$('[data-nx-action="checkout"]').click();
+    const select = b.$<HTMLSelectElement>("[data-nx-shipping-select]");
+    select.value = "sedex"; select.dispatchEvent(new b.w.Event("change"));
+    expect(b.text("[data-nx-shipping-summary]")).toBe("Frete selecionado: SEDEX");
+    expect(b.text(".nu-dialog [data-nx-total]")).toBe("R$ 190,00");
+    b.$('[data-nx-pay="whatsapp"]').click();
+    const order = b.read<Order & { shippingMethodId: string; shippingMethod: string }[]>("orders")[0]!;
+    expect(order).toMatchObject({ shippingMethodId: "sedex", shippingMethod: "SEDEX", total: 19000 });
+    const msg = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!);
+    expect(msg).toContain("Frete selecionado: SEDEX");
+    expect(msg).toContain("Total: R$ 190,00");
+  });
+  it("não renderiza seletor de frete quando não há frete declarado ou habilitado", () => {
+    const b = boot(page("commerce"));
+    add(b, "tapete");
+    b.$('[data-nx-action="checkout"]').click();
+    expect(b.$("[data-nx-shipping-select]")).toBeUndefined();
+    expect(b.d.querySelector("[data-nx-shipping]")).toBeNull();
   });
   it("carrinho soma em centavos, ajusta quantidade e sobrevive à recarga", () => {
     const b = boot(page("commerce"));

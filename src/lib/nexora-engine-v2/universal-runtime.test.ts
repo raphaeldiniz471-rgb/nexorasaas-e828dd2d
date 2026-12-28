@@ -177,9 +177,14 @@ describe("Universal runtime — Bloco 3", () => {
     const ir = commerceWithVariants();
     ir.commerce!.cart!.maxLines = 1;
     const b = boot(page("commerce", { ir, content: CONTENT }));
-    add(b, "tapete"); add(b, "caneta");
-    expect(b.all("[data-nx-line]")).toHaveLength(1);
-    expect(b.d.querySelector('[data-nx-line="tapete"]')).not.toBeNull();
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="camisa"]').closest("article")!;
+    const size = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Tamanho"]')!;
+    add(b, "camisa");
+    size.value = "M"; size.dispatchEvent(new b.w.Event("change"));
+    add(b, "camisa");
+    expect(b.all('[data-nx-line^="camisa__"]')).toHaveLength(1);
+    expect(b.d.querySelector('[data-nx-line="camisa__camisa_p_azul"]')).not.toBeNull();
+    expect(b.d.querySelector('[data-nx-line="camisa__camisa_m_azul"]')).toBeNull();
     expect(b.text(".nu-status")).toContain("limite de 1 linhas");
   });
   it("produtos sem variantes permanecem simples e não recebem seletores artificiais", () => {

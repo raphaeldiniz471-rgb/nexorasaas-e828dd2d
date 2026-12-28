@@ -112,6 +112,35 @@ describe("CompiledCommerceContract", () => {
     expect(result.commerce.shipping.calculationAuthority).toBe("server");
   });
 
+  it("compiles explicitly declared percentage and fixed coupons without changing financial units", () => {
+    const percentageIR = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100." });
+    const percentage = compileCommerceContract(percentageIR.commerce!);
+    expect(percentage.ok).toBe(true);
+    if (!percentage.ok) return;
+    expect(percentage.commerce.coupons).toEqual([{
+      code: "PRIMEIRACOMPRA",
+      kind: "percentage",
+      value: 10,
+      minimumOrderCents: 10000,
+      maximumDiscountCents: null,
+      usageLimit: null,
+    }]);
+
+    const fixedIR = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom BEMVINDO20 com R$ 20 de desconto." });
+    const fixed = compileCommerceContract(fixedIR.commerce!);
+    expect(fixed.ok).toBe(true);
+    if (!fixed.ok) return;
+    expect(fixed.commerce.coupons[0]).toMatchObject({ code: "BEMVINDO20", kind: "fixed", value: 2000 });
+  });
+
+  it("compiles an empty coupon list when the prompt declares no coupons", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi com catálogo e carrinho." });
+    const result = compileCommerceContract(ir.commerce!);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.commerce.coupons).toEqual([]);
+  });
+
   it("rejects unit prices above the worst-case cart safe-integer ceiling", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

@@ -199,6 +199,8 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
             cents: product.priceCents,
             image: product.image,
             description: product.description,
+            categoryId: product.categoryId,
+            variantIds: product.variantIds,
             variants: compiledCommerce.variants.filter(variant => variant.productId === product.id).map(variant => ({
               id: variant.id, sku: variant.sku, attributes: variant.attributes, priceCents: variant.priceCents,
             })),

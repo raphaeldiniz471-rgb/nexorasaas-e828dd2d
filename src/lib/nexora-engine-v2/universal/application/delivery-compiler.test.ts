@@ -108,28 +108,3 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
     expect(routine.stages).not.toContain("universal:delivery");
   });
 });
- <Especial>");
-    const result = runUniversalCreation({ prompt });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    const raw = result.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
-    expect(raw).toBeTruthy();
-    expect(() => JSON.parse(raw!)).not.toThrow();
-    expect(raw).toContain("\\u003c");
-  });
-
-  it("mantém loja virtual, SaaS, Website e Routine em seus compiladores atuais", () => {
-    const store = runUniversalCreation({ prompt: "Crie uma loja virtual chamada Loja Horizonte com carrinho e Pix. Camisa: R$ 80,00" });
-    expect(store.ok).toBe(true);
-    expect(store.stages).toContain("universal:commerce");
-    const saas = runUniversalCreation({ prompt: "Crie um SaaS chamado PetNexus com Tutores (nome, telefone) e Pets (nome, especie, tutor)" });
-    expect(saas.ok).toBe(true);
-    expect(saas.stages).toContain("universal:modular");
-    const website = runUniversalCreation({ prompt: "Crie um site institucional para a Clínica Horizonte. Sobre: Atendimento desde 2010." });
-    expect(website.ok).toBe(true);
-    expect(website.stages).toContain("universal:website");
-    const routine = runUniversalCreation({ prompt: "Crie um aplicativo de hábitos com checklist diário: Beber água, Treinar e Ler." });
-    expect(routine.ok).toBe(true);
-    expect(routine.stages).not.toContain("universal:delivery");
-  });
-});

@@ -64,7 +64,7 @@ describe("CompiledCommerceContract", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const html = result.project.screens[0]!.html;
-    const raw = html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+    const raw = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
     expect(raw).toBeTruthy();
     const manifest = JSON.parse(raw!) as {
       data?: { catalog?: Array<{ id: string; title: string; cents: number | null; categoryId: string | null; variantIds: string[]; variants: Array<{ id: string }> }> };

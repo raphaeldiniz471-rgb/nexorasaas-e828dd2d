@@ -297,3 +297,29 @@ describe("Motor Universal — leitura do último item", () => {
     expect(run.content.catalog?.map((i) => [i.title, i.price])).toEqual([["Tapete", 190], ["Luminária", 230]]);
   });
 });
+
+
+describe("Universal Commerce — precedência de varejo sobre App Blueprint", () => {
+  it("compila pelo motor universal pedidos comerciais mesmo com menção a delivery ou nichos incidentais", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const prompts = [
+      "Crie um app para minha loja de roupas com entrega delivery e Pix:\\n- Camisa Slim: R$ 80,00\\n- Calça Jeans: R$ 150,00",
+      "Crie uma loja de roupas com taxa de entrega:\\n- Vestido Linho: R$ 120,00\\n- Blusa Seda: R$ 95,00",
+      "Crie uma loja de acessórios para restaurantes com carrinho:\\n- Avental Chef: R$ 75,00\\n- Faca Inox: R$ 180,00",
+    ];
+
+    for (const prompt of prompts) {
+      const result = runUniversalCreation({ prompt, projectName: "Loja Teste" });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      expect(result.stages).toEqual(["universal:ir", "universal:content", "universal:compile", "universal:commerce", "gate"]);
+      expect(result.html).toContain("nx-universal-runtime");
+      const raw = result.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      expect(raw).toBeTruthy();
+      const manifest = JSON.parse(raw!) as { kind: string; items: unknown[]; universalProject?: unknown };
+      expect(manifest.kind).toBe("store");
+      expect(manifest.items.length).toBeGreaterThan(0);
+      expect(manifest.universalProject).toBeTruthy();
+    }
+  });
+});

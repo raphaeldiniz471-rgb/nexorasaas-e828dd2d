@@ -1402,7 +1402,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         }
         if (!appHtml && kindV2 !== "saas") try {
           const bpm = await import("./nexora-engine-v2/app-blueprint");
-          if (bpm.isApplicationPrompt(v2Prompt) && !(await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) {
+          if (bpm.isApplicationPrompt(v2Prompt) && !bpm.isCommercialStorePrompt(v2Prompt) && !(await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) {
             const raw = await (await import("./nexora-engine-v2/app-blueprint.server")).requestAppBlueprint(v2Prompt);
             const bp = bpm.normalizeBlueprint(raw, v2Prompt);
             if (bp.items.length) appHtml = bpm.renderBlueprintApp(bp, { prompt: v2Prompt, itemImages, appId: String(project.id), cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });

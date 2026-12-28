@@ -46,12 +46,37 @@ export function courierMarker(prompt: string): string {
   return DELIVERY_NICHES.find(([re]) => re.test(p))?.[1] ?? "🛵";
 }
 
+const WB = (p: string) => `(?<!\\p{L})${p}(?!\\p{L})`;
+
+const EXPLICIT_ECOMMERCE = new RegExp(
+  WB("(?:loja\\s+(?:virtual|online)|e-?commerce|ecommerce|vender\\s+(?:online|pela\\s+internet|produtos)|cat[aá]logo\\s+de\\s+produtos|carrinho\\s+de\\s+compras|vitrine\\s+(?:virtual|online|de\\s+produtos)|frete\\s+(?:via\\s+)?(?:pac|sedex|por\\s+uf))"),
+  "iu"
+);
+
+const RETAIL_STORE = new RegExp(
+  WB("loja\\s+de\\s+[\\p{L}\\s]+"),
+  "iu"
+);
+
+const FOOD_COURIER_OPERATION = new RegExp(
+  WB("(?:(?:aplicativo|app|delivery)\\s+(?:de|para)\\s+(?:pizzaria|hamburgueria|lanchonete|restaurante|marmitaria|a[cç]aiteria|a[cç]a[ií]|sushi|comida|lanches?|pizzas?|hamb[uú]rguer\\w*|refei[cç][oõ]es)|card[aá]pio|pedidos?\\s+de\\s+comida|prato\\s+do\\s+dia|disk[\\s-]?(?:g[aá]s|bebidas?|cerveja)|botij[aã]o|gal[aã]o|[aá]gua\\s+mineral)"),
+  "iu"
+);
+
+export function isCommercialStorePrompt(prompt: string): boolean {
+  const p = String(prompt ?? "");
+  if (EXPLICIT_ECOMMERCE.test(p)) return true;
+  if (RETAIL_STORE.test(p) && !FOOD_COURIER_OPERATION.test(p)) return true;
+  return false;
+}
+
 export function isApplicationPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
-  if (!/\b(aplicativo|app)\b/i.test(p)) return false;
+  if (!/\\b(aplicativo|app)\\b/i.test(p)) return false;
+  if (isCommercialStorePrompt(p)) return false;
   if (isDeliveryIntent(p)) return true;
   // Nicho (farmácia, pet, flores...) só vira delivery com pedido explícito de delivery/motoboy — "entrega" solta não basta.
-  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\b(delivery|motoboy|entregador(es)?|disk[\s-]?\w+)\b/i.test(p);
+  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\\b(delivery|motoboy|entregador(es)?|disk[\\s-]?\\w+)\\b/i.test(p);
 }
 
 function appName(p: string): string {

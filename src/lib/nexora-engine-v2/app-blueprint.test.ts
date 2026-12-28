@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { isApplicationPrompt, fallbackBlueprint, normalizeBlueprint, computeBag, renderBlueprintApp } from "./app-blueprint";
+import { isApplicationPrompt, isCommercialStorePrompt, fallbackBlueprint, normalizeBlueprint, computeBag, renderBlueprintApp } from "./app-blueprint";
 
 const P = `Crie um aplicativo mobile-first completo de Delivery de Hamburgueria Artesanal chamado "Burger Vault". Cores preto e laranja.
 
@@ -113,4 +113,35 @@ test("descrições longas entre parênteses não descartam itens", () => {
   const bp = fallbackBlueprint(p);
   expect(bp.items.map((i) => i.name)).toEqual(["Smash Burger Clássico", "Onion Rings Crocantes", "Refrigerante Lata 350ml"]);
   expect(bp.items[0].description).toContain("Pão brioche");
+});
+
+
+test("desambiguação comercial: varejo e e-commerce não viram blueprint de delivery", () => {
+  // Menções incidentais de entrega ou restaurantes em lojas de varejo.
+  expect(isCommercialStorePrompt("Crie uma loja de roupas com taxa de entrega")).toBe(true);
+  expect(isCommercialStorePrompt("Crie uma loja de acessórios para restaurantes")).toBe(true);
+  expect(isApplicationPrompt("Crie uma loja de roupas com taxa de entrega")).toBe(false);
+  expect(isApplicationPrompt("Crie uma loja de acessórios para restaurantes")).toBe(false);
+
+  // Varejo com menção a app e delivery.
+  expect(isCommercialStorePrompt("Crie um app para minha loja de roupas com entrega delivery e Pix")).toBe(true);
+  expect(isCommercialStorePrompt("Crie uma loja virtual de calçados com aplicativo e frete PAC/SEDEX")).toBe(true);
+  expect(isCommercialStorePrompt("Quero vender produtos pela internet com app de catálogo e carrinho")).toBe(true);
+  expect(isCommercialStorePrompt("Crie um e-commerce de acessórios com aplicativo mobile e delivery")).toBe(true);
+  expect(isApplicationPrompt("Crie um app para minha loja de roupas com entrega delivery e Pix")).toBe(false);
+  expect(isApplicationPrompt("Crie uma loja virtual de calçados com aplicativo e frete PAC/SEDEX")).toBe(false);
+
+  // E-commerce de alimentos e bebidas gourmet mantém precedência comercial.
+  expect(isCommercialStorePrompt("Crie uma loja virtual de chocolates artesanais, vinhos e cafés gourmet com carrinho e checkout")).toBe(true);
+  expect(isApplicationPrompt("Crie uma loja virtual de chocolates artesanais, vinhos e cafés gourmet com carrinho e checkout")).toBe(false);
+  expect(isCommercialStorePrompt("Crie um e-commerce de açaí congelado, polpas de frutas e água mineral em fardos com frete PAC")).toBe(true);
+  expect(isApplicationPrompt("Crie um e-commerce de açaí congelado, polpas de frutas e água mineral em fardos com frete PAC")).toBe(false);
+  expect(isCommercialStorePrompt("Loja virtual de vinhos, queijos artesanais e pães especiais com carrinho")).toBe(true);
+  expect(isApplicationPrompt("Loja virtual de vinhos, queijos artesanais e pães especiais com carrinho")).toBe(false);
+
+  // Delivery local legítimo permanece no App Blueprint.
+  expect(isApplicationPrompt("Crie um aplicativo de delivery para a Pizzaria Bella Napoli com cardápio e taxa R$ 5")).toBe(true);
+  expect(isApplicationPrompt("App de delivery de hambúrguer com motoboy e adicionais")).toBe(true);
+  expect(isApplicationPrompt("Crie um aplicativo de disk gás e água mineral com entregador")).toBe(true);
+  expect(isApplicationPrompt("App de delivery de açaí com cardápio de copos e complementos")).toBe(true);
 });

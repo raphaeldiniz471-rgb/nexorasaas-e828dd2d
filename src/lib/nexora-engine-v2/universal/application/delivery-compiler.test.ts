@@ -73,7 +73,9 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
     }
     const routed = runUniversalCreation({ prompt });
     expect(routed.ok).toBe(false);
-    expect(routed.reason).toBe("NEEDS_PRODUCTS");
+    if (!routed.ok) {
+      expect(routed.reason).toBe("NEEDS_PRODUCTS");
+    }
     expect(routed.stages).toEqual(["universal:ir"]);
   });
 

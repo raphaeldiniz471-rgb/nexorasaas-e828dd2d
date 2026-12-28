@@ -95,6 +95,35 @@ function primaryKindOf(intent: Intent, blocks: readonly BlockFamily[]): Universa
   return "application";
 }
 
+
+/** Extracts only explicitly declared variant dimensions and associates them with a product. */
+function extractDeclaredVariantAttributes(prompt: string, productNames: string[]): Map<number, Record<string, string[]>> {
+  const result = new Map<number, Record<string, string[]>>();
+  const lines = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").split("\n");
+  let activeProduct: number | null = null;
+  for (const line of lines) {
+    const lower = line.toLocaleLowerCase("pt-BR");
+    const inlineProduct = productNames.findIndex(name => name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")));
+    if (inlineProduct >= 0 && /\bR\$\s*\d/i.test(line)) activeProduct = inlineProduct;
+    const match = line.match(/\b(tamanhos?|cores?|modelos?)\s*:\s*(.+)$/i);
+    if (!match) continue;
+    const target = inlineProduct >= 0 ? inlineProduct : activeProduct ?? (productNames.length === 1 ? 0 : null);
+    if (target === null) continue;
+    const label = match[1].toLocaleLowerCase("pt-BR");
+    const key = label.startsWith("tamanho") ? "Tamanho" : label.startsWith("cor") ? "Cor" : "Modelo";
+    const values = match[2].split(/[,;|/]|\s+e\s+/i)
+      .map(value => value.replace(/^[\s"'“”]+|[\s."'“”]+$/g, "").trim())
+      .filter(value => value.length > 0 && value.length <= 80);
+    if (!values.length) continue;
+    const attributes = result.get(target) ?? {};
+    const current = attributes[key] ?? [];
+    for (const value of values) if (!current.some(existing => existing.toLocaleLowerCase("pt-BR") === value.toLocaleLowerCase("pt-BR"))) current.push(value);
+    if (current.length) attributes[key] = current.slice(0, 20);
+    result.set(target, attributes);
+  }
+  return result;
+}
+
 export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const prompt = String(input.prompt ?? "").trim();
   const intent = readIntent(prompt);
@@ -298,21 +327,48 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     }
     const categories = [...categoriesBySlug.values()];
     const categoryByName = new Map(categoryNames.map(name => [name, categoriesBySlug.get(slugify(name))!.id]));
-    // IDs são ordinais e independentes do nome; renomear o produto não muda sua identidade
-    // enquanto a ordem declarada do catálogo for preservada.
+    // IDs ordinais preservam a identidade durante renomeações sem depender do nome.
+    const declaredAttributes = extractDeclaredVariantAttributes(prompt, bp.items.slice(0, 200).map(item => item.name));
+    const variants: Array<{ id: string; productId: string; sku: string | null; attributes: Record<string, string>; priceCents: number | null }> = [];
+    const inventory: Array<{ productId: string; variantId: string | null; tracked: boolean; initialQuantity: number | null; lowStockThreshold: number | null }> = [];
     const products = bp.items.slice(0, 200).map((item, index) => {
       const identity = String(index + 1).padStart(3, "0");
-      const productSlug = `product_${identity}`;
+      const productId = `product_${identity}`;
       const cleanName = (raw: string) => raw.replace(/[\s.,;–-]+(?:whats\s?app|pix|telefone|tel\.?|endere[cç]o|instagram|e-?mail)\b.*$/i, "").trim();
       const name = cleanName(item.name).slice(0, 160) || item.name.slice(0, 160);
+      const attributes = Object.entries(declaredAttributes.get(index) ?? {}).filter(([, values]) => values.length > 0);
+      let combinations: Array<Record<string, string>> = [{}];
+      for (const [attribute, values] of attributes) {
+        combinations = combinations.flatMap(combination => values.map(value => ({ ...combination, [attribute]: value })));
+      }
+      if (variants.length + (attributes.length ? combinations.length : 0) > 1000) {
+        throw new Error("O catálogo excede o limite de 1.000 variantes declaradas; reduza as combinações para continuar.");
+      }
+      const variantIds = attributes.length ? combinations.map((_, variantIndex) => `variant_${identity}_${String(variantIndex + 1).padStart(3, "0")}`) : [];
+      combinations.forEach((combination, variantIndex) => {
+        if (!attributes.length) return;
+        const variantId = variantIds[variantIndex]!;
+        variants.push({ id: variantId, productId, sku: null, attributes: combination, priceCents: null });
+        inventory.push({ productId, variantId, tracked: capRes.resolved.includes("commerce.inventory"), initialQuantity: null, lowStockThreshold: null });
+      });
+      if (!variantIds.length) inventory.push({ productId, variantId: null, tracked: capRes.resolved.includes("commerce.inventory"), initialQuantity: null, lowStockThreshold: null });
+      const rawImage = typeof item.image === "string" ? item.image.trim() : "";
+      let image: string | null = null;
+      if (rawImage && rawImage.length <= 2000) {
+        try {
+          const parsedImage = new URL(rawImage);
+          if (parsedImage.protocol === "http:" || parsedImage.protocol === "https:") image = rawImage;
+        } catch { /* invalid or relative image URLs are not product data */ }
+      }
       return {
-        id: productSlug,
-        slug: productSlug,
+        id: productId,
+        slug: productId,
         name,
         description: item.description?.slice(0, 1000) ?? null,
         categoryId: item.category ? categoryByName.get(item.category.trim()) ?? null : null,
         priceCents: toCents(item.price),
-        variantIds: [],
+        image,
+        variantIds,
         inventoryTracked: capRes.resolved.includes("commerce.inventory"),
         active: true,
       };
@@ -342,8 +398,8 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       store: { id: `store_${storeSlug}`, slug: storeSlug, name: brand, currency: "BRL" as const, locale: "pt-BR" as const },
       categories,
       products,
-      variants: [],
-      inventory: products.map(product => ({ productId: product.id, variantId: null, tracked: product.inventoryTracked, initialQuantity: null, lowStockThreshold: null })),
+      variants,
+      inventory,
       cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: !/\\b(?:login\\s+obrigat[oó]rio|exige\\s+login|requer\\s+login|somente\\s+clientes\\s+cadastrados|apenas\\s+usu[aá]rios\\s+autenticados|conta\\s+obrigat[oó]ria)\\b/i.test(prompt), totalsAuthority: "server" as const },
       shipping: {
         fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],

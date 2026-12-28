@@ -65,7 +65,7 @@ export const commerceShippingMethodSchema = z.object({
 
 export const commerceShippingQuoteSchema = z.object({
   fields: z.array(z.enum(["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"])).min(1),
-  methods: z.array(commerceShippingMethodSchema).max(5),
+  methods: z.array(commerceShippingMethodSchema).max(5).default([]),
   enabled: z.boolean(),
   strategy: z.enum(["regional_uf", "fixed", "external_provider", "none"]),
   calculationAuthority: z.literal("server"),

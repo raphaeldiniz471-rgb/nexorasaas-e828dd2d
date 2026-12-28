@@ -87,6 +87,31 @@ describe("CompiledCommerceContract", () => {
     expect(product.variants.map(variant => variant.id)).toEqual(ir.commerce!.products[0]!.variantIds);
   });
 
+  it("compiles only explicitly declared PAC, SEDEX and free-shipping rules", () => {
+    const prompt = "Crie uma loja virtual Casa Tupi com frete via PAC e SEDEX ou frete grátis acima de R$ 200.";
+    const ir = buildUniversalIR({ prompt });
+    const result = compileCommerceContract(ir.commerce!);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.commerce.shipping.methods).toEqual([
+      { id: "pac", label: "PAC", feeCents: null },
+      { id: "sedex", label: "SEDEX", feeCents: null },
+      { id: "free", label: "Frete grátis", feeCents: 0 },
+    ]);
+    expect(result.commerce.shipping.freeShippingThresholdCents).toBe(20000);
+    expect(result.commerce.shipping.calculationAuthority).toBe("server");
+  });
+
+  it("compiles an empty safe shipping method list when none is declared", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi com catálogo e carrinho." });
+    const result = compileCommerceContract(ir.commerce!);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.commerce.shipping.methods).toEqual([]);
+    expect(result.commerce.shipping.freeShippingThresholdCents).toBeNull();
+    expect(result.commerce.shipping.calculationAuthority).toBe("server");
+  });
+
   it("rejects unit prices above the worst-case cart safe-integer ceiling", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

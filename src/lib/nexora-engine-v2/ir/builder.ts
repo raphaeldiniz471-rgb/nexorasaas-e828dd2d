@@ -341,7 +341,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       coupons,
       order: {
         idStrategy: "server_generated" as const,
-        statuses: ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"] as const,
+        statuses: ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"],
         priceAuthority: "server" as const,
         paymentConfirmation: hasPayment ? "verified_gateway" as const : "manual" as const,
         stockCommit: "server_transaction" as const,

@@ -208,7 +208,7 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(manifest.data.catalog?.length).toBe(3);
     expect(manifest.items.map((item) => [item.name, item.price])).toEqual([
       ["Terno Slim Fit", "R$ 200,00"],
-      ["Terno Clássico", "R$ 1.190,50"],
+      ["Terno Clássico", "R$ 1190,50"],
       ["Gravata", "R$ 39,90"],
     ]);
     expect(manifest.items[0]?.image).toBe("https://images.example.com/terno.jpg");

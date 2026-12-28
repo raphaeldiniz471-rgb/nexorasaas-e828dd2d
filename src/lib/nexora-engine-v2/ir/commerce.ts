@@ -27,6 +27,7 @@ export const commerceProductSchema = z.object({
   description: z.string().max(1000).nullable(),
   categoryId: key.nullable(),
   priceCents: cents.nullable(),
+  image: z.string().url().max(2000).nullable().default(null),
   variantIds: z.array(key),
   inventoryTracked: z.boolean(),
   active: z.boolean(),

@@ -10,6 +10,7 @@ import { fallbackBlueprint } from "../app-blueprint";
 import { nativeBookingSpec } from "../booking";
 import { extractFeatures } from "../app-modular";
 import { pixKeyFromPrompt } from "../pix";
+import { buildBriefing } from "../core/briefing";
 
 const cut = (value: string, max = 8000): string => value.trim().slice(0, max);
 /** "R$ 1.250,50" → 1250.5; "19.99" → 19.99; anything unreadable → undefined (never zero). */
@@ -42,11 +43,20 @@ function toItem(key: (label: string) => string, name: string, price: string | nu
   return { id: key(title), title, ...(text ? { description: text } : {}), ...(value !== undefined ? { price: value } : {}) };
 }
 
-export function adaptPromptContent(promptRaw: string, ir: UniversalIR): PublicContentInput {
+export function adaptPromptContent(promptRaw: string, ir: UniversalIR, media?: { cover?: string; images?: readonly string[] }): PublicContentInput {
   const prompt = String(promptRaw ?? "");
   const families = new Set(ir.modules.map((m) => m.block));
   const has = (capability: string) => (ir.capabilities.resolved as readonly string[]).includes(capability);
   const out: PublicContentInput = {};
+  const briefing = buildBriefing(prompt, {});
+  const validImage = (url: string | undefined): url is string => !!url && /^https:\/\/[^\s"'<>]+$/i.test(url);
+  const images = (media?.images ?? []).filter(validImage).slice(0, 20);
+  if (validImage(media?.cover)) out.cover = media.cover;
+  else if (images[0]) out.cover = images[0];
+  if (images.length) out.images = images;
+  const whatsapp = ir.facts.whatsapp ?? briefing.contacts.whatsapp;
+  const contact = { ...(whatsapp ? { whatsapp } : {}), ...(briefing.contacts.phone ? { phone: briefing.contacts.phone } : {}), ...(briefing.contacts.email ? { email: briefing.contacts.email } : {}), ...(ir.facts.address ?? briefing.address ? { address: ir.facts.address ?? briefing.address! } : {}) };
+  if (Object.keys(contact).length) out.contact = contact;
 
   if (families.has("presentation")) {
     const free = readFreeSite(prompt, true);
@@ -55,14 +65,15 @@ export function adaptPromptContent(promptRaw: string, ir: UniversalIR): PublicCo
     if (lead) out.description = cut(lead, 600);
     const key = keyMaker();
     const faqAllowed = has("presentation.faq");
-    out.sections = (free?.sections ?? []).slice(0, 80).flatMap((s) => {
+    out.sections = (free?.sections ?? []).slice(0, 80).flatMap((s, index) => {
       const title = cut(s.title, 200);
       if (!title) return [];
       const asFaq = faqAllowed && s.kind === "faq";
       const faq = asFaq ? s.cards.filter((c) => c.text).slice(0, 40).map((c) => ({ question: cut(c.title, 400), answer: cut(c.text ?? "", 2000) })) : [];
       const lines = asFaq ? [] : s.cards.map((c) => [c.title, c.text, c.price].filter(Boolean).join(" — "));
       const paragraphs = [...s.paras, ...lines].map((p) => cut(p, 2000)).filter(Boolean).slice(0, 40);
-      return paragraphs.length || faq.length ? [{ id: key(title), title, paragraphs, faq }] : [];
+      const image = images[index];
+      return paragraphs.length || faq.length || image ? [{ id: key(title), title, paragraphs, faq, ...(image ? { image } : {}) }] : [];
     });
   }
   if (families.has("commerce")) {

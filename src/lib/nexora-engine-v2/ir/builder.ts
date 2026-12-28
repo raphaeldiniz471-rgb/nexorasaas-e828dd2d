@@ -89,7 +89,7 @@ function primaryKindOf(intent: Intent, blocks: readonly BlockFamily[]): Universa
   const functional = blocks.filter((b) => b !== "auth");
   if (functional.length >= 3 && !intent.site && intent.kind !== "saas") return "hybrid";
   if (intent.kind === "saas") return "saas";
-  if (intent.kind === "store" || intent.delivery) return "commerce";
+  if (intent.kind === "store" || intent.delivery || (blocks.includes("commerce") && !intent.site && intent.kind !== "saas")) return "commerce";
   if (intent.site && functional.length <= 1) return "website";
   if (intent.site && functional.length > 1) return "hybrid";
   return "application";
@@ -332,7 +332,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       cart: { maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" as const },
       shipping: {
         enabled: hasShipping,
-        strategy: !hasShipping ? "none" as const : intent.delivery ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
+        strategy: !hasShipping ? "none" as const : intent.delivery || intent.kind === "store" ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
         calculationAuthority: "server" as const,
         fixedFeeCents: toCents(bp.deliveryFee),
         freeShippingThresholdCents: toCents(bp.freeDeliveryOver),

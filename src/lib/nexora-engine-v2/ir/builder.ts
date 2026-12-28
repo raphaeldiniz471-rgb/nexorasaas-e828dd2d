@@ -393,14 +393,14 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     const hasPayment = capRes.resolved.includes("commerce.payment");
     // Só declara métodos explicitamente mencionados; PAC/SEDEX não implicam integração real.
     const shippingMethods: Array<{ id: "pac" | "sedex" | "fixed" | "pickup" | "free"; label: string; feeCents: number | null }> = [];
-    if (/\\bpac\\b/i.test(prompt)) shippingMethods.push({ id: "pac", label: "PAC", feeCents: null });
-    if (/\\bsedex\\b/i.test(prompt)) shippingMethods.push({ id: "sedex", label: "SEDEX", feeCents: null });
-    if (/\\b(retirada|retirar|buscar\\s+no\\s+local|pickup)\\b/i.test(prompt)) shippingMethods.push({ id: "pickup", label: "Retirada", feeCents: null });
-    if (/\\btaxa\\s+fixa\\s+(?:de\\s+)?(?:entrega|frete)\\b/i.test(prompt)) {
+    if (/\bpac\b/i.test(prompt)) shippingMethods.push({ id: "pac", label: "PAC", feeCents: null });
+    if (/\bsedex\b/i.test(prompt)) shippingMethods.push({ id: "sedex", label: "SEDEX", feeCents: null });
+    if (/\b(retirada|retirar|buscar\s+no\s+local|pickup)\b/i.test(prompt)) shippingMethods.push({ id: "pickup", label: "Retirada", feeCents: null });
+    if (/\btaxa\s+fixa\s+(?:de\s+)?(?:entrega|frete)\b/i.test(prompt)) {
       shippingMethods.push({ id: "fixed", label: "Taxa fixa de entrega", feeCents: toCents(bp.deliveryFee) });
     }
     const freeShippingThresholdCents = toCents(bp.freeDeliveryOver);
-    if (freeShippingThresholdCents !== null && /\\bfrete\\s+gr[aá]tis\\b|\\bentrega\\s+gr[aá]tis\\b/i.test(prompt)) {
+    if (freeShippingThresholdCents !== null && /\bfrete\s+gr[aá]tis\b|\bentrega\s+gr[aá]tis\b/i.test(prompt)) {
       shippingMethods.push({ id: "free", label: "Frete grátis", feeCents: 0 });
     }
     return {

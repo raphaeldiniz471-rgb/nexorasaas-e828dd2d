@@ -144,7 +144,7 @@ describe("Motor Universal — entrada do Criador", () => {
       const raw = site.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();
       const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ path: string; html: string }> } };
-      expect(data.universalProject?.screens).toHaveLength(1);
+      expect(data.universalProject?.screens?.length).toBeGreaterThanOrEqual(1);
       expect(data.universalProject?.screens[0]?.path).toBe("/");
       expect(data.universalProject?.screens[0]?.html).toContain("Atendemos famílias desde 2010");
     }

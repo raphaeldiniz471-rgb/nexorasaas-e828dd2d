@@ -67,8 +67,15 @@ describe("CompiledCommerceContract", () => {
     const raw = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
     expect(raw).toBeTruthy();
     const manifest = JSON.parse(raw!) as {
-      data?: { catalog?: Array<{ id: string; title: string; cents: number | null; categoryId: string | null; variantIds: string[]; variants: Array<{ id: string }> }> };
+      data?: {
+        commerce?: { categories: Array<{ id: string; parentId: string | null }> };
+        catalog?: Array<{ id: string; title: string; cents: number | null; categoryId: string | null; variantIds: string[]; variants: Array<{ id: string }> }>;
+      };
     };
+    expect(manifest.data!.commerce!.categories).toEqual([
+      { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },
+      { id: "category_child", slug: "camisas", name: "Camisas", parentId: "category_root" },
+    ]);
     const product = manifest.data!.catalog![0]!;
     expect(product).toMatchObject({
       id: ir.commerce!.products[0]!.id,

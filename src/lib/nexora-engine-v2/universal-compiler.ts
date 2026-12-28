@@ -1,5 +1,6 @@
 /** Block 2: pure IR → native HTML/CSS artifacts. Block 3: opt-in local runtime. Not wired to Creator or server transactions. */
 import type { BlockFamily } from "./capabilities/registry";
+import { compileCommerceContract, type CompiledCommerceContract } from "./universal/compiled-commerce";
 import { validateIR, type IRScreen, type UniversalIR } from "./ir/schema";
 import { capabilityBindings, groupField, NATIVE_BLOCKS, recordView, whatsappNumber, type CapabilityBinding } from "./universal/blocks";
 import { designInputSchema, designSignature, universalDesign, type UniversalDesign, type UniversalDesignInput } from "./universal/design";
@@ -50,6 +51,8 @@ export interface CompiledUniversalProject {
   screens: CompiledUniversalScreen[];
   bindings: CapabilityBinding[];
   warnings: string[];
+  /** Sovereign commercial projection compiled exclusively from UniversalIR.commerce. */
+  commerce?: CompiledCommerceContract;
 }
 export type CompileUniversalResult = { ok: true; project: CompiledUniversalProject } | { ok: false; issues: string[] };
 
@@ -91,6 +94,11 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const validation = validateIR(input.ir);
   if (!validation.ok) return validation;
   const ir = validation.ir;
+  const commerceModuleDeclared = ir.modules.some(module => module.block === "commerce");
+  if (commerceModuleDeclared && !ir.commerce) return { ok: false, issues: ["Módulo commerce exige CommerceContract validado no UniversalIR."] };
+  const compiledCommerceResult = ir.commerce ? compileCommerceContract(ir.commerce) : null;
+  if (compiledCommerceResult && !compiledCommerceResult.ok) return compiledCommerceResult;
+  const compiledCommerce = compiledCommerceResult?.ok ? compiledCommerceResult.commerce : undefined;
   const synthesisCheck = input.synthesis ? validateSynthesis(input.synthesis, ir) : null;
   if (synthesisCheck && !synthesisCheck.ok) return synthesisCheck;
   const synthesis = synthesisCheck?.ok ? removeDuplicateSynthesisRail(synthesisCheck.synthesis) : null;
@@ -98,7 +106,16 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   if (ir.screens.some(s => !/^\/(?:[a-z0-9_-]+\/?)*$/.test(s.path))) return { ok: false, issues: ["Caminho de tela inválido: use caminhos internos simples."] };
   const parsed = publicContentSchema.safeParse(input.content ?? {});
   if (!parsed.success) return { ok: false, issues: parsed.error.issues.map(i => `content.${i.path.join(".")}: ${i.message}`) };
-  const content = parsed.data;
+  const content = {
+    ...parsed.data,
+    // A validated CommerceContract is the only source of compiled catalog identity and pricing.
+    ...(compiledCommerce ? { catalog: compiledCommerce.products.map(product => ({
+      id: product.id,
+      title: product.name,
+      ...(product.description ? { description: product.description } : {}),
+      ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
+    })) } : {}),
+  };
   const runtime = input.runtime ?? null;
   if (runtime && !/^[a-z0-9_-]{1,64}$/.test(runtime.projectKey)) return { ok: false, issues: ["Chave de projeto inválida para a execução local."] };
   const wanted = designInputSchema.safeParse(input.design ?? {});
@@ -107,7 +124,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const families = new Set(ir.modules.map(m => m.block));
   const issues: string[] = [];
   // Bound the worst 200-item cart × 99 units in cents before emitting a numeric executor.
-  for (const i of [...content.catalog, ...content.services]) if (i.price !== undefined && (!Number.isSafeInteger(Math.round(i.price * 100)) || Math.round(i.price * 100) > Math.floor(Number.MAX_SAFE_INTEGER / 19800))) issues.push(`Preço fora do limite numérico seguro: ${i.id}.`);
+  for (const i of content.services) if (i.price !== undefined && (!Number.isSafeInteger(Math.round(i.price * 100)) || Math.round(i.price * 100) > Math.floor(Number.MAX_SAFE_INTEGER / 19800))) issues.push(`Preço fora do limite numérico seguro: ${i.id}.`);
   if (content.catalog.length && !families.has("commerce")) issues.push("Catálogo fornecido sem módulo de comércio.");
   if (content.services.length && !families.has("booking")) issues.push("Serviços fornecidos sem módulo de agendamento.");
   if (content.tasks.length && !families.has("routine")) issues.push("Atividades fornecidas sem módulo de rotina.");
@@ -138,7 +155,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     ...ir.capabilities.unmetConditions.map(u => `${u.capability}: ${u.reason}`),
     ...ir.modules.filter(m => !m.screenIds.length).map(m => `${m.id}: módulo sem tela; preservado nas dependências, não desenhado.`),
   ];
-  if (families.has("commerce") && !content.catalog.length) warnings.push("Catálogo sem conteúdo literal fornecido ao compilador.");
+  if (families.has("commerce") && !compiledCommerce?.products.length) warnings.push("Contrato comercial sem produtos declarados.");
   if (families.has("booking") && !content.services.length) warnings.push("Agenda sem serviços literais fornecidos ao compilador.");
   for (const ent of ir.entities) if (recordView(ent.view) !== ent.view) warnings.push(`${ent.label}: a visão "${ent.view}" ainda não é desenhada por este compilador; os registros aparecem em fichas.`);
   if (runtime?.privatePreview && ir.screens.some(x => x.access !== "public")) warnings.push("Prévia de gestão: telas privadas funcionam só neste aparelho, sem conta nem proteção; não é isolamento entre usuários.");
@@ -167,7 +184,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const ent = screen.blocks.includes("records") ? ir.entities.find(x => x.slug === screen.entitySlug) : undefined;
     return {
       brand: ir.meta.brand, whatsapp: whatsappNumber(ir.facts.whatsapp), contact: content.contact ?? null, cover: content.cover ?? null, images: content.images,
-      ...(screen.blocks.includes("commerce") ? { catalog: content.catalog.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })), pixKey: content.pixKey ?? null } : {}),
+      ...(screen.blocks.includes("commerce") && compiledCommerce ? { commerce: compiledCommerce, catalog: compiledCommerce.products.map(product => ({ id: product.id, title: product.name, cents: product.priceCents })), pixKey: content.pixKey ?? null } : {}),
       ...(screen.blocks.includes("booking") ? { services: content.services.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })) } : {}),
       ...(ent ? { entity: { slug: ent.slug, label: ent.label, singular: ent.singular, view: recordView(ent.view), group: groupField(ent)?.name ?? null, fields: ent.fields.map(f => ({ name: f.name, label: f.label, type: f.type, required: f.required, ...(f.options?.length ? { options: f.options } : {}) })), relations: ent.relations.filter(r => liveEntities.some(t => t.slug === r.targetEntity)).map(r => ({ field: r.field, target: r.targetEntity })) } } : {}),
     };
@@ -209,5 +226,5 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}${free ? SYNTHESIS_CSS + free.css : ""}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${free ? "" : home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
     return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen, devicePreview };
   });
-  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, tokens, screens, bindings, warnings } };
+  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, tokens, screens, bindings, warnings, ...(compiledCommerce ? { commerce: compiledCommerce } : {}) } };
 }

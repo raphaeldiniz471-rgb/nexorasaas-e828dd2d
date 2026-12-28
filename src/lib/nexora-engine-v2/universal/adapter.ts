@@ -6,7 +6,6 @@
 import type { UniversalIR } from "../ir/schema";
 import type { PublicContentInput } from "./content";
 import { readFreeSite } from "../site/free";
-import { fallbackBlueprint } from "../app-blueprint";
 import { nativeBookingSpec } from "../booking";
 import { extractFeatures } from "../app-modular";
 import { pixKeyFromPrompt } from "../pix";
@@ -77,9 +76,8 @@ export function adaptPromptContent(promptRaw: string, ir: UniversalIR, media?: {
     });
   }
   if (families.has("commerce")) {
-    const key = keyMaker();
-    const products = ir.commerce?.products ?? [];
-    out.catalog = fallbackBlueprint(prompt).items.slice(0, 200).flatMap((i, index) => toItem((label) => products[index]?.id ?? key(label), i.name, i.price, i.description) ?? []);
+    // Catalog identity and prices come only from CommerceContract; never re-extract or pair by index.
+    // The compiler projects these declared products into its public presentation content.
     const pix = pixKeyFromPrompt(prompt);
     if (pix && has("commerce.payment") && /^[A-Za-z0-9@.+_-]{3,77}$/.test(pix)) out.pixKey = pix;
   }

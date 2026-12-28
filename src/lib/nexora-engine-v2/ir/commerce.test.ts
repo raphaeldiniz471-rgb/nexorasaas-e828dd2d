@@ -71,6 +71,26 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(validateIR(ir).ok).toBe(true);
   });
 
+  it("extrai PAC, SEDEX e limite de frete grátis sem simular integração", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi com frete via PAC e SEDEX ou frete grátis acima de R$ 200." });
+    expect(ir.commerce?.shipping.methods).toEqual([
+      { id: "pac", label: "PAC", feeCents: null },
+      { id: "sedex", label: "SEDEX", feeCents: null },
+      { id: "free", label: "Frete grátis", feeCents: 0 },
+    ]);
+    expect(ir.commerce?.shipping.freeShippingThresholdCents).toBe(20000);
+    expect(ir.commerce?.shipping.calculationAuthority).toBe("server");
+    expect(validateIR(ir).ok).toBe(true);
+  });
+
+  it("não inventa métodos ou regras de frete quando o prompt não os declara", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi com catálogo e carrinho." });
+    expect(ir.commerce?.shipping.methods).toEqual([]);
+    expect(ir.commerce?.shipping.freeShippingThresholdCents).toBeNull();
+    expect(ir.commerce?.shipping.fixedFeeCents).toBeNull();
+    expect(ir.commerce?.shipping.calculationAuthority).toBe("server");
+  });
+
   it("rejeita referências quebradas entre produtos, categorias e variações", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

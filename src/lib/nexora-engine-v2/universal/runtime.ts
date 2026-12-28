@@ -42,6 +42,56 @@ function totalRow(c){return h("p",{"class":"nu-total"},[h("span",{text:"Total"})
 
 /* Commerce: prices always come from the compiled catalog, never from storage or the page. */
 var CAT={};arr(D.catalog).forEach(function(i){if(i&&typeof i.id==="string")CAT["$"+i.id]=i});
+/* Variant selectors are presentation-only: they never alter cart lines or financial authority. */
+function mountVariantSelectors(){
+  Array.prototype.forEach.call(doc.querySelectorAll('[data-nx-action="add_cart"]'),function(button){
+    var id=button.getAttribute("data-nx-id"),product=id&&CAT["$"+id],variants=product?arr(product.variants):[];
+    if(!product||!variants.length)return;
+    var card=button.closest("article");
+    if(!card||card.querySelector("[data-nx-variants]"))return;
+    var keys=[],seenKeys=Object.create(null);
+    variants.forEach(function(v){if(!v||!v.attributes||typeof v.attributes!=="object")return;Object.keys(v.attributes).forEach(function(k){if(typeof v.attributes[k]==="string"&&!own(seenKeys,"$"+k)){seenKeys["$"+k]=1;keys.push(k)}})});
+    if(!keys.length)return;
+    var controls=h("div",{"class":"nu-variant-selectors","data-nx-variants":id}),selected=Object.create(null),selects=[];
+    keys.forEach(function(key){
+      var values=[],seenValues=Object.create(null);
+      variants.forEach(function(v){var value=v&&v.attributes&&v.attributes[key];if(typeof value==="string"&&!own(seenValues,"$"+value)){seenValues["$"+value]=1;values.push(value)}});
+      if(!values.length)return;
+      selected[key]=values[0];
+      var select=h("select",{"data-nx-variant-attribute":key,"aria-label":key});
+      values.forEach(function(value){select.appendChild(h("option",{value:value,text:value}))});
+      select.value=selected[key];
+      select.onchange=function(){selected[key]=String(select.value);updatePrice()};
+      controls.appendChild(h("label",{"class":"nu-variant-field"},[h("span",{text:key}),select]));
+      selects.push(select);
+    });
+    if(!selects.length)return;
+    var price=card.querySelector("strong[data-nx-product-price]")||card.querySelector("strong");
+    if(!price&&(typeof product.cents==="number"||variants.some(function(v){return v&&typeof v.priceCents==="number"}))){
+      price=h("strong",{"data-nx-product-price":true});
+      card.insertBefore(price,button);
+    }
+    if(price)price.setAttribute("data-nx-product-price","");
+    function updatePrice(){
+      var chosen=null;
+      variants.some(function(v){
+        if(!v||!v.attributes)return false;
+        var matches=keys.every(function(key){return typeof v.attributes[key]==="string"&&v.attributes[key]===selected[key]});
+        if(matches){chosen=v;return true}
+        return false;
+      });
+      var cents=chosen&&typeof chosen.priceCents==="number"&&chosen.priceCents>=0&&chosen.priceCents===Math.floor(chosen.priceCents)
+        ?chosen.priceCents
+        :typeof product.cents==="number"&&product.cents>=0&&product.cents===Math.floor(product.cents)?product.cents:null;
+      if(price&&cents!==null)price.textContent=brl(cents);
+      if(chosen)card.setAttribute("data-nx-selected-variant",String(chosen.id||""));
+      else card.removeAttribute("data-nx-selected-variant");
+    }
+    card.insertBefore(controls,button);
+    updatePrice();
+  });
+}
+mountVariantSelectors();
 function cart(){var seen={};return arr(load("cart",[])).filter(function(l){if(!l||typeof l.id!=="string"||!own(CAT,"$"+l.id)||own(seen,"$"+l.id))return false;if(typeof l.q!=="number"||l.q<1||l.q>99||l.q!==Math.floor(l.q))return false;seen["$"+l.id]=1;return true}).slice(0,200).map(function(l){return{id:l.id,q:l.q}})}
 function lines(){return cart().map(function(l){var i=CAT["$"+l.id];return{id:l.id,title:String(i.title),q:l.q,cents:typeof i.cents==="number"&&i.cents>=0&&i.cents===Math.floor(i.cents)?i.cents:null}})}
 function total(L){return L.reduce(function(s,x){return s+(x.cents==null?0:x.cents*x.q)},0)}

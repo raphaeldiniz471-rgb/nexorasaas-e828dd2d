@@ -68,6 +68,7 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
       ...contract.shipping,
       methods: contract.shipping.methods.map(method => ({ ...method })),
     },
+    coupons: contract.coupons.map(coupon => ({ ...coupon })),
     version: COMPILED_COMMERCE_VERSION,
     financialLimits: {
       maxCartLines: contract.cart.maxLines,

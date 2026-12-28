@@ -13,7 +13,7 @@ export const MAX_SAFE_COMMERCE_UNIT_PRICE_CENTS = Math.floor(Number.MAX_SAFE_INT
 const compiledCommerceContractSchema = commerceContractSchema.extend({
   version: z.literal(COMPILED_COMMERCE_VERSION),
   financialLimits: z.object({
-    maxCartLines: z.literal(MAX_COMMERCE_CART_LINES),
+    maxCartLines: z.number().int().min(1).max(MAX_COMMERCE_CART_LINES),
     maxQuantityPerLine: z.literal(MAX_COMMERCE_QUANTITY_PER_LINE),
     maxUnitPriceCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     worstCaseCartTotalCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
@@ -57,7 +57,7 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
     contract.variants.reduce((max, variant) =>
       variant.priceCents === null ? max : Math.max(max, variant.priceCents), 0),
   );
-  const worstCaseCartTotalCents = maxUnitPriceCents * MAX_COMMERCE_CART_MULTIPLIER;
+  const worstCaseCartTotalCents = maxUnitPriceCents * contract.cart.maxLines * contract.cart.maxQuantityPerLine;
   if (!Number.isSafeInteger(worstCaseCartTotalCents)) {
     return { ok: false, issues: ["Total máximo teórico do carrinho excede o limite numérico seguro."] };
   }
@@ -66,7 +66,7 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
     ...contract,
     version: COMPILED_COMMERCE_VERSION,
     financialLimits: {
-      maxCartLines: MAX_COMMERCE_CART_LINES,
+      maxCartLines: contract.cart.maxLines,
       maxQuantityPerLine: MAX_COMMERCE_QUANTITY_PER_LINE,
       maxUnitPriceCents: MAX_SAFE_COMMERCE_UNIT_PRICE_CENTS,
       worstCaseCartTotalCents,

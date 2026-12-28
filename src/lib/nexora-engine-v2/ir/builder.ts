@@ -323,13 +323,22 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     const hasShipping = capRes.resolved.includes("commerce.shipping");
     const hasPayment = capRes.resolved.includes("commerce.payment");
     return {
+      capabilities: {
+        catalog: capRes.resolved.includes("commerce.catalog"),
+        cart: capRes.resolved.includes("commerce.cart"),
+        inventory: capRes.resolved.includes("commerce.inventory"),
+        shipping: capRes.resolved.includes("commerce.shipping"),
+        payment: capRes.resolved.includes("commerce.payment"),
+        coupons: capRes.resolved.includes("commerce.coupons"),
+      },
       store: { id: `store_${storeSlug}`, slug: storeSlug, name: brand, currency: "BRL" as const, locale: "pt-BR" as const },
       categories,
       products,
       variants: [],
       inventory: products.map(product => ({ productId: product.id, variantId: null, tracked: product.inventoryTracked, initialQuantity: null, lowStockThreshold: null })),
-      cart: { maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" as const },
+      cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" as const },
       shipping: {
+        fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
         enabled: hasShipping,
         strategy: !hasShipping ? "none" as const : intent.delivery || intent.kind === "store" ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
         calculationAuthority: "server" as const,
@@ -339,6 +348,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       },
       coupons,
       order: {
+        fields: ["id", "storeId", "buyerId", "buyerEmail", "items", "subtotalCents", "discountCents", "shippingCents", "totalCents", "couponCode", "status", "paymentStatus", "paymentReference", "createdAt"],
         idStrategy: "server_generated" as const,
         statuses: ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"],
         priceAuthority: "server" as const,

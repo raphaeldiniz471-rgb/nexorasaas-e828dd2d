@@ -64,6 +64,10 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
 
   const compiled = compiledCommerceContractSchema.safeParse({
     ...contract,
+    shipping: {
+      ...contract.shipping,
+      methods: contract.shipping.methods.map(method => ({ ...method })),
+    },
     version: COMPILED_COMMERCE_VERSION,
     financialLimits: {
       maxCartLines: contract.cart.maxLines,

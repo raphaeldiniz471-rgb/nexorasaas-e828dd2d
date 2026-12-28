@@ -141,7 +141,7 @@ describe("Motor Universal — entrada do Criador", () => {
     if (site.ok) {
       expect(site.html).toContain("Atendemos famílias desde 2010");
       expect(site.html).toContain("wa.me/5521997002538");
-      const raw = site.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      const raw = site.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();
       const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ path: string; html: string }> } };
       expect(data.universalProject?.screens).toHaveLength(1);
@@ -201,7 +201,7 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(result.ok).toBe(true);
     expect(result.stages).toContain("universal:website");
     if (result.ok) {
-      const raw = result.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      const raw = result.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();
       const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ path: string; html: string }> } };
       expect(data.universalProject?.screens.length).toBeGreaterThan(1);
@@ -226,7 +226,7 @@ describe("Motor Universal — entrada do Criador", () => {
       expect(result.html).not.toContain("javascript:alert(1)");
       const dom = new JSDOM(result.html);
       expect(dom.window.document.querySelectorAll("[onerror],[onload],[onclick]").length).toBe(0);
-      const raw = result.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      const raw = result.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
       expect(raw).toBeTruthy();
       const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ html: string }> } };
       expect(data.universalProject?.screens[0]?.html).toContain("nx-universal-runtime");

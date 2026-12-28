@@ -57,8 +57,10 @@ type Order = { id: string; status: string; total: number; items: Array<{ id: str
 const add = (b: ReturnType<typeof boot>, id: string) => b.$<HTMLButtonElement>(`[data-nx-action="add_cart"][data-nx-id="${id}"]`).click();
 
 function commerceWithShipping(): UniversalIR {
-  const ir = commerceWithVariants();
+  const ir = irFor([...ALL, "commerce.shipping"]);
+  ir.meta.primaryKind = "commerce";
   ir.commerce = {
+    ...commerceWithVariants().commerce!,
     ...ir.commerce!,
     capabilities: { ...ir.commerce!.capabilities, shipping: true },
     products: [{ id: "tapete", slug: "tapete", name: "Tapete", description: null, categoryId: null, priceCents: 19000, image: null, variantIds: [], inventoryTracked: false, active: true }],

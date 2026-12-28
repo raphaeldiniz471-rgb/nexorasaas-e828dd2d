@@ -130,8 +130,7 @@ describe("Motor Universal — entrada do Criador", () => {
     for (const prompt of [ROUTINE]) {
       const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
       expect(r.ok).toBe(true);
-      expect(r.stages[0]).toBe("universal:contract");
-      expect(r.stages.slice(1)).toEqual(base.stages);
+      expect(r.stages).toEqual(["universal:ir", "universal:application", "universal:app-modular", "gate"]);
       if (r.ok && base.ok) expect(r.html).toBe(base.html);
       expect(r.contract?.capabilities.length).toBeGreaterThan(0);
     }

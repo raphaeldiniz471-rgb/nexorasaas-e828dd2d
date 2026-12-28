@@ -18,7 +18,7 @@ const contractFor = (ir: UniversalIR): UniversalContract => ({
   unmet: ir.capabilities.unmetConditions.map((item) => item.capability + ": " + item.reason),
 });
 
-const modularIR = () => buildUniversalIR({ prompt: MODULAR });
+const modularIR = () => buildUniversalIR({ prompt: MODULAR, brand: "Rotina Viva" });
 
 const manifestOf = (html: string): Record<string, unknown> => {
   const matches = [...html.matchAll(/<script type="application\/json" id="m-data">([\s\S]*?)<\/script>/g)];
@@ -30,7 +30,7 @@ const manifestOf = (html: string): Record<string, unknown> => {
 describe("Universal Modular Application Compiler — 3.6.3.6", () => {
   it("roteia a lane modular pelo Universal e preserva os estágios", () => {
     const hero = "https://images.example.com/rotina-viva-hero.jpg";
-    const result = runUniversalCreation({ prompt: MODULAR, visuals: { hero } });
+    const result = runUniversalCreation({ prompt: MODULAR, projectName: "Rotina Viva", visuals: { hero } });
     expect(result.ok).toBe(true);
     expect(result.stages).toEqual(["universal:ir", "universal:application", "universal:app-modular", "gate"]);
     if (!result.ok) return;

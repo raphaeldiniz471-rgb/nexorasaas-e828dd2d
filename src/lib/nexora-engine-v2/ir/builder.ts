@@ -103,7 +103,9 @@ function extractDeclaredVariantAttributes(prompt: string, productNames: string[]
   let activeProduct: number | null = null;
   for (const line of lines) {
     const lower = line.toLocaleLowerCase("pt-BR");
-    const inlineProduct = productNames.findIndex(name => name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")));
+    const inlineProduct = productNames.reduce<number | null>((best, name, index) =>
+      name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")) &&
+      (best === null || name.length > productNames[best]!.length) ? index : best, null) ?? -1;
     if (inlineProduct >= 0 && /\bR\$\s*\d/i.test(line)) activeProduct = inlineProduct;
     const match = line.match(/\b(tamanhos?|cores?|modelos?)\s*:\s*(.+)$/i);
     if (!match) continue;

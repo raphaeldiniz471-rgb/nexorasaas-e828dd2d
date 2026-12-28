@@ -157,7 +157,21 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
     if (!commerce.ok) issues.push(...commerce.issues);
     if (!ir.modules.some(m => m.block === "commerce")) issues.push("commerce: contrato declarado sem módulo commerce");
     const has = (id: CapabilityId) => ir.capabilities.resolved.includes(id);
+    const commerceCapabilities = {
+      catalog: has("commerce.catalog"),
+      cart: has("commerce.cart"),
+      inventory: has("commerce.inventory"),
+      shipping: has("commerce.shipping"),
+      payment: has("commerce.payment"),
+      coupons: has("commerce.coupons"),
+    };
+    for (const key of Object.keys(commerceCapabilities) as Array<keyof typeof commerceCapabilities>) {
+      if (ir.commerce.capabilities[key] !== commerceCapabilities[key]) issues.push(`commerce.capabilities.${key}: mapeamento divergente do registro UniversalIR`);
+    }
     if (!has("commerce.catalog") || !has("commerce.cart")) issues.push("commerce: catálogo e carrinho são capacidades obrigatórias");
+    if (ir.commerce.products.some(product => product.inventoryTracked !== commerceCapabilities.inventory)) issues.push("commerce: inventoryTracked divergente da capacidade commerce.inventory");
+    if (ir.commerce.shipping.enabled !== commerceCapabilities.shipping) issues.push("commerce: frete habilitado diverge da capacidade commerce.shipping");
+    if (ir.commerce.order.paymentConfirmation !== (commerceCapabilities.payment ? "verified_gateway" : "manual")) issues.push("commerce: política de confirmação diverge da capacidade commerce.payment");
     if (ir.commerce.shipping.enabled && !has("commerce.shipping")) issues.push("commerce: frete habilitado sem capacidade commerce.shipping");
     if (ir.commerce.coupons.length && !has("commerce.coupons")) issues.push("commerce: cupons declarados sem capacidade commerce.coupons");
     if (ir.commerce.order.paymentConfirmation === "verified_gateway" && !has("commerce.payment")) issues.push("commerce: confirmação por gateway declarada sem commerce.payment");

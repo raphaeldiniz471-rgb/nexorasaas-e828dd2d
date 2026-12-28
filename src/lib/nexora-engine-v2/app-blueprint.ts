@@ -72,11 +72,11 @@ export function isCommercialStorePrompt(prompt: string): boolean {
 
 export function isApplicationPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
-  if (!/\\b(aplicativo|app)\\b/i.test(p)) return false;
+  if (!/\b(aplicativo|app)\b/i.test(p)) return false;
   if (isCommercialStorePrompt(p)) return false;
   if (isDeliveryIntent(p)) return true;
   // Nicho (farmácia, pet, flores...) só vira delivery com pedido explícito de delivery/motoboy — "entrega" solta não basta.
-  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\\b(delivery|motoboy|entregador(es)?|disk[\\s-]?\\w+)\\b/i.test(p);
+  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\b(delivery|motoboy|entregador(es)?|disk[\s-]?\w+)\b/i.test(p);
 }
 
 function appName(p: string): string {

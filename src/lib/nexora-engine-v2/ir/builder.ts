@@ -102,26 +102,29 @@ function extractDeclaredVariantAttributes(prompt: string, productNames: string[]
   const lines = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").split("\n");
   let activeProduct: number | null = null;
   for (const line of lines) {
-    const lower = line.toLocaleLowerCase("pt-BR");
-    const inlineProduct = productNames.reduce<number | null>((best, name, index) =>
-      name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")) &&
-      (best === null || name.length > productNames[best]!.length) ? index : best, null) ?? -1;
-    if (inlineProduct >= 0 && /\bR\$\s*\d/i.test(line)) activeProduct = inlineProduct;
-    const match = line.match(/\b(tamanhos?|cores?|modelos?)\s*:\s*(.+)$/i);
-    if (!match) continue;
-    const target = inlineProduct >= 0 ? inlineProduct : activeProduct ?? (productNames.length === 1 ? 0 : null);
-    if (target === null) continue;
-    const label = match[1].toLocaleLowerCase("pt-BR");
-    const key = label.startsWith("tamanho") ? "Tamanho" : label.startsWith("cor") ? "Cor" : "Modelo";
-    const values = match[2].split(/[,;|/]|\s+e\s+/i)
-      .map(value => value.replace(/^[\s"'“”]+|[\s."'“”]+$/g, "").trim())
-      .filter(value => value.length > 0 && value.length <= 80);
-    if (!values.length) continue;
-    const attributes = result.get(target) ?? {};
-    const current = attributes[key] ?? [];
-    for (const value of values) if (!current.some(existing => existing.toLocaleLowerCase("pt-BR") === value.toLocaleLowerCase("pt-BR"))) current.push(value);
-    if (current.length) attributes[key] = current.slice(0, 20);
-    result.set(target, attributes);
+    const segments = line.split(/(?<=[.?!;])\s+/);
+    for (const segment of segments) {
+      const lower = segment.toLocaleLowerCase("pt-BR");
+      const inlineProduct = productNames.reduce<number | null>((best, name, index) =>
+        name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")) &&
+        (best === null || name.length > productNames[best]!.length) ? index : best, null) ?? -1;
+      if (inlineProduct >= 0 && /\bR\$\s*\d/i.test(segment)) activeProduct = inlineProduct;
+      const match = segment.match(/\b(tamanhos?|cores?|modelos?)\s*:\s*(.+)$/i);
+      if (!match) continue;
+      const target = inlineProduct >= 0 ? inlineProduct : activeProduct ?? (productNames.length === 1 ? 0 : null);
+      if (target === null) continue;
+      const label = match[1].toLocaleLowerCase("pt-BR");
+      const key = label.startsWith("tamanho") ? "Tamanho" : label.startsWith("cor") ? "Cor" : "Modelo";
+      const values = match[2].split(/[,;|/]|\s+e\s+/i)
+        .map(value => value.replace(/^[\s"'“”]+|[\s."'“”]+$/g, "").trim())
+        .filter(value => value.length > 0 && value.length <= 80);
+      if (!values.length) continue;
+      const attributes = result.get(target) ?? {};
+      const current = attributes[key] ?? [];
+      for (const value of values) if (!current.some(existing => existing.toLocaleLowerCase("pt-BR") === value.toLocaleLowerCase("pt-BR"))) current.push(value);
+      if (current.length) attributes[key] = current.slice(0, 20);
+      result.set(target, attributes);
+    }
   }
   return result;
 }

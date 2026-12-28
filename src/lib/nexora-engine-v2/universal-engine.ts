@@ -22,6 +22,11 @@ import type { UniversalDesignTokens } from "./universal-compiler";
 import { compileUniversalDelivery, isDeliveryApplication } from "./universal/application/delivery-compiler";
 import { compileUniversalBooking, isBookingApplication } from "./universal/application/booking-compiler";
 import { compileUniversalModular, isModularApplication } from "./universal/application/modular-compiler";
+import { compileUniversalScreens, isScreensApplication } from "./universal/application/screens-compiler";
+import { compileUniversalTabs, isTabsApplication } from "./universal/application/tabs-compiler";
+import { compileUniversalChameleon, isChameleonApplication } from "./universal/application/chameleon-compiler";
+import { compileUniversalChameleonTabs, isChameleonTabsApplication } from "./universal/application/chameleon-tabs-compiler";
+import { compileUniversalMedia, isMediaApplication } from "./universal/application/media-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -344,6 +349,11 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
   if (ir && isBookingApplication(ir)) return compileUniversalBooking(ir, input, contract!);
 
   if (ir && isModularApplication(ir)) return compileUniversalModular(ir, input, contract!);
+  if (ir && isScreensApplication(ir)) return compileUniversalScreens(ir, input, contract!);
+  if (ir && isTabsApplication(ir)) return compileUniversalTabs(ir, input, contract!);
+  if (ir && isChameleonApplication(ir)) return compileUniversalChameleon(ir, input, contract!);
+  if (ir && isChameleonTabsApplication(ir)) return compileUniversalChameleonTabs(ir, input, contract!);
+  if (ir && isMediaApplication(ir)) return compileUniversalMedia(ir, input, contract!);
 
   if (ir && isDeliveryApplication(ir)) return compileUniversalDelivery(ir, input, contract!);
 

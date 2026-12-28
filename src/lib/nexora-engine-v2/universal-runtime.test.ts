@@ -56,6 +56,30 @@ function boot(html: string, storage: Record<string, string> = {}, blockStorage =
 type Order = { id: string; status: string; total: number; items: Array<{ id: string; q: number; cents: number | null }> };
 const add = (b: ReturnType<typeof boot>, id: string) => b.$<HTMLButtonElement>(`[data-nx-action="add_cart"][data-nx-id="${id}"]`).click();
 
+function commerceWithVariants(): UniversalIR {
+  const ir = irFor();
+  ir.meta.primaryKind = "commerce";
+  ir.commerce = {
+    capabilities: { catalog: true, cart: true, inventory: false, shipping: false, payment: false, coupons: false },
+    store: { id: "aurora", slug: "aurora", name: "Aurora", currency: "BRL", locale: "pt-BR" },
+    categories: [],
+    products: [{ id: "camisa", slug: "camisa", name: "Camisa", description: null, categoryId: null, priceCents: 5000, image: null, variantIds: ["camisa_p_azul", "camisa_m_azul", "camisa_p_vermelha", "camisa_m_vermelha"], inventoryTracked: false, active: true }],
+    variants: [
+      { id: "camisa_p_azul", productId: "camisa", sku: null, attributes: { Tamanho: "P", Cor: "Azul" }, priceCents: 5500 },
+      { id: "camisa_m_azul", productId: "camisa", sku: null, attributes: { Tamanho: "M", Cor: "Azul" }, priceCents: 6000 },
+      { id: "camisa_p_vermelha", productId: "camisa", sku: null, attributes: { Tamanho: "P", Cor: "Vermelha" }, priceCents: 5700 },
+      { id: "camisa_m_vermelha", productId: "camisa", sku: null, attributes: { Tamanho: "M", Cor: "Vermelha" }, priceCents: 6200 },
+    ],
+    inventory: [],
+    cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" },
+    shipping: { fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"], methods: [], enabled: false, strategy: "none", calculationAuthority: "server", fixedFeeCents: null, freeShippingThresholdCents: null, supportedRegions: [] },
+    coupons: [],
+    order: { fields: ["id", "storeId", "buyerId", "buyerEmail", "items", "subtotalCents", "discountCents", "shippingCents", "totalCents", "couponCode", "status", "paymentStatus", "paymentReference", "createdAt"], idStrategy: "server_generated", statuses: ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"], priceAuthority: "server", paymentConfirmation: "manual", stockCommit: "server_transaction" },
+  };
+  return ir;
+}
+
+
 describe("Universal runtime — Bloco 3", () => {
   it("fica desligado por padrão e sem script quando a execução local não é pedida", () => {
     const res = compileUniversalProject({ ir: irFor(), content: CONTENT });
@@ -87,6 +111,33 @@ describe("Universal runtime — Bloco 3", () => {
     const d = new JSDOM(page("commerce")).window.document;
     for (const b of d.querySelectorAll("[data-nx-action]")) expect(b.hasAttribute("disabled")).toBe(true);
     expect(d.querySelector(".nu-notice")!.textContent).toContain("ainda não estão conectadas");
+  });
+  it("produtos com variantes exibem seletores nativos dos atributos declarados", () => {
+    const b = boot(page("commerce", { ir: commerceWithVariants(), content: CONTENT }));
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="camisa"]').closest("article")!;
+    expect(card.querySelectorAll("[data-nx-variant-attribute]")).toHaveLength(2);
+    expect(card.querySelector('[data-nx-variant-attribute="Tamanho"]')).not.toBeNull();
+    expect(card.querySelector('[data-nx-variant-attribute="Cor"]')).not.toBeNull();
+    expect(card.getAttribute("data-nx-selected-variant")).toBe("camisa_p_azul");
+  });
+  it("trocar a variante atualiza o preço visível sem alterar o carrinho", () => {
+    const b = boot(page("commerce", { ir: commerceWithVariants(), content: CONTENT }));
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="camisa"]').closest("article")!;
+    const size = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Tamanho"]')!;
+    const color = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Cor"]')!;
+    expect(card.querySelector("[data-nx-product-price]")!.textContent).toBe("R$ 55,00");
+    size.value = "M"; size.dispatchEvent(new b.w.Event("change"));
+    expect(card.querySelector("[data-nx-product-price]")!.textContent).toBe("R$ 60,00");
+    color.value = "Vermelha"; color.dispatchEvent(new b.w.Event("change"));
+    expect(card.querySelector("[data-nx-product-price]")!.textContent).toBe("R$ 62,00");
+    expect(b.all("[data-nx-line]")).toHaveLength(0);
+  });
+  it("produtos sem variantes permanecem simples e não recebem seletores artificiais", () => {
+    const b = boot(page("commerce"));
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="tapete"]').closest("article")!;
+    expect(card.querySelector("[data-nx-variant-attribute]")).toBeNull();
+    expect(card.querySelector("[data-nx-variants]")).toBeNull();
+    expect(card.querySelector("strong")!.textContent).toBe("R$ 190,00");
   });
   it("carrinho soma em centavos, ajusta quantidade e sobrevive à recarga", () => {
     const b = boot(page("commerce"));

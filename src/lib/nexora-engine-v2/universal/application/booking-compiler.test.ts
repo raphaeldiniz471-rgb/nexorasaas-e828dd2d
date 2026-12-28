@@ -27,16 +27,19 @@ const contractFor = (ir: UniversalIR): UniversalContract => ({
 const bookingIR = () => buildUniversalIR({ prompt: BOOKING });
 
 describe("Universal Booking Compiler — 3.6.3.4", () => {
-  it("compila o contrato Booking válido no runtime nativo e preserva os estágios", () => {
-    const result = runUniversalCreation({ prompt: BOOKING });
+  it("roteia Booking pelo Universal, preserva o hero e mantém os estágios do compilador", () => {
+    const hero = "https://images.example.com/barbearia-universal-hero.jpg";
+    const result = runUniversalCreation({ prompt: BOOKING, visuals: { hero } });
     expect(result.ok).toBe(true);
     expect(result.stages).toEqual(["universal:ir", "universal:application", "universal:booking", "gate"]);
+    expect(result.stages).toContain("universal:booking"); // não pode cair na autocorreção de loja
     if (!result.ok) return;
     expect(result.html).toContain('<body data-app="booking">');
     expect(result.html).toContain('id="bk-data"');
     const raw = result.html.match(/<script type="application\/json" id="bk-data">([\s\S]*?)<\/script>/)?.[1];
     expect(raw).toBeTruthy();
-    expect(() => JSON.parse(raw!)).not.toThrow();
+    const data = JSON.parse(raw!);
+    expect(data.hero).toBe(hero);
   });
 
   it("preserva serviços, preços incluindo null, duração, equipe, horários, dias fechados, WhatsApp e hero", () => {

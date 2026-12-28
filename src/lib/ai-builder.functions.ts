@@ -1378,28 +1378,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
         // LEITURA UNIVERSAL POR IA: tipo real do app + remoção de linhas de instrução (dado real preservado).
-        let bookingRead: unknown = null;
         try {
           const readRaw = earlyRead; // leitura já feita no 1º contato (sem 2ª chamada)
-          bookingRead = (readRaw as { booking?: unknown } | null)?.booking ?? null;
           const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, readRaw);
           v2Prompt = rd.prompt;
           if (rd.kind === "booking") bookingV2 = true; else if (rd.kind) bookingV2 = false; // IA é a autoridade do tipo
           if (sovereignTabs || (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) bookingV2 = false; // abas declaradas mandam
           console.log("[ai-builder][prompt-read]", { kind: rd.kind, removed: rd.removed });
         } catch (e) { console.warn("[ai-builder][prompt-read] ignorada", (e as Error).message); }
-        // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.
-        let appHtml: string | null = null;
-        // AGENDAMENTO & SERVIÇOS — IA lê o pedido inteiro (instrução ≠ dado real) → molde nativo de agenda.
-        if (bookingV2 && kindV2 !== "saas") {
-          try {
-            const bk = await import("./nexora-engine-v2/booking");
-            const raw = bookingRead ?? await (await import("./nexora-engine-v2/booking.server")).requestBookingRead(v2Prompt); // leitura única; 2ª chamada só se faltar
-            const spec = bk.normalizeBookingSpec(raw, v2Prompt);
-            appHtml = bk.renderBookingApp(spec, { prompt: v2Prompt, hero: (visuals as { hero: string | null } | null)?.hero ?? null });
-            console.log("[ai-builder][booking]", { source: spec.source, services: spec.services.length, staff: spec.staff.length });
-          } catch (e) { console.warn("[ai-builder][booking] ignorado", (e as Error).message); }
-        }
         // Delivery segue exclusivamente pelo UniversalIR; app-blueprint permanece como referência.
         // Sites: read and write visitor copy once, before compiling. Failure uses the existing refund path.
         let siteEditorial: Awaited<ReturnType<typeof import("./nexora-engine-v2/site/reading.server").readSiteEditorial>> | null = null;
@@ -1407,7 +1393,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           siteEditorial = await (await import("./nexora-engine-v2/site/reading.server")).readSiteEditorial(v2Prompt);
           console.log("[ai-builder][site-reading]", siteEditorial.ok ? "accepted" : siteEditorial.reason);
         }
-        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runUniversalCreation({ ...(siteEditorial?.ok ? { siteSpec: siteEditorial.spec } : {}), prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        let v2 = runUniversalCreation({ ...(siteEditorial?.ok ? { siteSpec: siteEditorial.spec } : {}), prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
         if (freeSite && siteEditorial && !siteEditorial.ok) v2 = { ok: false, reason: "SITE_READING_" + siteEditorial.reason, stages: ["site:reading_failed"], contract: null };
         // Websites: accepted free composition uses the same native contacts, photos and owner copy.
         if (v2.ok && freeSite) {
@@ -1420,7 +1406,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
-        if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
+        if (v2.ok && kindV2 === "saas") saasDefer = { prompt: v2Prompt, cover: visuals?.hero ?? null };
         // Booking, tabs, routine, store, delivery, personal and media cards use the same validated tree compositor as websites/SaaS.
         let appComposed = false;
         if (v2.ok && (await import("./nexora-engine-v2/universal/app-bridge")).readAppDoc(v2.html)) {
@@ -1432,7 +1418,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         void appComposed;
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
-        if (kindV2 === "store" && !appHtml && (!v2.ok || !v2.stages.includes("universal:delivery")) && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {
+        if (kindV2 === "store" && !bookingV2 && (!v2.ok || (!v2.stages.includes("universal:delivery") && !v2.stages.includes("universal:booking"))) && (v2.ok || !v2.reason.startsWith("APP_COMPOSITION_"))) {
           const { pickListItems } = await import("./nexora-engine-v2/apps");
           const want = pickListItems(v2Prompt);
           const okCat = (h: string) => want.every((it) => h.includes(JSON.stringify(it.name).slice(1, -1)) && (!it.price || h.includes(it.price)));

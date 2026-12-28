@@ -11,7 +11,7 @@ const BOOKING = [
   "Barba: R$ 35,00 (20 min)",
   "Equipe: Ana (Barbeira), Carlos (Barbeiro)",
   "Horário de funcionamento: das 9h às 19h",
-  "Fechado aos domingos e segundas-feiras.",
+  "Fechado aos domingos. Segunda: fechado.",
   "WhatsApp: (21) 99999-8888",
 ].join("\n");
 
@@ -40,7 +40,7 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
   });
 
   it("preserva serviços, preços incluindo null, duração, equipe, horários, dias fechados, WhatsApp e hero", () => {
-    const prompt = BOOKING.replace("Barba: R$ 35,00 (20 min)", "Barba: R$ 35,00 (20 min)");
+    const prompt = BOOKING;
     const ir = bookingIR();
     expect(ir.application?.lane).toBe("booking");
     if (ir.application?.lane !== "booking") return;

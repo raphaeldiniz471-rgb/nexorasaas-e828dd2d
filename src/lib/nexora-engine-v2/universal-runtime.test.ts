@@ -227,6 +227,85 @@ describe("Universal runtime — Bloco 3", () => {
     expect(b.d.querySelector("[data-nx-shipping-select]")).toBeNull();
     expect(b.d.querySelector("[data-nx-shipping]")).toBeNull();
   });
+  it("integra catálogo compilado, variantes, carrinho, frete e geração informativa do pedido sem regressões", () => {
+    const ir = commerceWithVariants();
+    ir.commerce!.shipping = {
+      fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
+      methods: [{ id: "pac", label: "PAC", feeCents: 1890 }, { id: "sedex", label: "SEDEX", feeCents: 2990 }],
+      enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null,
+      freeShippingThresholdCents: 11000, supportedRegions: [],
+    };
+    ir.commerce!.capabilities.shipping = true;
+
+    // A página é produzida pelo compilador a partir do contrato comercial, não de HTML de teste.
+    const b = boot(page("commerce", { ir, content: CONTENT }));
+    const card = b.$<HTMLElement>('[data-nx-action="add_cart"][data-nx-id="camisa"]').closest("article")!;
+    const size = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Tamanho"]')!;
+    const color = card.querySelector<HTMLSelectElement>('[data-nx-variant-attribute="Cor"]')!;
+
+    expect(card.querySelectorAll("[data-nx-variant-attribute]")).toHaveLength(2);
+    expect(card.getAttribute("data-nx-selected-variant")).toBe("camisa_p_azul");
+    add(b, "camisa");
+    size.value = "M"; size.dispatchEvent(new b.w.Event("change"));
+    color.value = "Vermelha"; color.dispatchEvent(new b.w.Event("change"));
+    expect(card.getAttribute("data-nx-selected-variant")).toBe("camisa_m_vermelha");
+    expect(card.querySelector("[data-nx-product-price]")!.textContent!.replace(/\\u00a0/g, " ")).toBe("R$ 62,00");
+    add(b, "camisa");
+
+    expect(b.all('[data-nx-line^="camisa__"]')).toHaveLength(2);
+    expect(b.text('[data-nx-line="camisa__camisa_p_azul"] .nu-line-t')).toBe("Camisa — Cor: Azul, Tamanho: P");
+    expect(b.text('[data-nx-line="camisa__camisa_p_azul"] strong')).toBe("R$ 55,00");
+    expect(b.text('[data-nx-line="camisa__camisa_m_vermelha"] .nu-line-t')).toBe("Camisa — Cor: Vermelha, Tamanho: M");
+    expect(b.text('[data-nx-line="camisa__camisa_m_vermelha"] strong')).toBe("R$ 62,00");
+    expect(b.text('[data-nx-mount="cart"] [data-nx-total]')).toBe("R$ 117,00");
+
+    b.$('[data-nx-action="checkout"]').click();
+    const shipping = b.$<HTMLSelectElement>("[data-nx-shipping-select]");
+    expect([...shipping.options].map(o => [o.value, o.textContent])).toEqual([["pac", "PAC"], ["sedex", "SEDEX"]]);
+    expect(b.text("[data-nx-free-shipping]")).toContain("Seu subtotal alcança o limite informado para frete grátis");
+    expect(b.text(".nu-dialog")).toContain("A elegibilidade e o valor final dependem da confirmação do servidor");
+    expect(b.text(".nu-dialog [data-nx-total]")).toBe("R$ 117,00");
+    shipping.value = "sedex"; shipping.dispatchEvent(new b.w.Event("change"));
+    expect(b.text("[data-nx-shipping-summary]")).toBe("Frete selecionado: SEDEX");
+
+    b.$('[data-nx-pay="whatsapp"]').click();
+    const order = b.read<Array<Order & { shippingMethodId: string; shippingMethod: string }>>("orders")[0]!;
+    expect(order).toMatchObject({
+      status: "enviado pelo WhatsApp", total: 11700,
+      shippingMethodId: "sedex", shippingMethod: "SEDEX",
+    });
+    expect(order.items).toHaveLength(2);
+    expect(order.items.map(x => ({ id: x.id, q: x.q, cents: x.cents }))).toEqual([
+      { id: "camisa", q: 1, cents: 5500 }, { id: "camisa", q: 1, cents: 6200 },
+    ]);
+    expect(order.items.map(x => x.title)).toEqual([
+      "Camisa — Cor: Azul, Tamanho: P", "Camisa — Cor: Vermelha, Tamanho: M",
+    ]);
+    expect(b.read<unknown[]>("cart")).toEqual([]);
+    const message = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!);
+    expect(message).toContain("1x Camisa — Cor: Azul, Tamanho: P — R$ 55,00");
+    expect(message).toContain("1x Camisa — Cor: Vermelha, Tamanho: M — R$ 62,00");
+    expect(message).toContain("Frete selecionado: SEDEX");
+    expect(message.replace(/\\u00a0/g, " ")).toContain("Total: R$ 117,00");
+    expect(UNIVERSAL_RUNTIME).toContain('calculationAuthority==="server"');
+
+    // Guardas de regressão dos demais tipos de tela e de telas privadas.
+    const routine = boot(page("routine"));
+    expect(routine.$('[data-task="agua"]')).not.toBeNull();
+    const siteIr = irFor(["presentation.contact"]);
+    siteIr.meta.primaryKind = "website";
+    expect(screens({ ir: siteIr }).screens.some(s => s.id === "home" || s.id === "presentation")).toBe(true);
+    const saasIr = irFor(["dashboard.metrics"]);
+    saasIr.meta.primaryKind = "saas";
+    expect(screens({ ir: saasIr }).screens.length).toBeGreaterThan(0);
+    const privateIr = irFor();
+    for (const screen of privateIr.screens) if (screen.id === "records") screen.access = "authenticated";
+    const privatePage = screens({ ir: privateIr }).screens.find(s => s.id === "records")!;
+    expect(privatePage.html).not.toContain("nx-universal-runtime");
+    const privateManifest = JSON.parse(new JSDOM(privatePage.html).window.document.querySelector("#nx-data")!.textContent!);
+    expect(privateManifest.mode).toBe("compile_only");
+    expect(privateManifest).not.toHaveProperty("data");
+  });
   it("carrinho soma em centavos, ajusta quantidade e sobrevive à recarga", () => {
     const b = boot(page("commerce"));
     expect(b.d.documentElement.getAttribute("data-nx-runtime")).toBe("ready");

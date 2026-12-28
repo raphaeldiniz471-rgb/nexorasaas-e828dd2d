@@ -133,7 +133,20 @@ export function validateCommerceContract(raw: unknown): { ok: true; contract: Co
   unique(contract.inventory.map(x => `${x.productId}:${x.variantId ?? "base"}`), "inventory.product_variant");
   unique(contract.coupons.map(x => x.code), "coupons.code");
   unique(contract.variants.map(x => x.sku ?? "").filter(Boolean), "variants.sku");
-  const categoryIds = new Set(contract.categories.map(x => x.id));
+  const categoryById = new Map(contract.categories.map(category => [category.id, category]));
+  const categoryIds = new Set(categoryById.keys());
+  for (const category of contract.categories) {
+    const visited = new Set([category.id]);
+    let parentId = category.parentId;
+    while (parentId) {
+      if (visited.has(parentId)) {
+        issues.push(`commerce.categories.${category.id}: ciclo na hierarquia de categorias`);
+        break;
+      }
+      visited.add(parentId);
+      parentId = categoryById.get(parentId)?.parentId ?? null;
+    }
+  }
   const productIds = new Set(contract.products.map(x => x.id));
   const variantIds = new Set(contract.variants.map(x => x.id));
   for (const category of contract.categories) if (category.parentId && !categoryIds.has(category.parentId)) issues.push(`commerce.categories.${category.id}: categoria pai inexistente`);

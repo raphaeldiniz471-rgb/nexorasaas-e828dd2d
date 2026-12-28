@@ -97,7 +97,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("derives financial limits from the validated cart contract", () => {
-    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\\nTapete: R$ 190,00" });
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);
     contract.cart.maxLines = 60;
     contract.cart.maxQuantityPerLine = 2;

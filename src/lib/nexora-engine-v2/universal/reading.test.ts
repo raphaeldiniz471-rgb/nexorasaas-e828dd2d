@@ -1,0 +1,6 @@
+import { it, expect } from "vitest";
+import { buildUniversalIR } from "../ir/builder";
+import { normalizeUniversalStructure } from "./reading";
+it("preserva campos e opções de blocos numerados com travessão", () => { const prompt = "Sistema para minha clínica\n1 — PACIENTES\n- Nome\n- Telefone\n\n2 — CONSULTAS\nCampos:\n- Paciente\n- Data\n- Status: Agendada|Realizada|Cancelada"; const ir = buildUniversalIR({ prompt }); expect(ir.entities.find(e => e.slug === "pacientes")?.fields.map(f => f.label)).toEqual(["Nome", "Telefone"]); expect(ir.entities.find(e => e.slug === "consultas")?.fields.find(f => f.name === "status")?.options).toEqual(["Agendada", "Realizada", "Cancelada"]); });
+it("instruções de design e testes não viram cadastros", () => { const p = "1 — DESIGN\n- Vidro\n- Cantos suaves\n2. Testes\n- Nome\n- Email"; expect(normalizeUniversalStructure(p)).not.toContain("DESIGN ("); expect(normalizeUniversalStructure(p)).not.toContain("Testes ("); });
+it("não inventa coluna se só existe um item e não altera declarações inline", () => { const p = "CLIENTES\n- Nome"; expect(normalizeUniversalStructure(p)).toBe(p); expect(normalizeUniversalStructure("Clientes (Nome, Email)")).toBe("Clientes (Nome, Email)"); });

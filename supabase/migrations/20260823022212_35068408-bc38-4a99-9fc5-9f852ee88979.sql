@@ -1,0 +1,1 @@
+ALTER TABLE public.nexora_creative_jobs ADD COLUMN IF NOT EXISTS audio_url TEXT;

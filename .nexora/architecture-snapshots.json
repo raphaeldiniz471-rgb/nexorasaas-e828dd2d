@@ -1,0 +1,415 @@
+{
+  "A1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "institutional",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "A2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "A4": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "institutional",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B2": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B4": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B5": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "B6": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "B7": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "B8": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "B9": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "C1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "C2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "C3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "C4": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "D1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "D2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 5,
+    "routes": [
+      "/",
+      "/servicos",
+      "/equipe",
+      "/contato",
+      "/sobre"
+    ]
+  },
+  "E1": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 6,
+    "routes": [
+      "/",
+      "/sobre",
+      "/equipe",
+      "/contato",
+      "/especialidades",
+      "/servicos"
+    ]
+  },
+  "E2": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "F1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "G1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "G2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 5,
+    "routes": [
+      "/",
+      "/precos",
+      "/recursos",
+      "/contato",
+      "/servicos"
+    ]
+  },
+  "G3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "G4": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "G5": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 5,
+    "routes": [
+      "/",
+      "/servicos",
+      "/equipe",
+      "/contato",
+      "/sobre"
+    ]
+  },
+  "H1": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 7,
+    "routes": [
+      "/",
+      "/sobre",
+      "/agendamento",
+      "/equipe",
+      "/contato",
+      "/especialidades",
+      "/servicos"
+    ]
+  },
+  "I1": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 6,
+    "routes": [
+      "/",
+      "/sobre",
+      "/equipe",
+      "/contato",
+      "/especialidades",
+      "/servicos"
+    ]
+  },
+  "I2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 6,
+    "routes": [
+      "/",
+      "/equipe",
+      "/contato",
+      "/especialidades",
+      "/sobre",
+      "/servicos"
+    ]
+  },
+  "J1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "J2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 5,
+    "routes": [
+      "/",
+      "/sobre",
+      "/servicos",
+      "/equipe",
+      "/contato"
+    ]
+  },
+  "K1": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 2,
+    "routes": [
+      "/",
+      "/sobre"
+    ]
+  },
+  "K2": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 5,
+    "routes": [
+      "/",
+      "/sobre",
+      "/equipe",
+      "/contato",
+      "/servicos"
+    ]
+  },
+  "L1": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "L2": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "L3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "L4": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "L5": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "A3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "A5": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/portfolio",
+      "/sobre",
+      "/galeria"
+    ]
+  },
+  "K3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "K4": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/sobre",
+      "/servicos",
+      "/contato"
+    ]
+  },
+  "K5": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/sobre",
+      "/servicos",
+      "/contato"
+    ]
+  },
+  "K6": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/contato",
+      "/especialidades",
+      "/servicos"
+    ]
+  }
+}

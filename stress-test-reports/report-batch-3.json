@@ -1,0 +1,849 @@
+[
+  {
+    "projectId": "stress-test-101-restaurante",
+    "category": "Restaurante",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 238,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-102-estoque",
+    "category": "Estoque",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 228,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-103-inventário",
+    "category": "Inventário",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 233,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-104-projetos",
+    "category": "Projetos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 220,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-105-tarefas",
+    "category": "Tarefas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"tasks\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 235,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-106-eventos",
+    "category": "Eventos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 226,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-107-reservas",
+    "category": "Reservas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-108-logística",
+    "category": "Logística",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-109-entregas",
+    "category": "Entregas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 221,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-110-escola",
+    "category": "Escola",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 235,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-111-cursos",
+    "category": "Cursos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-112-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 228,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-113-rh",
+    "category": "RH",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 247,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-114-funcionários",
+    "category": "Funcionários",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 239,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-115-compras",
+    "category": "Compras",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 257,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-116-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-117-pedidos",
+    "category": "Pedidos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 260,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-118-orçamentos",
+    "category": "Orçamentos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 243,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-119-oficina",
+    "category": "Oficina",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 239,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-120-frota",
+    "category": "Frota",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-121-imobiliária",
+    "category": "Imobiliária",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 237,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-122-serviços",
+    "category": "Serviços",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 239,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-123-documentos",
+    "category": "Documentos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 247,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-124-contratos",
+    "category": "Contratos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 229,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-125-analytics",
+    "category": "Analytics",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 242,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-126-gestão-empresarial",
+    "category": "Gestão empresarial",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 242,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-127-gestão-pessoal",
+    "category": "Gestão pessoal",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 237,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-128-crm",
+    "category": "CRM",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 230,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-129-financeiro",
+    "category": "Financeiro",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"categories\" sem página CRUD (table/form) | ENTITY_WITHOUT_CRUD: Entidade de negócio \"transactions\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 228,
+    "metrics": {
+      "entities": 2,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-130-agenda",
+    "category": "Agenda",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-131-clínica",
+    "category": "Clínica",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-132-academia",
+    "category": "Academia",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"workouts\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 243,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-133-restaurante",
+    "category": "Restaurante",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 247,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-134-estoque",
+    "category": "Estoque",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 251,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-135-inventário",
+    "category": "Inventário",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 258,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-136-projetos",
+    "category": "Projetos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 243,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-137-tarefas",
+    "category": "Tarefas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"tasks\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 248,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-138-eventos",
+    "category": "Eventos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 245,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-139-reservas",
+    "category": "Reservas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 228,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-140-logística",
+    "category": "Logística",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 238,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-141-entregas",
+    "category": "Entregas",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 239,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-142-escola",
+    "category": "Escola",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-143-cursos",
+    "category": "Cursos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-144-biblioteca",
+    "category": "Biblioteca",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 229,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-145-rh",
+    "category": "RH",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-146-funcionários",
+    "category": "Funcionários",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 227,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-147-compras",
+    "category": "Compras",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 229,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-148-fornecedores",
+    "category": "Fornecedores",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 223,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-149-pedidos",
+    "category": "Pedidos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 236,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  },
+  {
+    "projectId": "stress-test-150-orçamentos",
+    "category": "Orçamentos",
+    "complexity": "simples",
+    "approved": false,
+    "reasons": [
+      "ENTITY_WITHOUT_CRUD: ENTITY_WITHOUT_CRUD: Entidade de negócio \"items\" sem página CRUD (table/form)",
+      "UNSUPPORTED_SECTION_RUNTIME: UNSUPPORTED_SECTION_RUNTIME: Kind \"pricing\" não é renderizável no runtime.",
+      "MISSING_API_LAYER: MISSING_API_LAYER[apis]: Nenhuma camada de API declarada para as entidades. | BACKEND_DISCONNECTED[backend]: Entidades existem mas não há seed vinculado — backend potencialmente vazio. | MULTI_TENANT_ISOLATION_MISSING[security]: Entidades de dados do usuário sem coluna de isolamento (user_id/tenant_id). | RLS_MISSING[security]: Nenhuma policy RLS declarada nas entidades. | PERMISSIONS_MISSING[security]: Nenhum controle de permissões definido. | INPUT_VALIDATION_MISSING[security]: Entidades sem regras de validação (zod/schema)."
+    ],
+    "duration": 221,
+    "metrics": {
+      "entities": 1,
+      "pages": 4,
+      "hasApi": true
+    }
+  }
+]

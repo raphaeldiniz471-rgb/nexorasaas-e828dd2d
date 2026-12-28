@@ -1,0 +1,1 @@
+ALTER VIEW public.nexora_vertical_intelligence_score SET (security_invoker = true);

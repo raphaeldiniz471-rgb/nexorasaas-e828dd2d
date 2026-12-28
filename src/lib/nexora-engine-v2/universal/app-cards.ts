@@ -1,0 +1,2 @@
+/** One card hook shared by the store, delivery, personal and media runtimes: the template only places native values and native action attributes. */
+export const CARD_HOOK_JS = String.raw`function nxCard(k,m,a){var c=window.__nxc;if(!c){try{c=JSON.parse(document.getElementById("nx-cards").textContent)||{}}catch(_){c={}}window.__nxc=c}var t=c[k];if(typeof t!=="string"||!t)return"";return t.replace(/\{\{(\w+)\}\}/g,function(_,n){return m[n]==null?"":m[n]}).replace(/data-act="(\w+)"/g,function(_,n){return a[n]||""})}`;

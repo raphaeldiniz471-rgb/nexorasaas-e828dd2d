@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "title": "Ajustes",
+    "language": "Idioma",
+    "theme": "Tema",
+    "themes": {
+      "white": "Blanco",
+      "black": "Negro",
+      "blue": "Azul"
+    }
+  },
+  "dashboard": {
+    "title": "Tablero"
+  },
+  "sidebar": {
+    "dashboard": "Panel",
+    "platform": "Plataforma",
+    "finance": "Finanzas",
+    "payments": "Pagos",
+    "appointments": "Citas",
+    "messages": "Mensajes",
+    "ai_builder": "Creador IA",
+    "creatives": "Creativos IA",
+    "assistant": "Asistente Nexora",
+    "courses": "Cursos",
+    "credits": "Créditos",
+    "plans": "Planes",
+    "profile": "Perfil",
+    "logout": "Cerrar sesión"
+  }
+}

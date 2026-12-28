@@ -1,0 +1,2 @@
+ALTER TABLE public.ai_builder_projects ADD COLUMN IF NOT EXISTS category text;
+ALTER TABLE public.ai_builder_projects ADD CONSTRAINT ai_builder_projects_category_chk CHECK (category IS NULL OR category IN ('web','landing','ecommerce','saas','dashboard','marketplace','internal'));

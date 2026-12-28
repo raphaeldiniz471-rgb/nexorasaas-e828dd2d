@@ -1,0 +1,27 @@
+{
+  "name": "Backend Nexora",
+  "short_name": "Nexora Owner",
+  "description": "Centro de Comando do Proprietário Nexora",
+  "start_url": "/_authenticated/owner-core",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#06b6d4",
+  "icons": [
+    {
+      "src": "https://id-preview--31781e74-18e6-46dc-abdd-af8d71c7f9ce.lovable.app/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "https://id-preview--31781e74-18e6-46dc-abdd-af8d71c7f9ce.lovable.app/favicon.ico",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://id-preview--31781e74-18e6-46dc-abdd-af8d71c7f9ce.lovable.app/favicon.ico",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "orientation": "portrait"
+}

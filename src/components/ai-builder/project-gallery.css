@@ -1,0 +1,54 @@
+.project-conveyor {
+  display: flex;
+  width: 100%;
+  height: max(225px, min(680px, calc(100dvh - 255px)));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.project-conveyor:focus-visible { outline: 1px solid var(--ring); outline-offset: 2px; }
+.project-gallery {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding-right: 6px;
+}
+.project-gallery__card { min-width: 0; min-height: 0; overflow: hidden; border-radius: 8px; }
+.project-gallery__open {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  text-align: left;
+  white-space: normal;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.project-gallery__image { display: block; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.project-gallery__info { position: relative; display: block; flex: 0 0 auto; padding: 3px; }
+.project-gallery__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 9px; line-height: 11px; height: 22px; overflow-wrap: anywhere; }
+.project-gallery__status { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 8px; line-height: 12px; color: var(--muted-foreground); }
+.project-gallery__status > svg { width: 9px; height: 9px; flex-shrink: 0; }
+.project-gallery__date, .project-gallery__links { display: none; }
+.project-thumbnail-capture { position: fixed; left: -10000px; top: 0; width: 1280px; max-width: none; height: 800px; border: 0; pointer-events: none; }
+.project-thumbnail-background { position: fixed; left: -10000px; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
+@media (min-width: 640px) {
+  .project-gallery { gap: 12px; }
+  .project-gallery__card { position: relative; }
+  .project-gallery__info { padding: 6px; }
+  .project-gallery__name { font-size: 12px; line-height: 16px; height: 32px; }
+  .project-gallery__status { font-size: 10px; line-height: 16px; }
+  .project-gallery__status > svg { width: 12px; height: 12px; }
+  .project-gallery__date { display: block; font-size: 10px; line-height: 16px; color: var(--muted-foreground); }
+  .project-gallery__links { display: none; }
+}

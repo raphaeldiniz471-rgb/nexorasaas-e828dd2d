@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.profiles_block_plan_self_update() FROM PUBLIC, anon, authenticated;

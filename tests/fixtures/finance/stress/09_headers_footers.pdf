@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [4 0 R 6 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 385 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(BANCO SINTETICO NEXORA - EXTRATO OFICIAL) Tj
+T* (Documento gerado eletronicamente - pagina de extrato) Tj
+T* (Data | Historico | Valor) Tj
+T* (01/08/2026 | Mercado Central compras | 210,00 D) Tj
+T* (02/08/2026 | Energia Eletrica conta mensal | 190,00 D) Tj
+T* (BANCO SINTETICO NEXORA - www.exemplo-ficticio.com) Tj
+T* (Pagina 1 de 2 - rodape padrao) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 386 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(BANCO SINTETICO NEXORA - EXTRATO OFICIAL) Tj
+T* (Documento gerado eletronicamente - pagina de extrato) Tj
+T* (Data | Historico | Valor) Tj
+T* (03/08/2026 | Internet fibra plano mensal | 120,00 D) Tj
+T* (04/08/2026 | Salario empresa ficticia | 3.000,00 C) Tj
+T* (BANCO SINTETICO NEXORA - www.exemplo-ficticio.com) Tj
+T* (Pagina 2 de 2 - rodape padrao) Tj
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000000780 00000 n 
+0000000906 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1343
+%%EOF

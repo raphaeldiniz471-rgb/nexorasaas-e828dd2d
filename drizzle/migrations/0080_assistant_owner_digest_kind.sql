@@ -1,0 +1,2 @@
+ALTER TABLE public.assistant_automations DROP CONSTRAINT assistant_automations_action_kind_check;
+ALTER TABLE public.assistant_automations ADD CONSTRAINT assistant_automations_action_kind_check CHECK (action_kind = ANY (ARRAY['daily_organization','weekly_review','reminder','task_followup','planning','custom_prompt','owner_digest']));

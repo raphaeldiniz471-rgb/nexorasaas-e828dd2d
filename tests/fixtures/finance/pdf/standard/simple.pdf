@@ -1,0 +1,42 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [4 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 481 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(BANCO SINTETICO NEXORA - EXTRATO DE CONTA) Tj
+T* (Periodo: 01/08/2026 a 31/08/2026) Tj
+T* (Saldo anterior R$ 1.000,00) Tj
+T* (Data | Historico | Valor | Saldo) Tj
+T* (05/08/2026 | Salario empresa fictícia | 5.000,00 C | 6.000,00) Tj
+T* (10/08/2026 | Mercado Central compras | 450,00 D | 5.550,00) Tj
+T* (15/08/2026 | Aluguel imovel | 1.200,00 D | 4.350,00) Tj
+T* (Saldo final R$ 4.350,00) Tj
+T* (Pagina 1 de 1 - documento gerado eletronicamente) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+870
+%%EOF

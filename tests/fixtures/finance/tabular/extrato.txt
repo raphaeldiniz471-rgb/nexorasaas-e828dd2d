@@ -1,0 +1,4 @@
+EXTRATO SINTETICO
+05/08/2026 Salario empresa ficticia 5.000,00 C
+10/08/2026 Mercado Central compras 450,00 D
+15/08/2026 Aluguel imovel 1.200,00 D

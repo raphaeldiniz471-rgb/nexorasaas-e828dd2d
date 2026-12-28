@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_builder_projects ADD COLUMN IF NOT EXISTS preview_token uuid NOT NULL DEFAULT gen_random_uuid(); CREATE INDEX IF NOT EXISTS ai_builder_projects_preview_token_idx ON public.ai_builder_projects(preview_token);

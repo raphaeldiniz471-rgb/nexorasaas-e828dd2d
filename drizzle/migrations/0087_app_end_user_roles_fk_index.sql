@@ -1,0 +1,1 @@
+CREATE INDEX app_end_user_roles_user_project_idx ON public.app_end_user_roles (end_user_id, project_id);

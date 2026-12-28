@@ -1,0 +1,114 @@
+import { describe, it, expect } from "vitest";
+import { JSDOM } from "jsdom";
+import { runEngineV2 } from "../index";
+import { detectAppKind } from "../apps";
+
+let document: Document; let localStorage: Storage;
+function boot(html: string) {
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://app.test/" });
+  (dom.window as unknown as { open: () => null }).open = () => null;
+  document = dom.window.document; localStorage = dom.window.localStorage;
+}
+const click = (sel: string) => (document.querySelector(sel) as HTMLElement).click();
+const submit = (id: string, vals: Record<string, string>) => {
+  const f = document.getElementById(id) as HTMLFormElement;
+  for (const [k, v] of Object.entries(vals)) (f.elements.namedItem(k) as HTMLInputElement).value = v;
+  f.dispatchEvent(new (document.defaultView as unknown as typeof window).Event("submit", { bubbles: true, cancelable: true }));
+};
+
+describe("V2 arquétipos de aplicação", () => {
+  it("classifica corretamente", () => {
+    expect(detectAppKind("Crie um marketplace com vários vendedores")).toBe("marketplace");
+    expect(detectAppKind("App de streaming de músicas com playlists")).toBe("media");
+    expect(detectAppKind("SaaS de gestão para academias")).toBe("saas");
+    expect(detectAppKind("Loja virtual de roupas")).toBe("store");
+    expect(detectAppKind("Site institucional da clínica")).toBe(null);
+  });
+  it("loja sem itens pede os produtos no chat (sem reserva)", () => {
+    const r = runEngineV2({ prompt: "Crie uma loja virtual", projectName: "Moda X" });
+    expect(r.ok).toBe(false);
+    
+  });
+  it("loja: busca, carrinho, total e pedido", () => {
+    const r = runEngineV2({ prompt: "Loja virtual Moda X. Produtos: Camiseta R$ 50; Calça R$ 120. WhatsApp (11) 98888-7777", projectName: "Moda X" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    boot(r.html);
+    expect(document.querySelectorAll("[data-add]").length).toBe(2);
+    click('[data-add="0"]'); click('[data-add="1"]'); click('[data-view="carrinho"]');
+    expect(document.body.textContent).toMatch(/170,00/);
+    click("[data-checkout]");
+    expect(document.body.textContent).toContain("Aguardando pagamento");
+  });
+  it("marketplace: vendedor publica e comprador encontra na busca", () => {
+    const r = runEngineV2({ prompt: "Marketplace Feira Já com vários vendedores. Produtos: Mel R$ 30.", projectName: "Feira Já" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    boot(r.html);
+    click('[data-view="vender"]');
+    submit("sell", { name: "Queijo minas", price: "45", seller: "Sítio Bom" });
+    click('[data-view="catalogo"]');
+    expect(document.body.textContent).toContain("Vendido por Sítio Bom");
+  });
+  it("saas: cadastros reais do pedido persistem na prévia local sem sementes", () => {
+    const r = runEngineV2({ prompt: "SaaS Gestor Fit. Alunos (Nome, E-mail).", projectName: "Gestor Fit" });
+    if (!r.ok) throw new Error(r.reason);
+    boot(r.html);
+    const w = document.defaultView as unknown as { nxStore: { put: (e: string, row: object) => boolean; list: (e: string) => unknown[] } };
+    expect(w.nxStore.list("alunos")).toEqual([]);
+    expect(w.nxStore.put("alunos", { id: "10000000-1000-4000-8000-100000000000", nome: "Aluno João" })).toBe(true);
+    expect(w.nxStore.list("alunos")).toHaveLength(1);
+    expect(localStorage.getItem("nx:gestor-fit:alunos")).toContain("Aluno João");
+  });
+  it("mídia: player, próxima faixa e favoritos", () => {
+    const r = runEngineV2({ prompt: "App de streaming de músicas Som Livre.\n- Aurora - https://x.com/a.mp3\n- Maré - https://x.com/m.mp3\n- Cidade - https://x.com/c.mp3", projectName: "Som Livre" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    boot(r.html);
+    click('[data-play="0"]'); click("[data-next]");
+    expect(document.querySelector(".bar")!.textContent).toContain("Maré");
+    click('[data-open="2"]'); click('[data-fav="2"]'); click('[data-close]'); click('[data-view="biblioteca"]');
+    expect(document.body.textContent).toContain("Cidade");
+  });
+});
+
+describe("apps V2 — pedidos, vendas e assinaturas na nuvem", () => {
+  it("runtime usa pedidos, status, vendas do lojista e assinaturas", async () => {
+    const { renderAppV2 } = await import("../apps");
+    const cloud = { url: "u", key: "k", app: "1" };
+    for (const kind of ["store", "saas", "marketplace"] as const) {
+      const h = renderAppV2({ kind, brand: "X", items: [{ name: "A", price: "R$ 10", description: null }], wa: "", cloud });
+      const js = h.split("<script>")[1].split("</script>")[0];
+      expect(() => new Function(js)).not.toThrow();
+      expect(js).toContain("nx_app_orders");
+      expect(js).toContain("nx_app_subscriptions");
+      expect(js).toContain("Minhas vendas");
+    }
+  });
+});
+
+describe("V2 SaaS: separação entre prévia local e contas reais", () => {
+  it("prévia sem marca de projeto não apresenta uma sessão real", () => {
+    const r = runEngineV2({ prompt: "SaaS PsiFlow. Pacientes (Nome, E-mail).", projectName: "PsiFlow" });
+    if (!r.ok) throw new Error(r.reason);
+    boot(r.html);
+    expect(document.querySelector('[data-nx-who]:not([hidden])')).toBeNull();
+    expect(document.querySelector('meta[name="nx-app"]')).toBeNull();
+    expect((document.defaultView as unknown as { nxStore: { list: (e: string) => unknown[] } }).nxStore.list("pacientes")).toEqual([]);
+  });
+});
+
+describe("V2 SaaS copy empresarial", () => {
+  it("público, benefícios, planos e FAQ vindos do prompt; sem invenção", async () => {
+    const { saasCopy } = await import("../apps");
+    const prompt = "SaaS PsiFlow, plataforma para psicólogos gerenciarem sua clínica.\n- Agenda online\n- Prontuário eletrônico\n- Financeiro\nPlanos: Básico R$ 49; Pro R$ 99.\nPode cancelar quando quiser?\nR: Sim, a qualquer momento.";
+    const c = saasCopy(prompt, [{ name: "Básico", price: "R$ 49", description: null }]);
+    expect(c.audience).toMatch(/^psicólogos/);
+    expect(c.features).toEqual(["Agenda online", "Prontuário eletrônico", "Financeiro"]);
+    expect(c.faq[0]).toEqual(["Pode cancelar quando quiser?", "Sim, a qualquer momento."]);
+    const r = runEngineV2({ prompt, projectName: "PsiFlow" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    boot(r.html);
+    expect(document.querySelector('[data-section="apresentacao"]')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/depoimento|\d+\s*mil clientes/i);
+    const bare = saasCopy("SaaS X. Planos: A R$ 1.", []);
+    expect(bare.audience).toBeNull(); expect(bare.features).toEqual([]);
+  });
+});

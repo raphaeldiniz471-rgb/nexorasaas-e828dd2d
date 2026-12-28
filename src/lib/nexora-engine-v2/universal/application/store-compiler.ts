@@ -9,6 +9,8 @@ const stages = ["universal:ir", "universal:content", "universal:compile", "unive
 const validImage = (value: string | null | undefined): value is string =>
   typeof value === "string" && /^https:\/\/[^\s"'<>]+$/i.test(value);
 const formatBrl = (cents: number): string =>
+  `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const formatManifestBrl = (cents: number): string =>
   `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
 /** Compila a vitrine nativa usando somente os dados comerciais declarados no IR. */
@@ -53,6 +55,7 @@ export function compileUniversalStore(
     });
     const image = commerceWithImages.products.find((candidate) => candidate.id === product.id)?.image;
     return {
+      id: product.id,
       name: product.name,
       description: product.description,
       price: product.priceCents == null ? null : formatBrl(product.priceCents),
@@ -92,14 +95,28 @@ export function compileUniversalStore(
 
   try {
     const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
-    const manifestItems = products.map((product) => ({
-      name: product.name,
-      price: product.price,
-      description: product.description,
-      image: product.image ?? null,
-      category: product.category ?? null,
-      variants: product.variantOptions ?? [],
-    }));
+    const sourceProductsById = new Map(source.products.map((product) => [product.id, product]));
+    const manifestItems = products.map((product) => {
+      const sourceProduct = sourceProductsById.get(product.id ?? "");
+      const variants = (sourceProduct?.variantIds ?? []).flatMap((id) => {
+        const variant = variantById.get(id);
+        if (!variant) return [];
+        return [{
+          id: variant.id,
+          label: Object.entries(variant.attributes).map(([key, value]) => `${key}: ${value}`).join(" · "),
+          price: variant.priceCents == null ? null : formatManifestBrl(variant.priceCents),
+        }];
+      });
+      return {
+        id: product.id,
+        name: product.name,
+        price: sourceProduct?.priceCents == null ? null : formatManifestBrl(sourceProduct.priceCents),
+        description: product.description,
+        image: product.image ?? null,
+        category: product.category ?? null,
+        variants,
+      };
+    });
     const accent = appAccent(prompt);
     const currentData = current.data && typeof current.data === "object"
       ? current.data as Record<string, unknown>

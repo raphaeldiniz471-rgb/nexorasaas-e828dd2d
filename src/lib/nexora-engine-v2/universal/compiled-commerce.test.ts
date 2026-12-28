@@ -52,7 +52,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("projeta categoryId e variantes em D.catalog sem remover o formato simplificado", () => {
-    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M. Cores: Azul, Branco.";
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\nCamisa: R$ 50,00\nTamanhos: P, M. Cores: Azul, Branco.";
     const ir = buildUniversalIR({ prompt });
     ir.commerce!.categories = [
       { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CAPABILITY_REGISTRY, isCapabilityId, type BlockFamily, type CapabilityId } from "../capabilities/registry";
 import type { EntityView, FieldType } from "../structure";
 import type { Lane } from "../universal-intent";
+import { commerceContractSchema, validateCommerceContract, type CommerceContract } from "./commerce";
 
 export const IR_VERSION = "nexora.ir.v1" as const;
 
@@ -117,6 +118,7 @@ export const universalIRSchema = z.object({
     palette: z.object({ bg: z.string().regex(/^#[0-9a-f]{6}$/i), fg: z.string().regex(/^#[0-9a-f]{6}$/i) }).nullable(),
     userImageCount: z.number().int().nonnegative(),
   }),
+  commerce: commerceContractSchema.optional(),
   facts: z.object({
     sectionsCount: z.number().int().nonnegative(),
     itemsCount: z.number().int().nonnegative(),
@@ -136,7 +138,7 @@ export type IREntity = z.infer<typeof irEntitySchema>;
 export type IRScreen = z.infer<typeof irScreenSchema>;
 export type IRModule = z.infer<typeof irModuleSchema>;
 export type IRFlow = z.infer<typeof irFlowSchema>;
-export type UniversalIR = z.infer<typeof universalIRSchema>;
+export type UniversalIR = z.infer<typeof universalIRSchema> & { commerce?: CommerceContract };
 
 /** Valida estrutura Zod + integridade referencial da IR (entidades, telas, fluxos e dependências). */
 export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: false; issues: string[] } {
@@ -149,6 +151,17 @@ export function validateIR(raw: unknown): { ok: true; ir: UniversalIR } | { ok: 
   }
   const ir = parsed.data;
   const issues: string[] = [];
+  if (ir.commerce) {
+    if (ir.meta.primaryKind !== "commerce" && ir.meta.primaryKind !== "hybrid") issues.push("commerce: contrato comercial exige primaryKind commerce ou hybrid");
+    const commerce = validateCommerceContract(ir.commerce);
+    if (!commerce.ok) issues.push(...commerce.issues);
+    if (!ir.modules.some(m => m.block === "commerce")) issues.push("commerce: contrato declarado sem módulo commerce");
+    const has = (id: CapabilityId) => ir.capabilities.resolved.includes(id);
+    if (!has("commerce.catalog") || !has("commerce.cart")) issues.push("commerce: catálogo e carrinho são capacidades obrigatórias");
+    if (ir.commerce.shipping.enabled && !has("commerce.shipping")) issues.push("commerce: frete habilitado sem capacidade commerce.shipping");
+    if (ir.commerce.coupons.length && !has("commerce.coupons")) issues.push("commerce: cupons declarados sem capacidade commerce.coupons");
+    if (ir.commerce.order.paymentConfirmation === "verified_gateway" && !has("commerce.payment")) issues.push("commerce: confirmação por gateway declarada sem commerce.payment");
+  }
   const entitySlugs = new Set(ir.entities.map((e) => e.slug));
   const screenIds = new Set(ir.screens.map((s) => s.id));
   const resolvedCaps = new Set(ir.capabilities.resolved);

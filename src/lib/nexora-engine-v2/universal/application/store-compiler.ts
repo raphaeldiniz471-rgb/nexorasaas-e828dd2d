@@ -115,6 +115,7 @@ export function compileUniversalStore(
         image: product.image ?? null,
         category: product.category ?? null,
         variants,
+        variantOptions: variants,
       };
     });
     const accent = appAccent(prompt);
@@ -125,6 +126,7 @@ export function compileUniversalStore(
       ...current,
       kind: "store",
       items: manifestItems,
+      runtimeItems: products,
       cloud: input.cloud ?? null,
       commerce: compiled.commerce,
       data: { ...currentData, commerce: compiled.commerce, catalog: manifestItems },

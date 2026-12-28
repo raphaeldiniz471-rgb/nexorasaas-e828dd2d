@@ -22,7 +22,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("preserves sovereign product images and explicit variant records", () => {
-    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\nCamisa: R$ 50,00\nTamanhos: P, M\nCores: Azul, Branco";
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\nCamisa: R$ 50,00\nTamanhos: P, M. Cores: Azul, Branco.";
     const ir = buildUniversalIR({ prompt });
     const contract = structuredClone(ir.commerce!);
     contract.products[0]!.image = "https://images.example.test/camisa.jpg";

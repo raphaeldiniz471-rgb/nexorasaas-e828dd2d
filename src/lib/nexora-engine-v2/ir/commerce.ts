@@ -75,7 +75,7 @@ export const commerceShippingQuoteSchema = z.object({
 }).strict();
 
 export const commerceCouponSchema = z.object({
-  code: z.string().trim().min(3).max(32).regex(/^[A-Z0-9]+$/),
+  code: z.string().trim().toUpperCase().min(3).max(32).regex(/^[A-Z0-9]+$/),
   kind: z.enum(["percentage", "fixed"]),
   value: z.number().positive().finite(),
   minimumOrderCents: cents.nullable(),

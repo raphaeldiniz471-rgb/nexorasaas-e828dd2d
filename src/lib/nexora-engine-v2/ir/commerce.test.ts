@@ -67,7 +67,7 @@ describe("UniversalIR — contratos comerciais", () => {
   });
 
   it("preserva a hierarquia declarada e rejeita categorias órfãs ou ciclos", () => {
-    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\\nTapete: R$ 190,00" });
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);
     contract.categories = [
       { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },

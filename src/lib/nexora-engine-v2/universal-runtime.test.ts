@@ -299,10 +299,10 @@ describe("Universal runtime — Bloco 3", () => {
     expect(routine.$('[data-task="agua"]')).not.toBeNull();
     const siteIr = irFor(["presentation.contact"]);
     siteIr.meta.primaryKind = "website";
-    expect(screens({ ir: siteIr }).screens.length).toBeGreaterThan(0);
+    expect(screens({ ir: siteIr, content: {} }).screens.length).toBeGreaterThan(0);
     const saasIr = irFor(["dashboard.metrics"]);
     saasIr.meta.primaryKind = "saas";
-    expect(screens({ ir: saasIr }).screens.length).toBeGreaterThan(0);
+    expect(screens({ ir: saasIr, content: {} }).screens.length).toBeGreaterThan(0);
     const privateIr = irFor();
     for (const screen of privateIr.screens) if (screen.id === "records") screen.access = "authenticated";
     const privatePage = screens({ ir: privateIr }).screens.find(s => s.id === "records")!;

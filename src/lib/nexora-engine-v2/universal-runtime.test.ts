@@ -171,7 +171,7 @@ describe("Universal runtime — Bloco 3", () => {
     expect(b.text("[data-nx-shipping-summary]")).toBe("Frete selecionado: SEDEX");
     expect(b.text(".nu-dialog [data-nx-total]")).toBe("R$ 190,00");
     b.$('[data-nx-pay="whatsapp"]').click();
-    const order = b.read<Order & { shippingMethodId: string; shippingMethod: string }[]>("orders")[0]!;
+    const order = b.read<Array<Order & { shippingMethodId: string; shippingMethod: string }>>("orders")[0]!;
     expect(order).toMatchObject({ shippingMethodId: "sedex", shippingMethod: "SEDEX", total: 19000 });
     const msg = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!);
     expect(msg).toContain("Frete selecionado: SEDEX");
@@ -181,7 +181,7 @@ describe("Universal runtime — Bloco 3", () => {
     const b = boot(page("commerce"));
     add(b, "tapete");
     b.$('[data-nx-action="checkout"]').click();
-    expect(b.$("[data-nx-shipping-select]")).toBeUndefined();
+    expect(b.d.querySelector("[data-nx-shipping-select]")).toBeNull();
     expect(b.d.querySelector("[data-nx-shipping]")).toBeNull();
   });
   it("carrinho soma em centavos, ajusta quantidade e sobrevive à recarga", () => {

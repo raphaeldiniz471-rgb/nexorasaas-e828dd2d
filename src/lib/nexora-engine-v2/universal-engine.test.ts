@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as engineModule from "./index";
 import { JSDOM } from "jsdom";
 import { runUniversalEngine, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
 import { adaptPromptContent, readPrice } from "./universal/adapter";
 import { buildUniversalIR } from "./ir/builder";
+import { effectivePrices } from "./catalog-overrides";
 
 type Ok = Extract<UniversalEngineResult, { ok: true }>;
 function run(prompt: string): Ok {
@@ -181,6 +183,56 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(store.contract?.families).toContain("commerce");
     if (store.ok) for (const t of ["Terno Slim Fit", "200,00", "1.190,50", "39,90"]) expect(store.html).toContain(t);
   });
+
+  it("loja do Criador usa o runtime universal e mantém manifesto compatível com o checkout", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const result = runUniversalCreation({
+      prompt: STORE,
+      itemImages: { "Terno Slim Fit": "https://images.example.com/terno.jpg" },
+      cloud: { url: "https://cloud.example.com", key: "public-key", app: "jl-moda", guest: true },
+    });
+    expect(result.ok).toBe(true);
+    expect(result.stages).toEqual(["universal:ir", "universal:content", "universal:compile", "universal:commerce", "gate"]);
+    if (!result.ok) return;
+    expect(result.html).toContain("nx-universal-runtime");
+    const raw = result.html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1];
+    expect(raw).toBeTruthy();
+    const manifest = JSON.parse(raw!) as {
+      kind: string;
+      items: Array<{ name: string; price: string | null; description: string | null; image: string | null }>;
+      cloud: { guest?: boolean } | null;
+      data: { commerce?: { products: unknown[] }; catalog?: unknown[] };
+    };
+    expect(manifest.kind).toBe("store");
+    expect(manifest.data.commerce?.products.length).toBe(3);
+    expect(manifest.data.catalog?.length).toBe(3);
+    expect(manifest.items.map((item) => [item.name, item.price])).toEqual([
+      ["Terno Slim Fit", "R$ 200,00"],
+      ["Terno Clássico", "R$ 1.190,50"],
+      ["Gravata", "R$ 39,90"],
+    ]);
+    expect(manifest.items[0]?.image).toBe("https://images.example.com/terno.jpg");
+    expect(manifest.cloud?.guest).toBe(true);
+    expect([...effectivePrices(manifest.items, [])]).toEqual([
+      ["Terno Slim Fit", 200],
+      ["Terno Clássico", 1190.5],
+      ["Gravata", 39.9],
+    ]);
+  });
+
+  it("loja sem produtos falha fechada sem executar o gerador legado", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const legacy = vi.spyOn(engineModule, "runEngineV2");
+    try {
+      const result = runUniversalCreation({ prompt: "Crie uma loja virtual chamada Loja Vazia com carrinho e Pix." });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.reason).toBe("NEEDS_PRODUCTS");
+      expect(legacy).not.toHaveBeenCalled();
+    } finally {
+      legacy.mockRestore();
+    }
+  });
+
   it("site institucional simples usa o compilador universal e guarda o manifesto", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const result = runUniversalCreation({ prompt: "Crie um site institucional para a Oficina Horizonte. Sobre nós: Atendimento profissional desde 2012. WhatsApp (21) 98888-7777" });

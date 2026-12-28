@@ -27,7 +27,7 @@ describe("UniversalIR — contratos comerciais", () => {
   });
 
   it("extrai somente atributos de variantes explicitamente declarados e cria inventário por variante", () => {
-    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M\\nCores: Azul, Branco";
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\nCamisa: R$ 50,00\nTamanhos: P, M\nCores: Azul, Branco";
     const ir = buildUniversalIR({ prompt });
     const product = ir.commerce!.products[0]!;
     expect(product.variantIds).toHaveLength(4);

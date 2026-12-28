@@ -144,7 +144,12 @@ export function validateCommerceContract(raw: unknown): { ok: true; contract: Co
       else if (variant.productId !== product.id) issues.push(`commerce.products.${product.id}: variação "${variantId}" pertence a outro produto`);
     }
   }
-  for (const variant of contract.variants) if (!productIds.has(variant.productId)) issues.push(`commerce.variants.${variant.id}: produto inexistente`);
+  for (const variant of contract.variants) {
+    const product = contract.products.find(x => x.id === variant.productId);
+    if (!product) issues.push(`commerce.variants.${variant.id}: produto inexistente`);
+    else if (!product.variantIds.includes(variant.id)) issues.push(`commerce.variants.${variant.id}: vínculo ausente no produto`);
+  }
+  for (const coupon of contract.coupons) if (coupon.kind === "percentage" && coupon.value > 100) issues.push(`commerce.coupons.${coupon.code}: percentual acima de 100`);
   for (const stock of contract.inventory) {
     if (!productIds.has(stock.productId)) issues.push(`commerce.inventory.${stock.productId}: produto inexistente`);
     if (stock.variantId && !variantIds.has(stock.variantId)) issues.push(`commerce.inventory.${stock.productId}: variação inexistente`);

@@ -122,7 +122,7 @@ describe("CompiledCommerceContract", () => {
       kind: "percentage",
       value: 10,
       minimumOrderCents: 10000,
-      maximumDiscountCents: null,
+      maximumDiscountCents: 3000,
       usageLimit: null,
     }]);
 

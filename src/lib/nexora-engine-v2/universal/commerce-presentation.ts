@@ -87,14 +87,16 @@ export function readCommercePresentation(
     while (categoryById.has(uncategorizedCategoryId)) {
       uncategorizedCategoryId = `_${uncategorizedCategoryId}`;
     }
-    categories.push({
+    const uncategorizedCategory: CommercePresentationCategory = {
       id: uncategorizedCategoryId,
       slug: "sem_categoria",
       name: UNCATEGORIZED_CATEGORY_LABEL,
       parentId: null,
       productIds: [],
       isUncategorized: true,
-    });
+    };
+    categories.push(uncategorizedCategory);
+    categoryById.set(uncategorizedCategoryId, uncategorizedCategory);
   }
 
   const products: CommercePresentationProduct[] = commerce.products.map(product => {

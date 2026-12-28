@@ -14,7 +14,7 @@ function compilePrompt(prompt: string) {
 describe("readCommercePresentation", () => {
   it("projeta produtos simples sem variantes e preserva os dados declarados", () => {
     const commerce = compilePrompt(
-      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\nCamisa: R$ 50,00",
+      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\\nCamisa: R$ 50,00",
     );
 
     const presentation = readCommercePresentation({ commerce });
@@ -31,7 +31,7 @@ describe("readCommercePresentation", () => {
 
   it("associa variantes multi-atributo reais ao produto sem alterar SKU, atributos ou preço", () => {
     const commerce = structuredClone(compilePrompt(
-      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\nCamisa: R$ 50,00",
+      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\\nCamisa: R$ 50,00",
     ));
     const product = commerce.products[0]!;
     product.variantIds = ["camisa_p_azul", "camisa_m_branca"];
@@ -72,7 +72,7 @@ describe("readCommercePresentation", () => {
 
   it("preserva a hierarquia de categorias e agrupa produtos sem categoria em categoria neutra", () => {
     const commerce = structuredClone(compilePrompt(
-      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\nCamisa: R$ 50,00\nCaneca: R$ 30,00",
+      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\\nCamisa: R$ 50,00\\nCaneca: R$ 30,00",
     ));
     commerce.categories = [
       { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },
@@ -115,7 +115,7 @@ describe("readCommercePresentation", () => {
 
   it("não inventa preços nem atributos ausentes e não altera o contrato de origem", () => {
     const commerce = structuredClone(compilePrompt(
-      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\nCamisa",
+      "Crie uma loja virtual Casa Tupi com catálogo e carrinho.\\nCamisa",
     ));
     const product = commerce.products[0]!;
     product.priceCents = null;

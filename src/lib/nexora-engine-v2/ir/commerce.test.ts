@@ -31,6 +31,7 @@ describe("UniversalIR — contratos comerciais", () => {
     const ir = buildUniversalIR({
       prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho, checkout, frete, estoque e cupons.\nTapete: R$ 190,00",
     });
+    expect(ir.commerce?.capabilities).toEqual({ catalog: true, cart: true, inventory: true, shipping: true, payment: true, coupons: true });
     expect(ir.commerce?.cart.totalsAuthority).toBe("server");
     expect(ir.commerce?.order.priceAuthority).toBe("server");
     expect(ir.commerce?.order.idStrategy).toBe("server_generated");

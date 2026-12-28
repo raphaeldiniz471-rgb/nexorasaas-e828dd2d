@@ -291,7 +291,7 @@ describe("Universal runtime — Bloco 3", () => {
     expect(message).toContain("1x Camisa — Cor: Azul, Tamanho: P — R$ 55,00");
     expect(message).toContain("1x Camisa — Cor: Vermelha, Tamanho: M — R$ 62,00");
     expect(message).toContain("Frete selecionado: SEDEX");
-    expect(message.replace(/\u00a0/g, " ")).toContain("Total: R$ 117,00");
+    expect(message).toContain("Total: R$ 117,00");
     expect(UNIVERSAL_RUNTIME).toContain('calculationAuthority==="server"');
 
     // Guardas de regressão dos demais tipos de tela e de telas privadas.

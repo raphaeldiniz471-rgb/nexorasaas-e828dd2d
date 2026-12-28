@@ -96,6 +96,22 @@ describe("CompiledCommerceContract", () => {
     if (!result.ok) expect(result.issues.join(" ")).toContain("limite numérico seguro");
   });
 
+  it("derives financial limits from the validated cart contract", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\\nTapete: R$ 190,00" });
+    const contract = structuredClone(ir.commerce!);
+    contract.cart.maxLines = 60;
+    contract.cart.maxQuantityPerLine = 2;
+    contract.products[0]!.priceCents = 19000;
+
+    const result = compileCommerceContract(contract);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.commerce.financialLimits.maxCartLines).toBe(contract.cart.maxLines);
+    expect(result.commerce.financialLimits.maxQuantityPerLine).toBe(contract.cart.maxQuantityPerLine);
+    expect(result.commerce.financialLimits.worstCaseCartTotalCents).toBe(60 * 2 * 19000);
+    expect(result.commerce.cart.totalsAuthority).toBe("server");
+  });
+
   it("carries declarative server-only cart, shipping, order and payment policies", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho, checkout, frete, estoque e cupons.\nTapete: R$ 190,00" });
     const result = compileCommerceContract(ir.commerce!);

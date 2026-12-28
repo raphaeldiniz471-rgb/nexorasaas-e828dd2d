@@ -228,16 +228,19 @@ describe("Universal runtime — Bloco 3", () => {
     expect(b.d.querySelector("[data-nx-shipping]")).toBeNull();
   });
   it("integra catálogo compilado, variantes, carrinho, frete e geração informativa do pedido sem regressões", () => {
-    const ir = commerceWithVariants();
-    ir.commerce!.shipping = {
-      fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
-      methods: [{ id: "pac", label: "PAC", feeCents: 1890 }, { id: "sedex", label: "SEDEX", feeCents: 2990 }],
-      enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null,
-      freeShippingThresholdCents: 11000, supportedRegions: [],
+    const ir = irFor([...ALL, "commerce.shipping"]);
+    const baseCommerce = commerceWithVariants().commerce!;
+    ir.meta.primaryKind = "commerce";
+    ir.commerce = {
+      ...baseCommerce,
+      capabilities: { ...baseCommerce.capabilities, shipping: true },
+      shipping: {
+        fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
+        methods: [{ id: "pac", label: "PAC", feeCents: 1890 }, { id: "sedex", label: "SEDEX", feeCents: 2990 }],
+        enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null,
+        freeShippingThresholdCents: 11000, supportedRegions: [],
+      },
     };
-    ir.capabilities.resolved.push("commerce.shipping");
-    ir.capabilities.requested.push("commerce.shipping");
-    ir.commerce!.capabilities.shipping = true;
 
     // A página é produzida pelo compilador a partir do contrato comercial, não de HTML de teste.
     const b = boot(page("commerce", { ir, content: CONTENT }));

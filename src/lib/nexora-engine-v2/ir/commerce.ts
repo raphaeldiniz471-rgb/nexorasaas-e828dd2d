@@ -57,8 +57,15 @@ export const commerceCartSchema = z.object({
   totalsAuthority: z.literal("server"),
 }).strict();
 
+export const commerceShippingMethodSchema = z.object({
+  id: z.enum(["pac", "sedex", "fixed", "pickup", "free"]),
+  label: z.string().min(1).max(40),
+  feeCents: cents.nullable(),
+}).strict();
+
 export const commerceShippingQuoteSchema = z.object({
   fields: z.array(z.enum(["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"])).min(1),
+  methods: z.array(commerceShippingMethodSchema).max(5),
   enabled: z.boolean(),
   strategy: z.enum(["regional_uf", "fixed", "external_provider", "none"]),
   calculationAuthority: z.literal("server"),
@@ -111,6 +118,7 @@ export type CommerceProduct = z.infer<typeof commerceProductSchema>;
 export type CommerceProductVariant = z.infer<typeof commerceProductVariantSchema>;
 export type CommerceInventory = z.infer<typeof commerceInventorySchema>;
 export type CommerceCart = z.infer<typeof commerceCartSchema>;
+export type CommerceShippingMethod = z.infer<typeof commerceShippingMethodSchema>;
 export type CommerceShippingQuote = z.infer<typeof commerceShippingQuoteSchema>;
 export type CommerceCoupon = z.infer<typeof commerceCouponSchema>;
 export type CommerceOrder = z.infer<typeof commerceOrderSchema>;
@@ -131,6 +139,7 @@ export function validateCommerceContract(raw: unknown): { ok: true; contract: Co
   unique(contract.products.map(x => x.slug), "products.slug");
   unique(contract.variants.map(x => x.id), "variants.id");
   unique(contract.inventory.map(x => `${x.productId}:${x.variantId ?? "base"}`), "inventory.product_variant");
+  unique(contract.shipping.methods.map(x => x.id), "shipping.methods.id");
   unique(contract.coupons.map(x => x.code), "coupons.code");
   unique(contract.variants.map(x => x.sku ?? "").filter(Boolean), "variants.sku");
   const categoryById = new Map(contract.categories.map(category => [category.id, category]));

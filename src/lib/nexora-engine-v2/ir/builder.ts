@@ -292,14 +292,13 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     const categoryNames = [...new Set(bp.items.map(item => item.category?.trim()).filter((x): x is string => !!x))];
     const categories = categoryNames.map(name => ({ id: `category_${slugify(name)}`, slug: slugify(name), name, parentId: null }));
     const categoryByName = new Map(categories.map(category => [category.name, category.id]));
-    const seen = new Map<string, number>();
-    const products = bp.items.slice(0, 200).map(item => {
-      const base = slugify(item.name) || "produto";
-      const occurrence = (seen.get(base) ?? 0) + 1;
-      seen.set(base, occurrence);
-      const productSlug = occurrence === 1 ? base : `${base.slice(0, 34)}_${occurrence}`;
+    // IDs são ordinais e independentes do nome; renomear o produto não muda sua identidade
+    // enquanto a ordem declarada do catálogo for preservada.
+    const products = bp.items.slice(0, 200).map((item, index) => {
+      const identity = String(index + 1).padStart(3, "0");
+      const productSlug = `product_${identity}`;
       return {
-        id: `product_${productSlug}`,
+        id: productSlug,
         slug: productSlug,
         name: item.name.slice(0, 160),
         description: item.description?.slice(0, 1000) ?? null,

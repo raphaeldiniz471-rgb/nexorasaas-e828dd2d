@@ -363,6 +363,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     permissions,
     capabilities: { requested: capRes.requested, resolved: capRes.resolved, autoAdded: capRes.autoAdded, serverEnforced: capRes.serverEnforced, unmetConditions: cond.unmet },
     visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: pickAccentHex(prompt) ?? showcase?.accent ?? refAccent, fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette, userImageCount: input.userImages?.length ?? 0 },
+    ...(commerce ? { commerce } : {}),
     facts: { sectionsCount: free?.sections.length ?? 0, itemsCount, servicesCount, staffCount: bookingSpec?.staff.length ?? 0, featuresCount: routineFeatures.length, mediaCount: mediaItems.length, whatsapp: WA(prompt) || null, address: pickAddress(prompt) || null, pixConfigured: Boolean(ops?.pixKey) },
   };
 

@@ -113,7 +113,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("compiles explicitly declared percentage and fixed coupons without changing financial units", () => {
-    const percentageIR = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100." });
+    const percentageIR = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100, teto de R$ 30." });
     const percentage = compileCommerceContract(percentageIR.commerce!);
     expect(percentage.ok).toBe(true);
     if (!percentage.ok) return;

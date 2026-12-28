@@ -112,6 +112,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     ...(compiledCommerce ? { catalog: compiledCommerce.products.map(product => ({
       id: product.id,
       title: product.name,
+      image: undefined,
       ...(product.description ? { description: product.description } : {}),
       ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
     })) } : {}),

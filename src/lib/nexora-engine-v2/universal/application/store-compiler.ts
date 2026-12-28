@@ -101,19 +101,31 @@ export function compileUniversalStore(
       variants: product.variantOptions ?? [],
     }));
     const accent = appAccent(prompt);
+    const currentData = current.data && typeof current.data === "object"
+      ? current.data as Record<string, unknown>
+      : {};
     const manifest = {
       ...current,
       kind: "store",
       items: manifestItems,
       cloud: input.cloud ?? null,
       commerce: compiled.commerce,
+      data: { ...currentData, commerce: compiled.commerce, catalog: manifestItems },
       universalProject: {
         version: ir.version,
         stage: "compiled_preview",
         design: null,
         tokens: { mode: wantsLightTheme(prompt) ? "light" : "dark", primary: accent.base },
         warnings: [],
-        screens: [{ id: "home", path: "/", access: "public", fileName: "index.html", protected: false, devicePreview: true }],
+        screens: [{
+          id: "home",
+          path: "/",
+          access: "public",
+          fileName: "index.html",
+          protected: false,
+          devicePreview: true,
+          html,
+        }],
       },
     };
     const serialized = JSON.stringify(manifest).replace(/</g, "\\u003c");

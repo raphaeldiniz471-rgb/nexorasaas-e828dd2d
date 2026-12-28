@@ -126,7 +126,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const families = new Set(ir.modules.map(m => m.block));
   const issues: string[] = [];
   // Bound the worst 200-item cart × 99 units in cents before emitting a numeric executor.
-  for (const i of content.services) if (i.price !== undefined && (!Number.isSafeInteger(Math.round(i.price * 100)) || Math.round(i.price * 100) > Math.floor(Number.MAX_SAFE_INTEGER / 19800))) issues.push(`Preço fora do limite numérico seguro: ${i.id}.`);
+  for (const i of [...content.catalog, ...content.services]) if (i.price !== undefined && (!Number.isSafeInteger(Math.round(i.price * 100)) || Math.round(i.price * 100) > Math.floor(Number.MAX_SAFE_INTEGER / 19800))) issues.push(`Preço fora do limite numérico seguro: ${i.id}.`);
   if (content.catalog.length && !families.has("commerce")) issues.push("Catálogo fornecido sem módulo de comércio.");
   if (content.services.length && !families.has("booking")) issues.push("Serviços fornecidos sem módulo de agendamento.");
   if (content.tasks.length && !families.has("routine")) issues.push("Atividades fornecidas sem módulo de rotina.");
@@ -186,7 +186,13 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const ent = screen.blocks.includes("records") ? ir.entities.find(x => x.slug === screen.entitySlug) : undefined;
     return {
       brand: ir.meta.brand, whatsapp: whatsappNumber(ir.facts.whatsapp), contact: content.contact ?? null, cover: content.cover ?? null, images: content.images,
-      ...(screen.blocks.includes("commerce") && compiledCommerce ? { commerce: compiledCommerce, catalog: compiledCommerce.products.map(product => ({ id: product.id, title: product.name, cents: product.priceCents })), pixKey: content.pixKey ?? null } : {}),
+      ...(screen.blocks.includes("commerce") ? {
+        ...(compiledCommerce ? { commerce: compiledCommerce } : {}),
+        catalog: compiledCommerce
+          ? compiledCommerce.products.map(product => ({ id: product.id, title: product.name, cents: product.priceCents }))
+          : content.catalog.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })),
+        pixKey: content.pixKey ?? null,
+      } : {}),
       ...(screen.blocks.includes("booking") ? { services: content.services.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })) } : {}),
       ...(ent ? { entity: { slug: ent.slug, label: ent.label, singular: ent.singular, view: recordView(ent.view), group: groupField(ent)?.name ?? null, fields: ent.fields.map(f => ({ name: f.name, label: f.label, type: f.type, required: f.required, ...(f.options?.length ? { options: f.options } : {}) })), relations: ent.relations.filter(r => liveEntities.some(t => t.slug === r.targetEntity)).map(r => ({ field: r.field, target: r.targetEntity })) } } : {}),
     };

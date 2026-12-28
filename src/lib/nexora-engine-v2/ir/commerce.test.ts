@@ -91,6 +91,45 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(ir.commerce?.shipping.calculationAuthority).toBe("server");
   });
 
+  it("extrai cupom percentual, pedido mínimo e teto apenas quando declarados", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100, teto de R$ 30." });
+    expect(ir.commerce?.coupons).toEqual([{
+      code: "PRIMEIRACOMPRA",
+      kind: "percentage",
+      value: 10,
+      minimumOrderCents: 10000,
+      maximumDiscountCents: 3000,
+      usageLimit: null,
+    }]);
+    expect(validateCommerceContract(ir.commerce!).ok).toBe(true);
+  });
+
+  it("extrai cupom de valor fixo convertido para centavos", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom BEMVINDO20 com R$ 20 de desconto." });
+    expect(ir.commerce?.coupons).toEqual([{
+      code: "BEMVINDO20",
+      kind: "fixed",
+      value: 2000,
+      minimumOrderCents: null,
+      maximumDiscountCents: null,
+      usageLimit: null,
+    }]);
+    expect(validateCommerceContract(ir.commerce!).ok).toBe(true);
+  });
+
+  it("mantém cupons vazios quando o prompt não declara nenhum código", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi com catálogo e carrinho." });
+    expect(ir.commerce?.coupons).toEqual([]);
+  });
+
+  it("sanitiza códigos e valida unicidade e limites dos cupons", () => {
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom primeira-compra dá 10% de desconto." });
+    expect(ir.commerce?.coupons[0]?.code).toBe("PRIMEIRACOMPRA");
+    const contract = structuredClone(ir.commerce!);
+    contract.coupons.push({ ...contract.coupons[0]!, code: "PRIMEIRACOMPRA", value: 101 });
+    expect(validateCommerceContract(contract).ok).toBe(false);
+  });
+
   it("rejeita referências quebradas entre produtos, categorias e variações", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

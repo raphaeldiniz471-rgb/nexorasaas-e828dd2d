@@ -184,7 +184,7 @@ describe("Universal compiler — Bloco 2", () => {
     expect(commerce.financialLimits).toMatchObject({
       maxCartLines: 60,
       maxQuantityPerLine: 99,
-      worstCaseCartTotalCents: 60 * 99 * commerce.financialLimits.maxUnitPriceCents,
+      worstCaseCartTotalCents: 60 * 99 * 19000,
     });
     expect(commerce.paymentPolicy).toMatchObject({
       confirmation: "verified_gateway",

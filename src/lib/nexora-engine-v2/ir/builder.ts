@@ -281,6 +281,74 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     serverAuthRequired: capRes.serverEnforced.length > 0,
   };
 
+  // Contrato comercial tipado: só materializa itens/categorias declarados no prompt.
+  const commerce = wantsCommerce && bp ? (() => {
+    const toCents = (value: string | number | null | undefined): number | null => {
+      if (value == null || value === "") return null;
+      const parsed = typeof value === "number" ? value : Number(String(value).replace(/[^0-9,.-]/g, "").replace(/\./g, "").replace(",", "."));
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) : null;
+    };
+    const storeSlug = slugify(brand);
+    const categoryNames = [...new Set(bp.items.map(item => item.category?.trim()).filter((x): x is string => !!x))];
+    const categories = categoryNames.map(name => ({ id: `category_${slugify(name)}`, slug: slugify(name), name, parentId: null }));
+    const categoryByName = new Map(categories.map(category => [category.name, category.id]));
+    const seen = new Map<string, number>();
+    const products = bp.items.slice(0, 200).map(item => {
+      const base = slugify(item.name) || "produto";
+      const occurrence = (seen.get(base) ?? 0) + 1;
+      seen.set(base, occurrence);
+      const productSlug = occurrence === 1 ? base : `${base.slice(0, 34)}_${occurrence}`;
+      return {
+        id: `product_${productSlug}`,
+        slug: productSlug,
+        name: item.name.slice(0, 160),
+        description: item.description?.slice(0, 1000) ?? null,
+        categoryId: item.category ? categoryByName.get(item.category.trim()) ?? null : null,
+        priceCents: toCents(item.price),
+        variantIds: [],
+        inventoryTracked: capRes.resolved.includes("commerce.inventory"),
+        active: true,
+      };
+    });
+    const coupons = (ops?.coupons ?? []).slice(0, 50).flatMap(coupon => {
+      const value = coupon.kind === "pct" ? coupon.value : toCents(coupon.value);
+      return value != null && value > 0 ? [{
+        code: coupon.code.toUpperCase(),
+        kind: coupon.kind === "pct" ? "percentage" as const : "fixed" as const,
+        value,
+        minimumOrderCents: toCents(coupon.min),
+        maximumDiscountCents: null,
+        usageLimit: null,
+      }] : [];
+    });
+    const hasShipping = capRes.resolved.includes("commerce.shipping");
+    const hasPayment = capRes.resolved.includes("commerce.payment");
+    return {
+      store: { id: `store_${storeSlug}`, slug: storeSlug, name: brand, currency: "BRL" as const, locale: "pt-BR" as const },
+      categories,
+      products,
+      variants: [],
+      inventory: products.map(product => ({ productId: product.id, variantId: null, tracked: product.inventoryTracked, initialQuantity: null, lowStockThreshold: null })),
+      cart: { maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" as const },
+      shipping: {
+        enabled: hasShipping,
+        strategy: !hasShipping ? "none" as const : intent.delivery ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
+        calculationAuthority: "server" as const,
+        fixedFeeCents: toCents(bp.deliveryFee),
+        freeShippingThresholdCents: toCents(bp.freeDeliveryOver),
+        supportedRegions: [],
+      },
+      coupons,
+      order: {
+        idStrategy: "server_generated" as const,
+        statuses: ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"] as const,
+        priceAuthority: "server" as const,
+        paymentConfirmation: hasPayment ? "verified_gateway" as const : "manual" as const,
+        stockCommit: "server_transaction" as const,
+      },
+    };
+  })() : undefined;
+
   // Identidade visual determinística (herda imagem de referência quando fornecida)
   const design = siteDesign(brand, prompt, input.reference ?? null);
   const refAccent = input.reference?.palette.accent && /^#[0-9a-f]{6}$/i.test(input.reference.palette.accent) ? input.reference.palette.accent : null;

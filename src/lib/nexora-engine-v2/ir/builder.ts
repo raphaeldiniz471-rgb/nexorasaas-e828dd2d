@@ -303,10 +303,12 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     const products = bp.items.slice(0, 200).map((item, index) => {
       const identity = String(index + 1).padStart(3, "0");
       const productSlug = `product_${identity}`;
+      const cleanName = (raw: string) => raw.replace(/[\\s.,;–-]+(?:whats\\s?app|pix|telefone|tel\\.?|endere[cç]o|instagram|e-?mail)\\b.*$/i, "").trim();
+      const name = cleanName(item.name).slice(0, 160) || item.name.slice(0, 160);
       return {
         id: productSlug,
         slug: productSlug,
-        name: item.name.slice(0, 160),
+        name,
         description: item.description?.slice(0, 1000) ?? null,
         categoryId: item.category ? categoryByName.get(item.category.trim()) ?? null : null,
         priceCents: toCents(item.price),

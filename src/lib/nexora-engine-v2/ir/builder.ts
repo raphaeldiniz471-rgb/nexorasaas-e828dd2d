@@ -291,8 +291,13 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     };
     const storeSlug = slugify(brand);
     const categoryNames = [...new Set(bp.items.map(item => item.category?.trim()).filter((x): x is string => !!x))];
-    const categories = categoryNames.map(name => ({ id: `category_${slugify(name)}`, slug: slugify(name), name, parentId: null }));
-    const categoryByName = new Map(categories.map(category => [category.name, category.id]));
+    const categoriesBySlug = new Map<string, { id: string; slug: string; name: string; parentId: null }>();
+    for (const name of categoryNames) {
+      const slug = slugify(name);
+      if (!categoriesBySlug.has(slug)) categoriesBySlug.set(slug, { id: `category_${slug}`, slug, name, parentId: null });
+    }
+    const categories = [...categoriesBySlug.values()];
+    const categoryByName = new Map(categoryNames.map(name => [name, categoriesBySlug.get(slugify(name))!.id]));
     // IDs são ordinais e independentes do nome; renomear o produto não muda sua identidade
     // enquanto a ordem declarada do catálogo for preservada.
     const products = bp.items.slice(0, 200).map((item, index) => {
@@ -337,7 +342,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       products,
       variants: [],
       inventory: products.map(product => ({ productId: product.id, variantId: null, tracked: product.inventoryTracked, initialQuantity: null, lowStockThreshold: null })),
-      cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: true, totalsAuthority: "server" as const },
+      cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: !AUTH_SIG.test(prompt), totalsAuthority: "server" as const },
       shipping: {
         fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
         enabled: hasShipping,

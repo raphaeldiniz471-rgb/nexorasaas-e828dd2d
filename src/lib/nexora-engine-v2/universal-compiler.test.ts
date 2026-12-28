@@ -152,7 +152,7 @@ describe("Universal compiler — Bloco 2", () => {
   });
   it.each([
     "presentation.pages", "commerce.cart", "booking.slots", "records.crud", "routine.checklist", "dashboard.metrics", "finance.ledger", "auth.accounts", "media.catalog",
-  ] as CapabilityId[])( "desenha a família nativa de %s sem gerador por nicho", cap => {
+  ] as CapabilityId[])("desenha a família nativa de %s sem gerador por nicho", cap => {
     const ir = withCapabilities([cap]);
     const p = project(compileUniversalProject({ ir }));
     const family = CAPABILITY_REGISTRY[cap].block;

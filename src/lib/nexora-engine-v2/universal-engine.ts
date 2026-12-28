@@ -212,10 +212,10 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
   } catch (error) {
     // An invalid SaaS IR must fail closed; it must never be reinterpreted by the
     // legacy compiler as a different project type.
-    if (readIntent(input.prompt).kind === "saas") {
+    if (readIntent(input.prompt).kind === "saas" || readIntent(input.prompt).site) {
       return {
         ok: false,
-        reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato SaaS falhou."}`,
+        reason: `INVALID_UNIVERSAL_IR: ${error instanceof Error ? error.message : "A leitura do contrato universal falhou."}`,
         stages: ["universal:ir"],
         contract,
       };

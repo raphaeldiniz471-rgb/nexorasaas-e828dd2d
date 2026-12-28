@@ -97,6 +97,21 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const compiledCommerceResult = ir.commerce ? compileCommerceContract(ir.commerce) : null;
   if (compiledCommerceResult && !compiledCommerceResult.ok) return compiledCommerceResult;
   const compiledCommerce = compiledCommerceResult?.ok ? compiledCommerceResult.commerce : undefined;
+  // One validated projection is shared by the project result and every live screen manifest.
+  // Reassert server-only authorities at the universal boundary; financial limits remain compiler-derived.
+  const commerceProjection: CompiledCommerceContract | undefined = compiledCommerce ? {
+    ...compiledCommerce,
+    cart: { ...compiledCommerce.cart, totalsAuthority: "server" },
+    order: { ...compiledCommerce.order, priceAuthority: "server" },
+    shipping: {
+      ...compiledCommerce.shipping,
+      methods: compiledCommerce.shipping.methods.map(method => ({ ...method })),
+      calculationAuthority: "server",
+    },
+    coupons: compiledCommerce.coupons.map(coupon => ({ ...coupon })),
+    financialLimits: { ...compiledCommerce.financialLimits },
+    paymentPolicy: { ...compiledCommerce.paymentPolicy, authority: "server", browserMayConfirm: false },
+  } : undefined;
   const synthesisCheck = input.synthesis ? validateSynthesis(input.synthesis, ir) : null;
   if (synthesisCheck && !synthesisCheck.ok) return synthesisCheck;
   const synthesis = synthesisCheck?.ok ? removeDuplicateSynthesisRail(synthesisCheck.synthesis) : null;
@@ -191,7 +206,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     return {
       brand: ir.meta.brand, whatsapp: whatsappNumber(ir.facts.whatsapp), contact: content.contact ?? null, cover: content.cover ?? null, images: content.images,
       ...(screen.blocks.includes("commerce") ? {
-        ...(compiledCommerce ? { commerce: compiledCommerce } : {}),
+        ...(commerceProjection ? { commerce: commerceProjection } : {}),
         catalog: compiledCommerce
           ? compiledCommerce.products.map(product => ({
             id: product.id,
@@ -249,5 +264,5 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
     const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">${csp}<title>${e(title)} · ${e(ir.meta.brand)}</title><meta name="description" content="${e(description)}"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(description)}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"><style id="nx-universal-style">${css}${free ? SYNTHESIS_CSS + free.css : ""}</style></head><body class="nx-universal" data-nu-shell="${design.shell}" data-nu-hero="${design.hero}" data-nu-cards="${design.cards}" data-nu-density="${design.density}" data-nu-catalog="${design.catalog}" data-nu-buttons="${design.buttons}" data-nu-design="${designSignature(design)}"><a class="nu-skip" href="#screen_${screen.id}">Pular para o conteúdo</a><div class="nu-shell"><header class="nu-header"><strong>${e(ir.meta.brand)}</strong>${nav(ir, screen)}</header><main id="screen_${screen.id}">${free ? "" : home ? hero(title) : `<h1>${e(title)}</h1>`}<p class="nu-notice">${notice}</p>${body}</main><footer class="nu-footer">${e(ir.meta.brand)}</footer></div><script type="application/json" id="nx-data">${safeJSON(manifest)}</script>${scripts}</body></html>`;
     return { id: screen.id, path: screen.path, access: screen.access, fileName: `${screen.id}.html`, html, bindings: screenBindings, protected: protectedScreen, devicePreview };
   });
-  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, tokens, screens, bindings, warnings, ...(compiledCommerce ? { commerce: compiledCommerce } : {}) } };
+  return { ok: true, project: { version: UNIVERSAL_COMPILER_VERSION, stage: runtime ? "local_runtime" : "compiled_preview", executable: !!runtime, design, tokens, screens, bindings, warnings, ...(commerceProjection ? { commerce: commerceProjection } : {}) } };
 }

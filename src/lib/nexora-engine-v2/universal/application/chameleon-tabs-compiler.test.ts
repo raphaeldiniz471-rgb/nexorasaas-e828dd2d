@@ -51,7 +51,7 @@ describe("Universal Chameleon Tabs Compiler — 3.6.3.6", () => {
     expect(result.html).toContain("Camaleão Abas");
     expect(result.html).toContain("Painel");
     expect(result.html).toContain("Registros");
-    expect(result.html).toContain("Registro fiel");
+    expect(result.html).toContain("Resumo fiel");
     expect(result.html).toContain('"type":"number"');
   });
 

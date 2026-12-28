@@ -43,13 +43,12 @@ describe("Subetapa 3.5.4.4 - Passo 2: Equivalência e Carga de Catálogos Reais"
       expect(ir.commerce?.products[59]!.priceCents).toBe(30000);
     });
 
-    it("1.4 Catálogo acima de 60 produtos (100 itens): evidencia o truncamento do extrator em 60 antes do teto de 200 do IR", () => {
+    it("1.4 Catálogo acima de 60 produtos (100 itens): leitura integral até o teto de 200 do UniversalIR", () => {
       const lines = Array.from({ length: 100 }, (_, i) => `Artigo Amplo ${i + 1}: R$ ${(i + 1) * 2},00`);
       const prompt = `Crie uma loja virtual Tupi Ampla com catálogo.\n${lines.join("\n")}`;
       const ir = buildUniversalIR({ prompt });
-      // Evidência de limitação real: embora o contrato suporte até 200 produtos (slice(0, 200)),
-      // o extrator nativo pickListItems em apps.ts trunca em 60 itens.
-      expect(ir.commerce?.products).toHaveLength(60);
+      expect(ir.commerce?.products).toHaveLength(100);
+      expect(ir.commerce?.products[99]!.priceCents).toBe(20000);
     });
   });
 
@@ -63,14 +62,16 @@ describe("Subetapa 3.5.4.4 - Passo 2: Equivalência e Carga de Catálogos Reais"
       expect(ir.commerce?.variants[0]?.attributes).toEqual({ Tamanho: "P", Cor: "Preto" });
     });
 
-    it("2.2 Atributos livres não mapeados (Voltagem, Sabor): são ignorados pelo extrator regex atual", () => {
+    it("2.2 Dimensões expandidas (Voltagem e Cor): gera quatro combinações cartesianas", () => {
       const prompt = "Crie uma loja virtual Tupi Eletro.\nLiquidificador: R$ 150,00\nVoltagens: 110V, 220V\nCores: Preto, Vermelho";
       const ir = buildUniversalIR({ prompt });
-      // Evidência de limitação real: extractDeclaredVariantAttributes só reconhece tamanhos|cores|modelos.
-      // "Voltagens" é ignorado e apenas "Cores" gera variantes.
-      expect(ir.commerce?.variants).toHaveLength(2);
-      expect(ir.commerce?.variants[0]?.attributes).toEqual({ Cor: "Preto" });
-      expect(ir.commerce?.variants[1]?.attributes).toEqual({ Cor: "Vermelho" });
+      expect(ir.commerce?.variants).toHaveLength(4);
+      expect(ir.commerce?.variants.map((variant) => variant.attributes)).toEqual([
+        { Voltagem: "110V", Cor: "Preto" },
+        { Voltagem: "110V", Cor: "Vermelho" },
+        { Voltagem: "220V", Cor: "Preto" },
+        { Voltagem: "220V", Cor: "Vermelho" },
+      ]);
     });
 
     it("2.3 Preços por variante declarados no prompt: são descartados e nivelados a null no extrator", () => {

@@ -109,12 +109,20 @@ function extractDeclaredVariantAttributes(prompt: string, productNames: string[]
         name.length > 1 && lower.includes(name.toLocaleLowerCase("pt-BR")) &&
         (best === null || name.length > productNames[best]!.length) ? index : best, null) ?? -1;
       if (inlineProduct >= 0 && /\bR\$\s*\d/i.test(segment)) activeProduct = inlineProduct;
-      const match = segment.match(/\b(tamanhos?|cores?|modelos?)\s*:\s*(.+)$/i);
+      const match = segment.match(/\b(tamanhos?|cores?|modelos?|voltagens?|sabores?|materiais?|vers[oõ]es?|tipos?|capacidades?)\b\s*:\s*(.+)$/i);
       if (!match) continue;
       const target = inlineProduct >= 0 ? inlineProduct : activeProduct ?? (productNames.length === 1 ? 0 : null);
       if (target === null) continue;
       const label = match[1].toLocaleLowerCase("pt-BR");
-      const key = label.startsWith("tamanho") ? "Tamanho" : label.startsWith("cor") ? "Cor" : "Modelo";
+      const key = label.startsWith("tamanho") ? "Tamanho"
+        : label.startsWith("cor") ? "Cor"
+        : label.startsWith("modelo") ? "Modelo"
+        : label.startsWith("voltag") ? "Voltagem"
+        : label.startsWith("sabor") ? "Sabor"
+        : label.startsWith("materi") ? "Material"
+        : label.startsWith("vers") ? "Versão"
+        : label.startsWith("capac") ? "Capacidade"
+        : label.charAt(0).toUpperCase() + label.slice(1);
       const values = match[2].split(/[,;|/]|\s+e\s+/i)
         .map(value => value.replace(/^[\s"'“”]+|[\s."'“”]+$/g, "").trim())
         .filter(value => value.length > 0 && value.length <= 80);
@@ -149,7 +157,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
 
   const req = wantsRecords ? parseRequirements(structure) : { entities: [], routes: [], dash: [] };
   const bookingSpec = wantsBooking ? nativeBookingSpec(prompt) : null;
-  const bp = wantsCommerce ? fallbackBlueprint(prompt) : null;
+  const bp = wantsCommerce ? fallbackBlueprint(prompt, 200) : null;
   const ops = wantsCommerce ? extractOps(prompt) : null;
   const catIntent = wantsCommerce ? parseCatalogIntent(prompt) : null;
   const chamSpec = intent.chameleon && !req.entities.length ? buildChameleonSpec(prompt, brand) : null;

@@ -67,7 +67,7 @@ export function pickNumberedItems(prompt: string): AppItem[] {
  * Subtítulo sem preço terminado em ":" vira categoria ativa (nunca encerra a leitura);
  * toda linha "Nome - R$ 28,90 (descrição)" vira item daquela categoria.
  */
-export function pickPricedLines(prompt: string): AppItem[] {
+export function pickPricedLines(prompt: string, maxItems = 60): AppItem[] {
   const out: AppItem[] = []; const seen = new Set<string>(); let cat: string | null = null;
   for (const line of String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ").split("\n")) {
     const h = line.replace(/[*_#`]/g, "").trim();
@@ -85,18 +85,18 @@ export function pickPricedLines(prompt: string): AppItem[] {
     if (cat) it.category = cat;
     out.push(it);
   }
-  return out.slice(0, 60);
+  return out.slice(0, maxItems);
 }
 
 /** Lê o prompt inteiro: usa a leitura por seção, mas se a varredura completa achar mais itens, ela vence. */
-export function pickListItems(prompt: string): AppItem[] {
-  const a = pickSectionItems(prompt);
-  const b = pickPricedLines(prompt);
+export function pickListItems(prompt: string, maxItems = 60): AppItem[] {
+  const a = pickSectionItems(prompt, maxItems);
+  const b = pickPricedLines(prompt, maxItems);
   return b.length > a.length ? b : a;
 }
 
 /** Leitura por seção: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
-function pickSectionItems(prompt: string): AppItem[] {
+function pickSectionItems(prompt: string, maxItems = 60): AppItem[] {
   // Normaliza quebras (CRLF/Unicode/nbsp) e listas escritas numa linha só ("A: R$ 1 B: R$ 2").
   prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
   prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");
@@ -104,14 +104,14 @@ function pickSectionItems(prompt: string): AppItem[] {
   const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)(?:[ \t]+[a-zà-ú]+){0,5}\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|(?![^\n]*(?:produtos|planos|itens|card[aá]pio|cat[aá]logo|menu)\s*:)[^\n]{2,160}R\$[^\n]*))*)/gi)];
   const cnt = (s: string) => (s.match(/R\$/g) || []).length;
   const m = all.reduce<RegExpMatchArray | null>((b, x) => (!b || cnt(x[1] + x[2]) >= cnt(b[1] + b[2]) ? x : b), null);
-  if (!m) { const u = pickPricedLines(prompt); return u.length ? u : pickNumberedItems(prompt); }
+  if (!m) { const u = pickPricedLines(prompt, maxItems); return u.length ? u : pickNumberedItems(prompt).slice(0, maxItems); }
   let raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   // Trava de fim de catálogo: texto após o último preço (ex.: "Cores escolhidas...") não pertence ao último item.
   if (cnt(raw) >= 1) { const lp = [...raw.matchAll(/R\$\s*\d[\d.]*(?:,\d{1,2})?/g)].pop()!; const end = lp.index! + lp[0].length; if (/\b(?:cores?|paleta|tema|combina[cç][aã]o|use exatamente)\b/i.test(raw.slice(end))) raw = raw.slice(0, end); }
   return raw.split(/;|\n|\s+[/|]\s+(?=[^\n/|]{2,80}R\$)/)
     // Trava anti-concatenação: segmento com 2+ preços é cortado logo após cada preço.
     .flatMap((x) => (cnt(x) > 1 && !/\bde\s+R\$[^/]*\bpor\s+R\$/i.test(x) ? x.split(/(?<=R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*[/|,;–-]?\s+/) : [x]))
-    .map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {
+    .map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, maxItems).map((x) => {
     // Dados comerciais SÓ quando o dono escreve: "de R$ 349 por R$ 289", "nota 4.8 (124)", "520 vendidos", "[Mais vendido]".
     const om = x.match(/\bde\s+(R\$\s*\d[\d.,]*)\s+por\s+/i);
     const old = om ? om[1].replace(/[.,]+$/, "") : null;

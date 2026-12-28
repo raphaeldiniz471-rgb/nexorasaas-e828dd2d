@@ -179,10 +179,10 @@ export function computeTotals(lines: Array<{ price: number; qty: number; extras:
 }
 
 /** Leitor nativo: sempre devolve uma planta utilizável. */
-export function fallbackBlueprint(prompt: string): AppBlueprint {
+export function fallbackBlueprint(prompt: string, maxItems = 60): AppBlueprint {
   // Linhas de regra (cupom, taxa, pagamento…) que têm preço não são itens do cardápio.
   // Separa "Nome - (descrição)" ANTES de qualquer filtro: o limite de tamanho vale só para o nome.
-  const items = pickListItems(prompt).map((i) => { const s = splitDesc(i.name, i.description); return { ...i, name: s.name, description: s.desc || null }; })
+  const items = pickListItems(prompt, maxItems).map((i) => { const s = splitDesc(i.name, i.description); return { ...i, name: s.name, description: s.desc || null }; })
     .filter((i) => i.name.length <= 80 && !/\b(cupom|taxa|frete|gr[aá]tis|acima de|pagamento|chave pix|desconto|aberto|hor[aá]rio)\b/i.test(i.name));
   const tag = prompt.match(/(?:slogan|frase)\s*:?\s*["“]([^"”]{6,120})["”]/i);
   return { appName: appName(prompt), appType: "delivery", tagline: tag ? tag[1] : null, items, addons: extractAddons(prompt, items), ...extractRules(prompt), ops: extractOps(prompt), source: "native" };

@@ -89,7 +89,7 @@ function primaryKindOf(intent: Intent, blocks: readonly BlockFamily[]): Universa
   const functional = blocks.filter((b) => b !== "auth");
   if (functional.length >= 3 && !intent.site && intent.kind !== "saas") return "hybrid";
   if (intent.kind === "saas") return "saas";
-  if (intent.kind === "store" || intent.delivery || (blocks.includes("commerce") && !intent.site && intent.kind !== "saas")) return "commerce";
+  if (intent.kind === "store" || intent.delivery || (blocks.includes("commerce") && !intent.site)) return "commerce";
   if (intent.site && functional.length <= 1) return "website";
   if (intent.site && functional.length > 1) return "hybrid";
   return "application";
@@ -316,7 +316,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   };
 
   // Contrato comercial tipado: só materializa itens/categorias declarados no prompt.
-  const commerce = wantsCommerce && bp ? (() => {
+  const commerce = wantsCommerce && bp ? ((): NonNullable<UniversalIR["commerce"]> => {
     const toCents = (value: string | number | null | undefined): number | null => {
       if (value == null || value === "") return null;
       const raw = typeof value === "number" ? null : String(value).replace(/[^0-9,.]/g, "");

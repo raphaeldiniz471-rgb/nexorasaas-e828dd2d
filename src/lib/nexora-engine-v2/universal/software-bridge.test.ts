@@ -34,7 +34,7 @@ describe("ponte dos módulos nativos", () => {
     vi.stubGlobal("addEventListener", (_name: string, listener: (e: MessageEvent) => void) => { receive = listener; });
     const client = frameClient("testnonce");
     const write = client.put("vendas", { id: p, valor: 100 });
-    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", error: "Resultado incerto", unknown: true } } as MessageEvent);
+    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", error: "Resultado incerto", unknown: true } } as unknown as MessageEvent);
     await expect(write).rejects.toThrow("Resultado incerto");
     await expect(client.put("vendas", { id: p, valor: 200 })).rejects.toThrow("Confira a alteração não confirmada");
     expect(host.postMessage).toHaveBeenCalledTimes(1);
@@ -50,7 +50,7 @@ describe("ponte dos módulos nativos", () => {
     const timedOut = expect(write).rejects.toThrow("Operação não confirmada");
     await vi.advanceTimersByTimeAsync(90_000);
     await timedOut;
-    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", result: { ok: true } } } as MessageEvent);
+    receive?.({ source: host, data: { nx: "testnonce", kind: "record-result", id: "1", result: { ok: true } } } as unknown as MessageEvent);
     await expect(client.put("vendas", { id: p, valor: 200 })).rejects.toThrow("Confira a alteração não confirmada");
     expect(host.postMessage).toHaveBeenCalledTimes(1);
   });

@@ -21,6 +21,7 @@ import type { Entity, Requirements } from "./structure";
 import type { UniversalDesignTokens } from "./universal-compiler";
 import { compileUniversalDelivery, isDeliveryApplication } from "./universal/application/delivery-compiler";
 import { compileUniversalBooking, isBookingApplication } from "./universal/application/booking-compiler";
+import { compileUniversalModular, isModularApplication } from "./universal/application/modular-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -341,6 +342,8 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
   }
 
   if (ir && isBookingApplication(ir)) return compileUniversalBooking(ir, input, contract!);
+
+  if (ir && isModularApplication(ir)) return compileUniversalModular(ir, input, contract!);
 
   if (ir && isDeliveryApplication(ir)) return compileUniversalDelivery(ir, input, contract!);
 

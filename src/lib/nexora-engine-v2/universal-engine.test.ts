@@ -137,7 +137,7 @@ describe("Motor Universal — entrada do Criador", () => {
     expect(site.ok).toBe(true);
     expect(site.stages).toEqual(["universal:ir", "universal:content", "universal:compile", "universal:website", "gate"]);
     expect(site.stages).not.toContain("briefing");
-    expect(site.contract?.kind).toBe("website");
+    expect(site.contract?.lane).toBe("site");
     if (site.ok) {
       expect(site.html).toContain("Atendemos famílias desde 2010");
       expect(site.html).toContain("wa.me/5521997002538");

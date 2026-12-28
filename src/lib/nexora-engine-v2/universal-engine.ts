@@ -203,6 +203,10 @@ function injectModularPackage(
  * package consumed by preview/publication. Non-software projects retain their proven builders.
  */
 export function runUniversalCreation(input: V2Input): UniversalCreation {
+  if (!input.prompt?.trim()) {
+    return { ok: false, reason: "PROMPT_EMPTY", stages: ["universal:ir"], contract: null };
+  }
+
   let ir: UniversalIR | null = null;
   let contract: UniversalContract | null = null;
   try {

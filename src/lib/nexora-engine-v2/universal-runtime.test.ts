@@ -58,11 +58,11 @@ const add = (b: ReturnType<typeof boot>, id: string) => b.$<HTMLButtonElement>(`
 
 function commerceWithShipping(): UniversalIR {
   const ir = irFor([...ALL, "commerce.shipping"]);
+  const baseCommerce = commerceWithVariants().commerce!;
   ir.meta.primaryKind = "commerce";
   ir.commerce = {
-    ...commerceWithVariants().commerce!,
-    ...ir.commerce!,
-    capabilities: { ...ir.commerce!.capabilities, shipping: true },
+    ...baseCommerce,
+    capabilities: { ...baseCommerce.capabilities, shipping: true },
     products: [{ id: "tapete", slug: "tapete", name: "Tapete", description: null, categoryId: null, priceCents: 19000, image: null, variantIds: [], inventoryTracked: false, active: true }],
     variants: [],
     shipping: { fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"], methods: [{ id: "pac", label: "PAC", feeCents: 1890 }, { id: "sedex", label: "SEDEX", feeCents: 2990 }], enabled: true, strategy: "fixed", calculationAuthority: "server", fixedFeeCents: null, freeShippingThresholdCents: 18000, supportedRegions: [] },

@@ -422,7 +422,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
         fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
         methods: shippingMethods,
         enabled: hasShipping,
-        strategy: !hasShipping ? "none" as const : intent.delivery || intent.kind === "store" ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
+        strategy: !hasShipping || shippingMethods.length === 0 ? "none" as const : shippingMethods.some(method => method.id === "fixed") ? "fixed" as const : "none" as const,
         calculationAuthority: "server" as const,
         fixedFeeCents: toCents(bp.deliveryFee),
         freeShippingThresholdCents,

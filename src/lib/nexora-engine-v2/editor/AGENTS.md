@@ -1,1 +1,0 @@
-- Edição V2: `editor/index.ts` (puro) muta `#nx-data`, `<title>`/og e regras em `<style id="nx-edit-v2">` por alvo; pagamento tardio abre card e só liga `cloud.pay` após chave verificada — o gerador `apps.ts` nunca é tocado na edição.

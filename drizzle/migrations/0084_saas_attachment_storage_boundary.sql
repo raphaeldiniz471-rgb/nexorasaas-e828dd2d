@@ -1,1 +1,0 @@
-CREATE POLICY saas_attachments_no_direct_browser ON storage.objects AS RESTRICTIVE FOR ALL TO anon,authenticated USING (bucket_id <> 'saas-attachments') WITH CHECK (bucket_id <> 'saas-attachments');

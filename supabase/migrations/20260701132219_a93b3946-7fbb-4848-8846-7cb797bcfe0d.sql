@@ -1,1 +1,0 @@
-REVOKE EXECUTE ON FUNCTION public.record_learning_pattern(TEXT,TEXT,TEXT,BOOLEAN,JSONB) FROM PUBLIC, authenticated;

@@ -1,2 +1,0 @@
-ALTER TABLE public.transactions ADD COLUMN IF NOT EXISTS external_id text;
-CREATE UNIQUE INDEX IF NOT EXISTS transactions_user_external_uniq ON public.transactions(user_id, external_id) WHERE external_id IS NOT NULL;

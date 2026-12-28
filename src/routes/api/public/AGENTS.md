@@ -1,2 +1,0 @@
-- Generated-app API origin comes from `publicApiOrigin(request)` (forwarded host, then https Origin/Referer, only when the server sees loopback) — behind the preview proxy `request.url` is localhost, which made app sign-up fail with "Failed to fetch".
-- `/api/public/app-attachments` accepts only verified app sessions, checks record ownership, validates file bytes (PNG/JPEG/WebP/PDF up to 5 MB) and proxies a private bucket closed to browsers — attachments never get public or guessable URLs.

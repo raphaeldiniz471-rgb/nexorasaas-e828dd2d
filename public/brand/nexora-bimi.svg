@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg version="1.2" baseProfile="tiny-ps" xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <title>Nexora</title>
-  <rect x="0" y="0" width="512" height="512" fill="#000000"/>
-  <path d="M120 120 H176 V392 H120 Z" fill="#FFFFFF"/>
-  <path d="M336 120 H392 V392 H336 Z" fill="#FFFFFF"/>
-  <path d="M176 120 H240 L392 392 H328 Z" fill="#0A84FF"/>
-</svg>

@@ -1,1 +1,0 @@
-- Domínios: registro real (`registrar-openprovider.server.ts`), SSL/roteamento Cloudflare for SaaS (`edge-cloudflare.server.ts`), regras puras em `registrar-payload.ts`; pagamento aprovado → `settleDomainOrder` → `autoConfigureDomain`, cron reprocessa pedidos pagos em fila — nada fica ativo sem confirmação do registrador e da borda.

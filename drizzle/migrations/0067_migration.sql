@@ -1,1 +1,0 @@
-DELETE FROM public.nx_app_tab_orders WHERE code = 'PTESTE01';

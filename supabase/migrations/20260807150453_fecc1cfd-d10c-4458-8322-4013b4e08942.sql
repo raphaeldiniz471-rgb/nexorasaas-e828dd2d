@@ -1,1 +1,0 @@
-update public.nexora_brain_rules set keywords = array['ffmpeg','renderizar video','render video'] where id = '239b463d-f2b5-4170-9c32-cbbc587958de';

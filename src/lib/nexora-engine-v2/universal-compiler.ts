@@ -116,7 +116,7 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
       return {
         id: product.id,
         title: product.name,
-        ...(product.image ? { image: product.image } : {}),
+        ...(product.image ? { image: product.image } : inputItem?.image ? { image: inputItem.image } : {}),
         ...(product.description ? { description: product.description } : inputItem?.description ? { description: inputItem.description } : {}),
         ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
       };

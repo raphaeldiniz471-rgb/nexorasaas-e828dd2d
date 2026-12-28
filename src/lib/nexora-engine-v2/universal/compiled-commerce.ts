@@ -14,7 +14,7 @@ const compiledCommerceContractSchema = commerceContractSchema.extend({
   version: z.literal(COMPILED_COMMERCE_VERSION),
   financialLimits: z.object({
     maxCartLines: z.number().int().min(1).max(MAX_COMMERCE_CART_LINES),
-    maxQuantityPerLine: z.literal(MAX_COMMERCE_QUANTITY_PER_LINE),
+    maxQuantityPerLine: z.number().int().min(1).max(MAX_COMMERCE_QUANTITY_PER_LINE),
     maxUnitPriceCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     worstCaseCartTotalCents: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   }).strict(),
@@ -67,7 +67,7 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
     version: COMPILED_COMMERCE_VERSION,
     financialLimits: {
       maxCartLines: contract.cart.maxLines,
-      maxQuantityPerLine: MAX_COMMERCE_QUANTITY_PER_LINE,
+      maxQuantityPerLine: contract.cart.maxQuantityPerLine,
       maxUnitPriceCents: MAX_SAFE_COMMERCE_UNIT_PRICE_CENTS,
       worstCaseCartTotalCents,
     },

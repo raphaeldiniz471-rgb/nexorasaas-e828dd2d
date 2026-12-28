@@ -342,7 +342,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       products,
       variants: [],
       inventory: products.map(product => ({ productId: product.id, variantId: null, tracked: product.inventoryTracked, initialQuantity: null, lowStockThreshold: null })),
-      cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: !AUTH_SIG.test(prompt), totalsAuthority: "server" as const },
+      cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: !/\\b(?:login\\s+obrigat[oó]rio|exige\\s+login|requer\\s+login|somente\\s+clientes\\s+cadastrados|apenas\\s+usu[aá]rios\\s+autenticados|conta\\s+obrigat[oó]ria)\\b/i.test(prompt), totalsAuthority: "server" as const },
       shipping: {
         fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
         enabled: hasShipping,

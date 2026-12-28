@@ -92,7 +92,7 @@ describe("UniversalIR — contratos comerciais", () => {
   });
 
   it("extrai cupom percentual, pedido mínimo e teto apenas quando declarados", () => {
-    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100, teto de R$ 30." });
+    const ir = buildUniversalIR({ prompt: "Crie uma loja virtual Casa Tupi. Cupom PRIMEIRACOMPRA dá 10% de desconto para compras acima de R$ 100, teto de R$ 30 e limite de 100 usos." });
     expect(ir.commerce?.coupons).toEqual([{
       code: "PRIMEIRACOMPRA",
       kind: "percentage",

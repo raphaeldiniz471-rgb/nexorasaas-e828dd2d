@@ -49,6 +49,7 @@ export const commerceInventorySchema = z.object({
 }).strict();
 
 export const commerceCartSchema = z.object({
+  fields: z.array(z.enum(["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"])).min(1),
   maxLines: z.number().int().min(1).max(200),
   maxQuantityPerLine: z.number().int().min(1).max(99),
   guestAllowed: z.boolean(),
@@ -56,6 +57,7 @@ export const commerceCartSchema = z.object({
 }).strict();
 
 export const commerceShippingQuoteSchema = z.object({
+  fields: z.array(z.enum(["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"])).min(1),
   enabled: z.boolean(),
   strategy: z.enum(["regional_uf", "fixed", "external_provider", "none"]),
   calculationAuthority: z.literal("server"),
@@ -74,6 +76,7 @@ export const commerceCouponSchema = z.object({
 }).strict();
 
 export const commerceOrderSchema = z.object({
+  fields: z.array(z.enum(["id", "storeId", "buyerId", "buyerEmail", "items", "subtotalCents", "discountCents", "shippingCents", "totalCents", "couponCode", "status", "paymentStatus", "paymentReference", "createdAt"])).min(1),
   idStrategy: z.literal("server_generated"),
   statuses: z.array(z.enum(["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"])).min(1),
   priceAuthority: z.literal("server"),
@@ -82,6 +85,14 @@ export const commerceOrderSchema = z.object({
 }).strict();
 
 export const commerceContractSchema = z.object({
+  capabilities: z.object({
+    catalog: z.boolean(),
+    cart: z.boolean(),
+    inventory: z.boolean(),
+    shipping: z.boolean(),
+    payment: z.boolean(),
+    coupons: z.boolean(),
+  }).strict(),
   store: commerceStoreSchema,
   categories: z.array(commerceCategorySchema).max(100),
   products: z.array(commerceProductSchema).max(200),
@@ -120,18 +131,24 @@ export function validateCommerceContract(raw: unknown): { ok: true; contract: Co
   unique(contract.variants.map(x => x.id), "variants.id");
   unique(contract.inventory.map(x => `${x.productId}:${x.variantId ?? "base"}`), "inventory.product_variant");
   unique(contract.coupons.map(x => x.code), "coupons.code");
+  unique(contract.variants.map(x => x.sku ?? "").filter(Boolean), "variants.sku");
   const categoryIds = new Set(contract.categories.map(x => x.id));
   const productIds = new Set(contract.products.map(x => x.id));
   const variantIds = new Set(contract.variants.map(x => x.id));
   for (const category of contract.categories) if (category.parentId && !categoryIds.has(category.parentId)) issues.push(`commerce.categories.${category.id}: categoria pai inexistente`);
   for (const product of contract.products) {
     if (product.categoryId && !categoryIds.has(product.categoryId)) issues.push(`commerce.products.${product.id}: categoria inexistente`);
-    for (const variantId of product.variantIds) if (!variantIds.has(variantId)) issues.push(`commerce.products.${product.id}: variação inexistente "${variantId}"`);
+    for (const variantId of product.variantIds) {
+      const variant = contract.variants.find(x => x.id === variantId);
+      if (!variant) issues.push(`commerce.products.${product.id}: variação inexistente "${variantId}"`);
+      else if (variant.productId !== product.id) issues.push(`commerce.products.${product.id}: variação "${variantId}" pertence a outro produto`);
+    }
   }
   for (const variant of contract.variants) if (!productIds.has(variant.productId)) issues.push(`commerce.variants.${variant.id}: produto inexistente`);
   for (const stock of contract.inventory) {
     if (!productIds.has(stock.productId)) issues.push(`commerce.inventory.${stock.productId}: produto inexistente`);
     if (stock.variantId && !variantIds.has(stock.variantId)) issues.push(`commerce.inventory.${stock.productId}: variação inexistente`);
+    if (stock.variantId && contract.variants.find(x => x.id === stock.variantId)?.productId !== stock.productId) issues.push(`commerce.inventory.${stock.productId}: variação pertence a outro produto`);
   }
   return issues.length ? { ok: false, issues } : { ok: true, contract };
 }

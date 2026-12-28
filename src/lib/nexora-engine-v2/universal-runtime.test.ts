@@ -53,7 +53,7 @@ function boot(html: string, storage: Record<string, string> = {}, blockStorage =
     dump: () => Object.fromEntries(Array.from({ length: w.localStorage.length }, (_, i) => { const k = w.localStorage.key(i)!; return [k, w.localStorage.getItem(k)!]; })),
   };
 }
-type Order = { id: string; status: string; total: number; items: Array<{ id: string; q: number; cents: number | null }> };
+type Order = { id: string; status: string; total: number; items: Array<{ id: string; q: number; cents: number | null; title?: string; variantId?: string | null }> };
 const add = (b: ReturnType<typeof boot>, id: string) => b.$<HTMLButtonElement>(`[data-nx-action="add_cart"][data-nx-id="${id}"]`).click();
 
 function commerceWithShipping(): UniversalIR {

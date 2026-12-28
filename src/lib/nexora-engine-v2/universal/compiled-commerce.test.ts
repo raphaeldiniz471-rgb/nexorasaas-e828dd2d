@@ -51,6 +51,35 @@ describe("CompiledCommerceContract", () => {
     expect(html).not.toContain("Descrição não relacionada");
   });
 
+  it("projeta categoryId e variantes em D.catalog sem remover o formato simplificado", () => {
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M. Cores: Azul, Branco.";
+    const ir = buildUniversalIR({ prompt });
+    ir.commerce!.categories = [
+      { id: "category_root", slug: "roupas", name: "Roupas", parentId: null },
+      { id: "category_child", slug: "camisas", name: "Camisas", parentId: "category_root" },
+    ];
+    ir.commerce!.products[0]!.categoryId = "category_child";
+
+    const result = compileUniversalProject({ ir, runtime: { projectKey: "casa-tupi" } });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const html = result.project.screens[0]!.html;
+    const raw = html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+    expect(raw).toBeTruthy();
+    const manifest = JSON.parse(raw!) as {
+      data?: { catalog?: Array<{ id: string; title: string; cents: number | null; categoryId: string | null; variantIds: string[]; variants: Array<{ id: string }> }> };
+    };
+    const product = manifest.data!.catalog![0]!;
+    expect(product).toMatchObject({
+      id: ir.commerce!.products[0]!.id,
+      title: "Camisa",
+      cents: 5000,
+      categoryId: "category_child",
+    });
+    expect(product.variantIds).toHaveLength(4);
+    expect(product.variants.map(variant => variant.id)).toEqual(ir.commerce!.products[0]!.variantIds);
+  });
+
   it("rejects unit prices above the worst-case cart safe-integer ceiling", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

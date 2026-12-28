@@ -137,6 +137,64 @@ describe("Universal compiler — Bloco 2", () => {
     expect(p.bindings.find(b => b.capability === "booking.anticollision")?.execution).toBe("pending_server");
     for (const s of p.screens) for (const button of doc(s.html).querySelectorAll("[data-nx-action]")) expect(button.hasAttribute("disabled")).toBe(true);
   });
+  it("projeta D.commerce integralmente no manifesto e preserva políticas financeiras server-only", () => {
+    const ir = withCapabilities(["commerce.catalog", "commerce.cart", "commerce.shipping", "commerce.payment", "commerce.coupons"]);
+    const raw = ir.commerce!;
+    ir.commerce = {
+      ...raw,
+      cart: { ...raw.cart, maxLines: 60, maxQuantityPerLine: 99, totalsAuthority: "server" },
+      shipping: {
+        ...raw.shipping,
+        enabled: true,
+        strategy: "fixed",
+        methods: [
+          { id: "pac", label: "PAC", feeCents: 2500 },
+          { id: "sedex", label: "SEDEX", feeCents: 3500 },
+        ],
+        freeShippingThresholdCents: 20000,
+        calculationAuthority: "server",
+      },
+      coupons: [{
+        code: "BEMVINDO10",
+        kind: "percentage",
+        value: 10,
+        minimumOrderCents: 10000,
+        maximumDiscountCents: 5000,
+        usageLimit: 100,
+      }],
+      order: { ...raw.order, priceAuthority: "server", paymentConfirmation: "verified_gateway" },
+    };
+
+    const p = project(compileUniversalProject({ ir, runtime: { projectKey: "aurora-store" } }));
+    const screen = p.screens.find(s => s.id === "commerce")!;
+    const manifest = JSON.parse(doc(screen.html).querySelector("#nx-data")!.textContent!);
+    const commerce = manifest.data.commerce;
+
+    expect(commerce).toEqual(p.commerce);
+    expect(commerce.shipping.methods.map((method: { id: string }) => method.id)).toEqual(["pac", "sedex"]);
+    expect(commerce.shipping.freeShippingThresholdCents).toBe(20000);
+    expect(commerce.coupons).toEqual([{
+      code: "BEMVINDO10",
+      kind: "percentage",
+      value: 10,
+      minimumOrderCents: 10000,
+      maximumDiscountCents: 5000,
+      usageLimit: 100,
+    }]);
+    expect(commerce.financialLimits).toMatchObject({
+      maxCartLines: 60,
+      maxQuantityPerLine: 99,
+      worstCaseCartTotalCents: 60 * 99 * commerce.financialLimits.maxUnitPriceCents,
+    });
+    expect(commerce.paymentPolicy).toMatchObject({
+      confirmation: "verified_gateway",
+      authority: "server",
+      browserMayConfirm: false,
+    });
+    expect(commerce.order.priceAuthority).toBe("server");
+    expect(commerce.cart.totalsAuthority).toBe("server");
+    expect(commerce.shipping.calculationAuthority).toBe("server");
+  });
   it("comunica módulos sem tela e pré-condições não atendidas sem alegar sucesso funcional", () => {
     const ir = buildUniversalIR({ prompt: "Crie um app com agendamento de aulas" });
     const p = project(compileUniversalProject({ ir }));

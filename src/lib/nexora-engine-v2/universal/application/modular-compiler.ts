@@ -45,7 +45,7 @@ export function compileUniversalModular(
     hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null,
     cloud: input.cloud ? { url: input.cloud.url, key: input.cloud.key, app: input.cloud.app } : null,
   });
-  const matches = [...html.matchAll(/<script type="application\\/json" id="m-data">([\\s\\S]*?)<\\/script>/g)];
+  const matches = [...html.matchAll(/<script type="application\/json" id="m-data">([\s\S]*?)<\/script>/g)];
   if (matches.length !== 1 || !matches[0]?.[1]) {
     return {
       ok: false,

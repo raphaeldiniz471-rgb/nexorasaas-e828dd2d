@@ -128,7 +128,7 @@ describe("Motor Universal — entrada do Criador", () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");
     for (const prompt of [ROUTINE]) {
-      const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
+      const r = runUniversalCreation({ prompt, projectName: "Seu Negócio" }), base = runEngineV2({ prompt, projectName: "Seu Negócio" });
       expect(r.ok).toBe(true);
       expect(r.stages).toEqual(["universal:ir", "universal:application", "universal:app-modular", "gate"]);
       if (r.ok && base.ok) expect(r.html).toBe(base.html);

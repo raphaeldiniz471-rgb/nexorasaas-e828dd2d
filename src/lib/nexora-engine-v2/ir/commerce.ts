@@ -77,7 +77,7 @@ export const commerceOrderSchema = z.object({
   idStrategy: z.literal("server_generated"),
   statuses: z.array(z.enum(["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded"])).min(1),
   priceAuthority: z.literal("server"),
-  paymentConfirmation: z.literal("verified_gateway"),
+  paymentConfirmation: z.enum(["verified_gateway", "manual"]),
   stockCommit: z.literal("server_transaction"),
 }).strict();
 

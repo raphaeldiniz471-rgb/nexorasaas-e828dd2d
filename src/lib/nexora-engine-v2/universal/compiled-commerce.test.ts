@@ -21,6 +21,36 @@ describe("CompiledCommerceContract", () => {
     expect(result.project.commerce?.store).toEqual(ir.commerce?.store);
   });
 
+  it("preserves sovereign product images and explicit variant records", () => {
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M\\nCores: Azul, Branco";
+    const ir = buildUniversalIR({ prompt });
+    const contract = structuredClone(ir.commerce!);
+    contract.products[0]!.image = "https://images.example.test/camisa.jpg";
+    const result = compileCommerceContract(contract);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.commerce.products[0]!.image).toBe("https://images.example.test/camisa.jpg");
+    expect(result.commerce.products[0]!.variantIds).toHaveLength(4);
+    expect(result.commerce.variants).toHaveLength(4);
+    expect(result.commerce.inventory).toHaveLength(4);
+  });
+
+  it("does not borrow image or description from an unrelated legacy catalog position", () => {
+    const prompt = "Crie uma loja virtual chamada Casa Tupi.\\nCamisa: R$ 50,00";
+    const ir = buildUniversalIR({ prompt });
+    const adapted = adaptPromptContent(prompt, ir);
+    const content = {
+      ...adapted,
+      catalog: [{ id: "unrelated_product", title: "Outro produto", image: "https://images.example.test/unrelated.jpg", description: "Descrição não relacionada" }],
+    };
+    const result = compileUniversalProject({ ir, content });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const html = result.project.screens.map(screen => screen.html).join("\\n");
+    expect(html).not.toContain("unrelated.jpg");
+    expect(html).not.toContain("Descrição não relacionada");
+  });
+
   it("rejects unit prices above the worst-case cart safe-integer ceiling", () => {
     const ir = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nTapete: R$ 190,00" });
     const contract = structuredClone(ir.commerce!);

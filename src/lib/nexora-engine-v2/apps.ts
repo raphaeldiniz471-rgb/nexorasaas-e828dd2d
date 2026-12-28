@@ -16,7 +16,7 @@ import { renderMediaApp } from "./media-app";
  * vindos SÓ do prompt. Sem itens reais → pergunta ao cliente. Nunca inventa dados.
  */
 export type AppKind = "store" | "saas" | "marketplace" | "media";
-export type AppItem = { id?: string; name: string; price: string | null; description: string | null; image?: string | null; old?: string | null; rating?: { score: string; count: number | null } | null; sold?: number | null; tag?: string | null; category?: string | null; variantOptions?: Array<{ id: string; label: string; price: string | null }> };
+export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null; old?: string | null; rating?: { score: string; count: number | null } | null; sold?: number | null; tag?: string | null; category?: string | null; variantOptions?: Array<{ id: string; label: string; price: string | null }> };
 export type AppCloud = { url: string; key: string; app: string; pay?: string | null; guest?: boolean };
 export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null; visuals?: AppVisuals | null; prompt?: string; freeShippingThresholdCents?: number | null };
 /** Identidade visual por IA (opcional): logo, capa e ícones 3D. Ausente → visual CSS padrão. */

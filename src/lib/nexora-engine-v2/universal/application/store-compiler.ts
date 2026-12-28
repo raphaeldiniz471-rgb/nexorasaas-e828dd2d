@@ -55,7 +55,6 @@ export function compileUniversalStore(
     });
     const image = commerceWithImages.products.find((candidate) => candidate.id === product.id)?.image;
     return {
-      id: product.id,
       name: product.name,
       description: product.description,
       price: product.priceCents == null ? null : formatBrl(product.priceCents),
@@ -95,9 +94,8 @@ export function compileUniversalStore(
 
   try {
     const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
-    const sourceProductsById = new Map(source.products.map((product) => [product.id, product]));
-    const manifestItems = products.map((product) => {
-      const sourceProduct = sourceProductsById.get(product.id ?? "");
+    const manifestItems = products.map((product, index) => {
+      const sourceProduct = activeProducts[index];
       const variants = (sourceProduct?.variantIds ?? []).flatMap((id) => {
         const variant = variantById.get(id);
         if (!variant) return [];
@@ -108,7 +106,7 @@ export function compileUniversalStore(
         }];
       });
       return {
-        id: product.id,
+        id: sourceProduct?.id,
         name: product.name,
         price: sourceProduct?.priceCents == null ? null : formatManifestBrl(sourceProduct.priceCents),
         description: product.description,

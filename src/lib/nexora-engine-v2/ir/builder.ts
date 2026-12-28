@@ -285,7 +285,8 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const commerce = wantsCommerce && bp ? (() => {
     const toCents = (value: string | number | null | undefined): number | null => {
       if (value == null || value === "") return null;
-      const parsed = typeof value === "number" ? value : Number(String(value).replace(/[^0-9,.-]/g, "").replace(/\./g, "").replace(",", "."));
+      const raw = typeof value === "number" ? null : String(value).replace(/[^0-9,.]/g, "");
+      const parsed = typeof value === "number" ? value : Number(raw!.includes(",") ? raw!.replace(/\./g, "").replace(",", ".") : /\.\d{1,2}$/.test(raw!) ? raw! : raw!.replace(/\./g, ""));
       return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) : null;
     };
     const storeSlug = slugify(brand);

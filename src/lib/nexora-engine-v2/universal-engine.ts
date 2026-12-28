@@ -84,7 +84,8 @@ const isModularSoftware = (ir: UniversalIR) =>
 
 const isInstitutionalWebsite = (ir: UniversalIR) => ir.meta.primaryKind === "website" || ir.meta.intentLane === "site";
 
-const isCommerceProject = (ir: UniversalIR) => ir.meta.primaryKind === "commerce";
+const isCommerceProject = (ir: UniversalIR) =>
+  ir.meta.primaryKind === "commerce" || ir.meta.intentLane === "store";
 
 function compileUniversalCommerce(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
   const stages = ["universal:ir", "universal:content", "universal:compile", "universal:commerce", "gate"];

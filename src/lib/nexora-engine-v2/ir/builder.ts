@@ -391,6 +391,18 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     });
     const hasShipping = capRes.resolved.includes("commerce.shipping");
     const hasPayment = capRes.resolved.includes("commerce.payment");
+    // Só declara métodos explicitamente mencionados; PAC/SEDEX não implicam integração real.
+    const shippingMethods: Array<{ id: "pac" | "sedex" | "fixed" | "pickup" | "free"; label: string; feeCents: number | null }> = [];
+    if (/\\bpac\\b/i.test(prompt)) shippingMethods.push({ id: "pac", label: "PAC", feeCents: null });
+    if (/\\bsedex\\b/i.test(prompt)) shippingMethods.push({ id: "sedex", label: "SEDEX", feeCents: null });
+    if (/\\b(retirada|retirar|buscar\\s+no\\s+local|pickup)\\b/i.test(prompt)) shippingMethods.push({ id: "pickup", label: "Retirada", feeCents: null });
+    if (/\\btaxa\\s+fixa\\s+(?:de\\s+)?(?:entrega|frete)\\b/i.test(prompt)) {
+      shippingMethods.push({ id: "fixed", label: "Taxa fixa de entrega", feeCents: toCents(bp.deliveryFee) });
+    }
+    const freeShippingThresholdCents = toCents(bp.freeDeliveryOver);
+    if (freeShippingThresholdCents !== null && /\\bfrete\\s+gr[aá]tis\\b|\\bentrega\\s+gr[aá]tis\\b/i.test(prompt)) {
+      shippingMethods.push({ id: "free", label: "Frete grátis", feeCents: 0 });
+    }
     return {
       capabilities: {
         catalog: capRes.resolved.includes("commerce.catalog"),
@@ -408,11 +420,12 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
       cart: { fields: ["productId", "variantId", "quantity", "unitPriceCents", "lineTotalCents", "subtotalCents", "discountCents", "shippingCents", "totalCents"], maxLines: 60, maxQuantityPerLine: 99, guestAllowed: !/\b(?:login\s+obrigat[oó]rio|exige\s+login|requer\s+login|somente\s+clientes\s+cadastrados|apenas\s+usu[aá]rios\s+autenticados|conta\s+obrigat[oó]ria)\b/i.test(prompt), totalsAuthority: "server" as const },
       shipping: {
         fields: ["methodId", "regionUf", "amountCents", "estimatedDays", "expiresAt"],
+        methods: shippingMethods,
         enabled: hasShipping,
         strategy: !hasShipping ? "none" as const : intent.delivery || intent.kind === "store" ? "regional_uf" as const : bp.deliveryFee != null ? "fixed" as const : "none" as const,
         calculationAuthority: "server" as const,
         fixedFeeCents: toCents(bp.deliveryFee),
-        freeShippingThresholdCents: toCents(bp.freeDeliveryOver),
+        freeShippingThresholdCents,
         supportedRegions: [],
       },
       coupons,

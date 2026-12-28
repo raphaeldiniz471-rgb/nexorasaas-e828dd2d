@@ -26,6 +26,21 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(renamed.commerce?.products[0]?.id).toBe(first.commerce?.products[0]?.id);
   });
 
+  it("extrai somente atributos de variantes explicitamente declarados e cria inventário por variante", () => {
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M\\nCores: Azul, Branco";
+    const ir = buildUniversalIR({ prompt });
+    const product = ir.commerce!.products[0]!;
+    expect(product.variantIds).toHaveLength(4);
+    expect(ir.commerce!.variants).toHaveLength(4);
+    expect(ir.commerce!.variants).toEqual(expect.arrayContaining([
+      expect.objectContaining({ productId: product.id, attributes: { Tamanho: "P", Cor: "Azul" }, sku: null, priceCents: null }),
+      expect.objectContaining({ productId: product.id, attributes: { Tamanho: "M", Cor: "Branco" }, sku: null, priceCents: null }),
+    ]));
+    expect(ir.commerce!.inventory).toHaveLength(4);
+    expect(ir.commerce!.inventory.every(stock => stock.variantId !== null && stock.initialQuantity === null)).toBe(true);
+    expect(validateIR(ir).ok).toBe(true);
+  });
+
   it("mapeia carrinho e pedido para autoridade do servidor", () => {
     const ir = buildUniversalIR({
       prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho, checkout, frete, estoque e cupons.\nTapete: R$ 190,00",

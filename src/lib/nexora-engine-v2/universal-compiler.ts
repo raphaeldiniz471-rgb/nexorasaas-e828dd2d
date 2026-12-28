@@ -107,12 +107,16 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const content = {
     ...parsed.data,
     // A validated CommerceContract is the source of compiled identity and pricing when present.
-    ...(compiledCommerce ? { catalog: compiledCommerce.products.map((product, index) => {
-      const inputItem = parsed.data.catalog.find(c => c.id === product.id || c.title.toLowerCase() === product.name.toLowerCase()) ?? parsed.data.catalog[index];
+    ...(compiledCommerce ? { catalog: compiledCommerce.products.map(product => {
+      const inputItem = parsed.data.catalog.find(c =>
+        c.id === product.id ||
+        c.id === product.slug ||
+        c.title.trim().toLocaleLowerCase("pt-BR") === product.name.trim().toLocaleLowerCase("pt-BR")
+      );
       return {
         id: product.id,
         title: product.name,
-        ...(inputItem?.image ? { image: inputItem.image } : {}),
+        ...(product.image ? { image: product.image } : {}),
         ...(product.description ? { description: product.description } : inputItem?.description ? { description: inputItem.description } : {}),
         ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
       };
@@ -189,7 +193,16 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
       ...(screen.blocks.includes("commerce") ? {
         ...(compiledCommerce ? { commerce: compiledCommerce } : {}),
         catalog: compiledCommerce
-          ? compiledCommerce.products.map(product => ({ id: product.id, title: product.name, cents: product.priceCents }))
+          ? compiledCommerce.products.map(product => ({
+            id: product.id,
+            title: product.name,
+            cents: product.priceCents,
+            image: product.image,
+            description: product.description,
+            variants: compiledCommerce.variants.filter(variant => variant.productId === product.id).map(variant => ({
+              id: variant.id, sku: variant.sku, attributes: variant.attributes, priceCents: variant.priceCents,
+            })),
+          }))
           : content.catalog.map(i => ({ id: i.id, title: i.title, cents: cents(i.price) })),
         pixKey: content.pixKey ?? null,
       } : {}),

@@ -94,8 +94,6 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   const validation = validateIR(input.ir);
   if (!validation.ok) return validation;
   const ir = validation.ir;
-  const commerceModuleDeclared = ir.modules.some(module => module.block === "commerce");
-  if (commerceModuleDeclared && !ir.commerce) return { ok: false, issues: ["Módulo commerce exige CommerceContract validado no UniversalIR."] };
   const compiledCommerceResult = ir.commerce ? compileCommerceContract(ir.commerce) : null;
   if (compiledCommerceResult && !compiledCommerceResult.ok) return compiledCommerceResult;
   const compiledCommerce = compiledCommerceResult?.ok ? compiledCommerceResult.commerce : undefined;
@@ -108,14 +106,17 @@ export function compileUniversalProject(input: CompileUniversalInput): CompileUn
   if (!parsed.success) return { ok: false, issues: parsed.error.issues.map(i => `content.${i.path.join(".")}: ${i.message}`) };
   const content = {
     ...parsed.data,
-    // A validated CommerceContract is the only source of compiled catalog identity and pricing.
-    ...(compiledCommerce ? { catalog: compiledCommerce.products.map(product => ({
-      id: product.id,
-      title: product.name,
-      image: undefined,
-      ...(product.description ? { description: product.description } : {}),
-      ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
-    })) } : {}),
+    // A validated CommerceContract is the source of compiled identity and pricing when present.
+    ...(compiledCommerce ? { catalog: compiledCommerce.products.map((product, index) => {
+      const inputItem = parsed.data.catalog.find(c => c.id === product.id || c.title.toLowerCase() === product.name.toLowerCase()) ?? parsed.data.catalog[index];
+      return {
+        id: product.id,
+        title: product.name,
+        ...(inputItem?.image ? { image: inputItem.image } : {}),
+        ...(product.description ? { description: product.description } : inputItem?.description ? { description: inputItem.description } : {}),
+        ...(product.priceCents !== null ? { price: product.priceCents / 100 } : {}),
+      };
+    }) } : {}),
   };
   const runtime = input.runtime ?? null;
   if (runtime && !/^[a-z0-9_-]{1,64}$/.test(runtime.projectKey)) return { ok: false, issues: ["Chave de projeto inválida para a execução local."] };

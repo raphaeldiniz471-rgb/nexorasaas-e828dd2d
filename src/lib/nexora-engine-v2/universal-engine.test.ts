@@ -336,3 +336,43 @@ describe("Universal Commerce — precedência de varejo sobre App Blueprint", ()
     }
   });
 });
+
+describe("Universal Commerce — desligamento da geração comercial legada e migração de /demo/loja (3.5.4.5)", () => {
+  it("rota /demo/loja gera loja via compilador Universal Commerce", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const DEMO_PROMPT = "Loja virtual Loja Demonstração Nexora. Produtos: Camiseta básica (exemplo) R$ 59,90; Calça jeans (exemplo) R$ 149,90; Tênis casual (exemplo) R$ 229,90; Boné (exemplo) R$ 39,90.";
+    const result = runUniversalCreation({ prompt: DEMO_PROMPT, projectName: "Loja Demonstração Nexora" });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.stages).toEqual(["universal:ir", "universal:content", "universal:compile", "universal:commerce", "gate"]);
+    expect(result.html).toContain("nx-universal-runtime");
+
+    const raw = result.html.split('id="nx-data">')[1]?.split("</script>")[0];
+    expect(raw).toBeTruthy();
+    const manifest = JSON.parse(raw!) as { kind: string; items: Array<{ name: string; price: string }>; universalProject?: unknown };
+    expect(manifest.kind).toBe("store");
+    expect(manifest.items.length).toBe(4);
+    expect(manifest.items.map(i => i.name)).toEqual([
+      "Camiseta básica",
+      "Calça jeans",
+      "Tênis casual",
+      "Boné",
+    ]);
+    expect(manifest.universalProject).toBeTruthy();
+  });
+
+  it("pedidos de loja virtual com catálogo vazio falham fechados sem recuar para o gerador legado", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const result = runUniversalCreation({ prompt: "Crie uma loja virtual de calçados chamada Pé Quente", projectName: "Pé Quente" });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+
+    expect(result.reason).toBe("NEEDS_PRODUCTS");
+    expect(result.stages).toEqual(["universal:ir"]);
+    expect((result as { html?: string }).html).toBeUndefined();
+  });
+});
+

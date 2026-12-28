@@ -1,4 +1,4 @@
-import { runEngineV2 } from "./index";
+import { runUniversalCreation } from "./universal-engine";
 import cover from "@/assets/academia-cover.png.asset.json";
 
 /** Explicit demonstration briefing, not a prescribed workout or generated user history. */
@@ -29,5 +29,5 @@ Ferramentas: timer de descanso, contador de copos de água e sequência de prát
 Os registros começam sem cargas ou séries concluídas; nenhum histórico fictício.`;
 
 export function generateAcademyDemo() {
-  return runEngineV2({ prompt: ACADEMY_PROMPT, projectName: "Nexora Fit", visuals: { hero: cover.url } });
+  return runUniversalCreation({ prompt: ACADEMY_PROMPT, projectName: "Nexora Fit", visuals: { hero: cover.url } });
 }

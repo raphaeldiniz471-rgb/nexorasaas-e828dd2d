@@ -7,6 +7,7 @@ import { readIntent } from "./universal-intent";
 import type { UniversalIR } from "./ir/schema";
 import { adaptPromptContent } from "./universal/adapter";
 import type { PublicContentInput } from "./universal/content";
+import { safeJSON } from "./universal/content";
 import type { UniversalSynthesis } from "./universal/synthesis";
 import type { UniversalDesignInput } from "./universal/design";
 import { compileUniversalProject, type CompiledUniversalProject } from "./universal-compiler";
@@ -64,6 +65,48 @@ export type UniversalCreation = V2Result & { contract: UniversalContract | null 
 
 const isModularSoftware = (ir: UniversalIR) =>
   ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas";
+
+const isInstitutionalWebsite = (ir: UniversalIR) => ir.meta.primaryKind === "website" || ir.meta.intentLane === "site";
+
+function compileUniversalWebsite(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
+
+  const validImage = (url: string | undefined): url is string => !!url && /^https:\/\/[^\s"'<>]+$/i.test(url);
+
+  const userImages = (input.userImages ?? []).filter(validImage).slice(0, 20);
+
+  const cover = input.visuals?.hero ?? input.images?.find(validImage) ?? userImages[0];
+
+  const content = adaptPromptContent(input.prompt, ir, { cover, images: userImages });
+
+  const compiled = compileUniversalProject({ ir, content, prompt: input.prompt, ...(input.synthesis ? { synthesis: input.synthesis } : {}), runtime: { projectKey: universalProjectKey(input.projectName && input.projectName !== "Novo projeto" ? input.projectName : ir.meta.brand) } });
+
+  const stages = ["universal:ir", "universal:content", "universal:compile", "universal:website", "gate"];
+
+  if (!compiled.ok) return { ok: false, reason: `INVALID_UNIVERSAL_WEBSITE: ${compiled.issues.slice(0, 8).join("; ")}`, stages, contract };
+
+  const home = compiled.project.screens.find((screen) => screen.path === "/") ?? compiled.project.screens[0];
+
+  if (!home) return { ok: false, reason: "INVALID_UNIVERSAL_WEBSITE: O compilador não produziu telas.", stages, contract };
+
+  const matches = [...home.html.matchAll(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/g)];
+
+  if (matches.length !== 1 || !matches[0]?.[1]) return { ok: false, reason: "INVALID_UNIVERSAL_WEBSITE: manifesto #nx-data ausente ou ambíguo.", stages, contract };
+
+  try {
+
+    const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
+
+    const manifest = { ...current, universalProject: { version: compiled.project.version, stage: compiled.project.stage, design: compiled.project.design, tokens: compiled.project.tokens, warnings: compiled.project.warnings, screens: compiled.project.screens.map((screen) => ({ id: screen.id, path: screen.path, access: screen.access, fileName: screen.fileName, protected: screen.protected, devicePreview: screen.devicePreview, html: screen.html })) } };
+
+    const html = home.html.replace(matches[0][0], `<script type="application/json" id="nx-data">${safeJSON(manifest)}</script>`);
+
+    if (html.length > 2_000_000) return { ok: false, reason: "UNIVERSAL_WEBSITE_PACKAGE_TOO_LARGE", stages, contract };
+
+    return { ok: true, html, stages, repaired: [], contract };
+
+  } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "INVALID_UNIVERSAL_WEBSITE_MANIFEST", stages, contract }; }
+
+}
 
 /** Convert only validated IR declarations; the prompt is evidence, never a second source of schema. */
 export function semanticPlanFromUniversalIR(ir: UniversalIR, prompt: string): SemanticPlan {
@@ -179,6 +222,8 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     }
     // Non-software legacy projects retain the existing recovery path.
   }
+
+  if (ir && isInstitutionalWebsite(ir)) return compileUniversalWebsite(ir, input, contract!);
 
   if (ir && isModularSoftware(ir)) {
     const universal = compileUniversalProject({ ir, prompt: input.prompt });

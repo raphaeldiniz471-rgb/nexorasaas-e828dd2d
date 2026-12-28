@@ -20,6 +20,7 @@ import { validateSemantic, SEMANTIC_VERSION, type SemanticContract, type Semanti
 import type { Entity, Requirements } from "./structure";
 import type { UniversalDesignTokens } from "./universal-compiler";
 import { compileUniversalDelivery, isDeliveryApplication } from "./universal/application/delivery-compiler";
+import { compileUniversalBooking, isBookingApplication } from "./universal/application/booking-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -338,6 +339,8 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
     }
     // Non-software legacy projects retain the existing recovery path.
   }
+
+  if (ir && isBookingApplication(ir)) return compileUniversalBooking(ir, input, contract!);
 
   if (ir && isDeliveryApplication(ir)) return compileUniversalDelivery(ir, input, contract!);
 

@@ -177,7 +177,7 @@ describe("Universal runtime — Bloco 3", () => {
     expect(order).toMatchObject({ shippingMethodId: "sedex", shippingMethod: "SEDEX", total: 19000 });
     const msg = decodeURIComponent(b.opened[0]![0]!.split("?text=")[1]!);
     expect(msg).toContain("Frete selecionado: SEDEX");
-    expect(msg).toContain("Total: R$ 190,00");
+    expect(msg.replace(/\u00a0/g, " ")).toContain("Total: R$ 190,00");
   });
   it("não renderiza seletor de frete quando não há frete declarado ou habilitado", () => {
     const b = boot(page("commerce"));

@@ -20,6 +20,7 @@ import { siteDesign } from "../site/design";
 import { nativeBookingSpec, normalizeBookingSpec } from "../booking";
 import { courierMarker, extractOps, fallbackBlueprint, normalizeBlueprint, pickAccentHex } from "../app-blueprint";
 import { extractDeclaredTabs, navIcon, pickAddress, pickHeaderBrand, WA } from "../prompt-tabs";
+import { pixKeyFromPrompt } from "../pix";
 import { buildChameleonSpec, pickChameleonBrand, withDeclaredTabs } from "../chameleon";
 import { buildModularSpec, extractFeatures, widgetKind } from "../app-modular";
 import { extractMediaItems, isVideoApp } from "../media-app";
@@ -489,7 +490,8 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   let application: ApplicationContract | undefined;
   switch (intent.lane) {
     case "delivery": {
-      const spec = normalizeBlueprint(null, prompt);
+      const normalized = normalizeBlueprint(null, prompt);
+      const spec = { ...normalized, items: fallbackBlueprint(prompt, 200).items };
       application = { ...appBase, lane: "delivery", delivery: {
         items: spec.items.map(item => ({
           name: item.name, priceBrl: item.price, priceCents: toApplicationCents(item.price),
@@ -546,7 +548,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     case "tabs": {
       application = { ...appBase, lane: "tabs", tabs: {
         declaredTabs: tabs.map((tab, index) => ({ title: tab.title, lines: tab.lines, icon: navIcon(tab.title, index) })),
-        pixKey: null, whatsapp: WA(prompt) || null,
+        pixKey: pixKeyFromPrompt(prompt) || null, whatsapp: WA(prompt) || null,
       }};
       break;
     }

@@ -56,7 +56,16 @@ export function runUniversalEngine(input: UniversalEngineInput): UniversalEngine
   const content = { ...adaptPromptContent(input.prompt, ir), ...(input.cover ? { cover: input.cover } : {}) };
   const compiled = compileUniversalProject({ ir, content, prompt: input.prompt, ...(input.synthesis ? { synthesis: input.synthesis } : {}), ...(input.design ? { design: input.design } : {}), ...(input.executable === false ? {} : { runtime: { projectKey: input.projectKey ?? universalProjectKey(ir.meta.brand), ...(input.privatePreview ? { privatePreview: true } : {}) } }) });
   if (!compiled.ok) return { ok: false, stage: "compile", issues: compiled.issues };
-  return { ok: true, ir, content, project: compiled.project };
+  const projectedContent: PublicContentInput = compiled.project.commerce ? {
+    ...content,
+    catalog: compiled.project.commerce.products.map(p => ({
+      id: p.id,
+      title: p.name,
+      ...(p.description ? { description: p.description } : {}),
+      ...(p.priceCents !== null ? { price: p.priceCents / 100 } : {}),
+    })),
+  } : content;
+  return { ok: true, ir, content: projectedContent, project: compiled.project };
 }
 
 /** Contract summary the Creator logs for each creation; null when the request could not be read into a contract. */

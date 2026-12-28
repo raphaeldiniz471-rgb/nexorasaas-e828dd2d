@@ -83,7 +83,7 @@ describe("Universal Delivery Compiler — 3.6.3.2", () => {
   });
 
   it("mantém #nx-data como JSON válido com caracteres especiais", () => {
-    const prompt = DELIVERY.replace("Hambúrguer Clássico", () => "Combo DELIVERY.replace("Hambúrguer Clássico", "Combo $& $' <Especial>") ;
+    const prompt = DELIVERY.replace("Hambúrguer Clássico", () => "Combo $& $' <Especial>");
     const result = runUniversalCreation({ prompt });
     expect(result.ok).toBe(true);
     if (!result.ok) return;

@@ -22,7 +22,7 @@ import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps"
 import { buildModularSpec, renderModularApp } from "./app-modular";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { siteSpec?: import("./site/free").FreeSpec; prompt: string; projectName?: string; sessionContext?: string; images?: string[]; userImages?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
+export type V2Input = { siteSpec?: import("./site/free").FreeSpec; prompt: string; projectName?: string; sessionContext?: string; images?: string[]; userImages?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; synthesis?: import("./universal/synthesis").UniversalSynthesis; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };

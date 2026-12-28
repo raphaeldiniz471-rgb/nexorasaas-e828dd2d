@@ -99,7 +99,7 @@ describe("UniversalIR — contratos comerciais", () => {
       value: 10,
       minimumOrderCents: 10000,
       maximumDiscountCents: 3000,
-      usageLimit: null,
+      usageLimit: 100,
     }]);
     expect(validateCommerceContract(ir.commerce!).ok).toBe(true);
   });

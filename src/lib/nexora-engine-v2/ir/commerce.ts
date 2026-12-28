@@ -75,13 +75,20 @@ export const commerceShippingQuoteSchema = z.object({
 }).strict();
 
 export const commerceCouponSchema = z.object({
-  code: z.string().min(3).max(32).regex(/^[A-Z0-9_-]+$/),
+  code: z.string().trim().min(3).max(32).regex(/^[A-Z0-9]+$/),
   kind: z.enum(["percentage", "fixed"]),
-  value: z.number().positive(),
+  value: z.number().positive().finite(),
   minimumOrderCents: cents.nullable(),
   maximumDiscountCents: cents.nullable(),
-  usageLimit: z.number().int().positive().nullable(),
-}).strict();
+  usageLimit: z.number().int().positive().max(1_000_000).nullable(),
+}).strict().superRefine((coupon, ctx) => {
+  if (coupon.kind === "percentage" && (!Number.isInteger(coupon.value) || coupon.value < 1 || coupon.value > 100)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: "Percentual deve ser um inteiro entre 1 e 100." });
+  }
+  if (coupon.kind === "fixed" && (!Number.isSafeInteger(coupon.value) || coupon.value < 1)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: "Desconto fixo deve ser informado em centavos inteiros." });
+  }
+});
 
 export const commerceOrderSchema = z.object({
   fields: z.array(z.enum(["id", "storeId", "buyerId", "buyerEmail", "items", "subtotalCents", "discountCents", "shippingCents", "totalCents", "couponCode", "status", "paymentStatus", "paymentReference", "createdAt"])).min(1),

@@ -105,7 +105,9 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
     expect(result).toMatchObject({ ok: false, reason: "NEEDS_SERVICES", stages: ["universal:ir"] });
     const routed = runUniversalCreation({ prompt: "Crie um aplicativo para barbearia com agendamento." });
     expect(routed.ok).toBe(false);
-    expect(routed.reason).toBe("NEEDS_SERVICES");
+    if (!routed.ok) {
+      expect(routed.reason).toBe("NEEDS_SERVICES");
+    }
     expect(routed.stages).toEqual(["universal:ir"]);
   });
 

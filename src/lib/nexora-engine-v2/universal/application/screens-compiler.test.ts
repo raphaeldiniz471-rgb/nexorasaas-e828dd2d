@@ -47,7 +47,9 @@ describe("Universal Screens Compiler — 3.6.3.6", () => {
       ok: false, reason: "INVALID_SCREENS_CONTRACT", stages: ["universal:ir"],
     });
     const empty = irFor({ ...screensApplication(), screens: [] }, "screens");
-    expect(compileUniversalScreens(empty, { prompt: BASE_PROMPT }, contractFor(ir)).reason).toBe("INVALID_SCREENS_CONTRACT");
+    expect(compileUniversalScreens(empty, { prompt: BASE_PROMPT }, contractFor(ir))).toMatchObject({
+      ok: false, reason: "INVALID_SCREENS_CONTRACT", stages: ["universal:ir"],
+    });
   });
 
   it("rejeita vazamento e não captura outra lane", () => {

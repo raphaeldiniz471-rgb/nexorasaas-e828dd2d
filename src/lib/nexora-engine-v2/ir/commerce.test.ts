@@ -16,13 +16,13 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(new Set(products.map(product => product.id)).size).toBe(products.length);
     expect(new Set(products.map(product => product.slug)).size).toBe(products.length);
     expect(products.map(product => product.priceCents)).toEqual(expect.arrayContaining([5000, 7000]));
-    const content = adaptPromptContent("Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\\nCamisa: R$ 50,00\\nCamisa: R$ 70,00", ir);
+    const content = adaptPromptContent("Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\nCamisa: R$ 50,00\nCamisa: R$ 70,00", ir);
     expect(content.catalog?.map(item => item.id)).toEqual(products.map(product => product.id));
   });
 
   it("mantém a identidade do produto independente do nome exibido", () => {
-    const first = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\\nCamisa: R$ 50,00" });
-    const renamed = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\\nBlusa: R$ 50,00" });
+    const first = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nCamisa: R$ 50,00" });
+    const renamed = buildUniversalIR({ prompt: "Crie uma loja virtual chamada Casa Tupi.\nBlusa: R$ 50,00" });
     expect(first.commerce?.products[0]?.id).toBe("product_001");
     expect(renamed.commerce?.products[0]?.id).toBe(first.commerce?.products[0]?.id);
   });

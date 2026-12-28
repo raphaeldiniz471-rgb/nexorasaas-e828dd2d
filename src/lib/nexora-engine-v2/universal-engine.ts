@@ -160,7 +160,7 @@ function compileUniversalCommerce(ir: UniversalIR, input: V2Input, contract: Uni
         })),
       },
     };
-    const html = home.html.replace(matches[0][0], `<script type="application/json" id="nx-data">${safeJSON(manifest)}</script>`);
+    const html = home.html.replace(matches[0][0], () => `<script type="application/json" id="nx-data">${safeJSON(manifest)}</script>`);
     if (html.length > 2_000_000) return { ok: false, reason: "UNIVERSAL_COMMERCE_PACKAGE_TOO_LARGE", stages, contract };
     return { ok: true, html, stages, repaired: [], contract };
   } catch (error) {

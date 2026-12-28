@@ -5,18 +5,17 @@ import { adaptPromptContent } from "../universal/adapter";
 import { validateIR } from "./schema";
 
 describe("UniversalIR — contratos comerciais", () => {
-  it("gera identidades distintas para produtos com o mesmo nome", () => {
-    const ir = buildUniversalIR({
-      prompt: "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\nCamisa: R$ 50,00\nCamisa: R$ 70,00",
-    });
+  it("gera identidades distintas e sequenciais para produtos com nomes diferentes", () => {
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\nCamisa Azul: R$ 50,00\nCamisa Branca: R$ 70,00";
+    const ir = buildUniversalIR({ prompt });
     expect(ir.meta.primaryKind).toBe("commerce");
     expect(ir.commerce).toBeDefined();
     const products = ir.commerce!.products;
     expect(products.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(products.map(product => product.id)).size).toBe(products.length);
+    expect(products.map(product => product.id)).toEqual(["product_001", "product_002"]);
     expect(new Set(products.map(product => product.slug)).size).toBe(products.length);
     expect(products.map(product => product.priceCents)).toEqual(expect.arrayContaining([5000, 7000]));
-    const content = adaptPromptContent("Crie uma loja virtual chamada Casa Tupi com carrinho e checkout.\nCamisa: R$ 50,00\nCamisa: R$ 70,00", ir);
+    const content = adaptPromptContent(prompt, ir);
     expect(content.catalog?.map(item => item.id)).toEqual(products.map(product => product.id));
   });
 

@@ -125,13 +125,28 @@ describe("Motor Universal — entrada do Criador", () => {
   it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");
-    for (const prompt of [STORE, SITE, ROUTINE]) {
+    for (const prompt of [STORE, ROUTINE]) {
       const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
       expect(r.ok).toBe(true);
       expect(r.stages[0]).toBe("universal:contract");
       expect(r.stages.slice(1)).toEqual(base.stages);
       if (r.ok && base.ok) expect(r.html).toBe(base.html);
       expect(r.contract?.capabilities.length).toBeGreaterThan(0);
+    }
+    const site = runUniversalCreation({ prompt: SITE });
+    expect(site.ok).toBe(true);
+    expect(site.stages).toEqual(["universal:ir", "universal:content", "universal:compile", "universal:website", "gate"]);
+    expect(site.stages).not.toContain("briefing");
+    expect(site.contract?.kind).toBe("website");
+    if (site.ok) {
+      expect(site.html).toContain("Atendemos famílias desde 2010");
+      expect(site.html).toContain("wa.me/5521997002538");
+      const raw = site.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      expect(raw).toBeTruthy();
+      const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ path: string; html: string }> } };
+      expect(data.universalProject?.screens).toHaveLength(1);
+      expect(data.universalProject?.screens[0]?.path).toBe("/");
+      expect(data.universalProject?.screens[0]?.html).toContain("Atendemos famílias desde 2010");
     }
     const saas = runUniversalCreation({ prompt: SAAS });
     expect(saas.ok).toBe(true);
@@ -165,6 +180,57 @@ describe("Motor Universal — entrada do Criador", () => {
     const store = runUniversalCreation({ prompt: STORE });
     expect(store.contract?.families).toContain("commerce");
     if (store.ok) for (const t of ["Terno Slim Fit", "200,00", "1.190,50", "39,90"]) expect(store.html).toContain(t);
+  });
+  it("site institucional simples usa o compilador universal e guarda o manifesto", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const result = runUniversalCreation({ prompt: "Crie um site institucional para a Oficina Horizonte. Sobre nós: Atendimento profissional desde 2012. WhatsApp (21) 98888-7777" });
+    expect(result.ok).toBe(true);
+    expect(result.stages).toContain("universal:website");
+    expect(result.stages).not.toContain("briefing");
+    if (result.ok) {
+      expect(result.html).toContain("Atendimento profissional desde 2012");
+      expect(result.html).toContain("wa.me/5521988887777");
+      expect(result.html).toContain('id="nx-data"');
+    }
+  });
+
+  it("site institucional multipágina preserva todas as telas no #nx-data", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const prompt = "Crie um site institucional para a Escola Horizonte com abas: Início, Sobre, Cursos e Contato. Sobre: Educação desde 2005.";
+    const result = runUniversalCreation({ prompt });
+    expect(result.ok).toBe(true);
+    expect(result.stages).toContain("universal:website");
+    if (result.ok) {
+      const raw = result.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      expect(raw).toBeTruthy();
+      const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ path: string; html: string }> } };
+      expect(data.universalProject?.screens.length).toBeGreaterThan(1);
+      expect(data.universalProject?.screens.some((screen) => screen.path === "/")).toBe(true);
+      expect(data.universalProject?.screens.some((screen) => screen.html.includes("Educação desde 2005"))).toBe(true);
+    }
+  });
+
+  it("site institucional mapeia FAQ, contato e imagens HTTPS sem aceitar HTML executável", async () => {
+    const { runUniversalCreation } = await import("./universal-engine");
+    const result = runUniversalCreation({
+      prompt: "Crie um site institucional para a Clínica Aurora. Sobre: Cuidado desde 2010. Perguntas frequentes:\\n- Atendem convênio? Sim, os principais. WhatsApp (21) 99700-2538 telefone (21) 3333-4444 contato@clinicaaurora.com",
+      userImages: ["https://images.example.com/clinica.jpg", "javascript:alert(1)"],
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.html).toContain("Atendem convênio?");
+      expect(result.html).toContain("Sim, os principais");
+      expect(result.html).toContain("Telefone:");
+      expect(result.html).toContain("mailto:contato@clinicaaurora.com");
+      expect(result.html).toContain("https://images.example.com/clinica.jpg");
+      expect(result.html).not.toContain("javascript:alert(1)");
+      const dom = new JSDOM(result.html);
+      expect(dom.window.document.querySelectorAll("[onerror],[onload],[onclick]").length).toBe(0);
+      const raw = result.html.match(/<script type="application\\/json" id="nx-data">([\\s\\S]*?)<\\/script>/)?.[1];
+      expect(raw).toBeTruthy();
+      const data = JSON.parse(raw!) as { universalProject?: { screens: Array<{ html: string }> } };
+      expect(data.universalProject?.screens[0]?.html).toContain("nx-universal-runtime");
+    }
   });
   it("pedido vazio é recusado sem lançar erro", async () => {
     const { runUniversalCreation } = await import("./universal-engine");

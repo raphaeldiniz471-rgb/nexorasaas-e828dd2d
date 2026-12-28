@@ -25,7 +25,8 @@ import { compileUniversalScreens, isScreensApplication } from "./universal/appli
 import { compileUniversalTabs, isTabsApplication } from "./universal/application/tabs-compiler";
 import { compileUniversalChameleon, isChameleonApplication } from "./universal/application/chameleon-compiler";
 import { compileUniversalChameleonTabs, isChameleonTabsApplication } from "./universal/application/chameleon-tabs-compiler";
-import { compileUniversalMedia, isMediaApplication } from "./universal/application/media-compiler";\nimport { compileUniversalStore } from "./universal/application/store-compiler";
+import { compileUniversalMedia, isMediaApplication } from "./universal/application/media-compiler";
+import { compileUniversalStore } from "./universal/application/store-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -87,7 +88,11 @@ const isInstitutionalWebsite = (ir: UniversalIR) => ir.meta.primaryKind === "web
 const isCommerceProject = (ir: UniversalIR) =>
   ir.meta.primaryKind === "commerce" || ir.meta.intentLane === "store";
 
-function compileUniversalCommerce(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {\n  return compileUniversalStore(ir, input, contract);\n}\n\nfunction compileUniversalWebsite(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
+function compileUniversalCommerce(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
+  return compileUniversalStore(ir, input, contract);
+}
+
+function compileUniversalWebsite(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
 
   const validImage = (url: string | undefined): url is string => !!url && /^https:\/\/[^\s"'<>]+$/i.test(url);
 

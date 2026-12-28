@@ -22,7 +22,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("preserves sovereign product images and explicit variant records", () => {
-    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\\nCamisa: R$ 50,00\\nTamanhos: P, M\\nCores: Azul, Branco";
+    const prompt = "Crie uma loja virtual chamada Casa Tupi com estoque.\nCamisa: R$ 50,00\nTamanhos: P, M\nCores: Azul, Branco";
     const ir = buildUniversalIR({ prompt });
     const contract = structuredClone(ir.commerce!);
     contract.products[0]!.image = "https://images.example.test/camisa.jpg";
@@ -36,7 +36,7 @@ describe("CompiledCommerceContract", () => {
   });
 
   it("does not borrow image or description from an unrelated legacy catalog position", () => {
-    const prompt = "Crie uma loja virtual chamada Casa Tupi.\\nCamisa: R$ 50,00";
+    const prompt = "Crie uma loja virtual chamada Casa Tupi.\nCamisa: R$ 50,00";
     const ir = buildUniversalIR({ prompt });
     const adapted = adaptPromptContent(prompt, ir);
     const content = {
@@ -46,7 +46,7 @@ describe("CompiledCommerceContract", () => {
     const result = compileUniversalProject({ ir, content });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const html = result.project.screens.map(screen => screen.html).join("\\n");
+    const html = result.project.screens.map(screen => screen.html).join("\n");
     expect(html).not.toContain("unrelated.jpg");
     expect(html).not.toContain("Descrição não relacionada");
   });

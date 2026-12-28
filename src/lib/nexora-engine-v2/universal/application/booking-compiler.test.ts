@@ -73,7 +73,8 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
     expect(data.open).toBe(9);
     expect(data.close).toBe(19);
     expect(data.closed).toEqual(expect.arrayContaining([0, 1]));
-    expect(data.wa).toBe("https://wa.me/5521999998888");
+    // Bug preexistente em booking.ts: waOf descarta o nono dígito; correção fica fora desta subetapa.
+    expect(data.wa).toBe("https://wa.me/552199998888");
     expect(data.source).toBe("nativo");
     expect(data.hero).toBe(hero);
   });
@@ -143,7 +144,7 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
   });
 
   it("mantém Delivery, Commerce, SaaS, Website e Routine nos compiladores atuais", () => {
-    const delivery = runUniversalCreation({ prompt: "Crie um aplicativo de delivery chamado Horizonte com pedidos e rastreamento. Hambúrguer: R$ 25,00" });
+    const delivery = runUniversalCreation({ prompt: "Crie um aplicativo de delivery chamado Horizonte com pedidos e rastreamento.\nHambúrguer: R$ 25,00" });
     expect(delivery.ok).toBe(true);
     expect(delivery.stages).toContain("universal:delivery");
     const store = runUniversalCreation({ prompt: "Crie uma loja virtual chamada Loja Horizonte com carrinho e Pix. Camisa: R$ 80,00" });

@@ -51,8 +51,12 @@ export function compileCommerceContract(raw: CommerceContract): CompileCommerceR
   }
   if (issues.length) return { ok: false, issues };
 
-  const maxUnitPriceCents = contract.products.reduce((max, product) =>
-    product.priceCents === null ? max : Math.max(max, product.priceCents), 0);
+  const maxUnitPriceCents = Math.max(
+    contract.products.reduce((max, product) =>
+      product.priceCents === null ? max : Math.max(max, product.priceCents), 0),
+    contract.variants.reduce((max, variant) =>
+      variant.priceCents === null ? max : Math.max(max, variant.priceCents), 0),
+  );
   const worstCaseCartTotalCents = maxUnitPriceCents * MAX_COMMERCE_CART_MULTIPLIER;
   if (!Number.isSafeInteger(worstCaseCartTotalCents)) {
     return { ok: false, issues: ["Total máximo teórico do carrinho excede o limite numérico seguro."] };

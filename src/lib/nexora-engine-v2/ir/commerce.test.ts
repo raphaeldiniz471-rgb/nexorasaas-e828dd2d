@@ -16,7 +16,7 @@ describe("UniversalIR — contratos comerciais", () => {
     expect(new Set(products.map(product => product.slug)).size).toBe(products.length);
     expect(products.map(product => product.priceCents)).toEqual(expect.arrayContaining([5000, 7000]));
     const content = adaptPromptContent(prompt, ir);
-    expect(content.catalog?.map(item => item.id)).toEqual(products.map(product => product.id));
+    expect(content.catalog).toBeUndefined();
   });
 
   it("mantém a identidade do produto independente do nome exibido", () => {

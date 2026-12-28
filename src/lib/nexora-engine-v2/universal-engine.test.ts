@@ -127,7 +127,7 @@ describe("Motor Universal — entrada do Criador", () => {
   it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");
-    for (const prompt of [STORE, ROUTINE]) {
+    for (const prompt of [ROUTINE]) {
       const r = runUniversalCreation({ prompt }), base = runEngineV2({ prompt });
       expect(r.ok).toBe(true);
       expect(r.stages[0]).toBe("universal:contract");

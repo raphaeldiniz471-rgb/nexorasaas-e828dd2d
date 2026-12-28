@@ -15,7 +15,7 @@ describe("ApplicationContract no UniversalIR", () => {
     expect(ir.meta.primaryKind).toBe("commerce");
     expect(ir.commerce).toBeDefined();
     expect(ir.application.delivery.courierMarker).toBe("🛵");
-    expect(ir.application.delivery.items.map(x => x.priceCents)).toEqual([4500, 800]);
+    expect(ir.application.delivery.items.map(x => x.priceCents)).toEqual([4500, 800, 500]);
     expect(ir.application.delivery.deliveryFeeCents).toBe(600);
     expect(ir.application.delivery.freeDeliveryOverCents).toBe(8000);
     expect(ir.application.delivery.addons[0]?.priceCents).toBe(500);

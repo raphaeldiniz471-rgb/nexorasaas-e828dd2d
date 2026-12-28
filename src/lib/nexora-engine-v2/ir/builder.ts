@@ -12,7 +12,7 @@ import {
   type BlockFamily,
   type CapabilityId,
 } from "../capabilities/registry";
-import { IR_VERSION, validateIR, type IREntity, type IRFlow, type IRModule, type IRRelation, type IRScreen, type UniversalIR } from "./schema";
+import { IR_VERSION, validateIR, type ApplicationContract, type IREntity, type IRFlow, type IRModule, type IRRelation, type IRScreen, type UniversalIR } from "./schema";
 import { declaredEntities, parseRequirements, slugify, type Entity, type Field } from "../structure";
 import { readFreeSite } from "../site/free";
 import { readShowcase } from "../site/showcase";

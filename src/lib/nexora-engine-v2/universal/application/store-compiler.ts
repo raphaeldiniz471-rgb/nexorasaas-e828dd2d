@@ -15,17 +15,27 @@ const formatManifestBrl = (cents: number): string =>
 const inferStoreCategory = (name: string): string | null => {
   const value = name.trim().toLocaleLowerCase("pt-BR");
   const rules: Array<[RegExp, string]> = [
-    [/\\b(terno|costume)\\b/, "Ternos"], [/\\b(blazer|paletó)\\b/, "Blazers"],
-    [/\\b(colete)\\b/, "Coletes"], [/\\b(gravata)\\b/, "Gravatas"],
-    [/\\b(camisa social)\\b/, "Camisas sociais"], [/\\b(camisa|camiseta)\\b/, "Camisas"],
-    [/\\b(calça|calcas)\\b/, "Calças"], [/\\b(short|bermuda)\\b/, "Shorts e bermudas"],
-    [/\\b(tênis|tenis|sneaker)\\b/, "Tênis"], [/\\b(bota|coturno)\\b/, "Botas"],
-    [/\\b(chinelo|sandália|sandalia)\\b/, "Chinelos e sandálias"], [/\\b(sapato|sapatênis|sapatenis)\\b/, "Sapatos"],
-    [/\\b(vestido)\\b/, "Vestidos"], [/\\b(jaqueta|moletom)\\b/, "Jaquetas e moletons"],
-    [/\\b(perfume)\\b/, "Perfumes"], [/\\b(creme|sérum|serum|hidratante|máscara facial|mascara facial)\\b/, "Skincare"],
-    [/\\b(batom|maquiagem|base facial)\\b/, "Maquiagem"], [/\\b(relógio|relogio)\\b/, "Relógios"],
-    [/\\b(óculos|oculos)\\b/, "Óculos"], [/\\b(bolsa|mochila)\\b/, "Bolsas e mochilas"],
-    [/\\b(fone|headphone)\\b/, "Áudio"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:terno|costume)(?=$|[^\\p{L}\\p{N}])/iu, "Ternos"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:blazer|paletó)(?=$|[^\\p{L}\\p{N}])/iu, "Blazers"],
+    [/(?:^|[^\\p{L}\\p{N}])colete(?=$|[^\\p{L}\\p{N}])/iu, "Coletes"],
+    [/(?:^|[^\\p{L}\\p{N}])gravata(?=$|[^\\p{L}\\p{N}])/iu, "Gravatas"],
+    [/(?:^|[^\\p{L}\\p{N}])camisa social(?=$|[^\\p{L}\\p{N}])/iu, "Camisas sociais"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:camisa|camiseta)(?=$|[^\\p{L}\\p{N}])/iu, "Camisas"],
+    [/(?:^|[^\\p{L}\\p{N}])calças?(?=$|[^\\p{L}\\p{N}])/iu, "Calças"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:short|bermuda)(?=$|[^\\p{L}\\p{N}])/iu, "Shorts e bermudas"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:tênis|tenis|sneaker)(?=$|[^\\p{L}\\p{N}])/iu, "Tênis"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:bota|coturno)(?=$|[^\\p{L}\\p{N}])/iu, "Botas"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:chinelo|sandália|sandalia)(?=$|[^\\p{L}\\p{N}])/iu, "Chinelos e sandálias"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:sapato|sapatênis|sapatenis)(?=$|[^\\p{L}\\p{N}])/iu, "Sapatos"],
+    [/(?:^|[^\\p{L}\\p{N}])vestido(?=$|[^\\p{L}\\p{N}])/iu, "Vestidos"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:jaqueta|moletom)(?=$|[^\\p{L}\\p{N}])/iu, "Jaquetas e moletons"],
+    [/(?:^|[^\\p{L}\\p{N}])perfume(?=$|[^\\p{L}\\p{N}])/iu, "Perfumes"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:creme|sérum|serum|hidratante|máscara facial|mascara facial)(?=$|[^\\p{L}\\p{N}])/iu, "Skincare"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:batom|maquiagem|base facial)(?=$|[^\\p{L}\\p{N}])/iu, "Maquiagem"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:relógio|relogio)(?=$|[^\\p{L}\\p{N}])/iu, "Relógios"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:óculos|oculos)(?=$|[^\\p{L}\\p{N}])/iu, "Óculos"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:bolsa|mochila)(?=$|[^\\p{L}\\p{N}])/iu, "Bolsas e mochilas"],
+    [/(?:^|[^\\p{L}\\p{N}])(?:fone|headphone)(?=$|[^\\p{L}\\p{N}])/iu, "Áudio"],
   ];
   return rules.find(([pattern]) => pattern.test(value))?.[1] ?? null;
 };

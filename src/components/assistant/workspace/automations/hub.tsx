@@ -526,10 +526,8 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
     qc.invalidateQueries({ queryKey: ["social-runs", id] });
     qc.invalidateQueries({ queryKey: ["social-events", id] });
   };
-  const byTime = (runs.data ?? []).reduce((m: Record<string, any[]>, r: any) => ((m[r.scheduled_for] ??= []).push(r), m), {});
   const selectedAccounts = data.accounts.filter((account: any) => a.account_ids?.includes(account.id));
   const selectedCreatives = data.creatives.filter((creative: any) => a.creative_ids?.includes(creative.id));
-  const published = (runs.data ?? []).filter((run: any) => run.status === "published").length;
   const visibleRuns = (runs.data ?? []).filter((run: any) => activePlatform === "all" || run.platform === activePlatform);
   const visibleFailures = visibleRuns.filter((run: any) => run.status === "failed");
   const visibleAccounts = selectedAccounts.filter((account: any) => activePlatform === "all" || account.platform === activePlatform);

@@ -27,6 +27,75 @@ const brl = (n: number) => (Number(n) || 0).toLocaleString("pt-BR", { style: "cu
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
 const QK = ["personal-finance"];
 
+type OptimisticEntryInput = {
+  accountId: string;
+  type: "inflow" | "outflow" | "transfer";
+  amount: number;
+  description: string;
+  categoryId: string | null;
+  date: string;
+  paymentMethod: string | null;
+  recurrence: "none" | "weekly" | "monthly" | "yearly";
+  notes: string | null;
+  toAccountId: string | null;
+};
+
+function applyOptimisticEntry(state: State | undefined, input: OptimisticEntryInput, id: string): State | undefined {
+  if (!state) return state;
+  const today = state.today;
+  const scheduled = input.date > today;
+  const amount = Math.round(input.amount * 100) / 100;
+  const isTransfer = input.type === "transfer";
+  const isInflow = input.type === "inflow";
+  const kind = isTransfer ? "transfer" : isInflow ? "income" : "expense";
+  const direction = isInflow ? "inflow" : "outflow";
+  const category = state.categories.find((item: any) => item.id === input.categoryId);
+  const tx = {
+    id,
+    account_id: input.accountId,
+    transfer_account_id: isTransfer ? input.toAccountId : null,
+    direction,
+    kind,
+    amount,
+    description: input.description,
+    transaction_date: input.date,
+    status: scheduled ? "scheduled" : "posted",
+    recurring: input.recurrence !== "none",
+    recurrence: input.recurrence === "none" ? null : input.recurrence,
+    source: "manual",
+    provider: "manual",
+    payment_method: input.paymentMethod,
+    category_id: input.categoryId,
+    category_name: category?.name ?? null,
+    notes: input.notes,
+    created_at: new Date().toISOString(),
+    optimistic: true,
+  };
+  const accounts = state.accounts.map((account: any) => {
+    if (scheduled) return account;
+    const delta = isTransfer
+      ? account.id === input.accountId ? -amount : account.id === input.toAccountId ? amount : 0
+      : account.id === input.accountId ? (isInflow ? amount : -amount) : 0;
+    if (!delta) return account;
+    return {
+      ...account,
+      estimated_balance: Math.round((Number(account.estimated_balance) + delta) * 100) / 100,
+      estimated_with_yield: Math.round((Number(account.estimated_with_yield) + delta) * 100) / 100,
+    };
+  });
+  const affectsMonth = !scheduled && input.date.startsWith(today.slice(0, 7)) && input.date <= today && !isTransfer;
+  const month = affectsMonth
+    ? { ...state.month, income: state.month.income + (isInflow ? amount : 0), expense: state.month.expense + (isInflow ? 0 : amount) }
+    : state.month;
+  return {
+    ...state,
+    accounts,
+    totalBalance: Math.round(accounts.reduce((sum: number, account: any) => sum + Number(account.estimated_with_yield), 0) * 100) / 100,
+    transactions: [tx, ...state.transactions],
+    month,
+  } as State;
+}
+
 function parseMoneyInput(v: string): number {
   const digits = v.replace(/\D/g, "");
   return digits ? Number(digits) / 100 : 0;
@@ -463,13 +532,25 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
     if (!desc.trim()) return toast.error(type === "inflow" ? "Informe de onde veio." : "Informe a descrição.");
     setSaving(true);
     try {
-      const r = await add({ data: {
+      const input: OptimisticEntryInput = {
         accountId: account, type, amount, description: desc.trim(), categoryId: cat, date,
         paymentMethod: method || null, recurrence: rec, notes: notes || null,
-        toAccountId: type === "transfer" ? toAccount : null, origin: prefill ? "natural" : "form",
-      } });
-      qc.setQueryData(QK, r.state);
-      const nb = r.state.accounts.find((a: any) => a.id === account)?.estimated_with_yield ?? before;
+        toAccountId: type === "transfer" ? toAccount : null,
+      };
+      await qc.cancelQueries({ queryKey: QK });
+      const previousState = qc.getQueryData<State>(QK);
+      const optimisticId = `optimistic-${Date.now()}`;
+      qc.setQueryData<State>(QK, (current) => applyOptimisticEntry(current, input, optimisticId));
+      try {
+        const r = await add({ data: { ...input, origin: prefill ? "natural" : "form" } });
+        qc.setQueryData(QK, r.state);
+        const nb = r.state.accounts.find((a: any) => a.id === account)?.estimated_with_yield ?? before;
+        setDone({ title: desc.trim(), amount, balance: nb, scheduled: r.scheduled });
+        setTimeout(onClose, 1800);
+      } catch (error) {
+        qc.setQueryData(QK, previousState);
+        throw error;
+      }
       setDone({ title: desc.trim(), amount, balance: nb, scheduled: r.scheduled });
       setTimeout(onClose, 1800);
     } catch (err) {

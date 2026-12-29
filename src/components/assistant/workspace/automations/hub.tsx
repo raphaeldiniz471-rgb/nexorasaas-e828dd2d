@@ -62,7 +62,6 @@ async function connectSocialAccount(
         if (!done && Date.now() - startedAt > 10 * 60 * 1000) { cleanup(); reject(new Error("Tempo esgotado. Tente conectar de novo.")); }
       }, 700);
     });
-    try { popup.close(); } catch { /* ignore */ }
     return { ...acc, status: "connected", handle: result.handle ?? acc.handle };
   } catch (e) {
     popup.close();

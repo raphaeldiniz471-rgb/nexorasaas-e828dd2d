@@ -12,6 +12,28 @@ const formatBrl = (cents: number): string =>
   `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const formatManifestBrl = (cents: number): string =>
   `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+const inferStoreCategory = (name: string): string | null => {
+  const value = name.trim().toLocaleLowerCase("pt-BR");
+  const rules: Array<[RegExp, string]> = [
+    [/\\b(terno|costume)\\b/, "Ternos"], [/\\b(blazer|paletó)\\b/, "Blazers"],
+    [/\\b(colete)\\b/, "Coletes"], [/\\b(gravata)\\b/, "Gravatas"],
+    [/\\b(camisa social)\\b/, "Camisas sociais"], [/\\b(camisa|camiseta)\\b/, "Camisas"],
+    [/\\b(calça|calcas)\\b/, "Calças"], [/\\b(short|bermuda)\\b/, "Shorts e bermudas"],
+    [/\\b(tênis|tenis|sneaker)\\b/, "Tênis"], [/\\b(bota|coturno)\\b/, "Botas"],
+    [/\\b(chinelo|sandália|sandalia)\\b/, "Chinelos e sandálias"], [/\\b(sapato|sapatênis|sapatenis)\\b/, "Sapatos"],
+    [/\\b(vestido)\\b/, "Vestidos"], [/\\b(jaqueta|moletom)\\b/, "Jaquetas e moletons"],
+    [/\\b(perfume)\\b/, "Perfumes"], [/\\b(creme|sérum|serum|hidratante|máscara facial|mascara facial)\\b/, "Skincare"],
+    [/\\b(batom|maquiagem|base facial)\\b/, "Maquiagem"], [/\\b(relógio|relogio)\\b/, "Relógios"],
+    [/\\b(óculos|oculos)\\b/, "Óculos"], [/\\b(bolsa|mochila)\\b/, "Bolsas e mochilas"],
+    [/\\b(fone|headphone)\\b/, "Áudio"],
+  ];
+  return rules.find(([pattern]) => pattern.test(value))?.[1] ?? null;
+};
+const suggestedVariantAttributes = (category: string | null): string[] => {
+  if (!category) return [];
+  return /tênis|botas|sapatos|calças|camisas|vestidos|jaquetas|moletons|shorts/i.test(category)
+    ? ["Tamanho", "Cor"] : [];
+};
 
 /** Compila a vitrine nativa usando somente os dados comerciais declarados no IR. */
 export function compileUniversalStore(
@@ -59,7 +81,7 @@ export function compileUniversalStore(
       description: product.description,
       price: product.priceCents == null ? null : formatBrl(product.priceCents),
       image: validImage(image) ? image : null,
-      category: product.categoryId ? categoryById.get(product.categoryId) ?? null : null,
+      category: product.categoryId ? categoryById.get(product.categoryId) ?? inferStoreCategory(product.name) : inferStoreCategory(product.name),
       ...(options.length ? { variantOptions: options } : {}),
     };
   });
@@ -112,6 +134,7 @@ export function compileUniversalStore(
         description: product.description,
         image: product.image ?? null,
         category: product.category ?? null,
+        enrichment: { source: sourceProduct?.categoryId ? "declared" : "name_inference", tags: product.category ? [product.category] : [], suggestedVariantAttributes: suggestedVariantAttributes(product.category ?? null), requiresSellerConfirmation: !sourceProduct?.categoryId },
         variants,
         variantOptions: variants,
       };
@@ -150,7 +173,7 @@ export function compileUniversalStore(
       return { ok: false, reason: "UNIVERSAL_COMMERCE_PACKAGE_TOO_LARGE", stages, contract };
     }
     const tag = matches[0][0];
-    const output = html.replace(tag, `<script type="application/json" id="nx-data">${serialized}</script>`)
+    const output = html.replace(tag, () => `<script type="application/json" id="nx-data">${serialized}</script>`)
       .replace('<div class="app" data-app="store">', '<div class="app" data-app="store" data-runtime="nx-universal-runtime">');
     if (output.length > 2_000_000 || Buffer.byteLength(output, "utf-8") > 2_000_000) {
       return { ok: false, reason: "UNIVERSAL_COMMERCE_PACKAGE_TOO_LARGE", stages, contract };

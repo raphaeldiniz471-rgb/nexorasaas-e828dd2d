@@ -551,8 +551,6 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
         qc.setQueryData(QK, previousState);
         throw error;
       }
-      setDone({ title: desc.trim(), amount, balance: nb, scheduled: r.scheduled });
-      setTimeout(onClose, 1800);
     } catch (err) {
       toast.error((err as Error).message || "Não foi possível salvar.");
     } finally { setSaving(false); }

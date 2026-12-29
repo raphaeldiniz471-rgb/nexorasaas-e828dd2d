@@ -91,7 +91,7 @@ export function compileUniversalStore(
       description: product.description,
       price: product.priceCents == null ? null : formatBrl(product.priceCents),
       image: validImage(image) ? image : null,
-      category: product.categoryId ? categoryById.get(product.categoryId) ?? inferStoreCategory(product.name) : inferStoreCategory(product.name),
+      category: (product.categoryId ? categoryById.get(product.categoryId) : null) ?? inferStoreCategory(product.name),
       ...(options.length ? { variantOptions: options } : {}),
     };
   });
@@ -137,6 +137,10 @@ export function compileUniversalStore(
           price: variant.priceCents == null ? null : formatManifestBrl(variant.priceCents),
         }];
       });
+      const declaredCategory = sourceProduct?.categoryId
+        ? categoryById.get(sourceProduct.categoryId) ?? null
+        : null;
+      const inferredCategory = declaredCategory ? null : inferStoreCategory(sourceProduct?.name ?? product.name);
       return {
         id: sourceProduct?.id,
         name: product.name,
@@ -144,7 +148,12 @@ export function compileUniversalStore(
         description: product.description,
         image: product.image ?? null,
         category: product.category ?? null,
-        enrichment: { source: sourceProduct?.categoryId ? "declared" : "name_inference", tags: product.category ? [product.category] : [], suggestedVariantAttributes: suggestedVariantAttributes(product.category ?? null), requiresSellerConfirmation: !sourceProduct?.categoryId },
+        enrichment: {
+          source: declaredCategory ? "declared" : inferredCategory ? "name_inference" : "none",
+          tags: product.category ? [product.category] : [],
+          suggestedVariantAttributes: suggestedVariantAttributes(product.category ?? null),
+          requiresSellerConfirmation: Boolean(inferredCategory),
+        },
         variants,
         variantOptions: variants,
       };

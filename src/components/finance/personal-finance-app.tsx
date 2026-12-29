@@ -96,6 +96,42 @@ function applyOptimisticEntry(state: State | undefined, input: OptimisticEntryIn
   } as State;
 }
 
+
+function rollbackOptimisticEntry(state: State | undefined, input: OptimisticEntryInput, id: string): State | undefined {
+  if (!state) return state;
+  // A refetch may already have replaced the provisional row with server data.
+  // In that case, do not reverse the balance again or overwrite newer state.
+  if (!state.transactions.some((transaction: any) => transaction.id === id)) return state;
+
+  const scheduled = input.date > state.today;
+  const amount = Math.round(input.amount * 100) / 100;
+  const isTransfer = input.type === "transfer";
+  const isInflow = input.type === "inflow";
+  const accounts = state.accounts.map((account: any) => {
+    if (scheduled) return account;
+    const delta = isTransfer
+      ? account.id === input.accountId ? amount : account.id === input.toAccountId ? -amount : 0
+      : account.id === input.accountId ? (isInflow ? -amount : amount) : 0;
+    if (!delta) return account;
+    return {
+      ...account,
+      estimated_balance: Math.round((Number(account.estimated_balance) + delta) * 100) / 100,
+      estimated_with_yield: Math.round((Number(account.estimated_with_yield) + delta) * 100) / 100,
+    };
+  });
+  const affectsMonth = !scheduled && input.date.startsWith(state.today.slice(0, 7)) && input.date <= state.today && !isTransfer;
+  const month = affectsMonth
+    ? { ...state.month, income: state.month.income - (isInflow ? amount : 0), expense: state.month.expense - (isInflow ? 0 : amount) }
+    : state.month;
+  return {
+    ...state,
+    accounts,
+    totalBalance: Math.round(accounts.reduce((sum: number, account: any) => sum + Number(account.estimated_with_yield), 0) * 100) / 100,
+    transactions: state.transactions.filter((transaction: any) => transaction.id !== id),
+    month,
+  } as State;
+}
+
 function parseMoneyInput(v: string): number {
   const digits = v.replace(/\D/g, "");
   return digits ? Number(digits) / 100 : 0;
@@ -530,7 +566,9 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
     e.preventDefault();
     if (!(amount > 0)) return toast.error("Informe um valor maior que zero.");
     if (!desc.trim()) return toast.error(type === "inflow" ? "Informe de onde veio." : "Informe a descrição.");
+    if (saving) return;
     setSaving(true);
+    const feedbackId = toast.loading("Salvando lançamento...");
     try {
       const input: OptimisticEntryInput = {
         accountId: account, type, amount, description: desc.trim(), categoryId: cat, date,
@@ -548,11 +586,12 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
         setDone({ title: desc.trim(), amount, balance: nb, scheduled: r.scheduled });
         setTimeout(onClose, 1800);
       } catch (error) {
-        qc.setQueryData(QK, previousState);
+        qc.setQueryData<State>(QK, (current) => rollbackOptimisticEntry(current, input, optimisticId));
         throw error;
       }
+      toast.success("Lançamento salvo.", { id: feedbackId });
     } catch (err) {
-      toast.error((err as Error).message || "Não foi possível salvar.");
+      toast.error((err as Error).message || "Não foi possível salvar.", { id: feedbackId });
     } finally { setSaving(false); }
   };
 

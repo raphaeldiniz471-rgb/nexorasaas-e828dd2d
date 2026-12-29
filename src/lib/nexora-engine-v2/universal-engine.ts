@@ -26,6 +26,7 @@ import { compileUniversalTabs, isTabsApplication } from "./universal/application
 import { compileUniversalChameleon, isChameleonApplication } from "./universal/application/chameleon-compiler";
 import { compileUniversalChameleonTabs, isChameleonTabsApplication } from "./universal/application/chameleon-tabs-compiler";
 import { compileUniversalMedia, isMediaApplication } from "./universal/application/media-compiler";
+import { compileUniversalStore } from "./universal/application/store-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -88,96 +89,8 @@ const isCommerceProject = (ir: UniversalIR) =>
   ir.meta.primaryKind === "commerce" || ir.meta.intentLane === "store";
 
 function compileUniversalCommerce(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
-  const stages = ["universal:ir", "universal:content", "universal:compile", "universal:commerce", "gate"];
-  if (!ir.commerce?.products.length) {
-    return { ok: false, reason: "NEEDS_PRODUCTS", stages: ["universal:ir"], contract };
-  }
-
-  const validImage = (url: string | undefined): url is string => !!url && /^https:\/\/[^\s"'<>]+$/i.test(url);
-  const userImages = (input.userImages ?? []).filter(validImage).slice(0, 20);
-  const cover = input.visuals?.hero ?? input.images?.find(validImage) ?? userImages[0];
-
-  const itemImages = new Map(
-    Object.entries(input.itemImages ?? {})
-      .filter(([name, url]) => !!name.trim() && validImage(url))
-      .map(([name, url]) => [name.trim().toLowerCase(), url] as const),
-  );
-  const commerceIR: UniversalIR = {
-    ...ir,
-    commerce: {
-      ...ir.commerce,
-      products: ir.commerce.products.map((product) => ({
-        ...product,
-        image: product.image ?? itemImages.get(product.name.trim().toLowerCase()) ?? null,
-      })),
-    },
-  };
-
-  const content = adaptPromptContent(input.prompt, commerceIR, { cover, images: userImages });
-  const compiled = compileUniversalProject({
-    ir: commerceIR,
-    content,
-    prompt: input.prompt,
-    runtime: {
-      projectKey: universalProjectKey(input.projectName && input.projectName !== "Novo projeto" ? input.projectName : ir.meta.brand),
-    },
-  });
-
-  if (!compiled.ok) {
-    return { ok: false, reason: `INVALID_UNIVERSAL_COMMERCE: ${compiled.issues.slice(0, 8).join("; ")}`, stages, contract };
-  }
-
-  const home = compiled.project.screens.find((screen) => screen.path === "/") ?? compiled.project.screens[0];
-  if (!home) return { ok: false, reason: "INVALID_UNIVERSAL_COMMERCE: O compilador não produziu tela inicial.", stages, contract };
-  if (!compiled.project.commerce?.products.length) {
-    return { ok: false, reason: "INVALID_UNIVERSAL_COMMERCE: projeção comercial compilada ausente.", stages, contract };
-  }
-
-  const matches = [...home.html.matchAll(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/g)];
-  if (matches.length !== 1 || !matches[0]?.[1]) {
-    return { ok: false, reason: "INVALID_UNIVERSAL_COMMERCE: manifesto #nx-data ausente ou ambíguo.", stages, contract };
-  }
-
-  try {
-    const current = JSON.parse(matches[0][1]) as Record<string, unknown>;
-    const legacyItems = compiled.project.commerce.products.map((product) => ({
-      name: product.name,
-      price: product.priceCents != null ? "R$ " + (product.priceCents / 100).toFixed(2).replace(".", ",") : null,
-      description: product.description,
-      image: product.image,
-    }));
-    const manifest = {
-      ...current,
-      kind: "store",
-      items: legacyItems,
-      cloud: input.cloud ?? null,
-      universalProject: {
-        version: compiled.project.version,
-        stage: compiled.project.stage,
-        design: compiled.project.design,
-        tokens: compiled.project.tokens,
-        warnings: compiled.project.warnings,
-        screens: compiled.project.screens.map((screen) => ({
-          id: screen.id,
-          path: screen.path,
-          access: screen.access,
-          fileName: screen.fileName,
-          protected: screen.protected,
-          devicePreview: screen.devicePreview,
-          html: screen.html,
-        })),
-      },
-    };
-    const html = home.html.replace(matches[0][0], () => `<script type="application/json" id="nx-data">${safeJSON(manifest)}</script>`);
-    if (html.length > 2_000_000 || Buffer.byteLength(html, "utf-8") > 2_000_000) {
-      return { ok: false, reason: "UNIVERSAL_COMMERCE_PACKAGE_TOO_LARGE", stages, contract };
-    }
-    return { ok: true, html, stages, repaired: [], contract };
-  } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : "INVALID_UNIVERSAL_COMMERCE_MANIFEST", stages, contract };
-  }
+  return compileUniversalStore(ir, input, contract);
 }
-
 
 function compileUniversalWebsite(ir: UniversalIR, input: V2Input, contract: UniversalContract): UniversalCreation {
 
@@ -306,7 +219,7 @@ function injectModularPackage(
   const serialized = JSON.stringify(payload).replace(/</g, "\\u003c");
   if (serialized.length > 2_000_000) throw new Error("SOFTWARE_PACKAGE_TOO_LARGE");
   const tag = matches[0][0];
-  return html.replace(tag, `<script type="application/json" id="nx-data">${serialized}</script>`);
+  return html.replace(tag, () => `<script type="application/json" id="nx-data">${serialized}</script>`);
 }
 
 /**

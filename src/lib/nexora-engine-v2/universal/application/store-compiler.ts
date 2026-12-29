@@ -48,17 +48,17 @@ const suggestedVariantAttributes = (category: string | null): string[] => {
 /** Extrai apenas descritores que já aparecem no nome do produto; nunca presume material, benefício ou qualidade. */
 const inferProductDescriptors = (name: string): Array<{ label: string; value: string }> => {
   const rules: Array<[RegExp, string, string]> = [
-    [/\\bslim[ -]?fit\\b/i, "Modelagem", "Slim Fit"],
-    [/\\b(?:cl[aá]ssico|classic)\\b/i, "Estilo", "Clássico"],
-    [/\\b(?:social|formal)\\b/i, "Estilo", "Social"],
-    [/\\bcasual\\b/i, "Estilo", "Casual"],
-    [/\\b(?:esportivo|sport)\\b/i, "Estilo", "Esportivo"],
-    [/\\blinho\\b/i, "Material mencionado", "Linho"],
-    [/\\brisca de giz\\b/i, "Padronagem", "Risca de Giz"],
-    [/\\bpolo\\b/i, "Modelo", "Polo"],
-    [/\\b(?:oversized|over size)\\b/i, "Modelagem", "Oversized"],
-    [/\\b(?:eau de parfum|edp)\\b/i, "Concentração mencionada", "Eau de Parfum"],
-    [/\\b(?:eau de toilette|edt)\\b/i, "Concentração mencionada", "Eau de Toilette"],
+    [/\bslim[ -]?fit\b/i, "Modelagem", "Slim Fit"],
+    [/\b(?:cl[aá]ssico|classic)\b/i, "Estilo", "Clássico"],
+    [/\b(?:social|formal)\b/i, "Estilo", "Social"],
+    [/\bcasual\b/i, "Estilo", "Casual"],
+    [/\b(?:esportivo|sport)\b/i, "Estilo", "Esportivo"],
+    [/\blinho\b/i, "Material mencionado", "Linho"],
+    [/\brisca de giz\b/i, "Padronagem", "Risca de Giz"],
+    [/\bpolo\b/i, "Modelo", "Polo"],
+    [/\b(?:oversized|over size)\b/i, "Modelagem", "Oversized"],
+    [/\b(?:eau de parfum|edp)\b/i, "Concentração mencionada", "Eau de Parfum"],
+    [/\b(?:eau de toilette|edt)\b/i, "Concentração mencionada", "Eau de Toilette"],
   ];
   const found = rules.flatMap(([pattern, label, value]) => pattern.test(name) ? [{ label, value }] : []);
   return found.filter((item, index) => found.findIndex((candidate) => candidate.label === item.label) === index);
@@ -67,17 +67,17 @@ const inferProductDescriptors = (name: string): Array<{ label: string; value: st
 const inferStoreSubcategory = (name: string, category: string | null): string | null => {
   const value = name.toLocaleLowerCase("pt-BR");
   const rules: Array<[RegExp, string]> = [
-    [/\\bslim[ -]?fit\\b/i, "Slim Fit"],
-    [/\\brisca de giz\\b/i, "Risca de Giz"],
-    [/\\blinho\\b/i, "Linho"],
-    [/\\b(?:cl[aá]ssico|classic)\\b/i, "Clássicos"],
-    [/\\b(?:social|formal)\\b/i, "Sociais"],
-    [/\\bcasual\\b/i, "Casual"],
-    [/\\b(?:esportivo|sport)\\b/i, "Esportivos"],
-    [/\\bpolo\\b/i, "Polo"],
-    [/\\b(?:hidratante|sérum|serum|protetor solar)\\b/i, "Cuidados específicos"],
-    [/\\b(?:eau de parfum|edp)\\b/i, "Eau de Parfum"],
-    [/\\b(?:eau de toilette|edt)\\b/i, "Eau de Toilette"],
+    [/\bslim[ -]?fit\b/i, "Slim Fit"],
+    [/\brisca de giz\b/i, "Risca de Giz"],
+    [/\blinho\b/i, "Linho"],
+    [/\b(?:cl[aá]ssico|classic)\b/i, "Clássicos"],
+    [/\b(?:social|formal)\b/i, "Sociais"],
+    [/\bcasual\b/i, "Casual"],
+    [/\b(?:esportivo|sport)\b/i, "Esportivos"],
+    [/\bpolo\b/i, "Polo"],
+    [/\b(?:hidratante|sérum|serum|protetor solar)\b/i, "Cuidados específicos"],
+    [/\b(?:eau de parfum|edp)\b/i, "Eau de Parfum"],
+    [/\b(?:eau de toilette|edt)\b/i, "Eau de Toilette"],
   ];
   if (!category) return null;
   return rules.find(([pattern]) => pattern.test(value))?.[1] ?? null;
@@ -93,7 +93,7 @@ const buildStoreEnrichment = (args: {
   const subcategory = inferStoreSubcategory(args.name, args.category);
   const descriptors = inferProductDescriptors(args.name);
   const stopWords = new Set(["com", "para", "de", "da", "do", "das", "dos", "e", "em", "o", "a", "os", "as"]);
-  const nameTags = args.name.split(/[^\\p{L}\\p{N}]+/u)
+  const nameTags = args.name.split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 2 && !stopWords.has(word.toLocaleLowerCase("pt-BR")))
     .slice(0, 6);
   const tags = [...new Set([args.category, subcategory, ...nameTags].filter((tag): tag is string => Boolean(tag)))].slice(0, 10);

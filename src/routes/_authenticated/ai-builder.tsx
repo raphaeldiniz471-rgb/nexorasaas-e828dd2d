@@ -955,10 +955,10 @@ export function BuilderPage() {
       : Promise.resolve(null);
     try {
       const finalProjectId = projectId!;
-      const [uploadedAssets] = await Promise.all([
-        uploadImageAttachments(finalProjectId),
-        masterSavePromise,
-      ]);
+      // A gravação do Documento Mestre segue em background; chatBuilder não depende dela
+      // para iniciar o Motor V2. Falhas continuam registradas pelo catch acima.
+      void masterSavePromise;
+      const uploadedAssets = await uploadImageAttachments(finalProjectId);
       const others = attachments.filter((f) => !f.type.startsWith("image/"));
       const attachmentContext =
         (others.length

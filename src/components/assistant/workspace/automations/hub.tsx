@@ -160,21 +160,71 @@ function platformsOf(a: any, accounts: any[]) {
 
 function Overview({ data, open }: { data: any; open: (id: string) => void }) {
   const autos = data?.automations ?? [];
+  const accounts = data?.accounts ?? [];
   const active = autos.filter((a: any) => a.status === "active");
+  const paused = autos.filter((a: any) => a.status === "paused");
   const next = active.filter((a: any) => a.next_run_at).sort((a: any, b: any) => a.next_run_at.localeCompare(b.next_run_at))[0];
+  const networks = (["tiktok", "instagram", "kwai"] as Platform[]).map((platform) => ({
+    platform,
+    rows: accounts.filter((account: any) => account.platform === platform),
+  }));
+  const accents: Record<Platform, string> = {
+    tiktok: "from-cyan-400/15 via-slate-950 to-fuchsia-500/10",
+    instagram: "from-fuchsia-500/15 via-slate-950 to-amber-400/10",
+    kwai: "from-orange-400/15 via-slate-950 to-rose-500/10",
+  };
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        {[["Ativas", active.length], ["Pausadas", autos.filter((a: any) => a.status === "paused").length], ["Contas", data?.accounts?.length ?? 0]].map(([l, v]) => (
-          <div key={l as string} className="nx-assist-card rounded-xl p-3"><div className="text-2xl font-semibold">{v}</div><div className="text-xs text-muted-foreground">{l}</div></div>
+    <div className="space-y-6 rounded-3xl border border-white/10 bg-[#0B0D13] p-4 text-slate-100 shadow-2xl shadow-black/20 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-300">Nexora · Central de controle</p>
+          <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">Automações e redes sociais</h3>
+          <p className="mt-1 max-w-2xl text-sm text-slate-400">Uma visão executiva das rotinas, conexões e próximas atividades do seu ambiente.</p>
+        </div>
+        <Badge className="border border-emerald-400/20 bg-emerald-400/10 text-emerald-300"><Activity className="mr-1.5 h-3.5 w-3.5" /> Painel geral</Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[
+          { label: "Automações ativas", value: active.length, note: "Em operação", icon: Play },
+          { label: "Pausadas", value: paused.length, note: "Aguardando retomada", icon: Pause },
+          { label: "Contas sociais", value: accounts.length, note: "Vinculadas ao ambiente", icon: Link2 },
+          { label: "Próxima execução", value: next ? fmt(next.next_run_at) : "—", note: next?.name ?? "Nenhuma agendada", icon: CalendarClock },
+        ].map(({ label, value, note, icon: Icon }) => (
+          <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-400"><span>{label}</span><Icon className="h-4 w-4 text-sky-300" /></div>
+            <div className="mt-3 break-words text-2xl font-semibold tracking-tight text-white">{value}</div>
+            <p className="mt-1 truncate text-xs text-slate-500">{note}</p>
+          </div>
         ))}
       </div>
-      {next ? (
-        <button onClick={() => open(next.id)} className="w-full nx-assist-card rounded-xl p-4 text-left">
-          <div className="text-xs text-muted-foreground">Próxima execução</div>
-          <div className="font-medium">{next.name} · {fmt(next.next_run_at)}</div>
-        </button>
-      ) : <p className="text-sm text-muted-foreground">Nenhuma execução agendada.</p>}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div><h4 className="text-lg font-semibold text-white">Contas por plataforma</h4><p className="text-sm text-slate-400">Situação das conexões sociais cadastradas.</p></div>
+          <span className="text-xs text-slate-500">{accounts.length} conta(s)</span>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {networks.map(({ platform, rows }) => {
+            const connected = rows.filter((account: any) => account.status === "connected");
+            const assisted = rows.filter((account: any) => account.status === "manual");
+            return (
+              <article key={platform} className={`rounded-2xl border border-white/10 bg-gradient-to-br ${accents[platform]} p-4`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div><p className="text-xs text-slate-400">Canal social</p><h5 className="mt-0.5 font-semibold text-white">{PLATFORM_LABEL[platform]}</h5></div>
+                  <Badge className={connected.length ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300" : "border border-white/10 bg-black/20 text-slate-300"}>{connected.length ? "Conectada" : assisted.length ? "Assistida" : "Sem conta"}</Badge>
+                </div>
+                <div className="mt-4 space-y-2">
+                  {rows.length ? rows.map((account: any) => <div key={account.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2"><span className="truncate text-sm text-slate-200">{account.handle || "Conta sem identificador"}</span><span className="shrink-0 text-[11px] text-slate-400">{account.status === "connected" ? "Conectada" : account.status === "manual" ? "Assistida" : "Pendente"}</span></div>) : <p className="rounded-xl border border-dashed border-white/15 px-3 py-3 text-xs text-slate-500">Nenhuma conta cadastrada.</p>}
+                </div>
+                <p className="mt-3 text-xs text-slate-500">{connected.length} conectada(s) · {assisted.length} assistida(s)</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300/15 bg-sky-300/[0.06] p-4">
+        <div><p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-300">Agenda inteligente</p><h4 className="mt-1 font-semibold text-white">{next?.name ?? "Tudo sob controle"}</h4><p className="mt-1 text-sm text-slate-400">{next ? `Próxima execução · ${fmt(next.next_run_at)}` : "Não há execuções agendadas no momento."}</p></div>
+        {next && <Button variant="secondary" onClick={() => open(next.id)}>Abrir automação <ArrowLeft className="ml-1 h-4 w-4 rotate-180" /></Button>}
+      </section>
     </div>
   );
 }
@@ -182,27 +232,35 @@ function Overview({ data, open }: { data: any; open: (id: string) => void }) {
 function AutomationCatalog({ data, open, create }: { data: any; open: (id: string) => void; create: () => void }) {
   const autos = data?.automations ?? [];
   const current = autos[0];
-  const connected = (data?.accounts ?? []).filter((a: any) => a.status === "connected" || a.status === "manual").length;
+  const accounts = data?.accounts ?? [];
+  const connected = accounts.filter((a: any) => a.status === "connected").length;
+  const assisted = accounts.filter((a: any) => a.status === "manual").length;
   return (
-    <section aria-labelledby="automation-catalog-title" className="space-y-4">
-      <div>
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-primary">Biblioteca Nexora</p>
-        <h3 id="automation-catalog-title" className="font-display text-lg font-semibold">Minhas Automações</h3>
+    <section aria-labelledby="automation-catalog-title" className="space-y-5 rounded-3xl border border-white/10 bg-[#0B0D13] p-4 text-slate-100 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-300">Biblioteca Nexora</p><h3 id="automation-catalog-title" className="mt-1 font-display text-2xl font-semibold text-white">Minhas automações</h3><p className="mt-1 text-sm text-slate-400">Configure e acompanhe seus fluxos de publicação.</p></div>
+        <Button variant="premium" className="gap-2" onClick={create}><Plus className="h-4 w-4" /> Nova automação</Button>
       </div>
-      <article className="card-premium group overflow-hidden rounded-2xl">
-        <div className="aspect-video overflow-hidden bg-muted">
-          <img src={socialPublishingCover.url} alt="Publicação automática nas redes sociais" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" />
-        </div>
-        <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h4 className="text-base font-semibold sm:text-lg">Publicação automática nas redes sociais</h4>
-              {current ? <StatusDot automation={current} /> : <Badge variant="secondary">Configurando</Badge>}
-            </div>
-            <p className="text-sm text-muted-foreground">Publica criativos automaticamente com as integrações oficiais disponíveis.</p>
-            <p className="text-xs text-muted-foreground">TikTok · Instagram · Kwai · {connected} conta(s) pronta(s) · {autos.length} instância(s)</p>
+      <article className="grid overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.95fr)]">
+        <div className="relative min-h-56 overflow-hidden bg-slate-950">
+          <img src={socialPublishingCover.url} alt="Publicação automática nas redes sociais" className="absolute inset-0 h-full w-full object-cover opacity-75" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D13]/95 via-[#0B0D13]/55 to-transparent" />
+          <div className="relative flex min-h-56 flex-col justify-end p-5">
+            <Badge className="mb-3 w-fit border border-sky-300/20 bg-sky-300/10 text-sky-200">Central de publicação</Badge>
+            <h4 className="max-w-sm text-xl font-semibold text-white">Seu conteúdo, organizado em um só fluxo.</h4>
+            <p className="mt-1 max-w-md text-sm text-slate-300">Gerencie criativos, contas e horários respeitando os recursos disponíveis em cada plataforma.</p>
           </div>
-          <Button className="w-full sm:w-auto" onClick={() => current ? open(current.id) : create()}>{current ? "ABRIR AUTOMAÇÃO" : "CONFIGURAR AUTOMAÇÃO"}</Button>
+        </div>
+        <div className="flex flex-col justify-between gap-5 p-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2"><h4 className="font-semibold text-white">Publicação automática</h4>{current ? <StatusDot automation={current} /> : <Badge variant="secondary">Não configurada</Badge>}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="text-xl font-semibold text-white">{connected}</div><div className="text-xs text-slate-500">Contas conectadas</div></div>
+              <div className="rounded-xl border border-white/10 bg-black/20 p-3"><div className="text-xl font-semibold text-white">{autos.length}</div><div className="text-xs text-slate-500">Instâncias criadas</div></div>
+            </div>
+            <p className="text-xs text-slate-500">{assisted} conta(s) em fluxo assistido · {accounts.length} conta(s) cadastrada(s)</p>
+          </div>
+          <Button className="w-full" onClick={() => current ? open(current.id) : create()}>{current ? "Abrir automação" : "Configurar automação"} <ArrowLeft className="ml-1 h-4 w-4 rotate-180" /></Button>
         </div>
       </article>
     </section>
@@ -453,6 +511,7 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
 
 function Detail({ data, id, back, edit }: { data: any; id: string; back: () => void; edit: (a: any) => void }) {
   const qc = useQueryClient();
+  const [activePlatform, setActivePlatform] = useState<Platform | "all">("all");
   const a = data.automations.find((x: any) => x.id === id);
   const runsFn = useServerFn(listSocialRuns);
   const eventsFn = useServerFn(listSocialAutomationEvents);
@@ -467,11 +526,12 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
     qc.invalidateQueries({ queryKey: ["social-runs", id] });
     qc.invalidateQueries({ queryKey: ["social-events", id] });
   };
-  const byTime = (runs.data ?? []).reduce((m: Record<string, any[]>, r: any) => ((m[r.scheduled_for] ??= []).push(r), m), {});
   const selectedAccounts = data.accounts.filter((account: any) => a.account_ids?.includes(account.id));
   const selectedCreatives = data.creatives.filter((creative: any) => a.creative_ids?.includes(creative.id));
-  const published = (runs.data ?? []).filter((run: any) => run.status === "published").length;
-  const failures = (runs.data ?? []).filter((run: any) => run.status === "failed");
+  const visibleRuns = (runs.data ?? []).filter((run: any) => activePlatform === "all" || run.platform === activePlatform);
+  const visibleFailures = visibleRuns.filter((run: any) => run.status === "failed");
+  const visibleAccounts = selectedAccounts.filter((account: any) => activePlatform === "all" || account.platform === activePlatform);
+  const visibleCreatives = selectedCreatives;
   const tabItems = [
     ["overview", "Visão geral", Activity], ["config", "Configuração", Settings2], ["accounts", "Contas", Link2],
     ["content", "Conteúdo", FileImage], ["schedule", "Agendamento", CalendarClock], ["runs", "Execuções", ListChecks],
@@ -480,13 +540,30 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
 
   return (
     <div className="min-w-0 space-y-5">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border/60 pb-4">
-        <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap items-center gap-2"><StatusDot automation={a} runs={runs.data} /><span className="text-xs text-muted-foreground">Publicação automática nas redes sociais</span></div>
-          <h3 className="truncate font-display text-xl font-semibold">{a.name}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">Ambiente independente para configurar, executar e acompanhar suas publicações.</p>
+      <div className="rounded-3xl border border-white/10 bg-[#0B0D13] p-4 text-slate-100 shadow-xl shadow-black/10 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <button type="button" onClick={back} className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"><ArrowLeft className="h-4 w-4" /> Todas as automações</button>
+            <div className="mb-2 flex flex-wrap items-center gap-2"><StatusDot automation={a} runs={runs.data} /><Badge className="border border-sky-300/20 bg-sky-300/10 text-sky-200">Painel de publicação</Badge></div>
+            <h3 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">{a.name}</h3>
+            <p className="mt-1 max-w-2xl text-sm text-slate-400">Controle dedicado de contas, conteúdo, agenda e resultados das redes selecionadas.</p>
+          </div>
+          <Button size="icon" variant="ghost" aria-label="Fechar automação" title="Fechar automação" onClick={back}><X className="h-5 w-5" /></Button>
         </div>
-        <Button size="icon" variant="ghost" aria-label="Fechar automação" title="Fechar automação" onClick={back}><X className="h-5 w-5" /></Button>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {(["tiktok", "instagram", "kwai"] as Platform[]).map((platform) => {
+            const rows = selectedAccounts.filter((account: any) => account.platform === platform);
+            const linked = rows.filter((account: any) => account.status === "connected").length;
+            const assisted = rows.filter((account: any) => account.status === "manual").length;
+            const chosen = activePlatform === platform;
+            return <button type="button" key={platform} onClick={() => setActivePlatform(chosen ? "all" : platform)} aria-pressed={chosen} className={`min-w-0 rounded-2xl border p-3 text-left transition ${chosen ? "border-sky-300/50 bg-sky-300/10" : "border-white/10 bg-white/[0.035] hover:border-white/20"}`}>
+              <div className="flex items-center justify-between gap-2"><span className="font-semibold text-white">{PLATFORM_LABEL[platform]}</span><Badge className={linked ? "border border-emerald-400/20 bg-emerald-400/10 text-emerald-300" : "border border-white/10 bg-black/20 text-slate-400"}>{linked ? "Conectada" : assisted ? "Assistida" : "Sem conexão"}</Badge></div>
+              <p className="mt-2 truncate text-sm text-slate-300">{rows.map((account: any) => account.handle).filter(Boolean).join(", ") || "Nenhuma conta selecionada"}</p>
+              <p className="mt-1 text-xs text-slate-500">{rows.length} conta(s) nesta rede · {chosen ? "Filtro ativo" : "Ver esta rede"}</p>
+            </button>;
+          })}
+        </div>
+        {activePlatform !== "all" && <button type="button" onClick={() => setActivePlatform("all")} className="mt-3 text-xs text-sky-300 hover:text-sky-200">Limpar filtro de {PLATFORM_LABEL[activePlatform]}</button>}
       </div>
       <Tabs defaultValue="overview" className="min-w-0">
         <TabsList className="nx-assist-tabs h-auto w-full justify-start gap-1 overflow-x-auto border border-border bg-[color:var(--surface-1)] p-1">
@@ -495,7 +572,7 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
 
         <TabsContent value="overview" className="space-y-5">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[["Próxima execução", fmt(a.next_run_at)], ["Última execução", fmt(a.last_run_at)], ["Publicações", published], ["Contas", selectedAccounts.length]].map(([label, value]) => (
+            {[["Próxima execução", fmt(a.next_run_at)], ["Última execução", fmt(a.last_run_at)], ["Publicações", visibleRuns.filter((run: any) => run.status === "published").length], ["Contas", visibleAccounts.length]].map(([label, value]) => (
               <div key={label as string} className="nx-assist-card rounded-xl p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 font-semibold">{value}</div></div>
             ))}
           </div>
@@ -505,7 +582,7 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
               ? <Button size="sm" variant="secondary" onClick={() => setFn({ data: { id, status: "paused" } }).then(refresh)}><Pause className="h-4 w-4" /> Pausar</Button>
               : <Button size="sm" onClick={() => setFn({ data: { id, status: "active" } }).then(refresh)}><Play className="h-4 w-4" /> {a.status === "draft" ? "Ativar" : "Reativar"}</Button>}
           </div>
-          <ExecutionGroups groups={Object.entries(byTime).slice(0, 3)} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." />
+          <ExecutionGroups groups={Object.entries(visibleRuns.reduce((m: Record<string, any[]>, r: any) => ((m[r.scheduled_for] ??= []).push(r), m), {})).slice(0, 3)} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." />
         </TabsContent>
 
         <TabsContent value="config" className="space-y-4">
@@ -515,12 +592,12 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
 
         <TabsContent value="accounts" className="space-y-4">
           <SectionHeading title="Contas e integrações" description="Cada rede usa seu próprio fluxo oficial de conexão." action={<Button size="sm" onClick={() => edit(a)}>Gerenciar contas</Button>} />
-          <div className="divide-y divide-border/60">{selectedAccounts.map((account: any) => <div key={account.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"><div className="min-w-0"><div className="font-medium">{PLATFORM_LABEL[account.platform as Platform]}</div><div className="truncate text-sm text-muted-foreground">{account.handle}</div></div><Badge variant={account.status === "connected" ? "default" : "secondary"}>{account.status === "connected" ? "Conectada" : "Assistida"}</Badge></div>)}</div>
+          <div className="divide-y divide-border/60">{visibleAccounts.map((account: any) => <div key={account.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"><div className="min-w-0"><div className="font-medium">{PLATFORM_LABEL[account.platform as Platform]}</div><div className="truncate text-sm text-muted-foreground">{account.handle}</div></div><Badge variant={account.status === "connected" ? "default" : "secondary"}>{account.status === "connected" ? "Conectada" : "Assistida"}</Badge></div>)}</div>
         </TabsContent>
 
         <TabsContent value="content" className="space-y-4">
           <SectionHeading title="Conteúdo" description="Criativos selecionados para esta instância." action={<Button size="sm" onClick={() => edit(a)}>Selecionar criativos</Button>} />
-          <div className="divide-y divide-border/60">{selectedCreatives.map((creative: any) => <div key={creative.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><FileImage className="h-4 w-4 text-primary" /><span className="truncate text-sm">{creative.title || creative.filename}</span><span className="text-xs text-muted-foreground">{creative.mime_type?.split("/")[0]}</span></div>)}</div>
+          <div className="divide-y divide-border/60">{visibleCreatives.map((creative: any) => <div key={creative.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><FileImage className="h-4 w-4 text-primary" /><span className="truncate text-sm">{creative.title || creative.filename}</span><span className="text-xs text-muted-foreground">{creative.mime_type?.split("/")[0]}</span></div>)}</div>
         </TabsContent>
 
         <TabsContent value="schedule" className="space-y-4">
@@ -528,7 +605,7 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
           <dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Frequência</dt><dd>{FREQ[a.frequency as Frequency]}</dd></div><div><dt className="text-muted-foreground">Horários</dt><dd>{a.frequency === "once" ? fmt(a.run_at) : a.times?.join(", ") || "—"}</dd></div><div><dt className="text-muted-foreground">Dias</dt><dd>{a.weekdays?.length ? a.weekdays.map((day: number) => WD[day]).join(", ") : "Todos os dias"}</dd></div><div><dt className="text-muted-foreground">Fuso horário</dt><dd>{a.timezone}</dd></div></dl>
         </TabsContent>
 
-        <TabsContent value="runs"><ExecutionGroups groups={Object.entries(byTime)} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." /></TabsContent>
+        <TabsContent value="runs"><ExecutionGroups groups={Object.entries(visibleRuns.reduce((m: Record<string, any[]>, r: any) => ((m[r.scheduled_for] ??= []).push(r), m), {}))} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." /></TabsContent>
 
         <TabsContent value="history" className="space-y-3">
           <SectionHeading title="Histórico" description="Alterações, ativações, pausas e resultados desta instância." />
@@ -537,7 +614,7 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
 
         <TabsContent value="logs" className="space-y-3">
           <SectionHeading title="Logs e erros" description="Diagnóstico das falhas por conta, plataforma e horário." />
-          {failures.length ? failures.map((run: any) => <div key={run.id} className="border-l-2 border-destructive py-2 pl-3"><div className="flex flex-wrap items-center gap-2 text-sm font-medium"><span>{PLATFORM_LABEL[run.platform as Platform]}</span><span className="text-destructive">Falhou</span></div><p className="mt-1 text-sm text-muted-foreground">{run.error}</p><p className="mt-1 text-xs text-muted-foreground">{run.handle} · {fmt(run.scheduled_for)}</p></div>) : <p className="text-sm text-muted-foreground">Nenhum erro registrado.</p>}
+          {visibleFailures.length ? visibleFailures.map((run: any) => <div key={run.id} className="border-l-2 border-destructive py-2 pl-3"><div className="flex flex-wrap items-center gap-2 text-sm font-medium"><span>{PLATFORM_LABEL[run.platform as Platform]}</span><span className="text-destructive">Falhou</span></div><p className="mt-1 text-sm text-muted-foreground">{run.error}</p><p className="mt-1 text-xs text-muted-foreground">{run.handle} · {fmt(run.scheduled_for)}</p></div>) : <p className="text-sm text-muted-foreground">Nenhum erro registrado.</p>}
           <div className="border-t border-border/60 pt-4"><Button size="sm" variant="destructive" onClick={() => delFn({ data: { id } }).then(() => { refresh(); back(); })}><Trash2 className="h-4 w-4" /> Excluir instância</Button></div>
         </TabsContent>
       </Tabs>

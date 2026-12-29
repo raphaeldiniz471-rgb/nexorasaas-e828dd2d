@@ -725,6 +725,29 @@ export function BuilderPage() {
     return createInFlight.current;
   };
 
+  const uploadImageAttachments = async (projectId: string): Promise<string[]> => {
+    const imageAttachments = attachments.filter((att) => att.file && att.type.startsWith("image/"));
+    const uploaded = await Promise.all(imageAttachments.map(async (att) => {
+      try {
+        const file = att.file!;
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+          reader.onerror = () => reject(new Error("Falha ao ler arquivo"));
+          reader.readAsDataURL(file);
+        });
+        const result = await uploadFn({
+          data: { name: file.name, folder: "prompt/" + projectId, contentType: att.type, base64 },
+        });
+        return result?.url ?? null;
+      } catch (error) {
+        console.error("[ai-builder] falha ao enviar anexo", error);
+        return null;
+      }
+    }));
+    return uploaded.filter((url): url is string => Boolean(url));
+  };
+
   const handleCreate = async () => {
     try {
       const row = await createOnce("Novo site");
@@ -920,43 +943,28 @@ export function BuilderPage() {
       return;
     }
 
-    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt.
-    if (autoMaster && projectId) {
-      try {
-        await saveMasterFn({
+    // Documento Mestre e anexos começam em paralelo. A geração aguarda ambos
+    // para não disputar com a persistência do documento que orienta o projeto.
+    const masterSavePromise = autoMaster && projectId
+      ? saveMasterFn({
           data: { projectId, answers: buildSiteMasterAnswers(t) as unknown as Record<string, unknown>, sourcePrompt: t },
-        });
-      } catch (e) {
-        console.error("[master-document] falha no preenchimento automático do site", e);
-      }
-    }
+        }).catch((error) => {
+          console.error("[master-document] falha no preenchimento automático do site", error);
+          return null;
+        })
+      : Promise.resolve(null);
     try {
-      // ANEXOS — imagens sobem para o storage e viram URLs reais usadas na geração.
-      const uploadedAssets: string[] = [];
-      for (const att of attachments) {
-        if (!att.file || !att.type.startsWith("image/")) continue;
-        try {
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve((r.result as string).split(",")[1] ?? "");
-            r.onerror = () => reject(new Error("Falha ao ler arquivo"));
-            r.readAsDataURL(att.file!);
-          });
-          const up = await uploadFn({
-            data: { name: att.file.name, folder: `prompt/${projectId}`, contentType: att.type, base64 },
-          });
-          if (up?.url) uploadedAssets.push(up.url);
-        } catch (err) {
-          console.error("[ai-builder] falha ao enviar anexo", err);
-        }
-      }
+      const finalProjectId = projectId!;
+      const [uploadedAssets] = await Promise.all([
+        uploadImageAttachments(finalProjectId),
+        masterSavePromise,
+      ]);
       const others = attachments.filter((f) => !f.type.startsWith("image/"));
       const attachmentContext =
         (others.length
           ? `\n\nReferências anexadas: ${others.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
           : "") + formatUserAssetsBlock(uploadedAssets);
       const message = `${t}${attachmentContext}`;
-      const finalProjectId = projectId!;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
       console.log("[ai-builder] Calling pipelineRouter...");
@@ -1159,19 +1167,7 @@ export function BuilderPage() {
       setInput("");
       startLiveTurn(t);
       try {
-        const uploadedAssets: string[] = [];
-        for (const att of attachments) {
-          if (!att.file || !att.type.startsWith("image/")) continue;
-          const file = att.file;
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
-            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
-            reader.readAsDataURL(file);
-          });
-          const uploaded = await uploadFn({ data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 } });
-          if (uploaded?.url) uploadedAssets.push(uploaded.url);
-        }
+        const uploadedAssets = await uploadImageAttachments(activeId);
         const res = await editAppV2Fn({ data: { projectId: activeId, prompt: t, ...(uploadedAssets.length ? { assetUrls: uploadedAssets } : {}) } });
         if (res.card) { setPayCard(res.card); setPayCardSecret(""); }
         if (res.status === "applied") {
@@ -1205,21 +1201,7 @@ export function BuilderPage() {
       setInput("");
       startLiveTurn(t);
       try {
-        const uploadedAssets: string[] = [];
-        for (const att of attachments) {
-          if (!att.file || !att.type.startsWith("image/")) continue;
-          const file = att.file;
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
-            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
-            reader.readAsDataURL(file);
-          });
-          const uploaded = await uploadFn({
-            data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 },
-          });
-          if (uploaded?.url) uploadedAssets.push(uploaded.url);
-        }
+        const uploadedAssets = await uploadImageAttachments(activeId);
         const res = await editSiteChatFn({
           data: {
             projectId: activeId,
@@ -1269,21 +1251,7 @@ export function BuilderPage() {
       startLiveTurn(t);
 
       try {
-        const uploadedAssets: string[] = [];
-        for (const att of attachments) {
-          if (!att.file || !att.type.startsWith("image/")) continue;
-          const file = att.file;
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
-            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
-            reader.readAsDataURL(file);
-          });
-          const uploaded = await uploadFn({
-            data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 },
-          });
-          if (uploaded?.url) uploadedAssets.push(uploaded.url);
-        }
+        const uploadedAssets = await uploadImageAttachments(activeId);
         const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t, ...(uploadedAssets.length ? { assetUrls: uploadedAssets } : {}) } }).catch((e) => {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
           return null as any;

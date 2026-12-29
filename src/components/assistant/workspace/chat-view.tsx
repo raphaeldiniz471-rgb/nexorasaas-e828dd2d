@@ -138,14 +138,30 @@ export function ChatView({
       setLastFailed(null);
       if (!conversationId) onConversationCreated(res.conversationId);
       setPending([]);
+      const executed = Array.isArray(res.message?.actions?.executed) ? res.message.actions.executed : [];
+      const actionNames = executed.flatMap((item: any) =>
+        [item?.action, item?.type, item?.kind, item?.name].filter((value) => typeof value === "string"),
+      );
+      const changedMemory = /mem[oó]ria|memory/i.test(String(res.intent ?? "")) ||
+        actionNames.some((name: string) => /memory|mem[oó]ria/i.test(name));
+      const changedAutomation = /automation|automa[cç][aã]o/i.test(String(res.intent ?? "")) ||
+        actionNames.some((name: string) => /automation|automa[cç][aã]o/i.test(name));
+
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["assistant-messages", res.conversationId] }),
         qc.invalidateQueries({ queryKey: ["assistant-conversations"] }),
-        qc.invalidateQueries({ queryKey: ["assistant-automations"] }),
-        qc.invalidateQueries({ queryKey: ["assistant-memories"] }),
-        qc.invalidateQueries({ queryKey: ["assistant-activity"] }),
-        qc.invalidateQueries({ queryKey: ["tasks"] }),
       ]);
+
+      if (!changedMemory) {
+        void qc.invalidateQueries({ queryKey: ["assistant-memories"], refetchType: "none" });
+      } else {
+        void qc.invalidateQueries({ queryKey: ["assistant-memories"] });
+      }
+      if (!changedAutomation) {
+        void qc.invalidateQueries({ queryKey: ["assistant-automations"], refetchType: "none" });
+      } else {
+        void qc.invalidateQueries({ queryKey: ["assistant-automations"] });
+      }
     },
     onError: (e: any, vars) => {
       setPhase(null);

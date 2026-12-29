@@ -673,6 +673,13 @@
       "when": 1798374393174,
       "tag": "0095_native_module_validation_project",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798485998224,
+      "tag": "0096_fix_nx_app_bookings_lock",
+      "breakpoints": true
     }
   ]
 }

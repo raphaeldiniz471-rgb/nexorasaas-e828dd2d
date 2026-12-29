@@ -29,15 +29,22 @@ export const Route = createFileRoute("/_authenticated")({
       }
     }
 
+    const user = sessionData.session?.user ?? null;
+    let roles: string[] = [];
+    if (user) {
+      const { data: roleRows } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      roles = (roleRows ?? []).map((row) => String(row.role));
+    }
+
     // O redirect é feito no componente (após hidratação) para evitar
     // "Could not find match" e tela branca em rotas ssr:false.
-    return { user: sessionData.session?.user ?? null };
+    return { user, roles };
   },
   component: AuthedLayout,
 });
 
 function AuthedLayout() {
-  const { user } = Route.useRouteContext();
+  const { user, roles } = Route.useRouteContext();
   const navigate = useNavigate();
 
   const router = useRouter();
@@ -85,7 +92,7 @@ function AuthedLayout() {
       ) : (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
-        <AppSidebar />
+        <AppSidebar roles={roles} />
         <SidebarInset className="flex-1 min-w-0">
           <header className={`h-14 flex items-center gap-3 border-b border-border/40 px-4 sticky top-0 z-20 bg-background/80 backdrop-blur ${isDashboard ? "max-md:hidden" : ""}`}>
             <SidebarTrigger />

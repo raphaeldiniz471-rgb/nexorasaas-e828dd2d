@@ -1,64 +1,47 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-/**
- * Assina wa_queue em tempo real e:
- * - Mantém contador de itens pendentes (novo | pendente).
- * - Emite toast quando uma nova compra é inserida.
- * - Invalida as queries da fila/estatísticas.
- */
 export function useWaNotifications() {
   const qc = useQueryClient();
-  const [pending, setPending] = useState(0);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const load = async () => {
-      const { data: s } = await supabase.auth.getSession();
-      if (!s.session) return;
-      const { count } = await supabase
+  const pendingQuery = useQuery({
+    queryKey: ["wa-notifications-count"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return { userId: null, pending: 0 };
+      const { count, error } = await supabase
         .from("wa_queue")
         .select("id", { count: "exact", head: true })
-        .eq("user_id", s.session.user.id)
+        .eq("user_id", user.id)
         .in("status", ["novo", "pendente"]);
-      if (mounted) setPending(count ?? 0);
-    };
-    load();
+      if (error) throw error;
+      return { userId: user.id, pending: count ?? 0 };
+    },
+    staleTime: 5 * 60_000,
+  });
+  const userId = pendingQuery.data?.userId;
 
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => {
+      void qc.invalidateQueries({ queryKey: ["wa-notifications-count"] });
+      void qc.invalidateQueries({ queryKey: ["wa-queue"] });
+      void qc.invalidateQueries({ queryKey: ["wa-stats"] });
+    };
     const channel = supabase
-      .channel("wa_queue_admin")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "wa_queue" },
-        (payload: any) => {
-          const row = payload.new;
-          toast.success("🛎️ Nova compra registrada", {
-            description: `${row.customer_name} · ${row.product ?? "—"}`,
-          });
-          setPending((p) => p + 1);
-          qc.invalidateQueries({ queryKey: ["wa-queue"] });
-          qc.invalidateQueries({ queryKey: ["wa-stats"] });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "wa_queue" },
-        () => {
-          load();
-          qc.invalidateQueries({ queryKey: ["wa-queue"] });
-          qc.invalidateQueries({ queryKey: ["wa-stats"] });
-        },
-      )
+      .channel(`wa_queue_${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "wa_queue", filter: "user_id=eq." + userId }, (payload: any) => {
+        const row = payload.new;
+        toast.success("🛎️ Nova compra registrada", {
+          description: `${row.customer_name} · ${row.product ?? "—"}`,
+        });
+        refresh();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "wa_queue", filter: "user_id=eq." + userId }, refresh)
       .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [qc, userId]);
 
-    return () => {
-      mounted = false;
-      supabase.removeChannel(channel);
-    };
-  }, [qc]);
-
-  return { pending };
+  return { pending: pendingQuery.data?.pending ?? 0 };
 }

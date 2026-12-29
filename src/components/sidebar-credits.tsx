@@ -31,8 +31,7 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
   const state = useQuery({
     queryKey: ["credits-state"],
     queryFn: () => stateFn(),
-    staleTime: 15_000,
-    refetchOnWindowFocus: true,
+    staleTime: 5 * 60_000,
   });
 
   useEffect(() => subscribeCredits(qc), [qc]);

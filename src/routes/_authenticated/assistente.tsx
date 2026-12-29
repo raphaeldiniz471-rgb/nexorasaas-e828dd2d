@@ -129,10 +129,11 @@ function AssistentePage() {
             <Link to="/jarvis" reloadDocument className="nx-assist-tab"><AudioLines className="h-3.5 w-3.5 text-primary" /> Nexora Talk</Link>
           </nav>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          {view === "chat" ? (
-            <div className="h-full"><ChatView conversationId={conversationId} onConversationCreated={setConversationId} /></div>
-          ) : view === "history" ? (
+        <main className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className={view === "chat" ? "block h-full" : "hidden"}>
+            <ChatView conversationId={conversationId} onConversationCreated={setConversationId} />
+          </div>
+          <div className={view === "history" ? "block min-h-full" : "hidden"}>
             <div className="nx-assist-enter mx-auto w-full max-w-3xl space-y-2 px-4 py-6 sm:px-6">
               {conversations.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p>
                 : !conversations.data?.length ? (
@@ -154,7 +155,12 @@ function AssistentePage() {
                   </div>
                 ))}
             </div>
-          ) : view === "aulas" ? <AulasWorkspace /> : view === "tasks" ? <TasksPanel /> : view === "automations" ? <AutomationsHub /> : view === "memory" ? <MemoryPanel /> : <ActivityPanel />}
+          </div>
+          <div className={view === "aulas" ? "block min-h-full" : "hidden"}><AulasWorkspace /></div>
+          <div className={view === "tasks" ? "block min-h-full" : "hidden"}><TasksPanel /></div>
+          <div className={view === "automations" ? "block min-h-full" : "hidden"}><AutomationsHub /></div>
+          <div className={view === "memory" ? "block min-h-full" : "hidden"}><MemoryPanel /></div>
+          <div className={view === "activity" ? "block min-h-full" : "hidden"}><ActivityPanel /></div>
         </main>
       </div>
     </div>

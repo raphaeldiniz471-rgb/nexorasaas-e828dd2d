@@ -50,6 +50,7 @@ function Agendamentos() {
       if (error) throw error;
       return data as Appointment[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const setStatus = useMutation({

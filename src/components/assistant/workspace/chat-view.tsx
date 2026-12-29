@@ -90,7 +90,7 @@ export function ChatView({
       setAccountName(String(m.full_name || m.name || "").trim().split(/\s+/)[0]);
     });
   }, []);
-  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: true });
+  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 5 * 60_000, refetchOnWindowFocus: false });
   const name = preferredName(Array.isArray(mems.data) ? mems.data : []) || accountName;
 
   const history = useQuery({

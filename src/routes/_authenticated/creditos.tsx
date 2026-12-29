@@ -60,11 +60,11 @@ function CreditosPage() {
   const opsFn = useServerFn(listCreditOperationTypes);
   const quoteFn = useServerFn(quoteCreditPurchase);
 
-  const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
+  const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), staleTime: 60_000 });
   const packages = useQuery({ queryKey: ["credit-packages"], queryFn: () => pkgFn() });
-  const purchases = useQuery({ queryKey: ["credit-purchases"], queryFn: () => purFn(), refetchInterval: 10000 });
-  const ledger = useQuery({ queryKey: ["credit-ledger"], queryFn: () => ledFn(), refetchInterval: 10000 });
-  const economy = useQuery({ queryKey: ["credit-economy"], queryFn: () => economyFn(), refetchInterval: 20000 });
+  const purchases = useQuery({ queryKey: ["credit-purchases"], queryFn: () => purFn(), staleTime: 60_000 });
+  const ledger = useQuery({ queryKey: ["credit-ledger"], queryFn: () => ledFn(), staleTime: 60_000 });
+  const economy = useQuery({ queryKey: ["credit-economy"], queryFn: () => economyFn(), staleTime: 60_000 });
   const opTypes = useQuery({ queryKey: ["credit-operation-types"], queryFn: () => opsFn(), staleTime: 300000 });
 
   const [, force] = useState(0);

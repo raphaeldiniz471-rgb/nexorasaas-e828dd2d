@@ -100,7 +100,7 @@ function Dashboard() {
   const [editGoal, setEditGoal] = useState(false);
   const ym = currentMonth();
   const creditsFn = useServerFn(getCreditsState);
-  const { data: credits } = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), staleTime: 15_000 });
+  const { data: credits } = useQuery({ queryKey: ["credits-state"], queryFn: () => creditsFn(), staleTime: 3 * 60_000 });
   const { data: latestProject } = useQuery({
     queryKey: ["dashboard-latest-project"],
     queryFn: async () => {
@@ -108,14 +108,16 @@ function Dashboard() {
       if (error) throw error;
       return data;
     },
+    staleTime: 3 * 60_000,
   });
   const { data: activity = [] } = useQuery({
     queryKey: ["dashboard-recent-ledger"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("nexora_credit_ledger").select("id,delta,description,kind,created_at").gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()).order("created_at", { ascending: false }).limit(500);
+      const { data, error } = await supabase.from("nexora_credit_ledger").select("id,delta,description,kind,created_at").gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()).order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
       return data ?? [];
     },
+    staleTime: 3 * 60_000,
   });
 
   // Dashboard sempre atualizado com tudo que o usuário faz na Nexora
@@ -131,18 +133,8 @@ function Dashboard() {
     });
     channel.subscribe();
 
-    const onFocus = () => {
-      if (document.visibilityState === "visible") invalidate();
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onFocus);
-    const timer = window.setInterval(invalidate, 30000);
-
     return () => {
       supabase.removeChannel(channel);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onFocus);
-      window.clearInterval(timer);
     };
   }, [qc]);
 
@@ -159,7 +151,7 @@ function Dashboard() {
         .maybeSingle();
       return { name: (data?.full_name ?? u.user.email?.split("@")[0] ?? "").split(" ")[0] };
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 3 * 60_000,
   });
 
   const { data: txs = [] } = useQuery({
@@ -167,11 +159,13 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("transactions")
-        .select("*")
-        .order("occurred_at", { ascending: true });
+        .select("id,type,amount,occurred_at")
+        .order("occurred_at", { ascending: true })
+        .limit(100);
       if (error) throw error;
       return data as Array<{ id: string; type: string; amount: number; occurred_at: string }>;
     },
+    staleTime: 3 * 60_000,
   });
 
   const { data: sites = [] } = useQuery({
@@ -191,6 +185,7 @@ function Dashboard() {
         created_at: string;
       }>;
     },
+    staleTime: 3 * 60_000,
   });
 
   const { data: projectCount = 0 } = useQuery({
@@ -202,6 +197,7 @@ function Dashboard() {
       if (error) throw error;
       return count ?? 0;
     },
+    staleTime: 3 * 60_000,
   });
 
   const { data: appointments = [] } = useQuery({
@@ -221,6 +217,7 @@ function Dashboard() {
         location: string | null;
       }>;
     },
+    staleTime: 3 * 60_000,
   });
 
   const { data: analyses = [] } = useQuery({
@@ -240,6 +237,7 @@ function Dashboard() {
         analysis_result: any;
       }>;
     },
+    staleTime: 3 * 60_000,
   });
 
   // Faturamento do mês corrente (zera automaticamente a cada novo mês)

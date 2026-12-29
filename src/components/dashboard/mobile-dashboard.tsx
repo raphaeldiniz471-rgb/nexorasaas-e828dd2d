@@ -160,7 +160,7 @@ export function MobileDashboard() {
         avatar: p?.avatar_url ?? null,
       };
     },
-    staleTime: 5 * 60_000,
+    staleTime: 3 * 60_000,
   });
 
   const uid = me?.id;
@@ -179,6 +179,7 @@ export function MobileDashboard() {
       if (error) throw error;
       return (data ?? []) as Project[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const sitesQ = useQuery({
@@ -195,6 +196,7 @@ export function MobileDashboard() {
       if (error) throw error;
       return (data ?? []) as Site[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const ledgerQ = useQuery({
@@ -208,10 +210,11 @@ export function MobileDashboard() {
         .eq("user_id", uid ?? "")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
-        .limit(500);
+        .limit(50);
       if (error) throw error;
       return (data ?? []) as Ledger[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const domainsQ = useQuery({
@@ -226,12 +229,13 @@ export function MobileDashboard() {
       if (error) throw error;
       return data ?? [];
     },
+    staleTime: 3 * 60_000,
   });
 
   const creditsQ = useQuery({
     queryKey: ["credits-state"],
     queryFn: () => creditsFn(),
-    staleTime: 15_000,
+    staleTime: 3 * 60_000,
   });
 
   const txQ = useQuery({
@@ -242,10 +246,11 @@ export function MobileDashboard() {
         .from("transactions")
         .select("id,type,amount,occurred_at")
         .order("occurred_at", { ascending: false })
-        .limit(400);
+        .limit(100);
       if (error) throw error;
       return (data ?? []) as Array<{ id: string; type: string; amount: number; occurred_at: string }>;
     },
+    staleTime: 3 * 60_000,
   });
 
   const autoQ = useQuery({
@@ -262,6 +267,7 @@ export function MobileDashboard() {
       if (error) throw error;
       return (data ?? []) as Automation[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const analysesQ = useQuery({
@@ -282,6 +288,7 @@ export function MobileDashboard() {
         analysis_result: any;
       }>;
     },
+    staleTime: 3 * 60_000,
   });
 
 
@@ -300,11 +307,8 @@ export function MobileDashboard() {
       },
     );
     ch.subscribe();
-    const onFocus = () => invalidate();
-    window.addEventListener("focus", onFocus);
     return () => {
       supabase.removeChannel(ch);
-      window.removeEventListener("focus", onFocus);
     };
   }, [uid, qc]);
 

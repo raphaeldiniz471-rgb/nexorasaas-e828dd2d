@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, User, Settings, LogOut,
@@ -15,7 +15,7 @@ import { useWaNotifications } from "@/hooks/use-wa-notifications";
 import { Badge } from "@/components/ui/badge";
 import { useTranslation } from "@/hooks/use-translation";
 
-export function AppSidebar() {
+export function AppSidebar({ roles }: { roles: string[] }) {
   const { t } = useTranslation();
   const { state, isMobile, setOpenMobile } = useSidebar();
 
@@ -46,22 +46,11 @@ export function AppSidebar() {
   useEffect(() => {
     if (isMobile) setOpenMobile(false);
   }, [pathname, isMobile, setOpenMobile]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
-  const [isAffiliate, setIsAffiliate] = useState(false);
+  const roleSet = new Set(roles);
+  const isAdmin = roleSet.has("admin") || roleSet.has("owner");
+  const isOwner = roleSet.has("owner");
+  const isAffiliate = roleSet.has("admin_affiliate") || roleSet.has("affiliate") || roleSet.has("afiliado");
   const { pending: waPending } = useWaNotifications();
-
-  useEffect(() => {
-    (async () => {
-      const { data: s } = await supabase.auth.getSession();
-      if (!s.session) return;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", s.session.user.id);
-      const roles = new Set((data ?? []).map((r) => r.role as string));
-      setIsAdmin(roles.has("admin") || roles.has("owner"));
-      setIsOwner(roles.has("owner"));
-      setIsAffiliate(roles.has("admin_affiliate") || roles.has("affiliate") || roles.has("afiliado"));
-    })();
-  }, []);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

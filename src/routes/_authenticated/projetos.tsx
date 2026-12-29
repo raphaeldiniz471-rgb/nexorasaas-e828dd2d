@@ -43,6 +43,7 @@ export function Projetos() {
       if (error) throw error;
       return data as Project[];
     },
+    staleTime: 3 * 60_000,
   });
 
   const del = useMutation({

@@ -53,7 +53,7 @@ function Section({ title, description, action, embedded, children }: any) {
 
 export function MemoryPanel() {
   const qc = useQueryClient();
-  const list = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any });
+  const list = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 5 * 60_000 });
   const saveFn = useServerFn(saveMemory);
   const delFn = useServerFn(deleteMemory);
   const clearFn = useServerFn(clearMemories);

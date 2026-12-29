@@ -80,7 +80,7 @@ export function AutomationsHub() {
   const [view, setView] = useState<View>({ k: "mine" });
   const overviewFn = useServerFn(listSocialOverview);
   const qcHub = useQueryClient();
-  const q = useQuery({ queryKey: ["social-overview"], queryFn: () => overviewFn() });
+  const q = useQuery({ queryKey: ["social-overview"], queryFn: () => overviewFn(), staleTime: 5 * 60_000 });
 
   // Ouvinte global: a autorização pode terminar em outra aba (celular congela a aba de origem).
   useEffect(() => {
@@ -94,19 +94,14 @@ export function AutomationsHub() {
     const readStored = () => { try { const v = localStorage.getItem(KEY); if (v) handle(JSON.parse(v)); } catch { /* ignore */ } };
     const onMsg = (e: MessageEvent) => { if (e.origin === window.location.origin) handle(e.data); };
     const onStorage = (e: StorageEvent) => { if (e.key === KEY) readStored(); };
-    const onVisible = () => { if (document.visibilityState === "visible") { readStored(); refresh(); } };
     const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(KEY) : null;
     if (bc) bc.onmessage = (e) => handle(e.data);
     window.addEventListener("message", onMsg);
     window.addEventListener("storage", onStorage);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
     return () => {
       bc?.close();
       window.removeEventListener("message", onMsg);
       window.removeEventListener("storage", onStorage);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
     };
   }, [qcHub]);
   const tabs: { k: View["k"]; label: string }[] = [

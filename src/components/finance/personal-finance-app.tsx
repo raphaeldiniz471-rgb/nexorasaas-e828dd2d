@@ -558,6 +558,7 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
   const [toAccount, setToAccount] = useState(s.accounts.find((a: any) => a.id !== defaultAccount)?.id ?? "");
   const [more, setMore] = useState(false);
   const [saving, setSaving] = useState(false);
+  const submittingRef = useRef(false);
   const [done, setDone] = useState<null | { title: string; amount: number; balance: number; scheduled: boolean }>(null);
 
   const before = s.accounts.find((a: any) => a.id === account)?.estimated_with_yield ?? 0;
@@ -566,7 +567,8 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
     e.preventDefault();
     if (!(amount > 0)) return toast.error("Informe um valor maior que zero.");
     if (!desc.trim()) return toast.error(type === "inflow" ? "Informe de onde veio." : "Informe a descrição.");
-    if (saving) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSaving(true);
     const feedbackId = toast.loading("Salvando lançamento...");
     try {
@@ -576,8 +578,7 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
         toAccountId: type === "transfer" ? toAccount : null,
       };
       await qc.cancelQueries({ queryKey: QK });
-      const previousState = qc.getQueryData<State>(QK);
-      const optimisticId = `optimistic-${Date.now()}`;
+      const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       qc.setQueryData<State>(QK, (current) => applyOptimisticEntry(current, input, optimisticId));
       try {
         const r = await add({ data: { ...input, origin: prefill ? "natural" : "form" } });
@@ -589,10 +590,13 @@ function EntryForm({ s, initialType, prefill, defaultAccount, onClose }: { s: St
         qc.setQueryData<State>(QK, (current) => rollbackOptimisticEntry(current, input, optimisticId));
         throw error;
       }
-      toast.success("Lançamento salvo.", { id: feedbackId });
+      toast.dismiss(feedbackId);
     } catch (err) {
       toast.error((err as Error).message || "Não foi possível salvar.", { id: feedbackId });
-    } finally { setSaving(false); }
+    } finally {
+      submittingRef.current = false;
+      setSaving(false);
+    }
   };
 
   if (done) return (

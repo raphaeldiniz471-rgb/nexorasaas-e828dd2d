@@ -1,6 +1,6 @@
 // OAuth real por usuário para TikTok e Instagram (server-only).
 // Tokens ficam criptografados em social_account_tokens (service_role apenas).
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const GATEWAYLESS = true; // chamadas diretas às APIs oficiais com o token do próprio usuário
 
@@ -34,12 +34,40 @@ export function signState(s: OAuthState): string {
 }
 
 export function verifyState(state: string): OAuthState {
-  const [payload, sig] = state.split(".");
-  const expect = createHmac("sha256", secret()).update(payload).digest("base64url");
-  if (sig !== expect) throw new Error("Estado de autorização inválido.");
-  const s = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as OAuthState;
-  if (Date.now() - s.ts > 15 * 60 * 1000) throw new Error("Autorização expirada. Tente conectar de novo.");
-  return s;
+  if (typeof state !== "string" || !state) throw new Error("Estado de autorização inválido.");
+  const parts = state.split(".");
+  if (parts.length !== 2) throw new Error("Estado de autorização inválido.");
+  const [payload, sig] = parts;
+  if (!payload || !sig) throw new Error("Estado de autorização inválido.");
+
+  const received = Buffer.from(sig, "base64url");
+  const expected = createHmac("sha256", secret()).update(payload).digest();
+  if (received.length !== expected.length || !timingSafeEqual(received, expected))
+    throw new Error("Estado de autorização inválido.");
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  } catch {
+    throw new Error("Estado de autorização inválido.");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Estado de autorização inválido.");
+
+  const s = parsed as Partial<OAuthState>;
+  const isUuid = (value: unknown) => typeof value === "string"
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  if (!isUuid(s.uid) || !isUuid(s.accountId)
+    || (s.platform !== "tiktok" && s.platform !== "instagram")
+    || !Number.isSafeInteger(s.ts) || (s.ts as number) <= 0)
+    throw new Error("Estado de autorização inválido.");
+
+  const now = Date.now();
+  if ((s.ts as number) > now + 60_000)
+    throw new Error("Estado de autorização inválido.");
+  if (now - (s.ts as number) > 15 * 60 * 1000)
+    throw new Error("Autorização expirada. Tente conectar de novo.");
+  return s as OAuthState;
 }
 
 // ---- provedores ----
@@ -168,12 +196,15 @@ export async function publishTikTokWithToken(
   text: string,
 ) {
   if (!creative.mime_type.startsWith("video/")) return { status: "failed" as const, error: "O TikTok aceita apenas vídeos." };
+  const privacyLevels = ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"] as const;
+  const configuredPrivacy = process.env["TIKTOK_PRIVACY_LEVEL"];
+  const privacyLevel = privacyLevels.find((level) => level === configuredPrivacy) ?? "PUBLIC_TO_EVERYONE";
   const bytes = Buffer.from(creative.content_base64, "base64");
   const init = await fetch("https://open.tiktokapis.com/v2/post/publish/video/init/", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      post_info: { title: text.slice(0, 2200), privacy_level: "SELF_ONLY" },
+      post_info: { title: text.slice(0, 2200), privacy_level: privacyLevel },
       source_info: { source: "FILE_UPLOAD", video_size: bytes.length, chunk_size: bytes.length, total_chunk_count: 1 },
     }),
   });
@@ -181,7 +212,7 @@ export async function publishTikTokWithToken(
   if (!init.ok || j?.error?.code !== "ok") {
     const code = j?.error?.code ?? "";
     if (code === "unaudited_client_can_only_post_to_private_accounts")
-      return { status: "failed" as const, error: "Enquanto o app TikTok não for aprovado, a conta precisa estar PRIVADA: no TikTok vá em Configurações → Privacidade → ative \"Conta privada\" e tente de novo." };
+      return { status: "failed" as const, error: "O aplicativo TikTok ainda não foi aprovado para publicação pública. Durante a auditoria, a API restringe a publicação a contas privadas; após a aprovação, a publicação pública poderá ser habilitada." };
     return { status: "failed" as const, error: `TikTok recusou [${init.status}] ${code}: ${(j?.error?.message ?? "").slice(0, 160)}` };
   }
   const url = j?.data?.upload_url;

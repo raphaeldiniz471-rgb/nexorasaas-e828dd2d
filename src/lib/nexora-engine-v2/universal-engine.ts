@@ -219,7 +219,7 @@ function injectModularPackage(
   const serialized = JSON.stringify(payload).replace(/</g, "\\u003c");
   if (serialized.length > 2_000_000) throw new Error("SOFTWARE_PACKAGE_TOO_LARGE");
   const tag = matches[0][0];
-  return html.replace(tag, `<script type="application/json" id="nx-data">${serialized}</script>`);
+  return html.replace(tag, () => `<script type="application/json" id="nx-data">${serialized}</script>`);
 }
 
 /**

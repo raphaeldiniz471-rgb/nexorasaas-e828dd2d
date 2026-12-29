@@ -25,18 +25,25 @@ export const startSocialOAuth = createServerFn({ method: "POST" })
     return { authorizationUrl: authorizationUrl(data.platform, redirectUri(), state) };
   });
 
-/** Conclui a conexão: troca o código, guarda o token criptografado e marca a conta como conectada. */
+/**
+ * Conclui o OAuth usando exclusivamente o state HMAC validado no servidor.
+ * A rota de retorno pode abrir em outra aba/dispositivo sem a sessão do navegador original.
+ */
 export const completeSocialOAuth = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ code: z.string().min(1), state: z.string().min(1) }).parse(d))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const state = verifyState(data.state);
-    if (state.uid !== context.userId) throw new Error("Esta autorização não pertence à sua conta.");
-    const { data: acc, error } = await context.supabase.from("social_accounts")
-      .select("*").eq("id", state.accountId).eq("user_id", context.userId).single();
-    if (error || !acc) throw new Error("Conta inválida.");
-    const t = await exchangeCode(state.platform, data.code, redirectUri());
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: acc, error: accountError } = await supabaseAdmin.from("social_accounts")
+      .select("*")
+      .eq("id", state.accountId)
+      .eq("user_id", state.uid)
+      .eq("platform", state.platform)
+      .single();
+    if (accountError || !acc) throw new Error("A conta de rede social não existe ou não pertence à autorização informada.");
+
+    const t = await exchangeCode(state.platform, data.code, redirectUri());
     const { error: tokErr } = await supabaseAdmin.from("social_account_tokens").upsert({
       account_id: acc.id,
       external_user_id: t.externalUserId,
@@ -46,9 +53,12 @@ export const completeSocialOAuth = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     });
     if (tokErr) throw tokErr;
-    await context.supabase.from("social_accounts").update({
+
+    const { error: updateError } = await supabaseAdmin.from("social_accounts").update({
       status: "connected",
       handle: t.handle ?? acc.handle,
-    }).eq("id", acc.id).eq("user_id", context.userId);
-    return { ok: true, handle: t.handle ?? acc.handle };
+    }).eq("id", acc.id).eq("user_id", state.uid);
+    if (updateError) throw updateError;
+
+    return { ok: true as const, handle: t.handle ?? acc.handle };
   });

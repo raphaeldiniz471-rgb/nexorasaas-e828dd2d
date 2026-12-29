@@ -680,6 +680,13 @@
       "when": 1798485998224,
       "tag": "0096_fix_nx_app_bookings_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798567324780,
+      "tag": "0097_performance_latency_indexes",
+      "breakpoints": true
     }
   ]
 }

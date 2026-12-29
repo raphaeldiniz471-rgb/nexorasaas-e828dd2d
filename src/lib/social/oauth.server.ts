@@ -198,7 +198,7 @@ export async function publishTikTokWithToken(
   if (!creative.mime_type.startsWith("video/")) return { status: "failed" as const, error: "O TikTok aceita apenas vídeos." };
   const privacyLevels = ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "FOLLOWER_OF_CREATOR", "SELF_ONLY"] as const;
   const configuredPrivacy = process.env["TIKTOK_PRIVACY_LEVEL"];
-  const privacyLevel = privacyLevels.find((level) => level === configuredPrivacy) ?? "PUBLIC_TO_EVERYONE";
+  const privacyLevel = privacyLevels.find((level) => level === configuredPrivacy) ?? "SELF_ONLY";
   const bytes = Buffer.from(creative.content_base64, "base64");
   const init = await fetch("https://open.tiktokapis.com/v2/post/publish/video/init/", {
     method: "POST",

@@ -21,7 +21,7 @@ export function compileUniversalBooking(
   const booking = application.booking;
   const bookingServices = booking.services.length
     ? booking.services
-    : [{ id: "atendimento", name: "Atendimento Geral", minutes: 30, priceCents: null }];
+    : [{ name: "Atendimento Geral", minutes: 30, priceCents: null, priceBrl: null, category: null }];
 
   if (
     booking.hours.open >= booking.hours.close ||

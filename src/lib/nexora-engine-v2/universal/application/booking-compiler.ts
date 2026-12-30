@@ -19,13 +19,13 @@ export function compileUniversalBooking(
   }
 
   const booking = application.booking;
-  if (!booking.services.length) {
-    return { ok: false, reason: "NEEDS_SERVICES", stages: ["universal:ir"], contract };
-  }
+  const bookingServices = booking.services.length
+    ? booking.services
+    : [{ id: "atendimento", name: "Atendimento Geral", minutes: 30, priceCents: null }];
 
   if (
     booking.hours.open >= booking.hours.close ||
-    booking.services.some((service) => service.minutes < 10 || service.minutes > 480)
+    bookingServices.some((service) => service.minutes < 10 || service.minutes > 480)
   ) {
     return { ok: false, reason: "INVALID_BOOKING_CONTRACT", stages: ["universal:ir"], contract };
   }
@@ -33,7 +33,7 @@ export function compileUniversalBooking(
   const spec: BookingSpec = {
     brand: application.brand,
     tagline: application.tagline,
-    services: booking.services.map((service) => ({
+    services: bookingServices.map((service) => ({
       name: service.name,
       price: service.priceCents != null ? service.priceCents / 100 : null,
       minutes: service.minutes,

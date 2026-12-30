@@ -278,3 +278,6 @@ export function runEngineV2(input: V2Input): V2Result {
     return { ok: false, reason: `CRASH:${(e as Error)?.message ?? "?"}`, stages };
   }
 }
+// Public, pure contract shared by the universal project-building lanes.
+export { buildProjectContract } from "./universal/project-contract";
+export type { ProjectContract, ProjectArchetype } from "./universal/project-contract";

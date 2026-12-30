@@ -52,7 +52,7 @@ function extractPromptEntities(prompt: string): ProjectContract["backend"]["enti
     }
   };
   for (const line of lines) {
-    const sameLine = /^\s*(?:entidade|entity)\s*:\s*([^|;]+?)(?:\s*[|;]\s*campos?\s*:\s*(.+))?\s*$/iu.exec(line);
+    const sameLine = /(?:^|[.\n;])\s*(?:entidade|entity)\s*:\s*([^|;]+?)(?:\s*[|;]\s*campos?\s*:\s*(.+))?\s*$/iu.exec(line);
     const plural = /^\s*(?:entidades|entities)\s*:\s*(.+)\s*$/iu.exec(line);
     if (sameLine || plural) {
       const names = plural ? plural[1]!.split(/[,;]+/) : [sameLine![1]!];
@@ -95,7 +95,7 @@ const detectArchetype = (prompt: string, ir?: UniversalIR | null): ProjectArchet
 };
 const labelledHex = (prompt: string, labels: string[]): string | null => {
   const label = labels.join("|");
-  const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + label + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))\\b", "i").exec(prompt);
+  const match = new RegExp("(?:^|[\\n;,.])\\s*(?:" + label + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))\\b", "i").exec(prompt);
   if (!match) return null;
   const hex = match[1]!.toUpperCase();
   return hex.length === 4 ? "#" + [...hex.slice(1)].map(c => c + c).join("") : hex;

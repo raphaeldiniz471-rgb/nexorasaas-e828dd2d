@@ -68,9 +68,8 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
   const ir = input.ir ?? null;
   const archetype = detectArchetype(prompt, ir);
   const rawHexes = [...new Set(prompt.match(HEX)?.map(hex => hex.toUpperCase()) ?? [])];
-  const brand = clean(input.brand) || clean(ir?.meta.brand) ||
-    prompt.match(/(?:chamad[oa]|nome(?:\s+do\s+projeto)?)\s+["“]([^"”]{2,80})["”]/i)?.[1]?.trim() ||
-    "Projeto Nexora";
+  const declaredBrand = prompt.match(/(?:chamad[oa]|nome(?:\s+do\s+projeto)?)\s+["“]?([A-ZÀ-Ú][A-Za-zÀ-ú0-9&.-]*(?:\s+[A-Za-zÀ-ú0-9&.-]+){0,4})["”]?/i)?.[1]?.trim();
+  const brand = clean(input.brand) || clean(ir?.meta.brand) || declaredBrand || "Projeto Nexora";
   const mode = ir?.visual.theme ?? (/\b(dark|modo\s+escuro|tema\s+escuro|fundo\s+escuro)\b/i.test(prompt) ? "dark" : "light");
   const entities = ir ? ir.entities.map(entity => ({
     slug: entity.slug, label: entity.label,
@@ -84,7 +83,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
     ...(ir ? [ir.visual.editorial ? "Direção editorial." : "", ir.visual.glass ? "Superfícies com glass." : ""].filter(Boolean) : []),
   ];
   const requiresAuth = ir ? ir.permissions.serverAuthRequired || ir.permissions.mode !== "public" :
-    /\b(login|autentica[cç][aã]o|criar\s+conta|usu[aá]rios?|painel\s+(?:admin|do\s+dono)|[áa]rea\s+restrita)\b/i.test(prompt);
+    archetype === "saas" || /\b(login|autentica[cç][aã]o|criar\s+conta|usu[aá]rios?|painel\s+(?:admin|do\s+dono)|[áa]rea\s+restrita)\b/i.test(prompt);
   const requiresPayments = ir ? ir.capabilities.resolved.includes("commerce.payment") || Boolean(ir.commerce?.capabilities.payment) :
     /\b(pagamento|checkout|pix|cart[aã]o|gateway|cobran[cç]a)\b/i.test(prompt);
   const structuredOnly = (line: string) => /^(?:\s*(?:fundo|texto|cor\s+principal|destaque|background|foreground|primary|accent)\s*[:=].*|\s*(?:contato|whatsapp|telefone|e-?mail)\s*[:=].*|\s*(?:entidade|entity)\s*[:=].*)$/i.test(line);
@@ -111,7 +110,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
       requiresPayments,
       security: { ownerIsolation: true, serverSideValidation: true, noDemoRowsInDatabase: true, rlsRequired: requiresAuth || entities.length > 0 },
     },
-    frontend: { visualBrief, requestedSections, deliverables: ["styles/tokens.css", "pages/Home.tsx", "data/client.ts"], allowFreeLayout: true, allowOverlapAndMedia: true },
+    frontend: { visualBrief, requestedSections, deliverables: ["styles/tokens.css", "pages/Home.tsx", ...(archetype === "saas" ? ["pages/Dashboard.tsx"] : []), "data/client.ts"], allowFreeLayout: true, allowOverlapAndMedia: true },
     media: { userImageCount: imageCount, neededAssets: [{ id: "hero-primary", role: "hero", description: assetDescription, targetPath: "public/media/hero.webp" }], forbidFakeAvatars: true },
     execution: {
       maxParallelMs: 300_000, barrierRequired: true,

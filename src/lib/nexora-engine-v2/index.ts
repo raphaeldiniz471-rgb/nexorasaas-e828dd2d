@@ -281,3 +281,5 @@ export function runEngineV2(input: V2Input): V2Result {
 // Public, pure contract shared by the universal project-building lanes.
 export { buildProjectContract } from "./universal/project-contract";
 export type { ProjectContract, ProjectArchetype } from "./universal/project-contract";
+
+export { runParallelOrchestrator, type OrchestratorOutput, type RunOrchestrationInput } from "./universal/orchestrator";

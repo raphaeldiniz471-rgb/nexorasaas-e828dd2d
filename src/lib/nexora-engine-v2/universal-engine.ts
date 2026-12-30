@@ -27,6 +27,8 @@ import { compileUniversalChameleon, isChameleonApplication } from "./universal/a
 import { compileUniversalChameleonTabs, isChameleonTabsApplication } from "./universal/application/chameleon-tabs-compiler";
 import { compileUniversalMedia, isMediaApplication } from "./universal/application/media-compiler";
 import { compileUniversalStore } from "./universal/application/store-compiler";
+import { buildProjectContract, type ProjectContract } from "./universal/project-contract";
+import { runParallelOrchestrator, type OrchestratorOutput } from "./universal/orchestrator";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -78,7 +80,7 @@ export function runUniversalEngine(input: UniversalEngineInput): UniversalEngine
 
 /** Contract summary the Creator logs for each creation; null when the request could not be read into a contract. */
 export interface UniversalContract { lane: string; kind: string; families: string[]; capabilities: string[]; serverEnforced: string[]; unmet: string[] }
-export type UniversalCreation = V2Result & { contract: UniversalContract | null };
+export type UniversalCreation = V2Result & { contract: UniversalContract | null; projectContract?: ProjectContract; orchestration?: OrchestratorOutput };
 
 const isModularSoftware = (ir: UniversalIR) =>
   ir.meta.primaryKind === "saas" || ir.meta.intentLane === "saas";
@@ -226,7 +228,7 @@ function injectModularPackage(
  * Creator entry: software intent is compiled from the validated IR into the same modular
  * package consumed by preview/publication. Non-software projects retain their proven builders.
  */
-export function runUniversalCreation(input: V2Input): UniversalCreation {
+function runUniversalCreationInternal(input: V2Input): UniversalCreation {
   if (!input.prompt?.trim()) {
     return { ok: false, reason: "PROMPT_EMPTY", stages: ["universal:ir"], contract: null };
   }
@@ -294,3 +296,12 @@ export function runUniversalCreation(input: V2Input): UniversalCreation {
   };
 }
 
+
+
+/** Adds the shared project contract and its deterministic artifact bundle to each Creator result. */
+export function runUniversalCreation(input: V2Input): UniversalCreation {
+  const named = input.projectName && input.projectName !== "Novo projeto" ? input.projectName.trim() : null;
+  const projectContract = buildProjectContract({ prompt: input.prompt, brand: named });
+  const orchestration = runParallelOrchestrator({ contract: projectContract });
+  return { ...runUniversalCreationInternal(input), projectContract, orchestration };
+}

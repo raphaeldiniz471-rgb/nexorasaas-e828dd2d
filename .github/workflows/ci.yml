@@ -7,7 +7,6 @@ on:
   pull_request:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,9 +18,7 @@ concurrency:
 jobs:
   validate:
     name: TypeScript and library tests
-    # Public repositories can use GitHub-hosted Linux ARM64 runners at no cost.
-    # This provides an alternate runner pool while the x64 queue is stalled.
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -40,5 +37,3 @@ jobs:
 
       - name: Library tests
         run: bunx vitest run src/lib/
-
-# Manual dispatch enabled for controlled CI retries.

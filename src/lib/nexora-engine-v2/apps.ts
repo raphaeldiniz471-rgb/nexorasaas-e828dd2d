@@ -76,7 +76,7 @@ export function pickPricedLines(prompt: string, maxItems = 60): AppItem[] {
       cat = /\b(cat[aá]logo|card[aá]pio|menu|produtos|servi[cç]os|itens|regras|painel|[aá]rea|pagamento|entrega|funcionalidades|recursos|cores|identidade)\b/i.test(t) ? null : t;
       continue;
     }
-    const m = line.match(/^\s*(?:[-•·*]|\d{1,2}[.)])?\s*([^\n:(]{2,80}?)\s*[:\-–—]\s*(R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*(?:\(([^)]{2,240})\))?/);
+    const m = line.match(/^\s*(?:[-•·*]|\d{1,2}[.)])?\s*([^\n:(]{2,80}?)\s*[:\-–—]?\s*(R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*(?:\(([^)]{2,240})\))?/);
     if (!m || /[+]\s*$/.test(m[1]) || /^\s*[+]/.test(line.slice(line.indexOf(m[2]) - 2))) continue;
     const name = m[1].replace(/[*_`]/g, "").replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, "").trim();
     if (name.length < 2 || /\?|\b(taxa|frete|gr[aá]tis|acima de|extra|cupom|desconto|pedido m[ií]nimo)\b/i.test(name) || seen.has(name.toLowerCase())) continue;

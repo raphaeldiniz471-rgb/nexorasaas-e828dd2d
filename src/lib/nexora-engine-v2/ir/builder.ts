@@ -589,7 +589,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     flows,
     permissions,
     capabilities: { requested: capRes.requested, resolved: capRes.resolved, autoAdded: capRes.autoAdded, serverEnforced: capRes.serverEnforced, unmetConditions: cond.unmet },
-    visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: showcase?.accent ?? refAccent ?? promptPalette.accent ?? pickAccentHex(prompt), fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette ? { ...design.palette, bg: input.reference || showcase ? design.palette.bg : promptPalette.bg ?? design.palette.bg } : design.palette, userImageCount: input.userImages?.length ?? 0 },
+    visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: showcase?.accent ?? refAccent ?? promptPalette.accent ?? promptPalette.primary ?? pickAccentHex(prompt), fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette ? { ...design.palette, bg: input.reference || showcase ? design.palette.bg : promptPalette.bg ?? design.palette.bg } : design.palette, userImageCount: input.userImages?.length ?? 0 },
     ...(commerce ? { commerce } : {}),
     ...(application ? { application } : {}),
     facts: { sectionsCount: free?.sections.length ?? 0, itemsCount, servicesCount, staffCount: bookingSpec?.staff.length ?? 0, featuresCount: routineFeatures.length, mediaCount: mediaItems.length, whatsapp: WA(prompt) || null, address: pickAddress(prompt) || null, pixConfigured: Boolean(ops?.pixKey) },

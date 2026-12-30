@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { isApplicationPrompt, isCommercialStorePrompt, fallbackBlueprint, normalizeBlueprint, computeBag, renderBlueprintApp } from "./app-blueprint";
+import { isApplicationPrompt, isCommercialStorePrompt, fallbackBlueprint, normalizeBlueprint, computeBag, renderBlueprintApp, pickPromptPalette } from "./app-blueprint";
 
 const P = `Crie um aplicativo mobile-first completo de Delivery de Hamburgueria Artesanal chamado "Burger Vault". Cores preto e laranja.
 
@@ -144,4 +144,11 @@ test("desambiguação comercial: varejo e e-commerce não viram blueprint de del
   expect(isApplicationPrompt("App de delivery de hambúrguer com motoboy e adicionais")).toBe(true);
   expect(isApplicationPrompt("Crie um aplicativo de disk gás e água mineral com entregador")).toBe(true);
   expect(isApplicationPrompt("App de delivery de açaí com cardápio de copos e complementos")).toBe(true);
+});
+
+
+test("paleta rotulada aceita ponto final como separador", () => {
+  expect(pickPromptPalette("Fundo: #F7F5F2. Cor principal: #5E7D6A. Destaque: #D4AF37")).toMatchObject({
+    bg: "#F7F5F2", primary: "#5E7D6A", accent: "#D4AF37",
+  });
 });

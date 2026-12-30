@@ -15,6 +15,15 @@ describe("Contrato Compartilhado Universal", () => {
     expect(contract.originalPrompt).toBe(prompt);
   });
 
+  it("extrai entidades e campos explicitamente declarados sem inventar registros", () => {
+    const contract = buildProjectContract({ prompt: "Crie um SaaS.\\nEntidade: Clientes | Campos: nome:text, email:email!, status:select" });
+    expect(contract.backend.entities).toEqual([{
+      slug: "clientes", label: "Clientes",
+      fields: [{ name: "nome", type: "text" }, { name: "email", type: "email", required: true }, { name: "status", type: "select" }],
+    }]);
+    expect(contract.backend.security.noDemoRowsInDatabase).toBe(true);
+  });
+
   it("preserva prompt e instruções de projeto customizado", () => {
     const prompt = "Crie um simulador web de órbitas com física realista.\nInclua controles de velocidade e pausa.\nUse layout responsivo.";
     const contract = buildProjectContract({ prompt });

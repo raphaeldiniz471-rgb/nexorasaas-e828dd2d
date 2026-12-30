@@ -36,6 +36,43 @@ export type ProjectContract = {
 
 type BuildProjectContractInput = { prompt: string; brand?: string | null; ir?: UniversalIR | null; userImageCount?: number };
 const HEX = /#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi;
+const slug = (value: string): string => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "entity";
+function extractPromptEntities(prompt: string): ProjectContract["backend"]["entities"] {
+  const lines = prompt.split(/\r?\n/);
+  const result: ProjectContract["backend"]["entities"] = [];
+  let current: ProjectContract["backend"]["entities"][number] | null = null;
+  const addFields = (raw: string) => {
+    if (!current) return;
+    for (const part of raw.split(/[,;]+/)) {
+      const match = /^\s*([\p{L}_][\p{L}\p{N}_ -]{0,49}?)(?:\s*:\s*([\p{L}_-]+))?(\s*!|\s+obrigat[oó]rio)?\s*$/iu.exec(part);
+      if (!match) continue;
+      const name = match[1].trim();
+      if (!name || current.fields.some(field => field.name === name)) continue;
+      current.fields.push({ name, type: match[2]?.trim().toLowerCase() || "text", ...(match[3] ? { required: true } : {}) });
+    }
+  };
+  for (const line of lines) {
+    const sameLine = /^\s*(?:entidade|entity)\s*:\s*([^|;]+?)(?:\s*[|;]\s*campos?\s*:\s*(.+))?\s*$/iu.exec(line);
+    const plural = /^\s*(?:entidades|entities)\s*:\s*(.+)\s*$/iu.exec(line);
+    if (sameLine || plural) {
+      const names = plural ? plural[1].split(/[,;]+/) : [sameLine![1]];
+      for (const rawName of names) {
+        const label = rawName.trim();
+        if (!label) continue;
+        const key = slug(label);
+        if (result.some(entity => entity.slug === key)) continue;
+        current = { slug: key, label, fields: [] };
+        result.push(current);
+      }
+      if (sameLine?.[2]) addFields(sameLine[2]);
+      continue;
+    }
+    const fields = /^\s*(?:campos|fields)\s*:\s*(.+)\s*$/iu.exec(line);
+    if (fields) addFields(fields[1]);
+  }
+  return result;
+}
+
 const clean = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 const detectArchetype = (prompt: string, ir?: UniversalIR | null): ProjectArchetype => {
   if (ir) {
@@ -74,7 +111,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
   const entities = ir ? ir.entities.map(entity => ({
     slug: entity.slug, label: entity.label,
     fields: entity.fields.map(field => ({ name: field.name, type: field.type, required: field.required, ...(field.options ? { options: [...field.options] } : {}) })),
-  })) : [];
+  })) : extractPromptEntities(prompt);
   const routes = ir ? ir.screens.map(screen => screen.path) : [...new Set([...prompt.matchAll(/(?:rota|route|p[aá]gina)\s*[:=]?\s*(\/[a-z0-9_/-]+)/gi)].map(m => m[1]))];
   const requestedSections = ir ? ir.screens.map(screen => screen.label) :
     prompt.split(/\r?\n/).map(line => line.trim()).filter(line => /\b(se[cç][aã]o|tela|p[aá]gina|dashboard|painel|cat[aá]logo|checkout|login)\b/i.test(line)).map(line => line.replace(/^[-*\d.\s]+/, ""));
@@ -97,10 +134,10 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
     intent: { archetype, summary: prompt.trim().slice(0, 320) || "Projeto definido pelo usuário." },
     palette: {
       mode,
-      bg: labelledHex(prompt, ["fundo", "background", "bg"]) ?? ir?.visual.palette?.bg ?? null,
-      fg: labelledHex(prompt, ["texto", "text", "foreground", "fg"]) ?? ir?.visual.palette?.fg ?? null,
-      primary: labelledHex(prompt, ["cor\\s+principal", "primary", "prim[aá]ria"]) ?? null,
-      accent: labelledHex(prompt, ["destaque", "accent", "cor\\s+de\\s+destaque"]) ?? ir?.visual.accent ?? null,
+      bg: ir?.visual.palette?.bg ?? labelledHex(prompt, ["fundo", "background", "bg"]),
+      fg: ir?.visual.palette?.fg ?? labelledHex(prompt, ["texto", "text", "foreground", "fg"]),
+      primary: ir?.visual.accent ?? labelledHex(prompt, ["cor\\s+principal", "primary", "prim[aá]ria"]),
+      accent: ir?.visual.accent ?? labelledHex(prompt, ["destaque", "accent", "cor\\s+de\\s+destaque"]),
       rawHexes,
     },
     backend: {

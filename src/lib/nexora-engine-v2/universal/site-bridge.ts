@@ -32,7 +32,20 @@ export function readSiteDoc(html: string): SiteDoc | null {
   if (isUniversal) { const raw = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1]; try { if (!raw || JSON.parse(raw).screen?.access !== "public") return null; } catch { return null; } }
   const open = html.match(/<main\b(?=[^>]*\bid\s*=\s*"(?:inicio|screen_inicio|screen_[^"]+)")[^>]*>/i);
   const from = open ? (open.index ?? -1) + open[0].length : -1; const to = html.indexOf("</main>", from); if (from < 0 || to < 0) return null;
-  const parts = topLevelSections(html.slice(from, to)); if (!parts?.length) return null; const hero = parts[0]!;
+  const mainContent = html.slice(from, to);
+  // Universal compositions may wrap native sections in layout divs. Collect balanced
+  // outer sections regardless of those wrappers; never mistake nested sections for peers.
+  const universalParts: string[] = [];
+  if (isUniversal) {
+    const token = /<section\\b[^>]*>|<\\/section\\s*>/gi; let depth = 0, start = -1, match: RegExpExecArray | null;
+    while ((match = token.exec(mainContent))) {
+      if (/^<section\\b/i.test(match[0])) { if (depth === 0) start = match.index; depth++; }
+      else if (depth > 0 && --depth === 0 && start >= 0) { universalParts.push(mainContent.slice(start, token.lastIndex)); start = -1; }
+    }
+    if (depth !== 0) return null;
+  }
+  const parts = isUniversal ? universalParts : topLevelSections(mainContent);
+  if (!parts?.length) return null; const hero = parts[0]!;
   const universalHero = isUniversal && /\bclass\s*=\s*"[^"]*\bnu-hero\b[^"]*"/i.test(hero); const legacyHero = !isUniversal && /data-section="hero"/.test(hero); if (!universalHero && !legacyHero) return null;
   const keys = new Set<string>(), sections: SiteSection[] = [];
   for (const part of parts.slice(1)) { if (isUniversal && !/\bclass\s*=\s*"[^"]*\bnu-block\b[^"]*"/i.test(part)) return null;

@@ -145,7 +145,6 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const showcase = readShowcase(prompt);
   const brand = resolveBrand(prompt, input.brand, free?.brand, showcase?.brand);
 
-  const wantsCommerce = intent.kind === "store" || intent.delivery || COMMERCE_SIG.test(prompt);
   const wantsBooking = intent.booking || BOOKING_SIG.test(prompt);
   const wantsRoutine = intent.modular || ROUTINE_SIG.test(prompt);
   const wantsFinance = FINANCE_SIG.test(prompt);
@@ -154,6 +153,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
   const structure = normalizeUniversalStructure(prompt);
   const wantsRecords = intent.kind === "saas" || intent.chameleon || wantsFinance || declaredEntities(structure).length > 0
     || (!intent.site && !intent.freeSite && !intent.showcaseSite && /\b(sistema|plataforma|software|erp|crm)\s+(?:de|para|da|do)\b|\b(?:gest[aã]o|controle|cadastros?)\s+de\s+[a-zà-ú]{3,}/i.test(prompt));
+  const wantsCommerce = intent.kind === "store" || intent.delivery || (intent.kind !== "saas" && !wantsRecords && COMMERCE_SIG.test(prompt));
   const wantsPresentation = intent.site || intent.freeSite || intent.showcaseSite || Boolean(showcase) || /\b(vitrine|institucional|p[aá]gina\s+inicial|sobre\s+n[oó]s|faq)\b/i.test(prompt);
 
   const req = wantsRecords ? parseRequirements(structure) : { entities: [], routes: [], dash: [] };

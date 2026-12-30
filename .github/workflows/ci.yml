@@ -39,3 +39,5 @@ jobs:
 
       - name: Library tests
         run: bunx vitest run src/lib/
+
+# Re-trigger CI after the runner queue delay.

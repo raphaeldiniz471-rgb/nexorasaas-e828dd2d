@@ -101,7 +101,7 @@ function themeCss(theme?: SoftwareTheme): string {
     const rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     if (0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]! > 0.18) contrast = "#0f172a";
   }
-  return `:root{--nx-primary:${primary};--nx-primary-contrast:${contrast};--nx-bg:${dark ? "#0b1220" : "#f8fafc"};--nx-surface:${dark ? "#111827" : "#fff"};--nx-fg:${dark ? "#f8fafc" : "#0f172a"};--nx-border:${dark ? "#334155" : "#e2e8f0"};--nx-muted:${dark ? "#94a3b8" : "#64748b"};--nx-muted-strong:${dark ? "#cbd5e1" : "#334155"};--nx-danger:${dark ? "#fca5a5" : "#b91c1c"};color-scheme:${dark ? "dark" : "light"}}`;
+  return `:root{--nx-primary:${primary};--nx-primary-contrast:${contrast};--nx-bg:${dark ? "#111110" : "#f8fafc"};--nx-surface:${dark ? "#1A1A18" : "#fff"};--nx-fg:${dark ? "#f8fafc" : "#0f172a"};--nx-border:${dark ? "#334155" : "#e2e8f0"};--nx-muted:${dark ? "#94a3b8" : "#64748b"};--nx-muted-strong:${dark ? "#cbd5e1" : "#334155"};--nx-danger:${dark ? "#fca5a5" : "#b91c1c"};color-scheme:${dark ? "dark" : "light"}}`;
 }
 
 /** Isolated React document. `runtime` is the React bundle text served by the app itself; cloud mode still keeps credentials in the parent. */

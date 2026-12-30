@@ -18,7 +18,7 @@ import { readFreeSite } from "../site/free";
 import { readShowcase } from "../site/showcase";
 import { siteDesign } from "../site/design";
 import { nativeBookingSpec, normalizeBookingSpec } from "../booking";
-import { courierMarker, extractOps, fallbackBlueprint, normalizeBlueprint, pickAccentHex } from "../app-blueprint";
+import { courierMarker, extractOps, fallbackBlueprint, normalizeBlueprint, pickAccentHex, pickPromptPalette } from "../app-blueprint";
 import { extractDeclaredTabs, navIcon, pickAddress, pickHeaderBrand, WA } from "../prompt-tabs";
 import { pixKeyFromPrompt } from "../pix";
 import { buildChameleonSpec, pickChameleonBrand, withDeclaredTabs } from "../chameleon";
@@ -577,6 +577,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
 
   // Identidade visual determinística (herda imagem de referência quando fornecida)
   const design = siteDesign(brand, prompt, input.reference ?? null);
+  const promptPalette = pickPromptPalette(prompt);
   const refAccent = input.reference?.palette.accent && /^#[0-9a-f]{6}$/i.test(input.reference.palette.accent) ? input.reference.palette.accent : null;
   const dark = Boolean(free?.dark || showcase?.dark || input.reference?.theme === "dark" || /\b(dark\s*mode|tema\s+escuro|fundo\s+escuro|preto\s+aveludado)\b/i.test(prompt)) && !wantsLightTheme(prompt);
   const ir: UniversalIR = {
@@ -588,7 +589,7 @@ export function buildUniversalIR(input: BuildIRInput): UniversalIR {
     flows,
     permissions,
     capabilities: { requested: capRes.requested, resolved: capRes.resolved, autoAdded: capRes.autoAdded, serverEnforced: capRes.serverEnforced, unmetConditions: cond.unmet },
-    visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: pickAccentHex(prompt) ?? showcase?.accent ?? refAccent, fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette, userImageCount: input.userImages?.length ?? 0 },
+    visual: { theme: dark ? "dark" : "light", editorial: design.editorial, glass: design.glass, accent: showcase?.accent ?? refAccent ?? promptPalette.accent ?? pickAccentHex(prompt), fontFamily: design.family, displayFont: design.display, radius: design.radius, palette: design.palette ? { ...design.palette, bg: input.reference || showcase ? design.palette.bg : promptPalette.bg ?? design.palette.bg } : design.palette, userImageCount: input.userImages?.length ?? 0 },
     ...(commerce ? { commerce } : {}),
     ...(application ? { application } : {}),
     facts: { sectionsCount: free?.sections.length ?? 0, itemsCount, servicesCount, staffCount: bookingSpec?.staff.length ?? 0, featuresCount: routineFeatures.length, mediaCount: mediaItems.length, whatsapp: WA(prompt) || null, address: pickAddress(prompt) || null, pixConfigured: Boolean(ops?.pixKey) },

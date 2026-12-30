@@ -82,7 +82,8 @@ function detectRelations(entities: readonly Entity[]): Map<string, IRRelation[]>
 }
 
 function resolveBrand(prompt: string, explicit?: string, freeBrand?: string | null, showBrand?: string | null): string {
-  const candidate = explicit?.trim() || freeBrand?.trim() || showBrand?.trim() || pickHeaderBrand(prompt) || pickChameleonBrand(prompt);
+  const inline = prompt.match(/(?:para\\s+a\\s+marca|marca\\s*:|chamad[oa]\\s+|nome(?:\\s+do\\s+projeto|\\s+da\\s+marca)?\\s*:)\\s*["“]?([A-ZÀ-Ú][A-Za-zÀ-ú0-9&.-]*(?:\\s+[A-Za-zÀ-ú0-9&.-]+){0,5})/)?.[1]?.trim();
+  const candidate = explicit?.trim() || freeBrand?.trim() || showBrand?.trim() || inline || pickHeaderBrand(prompt) || pickChameleonBrand(prompt);
   return candidate && candidate.length >= 2 ? candidate.slice(0, 80) : "Projeto Nexora";
 }
 

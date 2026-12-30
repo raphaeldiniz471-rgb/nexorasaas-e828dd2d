@@ -37,9 +37,9 @@ export function readSiteDoc(html: string): SiteDoc | null {
   // outer sections regardless of those wrappers; never mistake nested sections for peers.
   const universalParts: string[] = [];
   if (isUniversal) {
-    const token = /<section\\b[^>]*>|<\\/section\\s*>/gi; let depth = 0, start = -1, match: RegExpExecArray | null;
+    const token = /<section\b[^>]*>|<\/section\s*>/gi; let depth = 0, start = -1, match: RegExpExecArray | null;
     while ((match = token.exec(mainContent))) {
-      if (/^<section\\b/i.test(match[0])) { if (depth === 0) start = match.index; depth++; }
+      if (/^<section\b/i.test(match[0])) { if (depth === 0) start = match.index; depth++; }
       else if (depth > 0 && --depth === 0 && start >= 0) { universalParts.push(mainContent.slice(start, token.lastIndex)); start = -1; }
     }
     if (depth !== 0) return null;

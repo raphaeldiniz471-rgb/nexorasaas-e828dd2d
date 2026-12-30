@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,4 +41,4 @@ jobs:
       - name: Library tests
         run: bunx vitest run src/lib/
 
-# Re-trigger CI after the runner queue delay.
+# Manual dispatch enabled for controlled CI retries.

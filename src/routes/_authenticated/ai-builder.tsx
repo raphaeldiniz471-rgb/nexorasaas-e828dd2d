@@ -242,6 +242,44 @@ function extractSiteNameFromHtml(html?: string | null): string {
   return title || ogTitle || h1 || "";
 }
 
+async function compressImageFile(file: File): Promise<File> {
+  const supported = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+  if (!supported) return file;
+  const objectUrl = URL.createObjectURL(file);
+  const image = new Image();
+  const canvas = document.createElement("canvas");
+  try {
+    image.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Não foi possível abrir esta imagem."));
+    });
+    const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+    if (file.size <= 1.2 * 1024 * 1024 && longestSide <= 1600) return file;
+    const scale = Math.min(1, 1600 / longestSide);
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Seu navegador não conseguiu preparar esta imagem.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Não foi possível comprimir esta imagem.")), "image/jpeg", 0.82);
+    });
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "imagem";
+    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
+  } catch (error) {
+    if (file.size <= 6 * 1024 * 1024) return file;
+    throw new Error("Não foi possível processar esta imagem. Tente uma imagem de até 6 MB.");
+  } finally {
+    image.onload = null;
+    image.onerror = null;
+    image.src = "";
+    canvas.width = 0;
+    canvas.height = 0;
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function BuilderPage() {
   const qc = useQueryClient();
   const createFn = useServerFn(createProject);
@@ -411,7 +449,21 @@ export function BuilderPage() {
   const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
-  const [attachments, setAttachments] = useState<Array<{ name: string; type: string; url?: string; file?: File }>>([]);
+  const [attachments, setAttachments] = useState<Array<{ id: string; name: string; type: string; url?: string; file?: File }>>([]);
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
+  const clearAttachments = () => {
+    attachmentsRef.current.forEach((attachment) => {
+      if (attachment.url?.startsWith("blob:")) URL.revokeObjectURL(attachment.url);
+    });
+    attachmentsRef.current = [];
+    setAttachments([]);
+  };
+  useEffect(() => () => {
+    attachmentsRef.current.forEach((attachment) => {
+      if (attachment.url?.startsWith("blob:")) URL.revokeObjectURL(attachment.url);
+    });
+  }, []);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo" | "workspace">(
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "workspace" ? "workspace" : null,
   );
@@ -727,7 +779,8 @@ export function BuilderPage() {
 
   const uploadImageAttachments = async (projectId: string): Promise<string[]> => {
     const imageAttachments = attachments.filter((att) => att.file && att.type.startsWith("image/"));
-    const uploaded = await Promise.all(imageAttachments.map(async (att) => {
+    const uploaded: string[] = [];
+    for (const att of imageAttachments) {
       try {
         const file = att.file!;
         const base64 = await new Promise<string>((resolve, reject) => {
@@ -736,16 +789,15 @@ export function BuilderPage() {
           reader.onerror = () => reject(new Error("Falha ao ler arquivo"));
           reader.readAsDataURL(file);
         });
-        const result = await uploadFn({
-          data: { name: file.name, folder: "prompt/" + projectId, contentType: att.type, base64 },
-        });
-        return result?.url ?? null;
+        const result = await uploadFn({ data: { name: file.name, folder: "prompt/" + projectId, contentType: att.type, base64 } });
+        if (result?.url) uploaded.push(result.url);
+        else toast.error(`Não foi possível enviar "${file.name}".`);
       } catch (error) {
         console.error("[ai-builder] falha ao enviar anexo", error);
-        return null;
+        toast.error(`Falha ao enviar "${att.name}": ${(error as Error).message || "tente novamente"}`);
       }
-    }));
-    return uploaded.filter((url): url is string => Boolean(url));
+    }
+    return uploaded;
   };
 
   const handleCreate = async () => {
@@ -809,7 +861,7 @@ export function BuilderPage() {
     setActiveId(null);
     setInternalView(null);
     setInput("");
-    setAttachments([]);
+    clearAttachments();
     setTimeout(() => inputRef.current?.focus(), 80);
   };
 
@@ -1005,7 +1057,7 @@ export function BuilderPage() {
       }
       if (cinematic) setBuildStep(6);
       if (!saasDeferred) toast.success(html ? "Alteração aplicada com sucesso" : "Seu projeto foi criado com sucesso ✨");
-      setAttachments([]);
+      clearAttachments();
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
         qc.invalidateQueries({ queryKey: ["my-sites"] }),
@@ -1173,7 +1225,7 @@ export function BuilderPage() {
         if (res.status === "applied") {
           applyLiveHtml(res);
           bumpPreview();
-          if (uploadedAssets.length) setAttachments([]);
+          if (uploadedAssets.length) clearAttachments();
           toast.success(res.summary || "Alteração aplicada.");
           if (res.publishRequired && res.publishedSlug) setPendingPublish({ summary: res.summary, slug: res.publishedSlug });
         } else if (res.status === "card" || res.status === "answered") toast.message(res.summary);
@@ -1222,7 +1274,7 @@ export function BuilderPage() {
         }
         applyLiveHtml(res);
         bumpPreview();
-        if (uploadedAssets.length) setAttachments([]);
+        if (uploadedAssets.length) clearAttachments();
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["my-sites"] }),
@@ -1273,7 +1325,7 @@ export function BuilderPage() {
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
           applyLiveHtml({ renamedTo: typeof data.renamedTo === "string" ? data.renamedTo : null });
-          if (uploadedAssets.length) setAttachments([]);
+          if (uploadedAssets.length) clearAttachments();
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["my-sites"] }),
@@ -1913,7 +1965,7 @@ export function BuilderPage() {
               <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-2">
                 {attachments.map((file) => (
                   <div
-                    key={`${file.name}-${file.type}`}
+                    key={file.id}
                     className="group relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-muted/40"
                     title={file.name}
                   >
@@ -1929,8 +1981,8 @@ export function BuilderPage() {
                       type="button"
                       aria-label={`Remover ${file.name}`}
                       onClick={() => {
-                        if (file.url) URL.revokeObjectURL(file.url);
-                        setAttachments((current) => current.filter((item) => item !== file));
+                        if (file.url?.startsWith("blob:")) URL.revokeObjectURL(file.url);
+                        setAttachments((current) => current.filter((item) => item.id !== file.id));
                       }}
                       className="absolute right-0.5 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-background/80 text-foreground ring-1 ring-border"
                     >
@@ -2256,18 +2308,31 @@ export function BuilderPage() {
                       multiple
                       accept="image/*,application/pdf,video/*"
                       className="hidden"
-                      onChange={(event) => {
+                      onChange={async (event) => {
                         const files = Array.from(event.target.files ?? []);
-                        setAttachments((current) => [
-                          ...current,
-                          ...files.map((file) => ({
-                            name: file.name,
-                            type: file.type,
-                            file,
-                            url: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
-                          })),
-                        ]);
                         event.target.value = "";
+                        const accepted: Array<{ id: string; name: string; type: string; file: File; url?: string }> = [];
+                        for (const file of files) {
+                          const isImage = file.type.startsWith("image/");
+                          const maxBytes = (isImage ? 15 : 10) * 1024 * 1024;
+                          if (file.size > maxBytes) {
+                            toast.error(`"${file.name}" excede o limite de ${isImage ? "15 MB para imagens" : "10 MB para arquivos"}.`);
+                            continue;
+                          }
+                          try {
+                            const prepared = isImage ? await compressImageFile(file) : file;
+                            accepted.push({
+                              id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                              name: prepared.name,
+                              type: prepared.type || file.type,
+                              file: prepared,
+                              url: (prepared.type || file.type).startsWith("image/") ? URL.createObjectURL(prepared) : undefined,
+                            });
+                          } catch (error) {
+                            toast.error((error as Error).message || `Não foi possível anexar "${file.name}".`);
+                          }
+                        }
+                        if (accepted.length) setAttachments((current) => [...current, ...accepted]);
                       }}
                     />
                   </label>
@@ -2497,43 +2562,44 @@ export function BuilderPage() {
               ) : (
                 <>
               {/* Desktop: chat à esquerda + preview à direita, com divisor arrastável (estilo Lovable) */}
-              <div className="hidden lg:block h-full">
-                <div ref={workspaceRef} className="h-full w-full min-w-0 overflow-hidden">
-                  <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
-                    <ResizablePanel defaultSize="38%" minSize="25%" maxSize="65%" className="min-w-0">
-                      {ChatPanel}
-                    </ResizablePanel>
-                    <ResizableHandle withHandle className="w-1.5 bg-border/40 hover:bg-primary/40 transition-colors" />
-                    <ResizablePanel minSize="30%" className="min-w-0">
-                      {PreviewPanel}
-                    </ResizablePanel>
-                  </ResizablePanelGroup>
-                </div>
-              </div>
-
-              {/* Mobile: navegação por gesto Chat ⇄ Preview */}
-              <div className="lg:hidden relative h-full min-h-0">
-                <MobileSwipePanes
-                  pane={mobilePane}
-                  canOpenPreview={hasContent}
-                  onChange={(p) => { if (p === 2) { markHintSeen(window.localStorage, activeId); setSwipeHint(false); openPreview("user_click_visualize"); } else setMobilePane(1); }}
-                  chat={ChatPanel}
-                  preview={PreviewPanel}
-                />
-                {swipeHint && mobilePane === 1 && (
-                  <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-4 motion-safe:animate-in motion-safe:fade-in">
-                    <div className="flex items-center gap-2 rounded-full border border-border bg-card/90 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-lg backdrop-blur">
-                      <span>Arraste para a direita para ver como seu projeto ficou.</span>
-                      <span className="flex text-primary motion-safe:animate-pulse" aria-hidden>
-                        <SwipeChevron className="h-3.5 w-3.5" /><SwipeChevron className="-ml-2 h-3.5 w-3.5" />
-                      </span>
-                    </div>
+              {isDesktop ? (
+                <div className="h-full">
+                  <div ref={workspaceRef} className="h-full w-full min-w-0 overflow-hidden">
+                    <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
+                      <ResizablePanel defaultSize="38%" minSize="25%" maxSize="65%" className="min-w-0">
+                        {ChatPanel}
+                      </ResizablePanel>
+                      <ResizableHandle withHandle className="w-1.5 bg-border/40 hover:bg-primary/40 transition-colors" />
+                      <ResizablePanel minSize="30%" className="min-w-0">
+                        {PreviewPanel}
+                      </ResizablePanel>
+                    </ResizablePanelGroup>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="relative h-full min-h-0">
+                  <MobileSwipePanes
+                    pane={mobilePane}
+                    canOpenPreview={hasContent}
+                    onChange={(p) => { if (p === 2) { markHintSeen(window.localStorage, activeId); setSwipeHint(false); openPreview("user_click_visualize"); } else setMobilePane(1); }}
+                    chat={ChatPanel}
+                    preview={PreviewPanel}
+                  />
+                  {swipeHint && mobilePane === 1 && (
+                    <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-4 motion-safe:animate-in motion-safe:fade-in">
+                      <div className="flex items-center gap-2 rounded-full border border-border bg-card/90 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-lg backdrop-blur">
+                        <span>Arraste para a direita para ver como seu projeto ficou.</span>
+                        <span className="flex text-primary motion-safe:animate-pulse" aria-hidden>
+                          <SwipeChevron className="h-3.5 w-3.5" /><SwipeChevron className="-ml-2 h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
               </>
               )}
-              {internalView && activeId && hasContent && internalView !== "projetos" && internalView !== "workspace" && <div className="hidden min-h-0 min-w-0 overflow-hidden border-l border-border lg:block">{PreviewPanel}</div>}
+              {isDesktop && internalView && activeId && hasContent && internalView !== "projetos" && internalView !== "workspace" && <div className="hidden min-h-0 min-w-0 overflow-hidden border-l border-border lg:block">{PreviewPanel}</div>}
                 </div>
               </div>
             </div>

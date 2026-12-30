@@ -53,7 +53,7 @@ export const uploadSiteMedia = createServerFn({ method: "POST" })
         name: z.string().min(1).max(160),
         folder: z.string().optional().default(""),
         contentType: z.string().min(1),
-        base64: z.string().min(8),
+        base64: z.string().min(8, "Arquivo inválido.").max(12_000_000, "Arquivo muito grande para envio."),
       })
       .parse(d),
   )
@@ -61,6 +61,14 @@ export const uploadSiteMedia = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const safe = data.name.replace(/[^a-zA-Z0-9._-]+/g, "_");
     const path = `${context.userId}${data.folder ? `/${data.folder.replace(/^\/+|\/+$/g, "")}` : ""}/${Date.now()}_${safe}`;
+    if (
+      !data.base64 ||
+      data.base64.length > 12_000_000 ||
+      data.base64.length % 4 !== 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data.base64)
+    ) {
+      throw new Error("Arquivo inválido ou acima do limite permitido (aproximadamente 9 MB).");
+    }
     const bytes = Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0));
     const { error } = await supabaseAdmin.storage
       .from(BUCKET)

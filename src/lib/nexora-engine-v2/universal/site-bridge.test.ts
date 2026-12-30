@@ -50,4 +50,21 @@ describe("Sites compostos sobre ações nativas", () => {
     expect(title.changes.length).toBeGreaterThan(0); expect(title.html).toContain("Movimento com cuidado");
     expect(savedSiteComposition(title.html)).not.toBeNull();
   });
+
+
+});
+
+describe("Leitura de documentos universais", () => {
+  const universal = (access: "public" | "authenticated" = "public") => `<!doctype html><html><body class="nx-universal"><header class="nu-header"><strong>Aura Prime</strong></header><main id="screen_inicio"><section class="nu-hero"><div><h1>Aura Prime Imóveis</h1><p class="nu-lead">Imóveis com atendimento consultivo</p><a class="nu-cta" href="https://example.com">Conheça</a></div></section><div class="nu-layout"><section class="nu-block" data-nx-block="presentation" aria-labelledby="block_inicio_presentation"><h2 id="block_inicio_presentation">Sobre a empresa</h2><p>Atendimento consultivo.</p></section><section class="nu-block" data-nx-block="booking" aria-labelledby="block_inicio_booking"><h2 id="block_inicio_booking">Agendamento</h2><a href="https://example.com/agenda">Agendar</a></section></div></main><script type="application/json" id="nx-data">{"screen":{"id":"inicio","path":"/","access":"${access}"}}</script></body></html>`;
+  it("lê seções nativas mesmo quando a composição as envolve em divs de layout", () => {
+    const doc = readSiteDoc(universal());
+    expect(doc).not.toBeNull();
+    expect(doc?.brand).toBe("Aura Prime");
+    expect(doc?.title).toBe("Aura Prime Imóveis");
+    expect(doc?.sections.map(section => section.title)).toEqual(["Sobre a empresa", "Agendamento"]);
+  });
+  it("recusa páginas universais privadas ou com manifesto inválido", () => {
+    expect(readSiteDoc(universal("authenticated"))).toBeNull();
+    expect(readSiteDoc(universal().replace('"access":"public"', '"access":'))).toBeNull();
+  });
 });

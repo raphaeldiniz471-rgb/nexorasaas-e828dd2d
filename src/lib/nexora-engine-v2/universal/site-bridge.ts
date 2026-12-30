@@ -13,26 +13,55 @@ const plain = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").repl
 const textsOf = (html: string) => [...html.matchAll(/>([^<>]+)</g)].map(m => plain(m[1] ?? "")).filter(Boolean);
 const DATA = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
 
-/** Reads the native free-site document; null for anything else (showcase-only, apps, older pages). */
+/** Reads native free-site, showcase and public universal documents; null for unrelated or incomplete pages. */
+function topLevelSections(html: string): string[] | null {
+  const parts: string[] = []; let cursor = 0;
+  while (cursor < html.length) { while (/\s/.test(html[cursor] ?? "")) cursor++; if (cursor >= html.length) break;
+    const open = html.slice(cursor).match(/^<section\b[^>]*>/i); if (!open) return null;
+    const begin = cursor; cursor += open[0].length; let depth = 1; const token = /<\/?section\b[^>]*>/gi; token.lastIndex = cursor; let match: RegExpExecArray | null;
+    while ((match = token.exec(html))) { if (/^<\/section/i.test(match[0])) depth--; else if (!/\/>$/.test(match[0])) depth++; if (depth === 0) { cursor = token.lastIndex; break; } }
+    if (depth !== 0) return null; parts.push(html.slice(begin, cursor));
+  } return parts;
+}
+
 export function readSiteDoc(html: string): SiteDoc | null {
-  if (!/<body[^>]*\bdata-nx-site="free"/.test(html)) return null;
-  const open = html.match(/<main id="inicio">/), from = open ? (open.index ?? -1) + open[0].length : -1, to = html.indexOf("</main>", from);
-  if (from < 0 || to < 0) return null;
-  const parts = html.slice(from, to).match(/<section\b[\s\S]*?<\/section>/g) ?? [];
-  const hero = parts[0];
-  if (!hero || !/data-section="hero"/.test(hero) || parts.join("") !== html.slice(from, to)) return null;
-  const keys = new Set<string>(), sections: SiteSection[] = [];
-  for (const part of parts.slice(1)) {
-    const id = part.match(/^<section id="([^"]+)"/)?.[1], title = plain(part.match(/<h2>([\s\S]*?)<\/h2>/)?.[1] ?? "");
-    const key = `s_${(id ?? "").toLowerCase().replace(/[^a-z0-9]/g, "_")}`.slice(0, 40);
-    if (!id || !title || keys.has(key)) return null;
-    keys.add(key);
-    // Only plain copy may be redrawn; anything with a link, form, picture, price or behaviour stays native.
-    const free = !/<(?:a|form|img|button|input|select|textarea|video|iframe|picture|dl)\b|R\$|data-(?!section|spy|reveal|shape)/.test(part);
-    sections.push({ id, key, title, html: part, free, texts: textsOf(part) });
+  const body = html.match(/<body\b([^>]*)>/i)?.[1] ?? "";
+  const isUniversal = /\bclass\s*=\s*"[^"]*\bnx-universal\b[^"]*"/i.test(body);
+  const siteMode = body.match(/\bdata-nx-site\s*=\s*"(free|showcase)"/i)?.[1];
+  if (!isUniversal && !siteMode) return null;
+  if (isUniversal) { const raw = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1]; try { if (!raw || JSON.parse(raw).screen?.access !== "public") return null; } catch { return null; } }
+  const open = html.match(/<main\b(?=[^>]*\bid\s*=\s*"(?:inicio|screen_inicio|screen_[^"]+)")[^>]*>/i);
+  const from = open ? (open.index ?? -1) + open[0].length : -1; const to = html.indexOf("</main>", from); if (from < 0 || to < 0) return null;
+  const mainContent = html.slice(from, to);
+  // Universal compositions may wrap native sections in layout divs. Collect balanced
+  // outer sections regardless of those wrappers; never mistake nested sections for peers.
+  const universalParts: string[] = [];
+  if (isUniversal) {
+    const token = /<section\b[^>]*>|<\/section\s*>/gi; let depth = 0, start = -1, match: RegExpExecArray | null;
+    while ((match = token.exec(mainContent))) {
+      if (/^<section\b/i.test(match[0])) { if (depth === 0) start = match.index; depth++; }
+      else if (depth > 0 && --depth === 0 && start >= 0) { universalParts.push(mainContent.slice(start, token.lastIndex)); start = -1; }
+    }
+    if (depth !== 0) return null;
   }
-  const actions = [...hero.matchAll(/<a class="nx-sc-btn[^"]*" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m, i) => ({ key: `acao_${i + 1}`, href: plain(m[1] ?? ""), label: plain(m[2] ?? "") })).filter(a => /^https:\/\//.test(a.href));
-  return { before: html.slice(0, from), after: html.slice(to), cover: hero.match(/<img class="nx-sc-cover"[^>]*>/)?.[0] ?? null, brand: plain(html.match(/<strong class="nx-sc-logo">([\s\S]*?)<\/strong>/)?.[1] ?? ""), title: plain(hero.match(/<h1>([\s\S]*?)<\/h1>/)?.[1] ?? ""), lead: plain(hero.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? ""), sections, actions };
+  const parts = isUniversal ? universalParts : topLevelSections(mainContent);
+  if (!parts?.length) return null; const hero = parts[0]!;
+  const universalHero = isUniversal && /\bclass\s*=\s*"[^"]*\bnu-hero\b[^"]*"/i.test(hero); const legacyHero = !isUniversal && /data-section="hero"/.test(hero); if (!universalHero && !legacyHero) return null;
+  const keys = new Set<string>(), sections: SiteSection[] = [];
+  for (const part of parts.slice(1)) { if (isUniversal && !/\bclass\s*=\s*"[^"]*\bnu-block\b[^"]*"/i.test(part)) return null;
+    const id = part.match(/\bid\s*=\s*"([^"]+)"/i)?.[1] ?? part.match(/\baria-labelledby\s*=\s*"([^"]+)"/i)?.[1];
+    const title = plain(part.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? ""); const sourceId = id ?? part.match(/\bdata-nx-block\s*=\s*"([^"]+)"/i)?.[1] ?? "";
+    const key = `s_${sourceId.toLowerCase().replace(/[^a-z0-9]/g, "_")}`.slice(0, 40); if (!sourceId || !title || keys.has(key)) return null; keys.add(key);
+    const free = !/<(?:a|form|img|button|input|select|textarea|video|iframe|picture|dl)\b|R\$|data-(?!section|spy|reveal|shape)/i.test(part);
+    sections.push({ id: sourceId, key, title, html: part, free, texts: textsOf(part) });
+  }
+  const actionPattern = isUniversal ? /<a\b(?=[^>]*\bclass="[^"]*\bnu-cta\b[^"]*")(?=[^>]*\bhref="([^"]+)")[^>]*>([^<]+)<\/a>/gi : /<a class="nx-sc-btn[^"]*" href="([^"]+)"[^>]*>([^<]+)<\/a>/g;
+  const actions = [...hero.matchAll(actionPattern)].map((m, i) => ({ key: `acao_${i + 1}`, href: plain(m[1] ?? ""), label: plain(m[2] ?? "") })).filter(x => /^https:\/\//i.test(x.href));
+  const brand = isUniversal ? plain(html.match(/<header\b[^>]*class="[^"]*\bnu-header\b[^"]*"[^>]*>[\s\S]*?<strong\b[^>]*>([\s\S]*?)<\/strong>/i)?.[1] ?? "") : plain(html.match(/<strong class="nx-sc-logo">([\s\S]*?)<\/strong>/)?.[1] ?? "");
+  const title = plain(hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
+  const lead = plain((isUniversal ? hero.match(/<p\b[^>]*class="[^"]*\bnu-lead\b[^"]*"[^>]*>([\s\S]*?)<\/p>/i) : hero.match(/<p>([\s\S]*?)<\/p>/))?.[1] ?? "");
+  const cover = isUniversal ? hero.match(/<img\b[^>]*>/i)?.[0] ?? null : hero.match(/<img class="nx-sc-cover"[^>]*>/)?.[0] ?? null;
+  return { before: html.slice(0, from), after: html.slice(to), cover, brand, title, lead, sections, actions };
 }
 
 /** One composed page; native sections and real contact actions exist only as navigation targets. */

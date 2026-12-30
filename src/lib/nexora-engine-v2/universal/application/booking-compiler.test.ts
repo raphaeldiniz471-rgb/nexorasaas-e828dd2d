@@ -111,21 +111,16 @@ describe("Universal Booking Compiler — 3.6.3.4", () => {
     expect(hosted).toContain('data-api="https://api.example.com"');
   });
 
-  it("falha fechada sem serviços, sem chamar o compilador legado", () => {
+  it("injeta serviço padrão e compila graciosamente sem serviços explícitos", () => {
     const ir = bookingIR();
     if (ir.application?.lane !== "booking") throw new Error("Fixture não gerou Booking.");
-    const empty = {
-      ...ir,
-      application: { ...ir.application, booking: { ...ir.application.booking, services: [] } },
-    } as UniversalIR;
-    const result = compileUniversalBooking(empty, { prompt: BOOKING }, contractFor(ir));
-    expect(result).toMatchObject({ ok: false, reason: "NEEDS_SERVICES", stages: ["universal:ir"] });
+    const empty = { ...ir, application: { ...ir.application, booking: { ...ir.application.booking, services: [] } } } as UniversalIR;
+    const direct = compileUniversalBooking(empty, { prompt: BOOKING }, contractFor(ir));
+    expect(direct.ok).toBe(true);
+    if (direct.ok) expect(direct.html).toContain("Atendimento Geral");
     const routed = runUniversalCreation({ prompt: "Crie um aplicativo para barbearia com agendamento." });
-    expect(routed.ok).toBe(false);
-    if (!routed.ok) {
-      expect(routed.reason).toBe("NEEDS_SERVICES");
-    }
-    expect(routed.stages).toEqual(["universal:ir"]);
+    expect(routed.ok).toBe(true);
+    if (routed.ok) { expect(routed.html).toContain("Atendimento Geral"); expect(routed.stages).toContain("universal:booking"); }
   });
 
   it("falha fechada para duração fora de 10–480 minutos e horário inválido", () => {

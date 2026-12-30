@@ -55,7 +55,7 @@ function extractPromptEntities(prompt: string): ProjectContract["backend"]["enti
     const sameLine = /^\s*(?:entidade|entity)\s*:\s*([^|;]+?)(?:\s*[|;]\s*campos?\s*:\s*(.+))?\s*$/iu.exec(line);
     const plural = /^\s*(?:entidades|entities)\s*:\s*(.+)\s*$/iu.exec(line);
     if (sameLine || plural) {
-      const names = plural ? plural[1].split(/[,;]+/) : [sameLine![1]];
+      const names = plural ? plural[1]!.split(/[,;]+/) : [sameLine![1]!];
       for (const rawName of names) {
         const label = rawName.trim();
         if (!label) continue;
@@ -68,7 +68,7 @@ function extractPromptEntities(prompt: string): ProjectContract["backend"]["enti
       continue;
     }
     const fields = /^\s*(?:campos|fields)\s*:\s*(.+)\s*$/iu.exec(line);
-    if (fields) addFields(fields[1]);
+    if (fields) addFields(fields[1]!);
   }
   return result;
 }
@@ -97,7 +97,7 @@ const labelledHex = (prompt: string, labels: string[]): string | null => {
   const label = labels.join("|");
   const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + label + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))\\b", "i").exec(prompt);
   if (!match) return null;
-  const hex = match[1].toUpperCase();
+  const hex = match[1]!.toUpperCase();
   return hex.length === 4 ? "#" + [...hex.slice(1)].map(c => c + c).join("") : hex;
 };
 export function buildProjectContract(input: BuildProjectContractInput): ProjectContract {
@@ -112,7 +112,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
     slug: entity.slug, label: entity.label,
     fields: entity.fields.map(field => ({ name: field.name, type: field.type, required: field.required, ...(field.options ? { options: [...field.options] } : {}) })),
   })) : extractPromptEntities(prompt);
-  const routes = ir ? ir.screens.map(screen => screen.path) : [...new Set([...prompt.matchAll(/(?:rota|route|p[aá]gina)\s*[:=]?\s*(\/[a-z0-9_/-]+)/gi)].map(m => m[1]))];
+  const routes = ir ? ir.screens.map(screen => screen.path) : [...new Set([...prompt.matchAll(/(?:rota|route|p[aá]gina)\s*[:=]?\s*(\/[a-z0-9_/-]+)/gi)].map(m => m[1]!))];
   const requestedSections = ir ? ir.screens.map(screen => screen.label) :
     prompt.split(/\r?\n/).map(line => line.trim()).filter(line => /\b(se[cç][aã]o|tela|p[aá]gina|dashboard|painel|cat[aá]logo|checkout|login)\b/i.test(line)).map(line => line.replace(/^[-*\d.\s]+/, ""));
   const visualBrief = [
@@ -145,7 +145,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
       routes: routes.length ? routes : ["/"],
       requiresAuth,
       requiresPayments,
-      security: { ownerIsolation: true, serverSideValidation: true, noDemoRowsInDatabase: true, rlsRequired: requiresAuth || entities.length > 0 },
+      security: { ownerIsolation: true, serverSideValidation: true, noDemoRowsInDatabase: true, rlsRequired: Boolean(ir?.permissions.tenantIsolation) || requiresAuth || entities.length > 0 },
     },
     frontend: { visualBrief, requestedSections, deliverables: ["styles/tokens.css", "pages/Home.tsx", ...(archetype === "saas" ? ["pages/Dashboard.tsx"] : []), "data/client.ts"], allowFreeLayout: true, allowOverlapAndMedia: true },
     media: { userImageCount: imageCount, neededAssets: [{ id: "hero-primary", role: "hero", description: assetDescription, targetPath: "public/media/hero.webp" }], forbidFakeAvatars: true },

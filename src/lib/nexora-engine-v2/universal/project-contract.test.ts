@@ -16,7 +16,7 @@ describe("Contrato Compartilhado Universal", () => {
   });
 
   it("extrai entidades e campos explicitamente declarados sem inventar registros", () => {
-    const contract = buildProjectContract({ prompt: "Crie um SaaS.\\nEntidade: Clientes | Campos: nome:text, email:email!, status:select" });
+    const contract = buildProjectContract({ prompt: "Crie um SaaS.\nEntidade: Clientes | Campos: nome:text, email:email!, status:select" });
     expect(contract.backend.entities).toEqual([{
       slug: "clientes", label: "Clientes",
       fields: [{ name: "nome", type: "text" }, { name: "email", type: "email", required: true }, { name: "status", type: "select" }],

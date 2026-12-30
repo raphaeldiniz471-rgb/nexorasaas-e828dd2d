@@ -1390,19 +1390,26 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // Sites: read and write visitor copy once, before compiling. Failure uses the existing refund path.
         let siteEditorial: Awaited<ReturnType<typeof import("./nexora-engine-v2/site/reading.server").readSiteEditorial>> | null = null;
         if (freeSite) {
-          siteEditorial = await (await import("./nexora-engine-v2/site/reading.server")).readSiteEditorial(v2Prompt);
-          console.log("[ai-builder][site-reading]", siteEditorial.ok ? "accepted" : siteEditorial.reason);
+          try {
+            siteEditorial = await (await import("./nexora-engine-v2/site/reading.server")).readSiteEditorial(v2Prompt);
+            console.log("[ai-builder][site-reading]", siteEditorial.ok ? "accepted" : siteEditorial.reason);
+          } catch (e) {
+            console.warn("[ai-builder][site-reading] failed, keeping native base:", (e as Error).message);
+          }
         }
         let v2 = runUniversalCreation({ ...(siteEditorial?.ok ? { siteSpec: siteEditorial.spec } : {}), prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), userImages: userAssets, referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
-        if (freeSite && siteEditorial && !siteEditorial.ok) v2 = { ok: false, reason: "SITE_READING_" + siteEditorial.reason, stages: ["site:reading_failed"], contract: null };
+        if (freeSite && siteEditorial && !siteEditorial.ok) {
+          console.warn("[ai-builder][universal-site] editorial reading failed, keeping native base:", siteEditorial.reason);
+        }
         // Websites: accepted free composition uses the same native contacts, photos and owner copy.
         if (v2.ok && freeSite) {
           const { composeSite } = await import("./nexora-engine-v2/universal/site-compose.server");
-          const composed = await composeSite(v2.html, v2Prompt);
-          if (composed.applied) v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:site"] };
-          else {
-            console.warn("[ai-builder][universal-site]", composed.reason);
-            v2 = { ok: false, reason: "SITE_COMPOSITION_" + composed.reason, stages: ["site:composition_failed"], contract: null };
+          try {
+            const composed = await composeSite(v2.html, v2Prompt);
+            if (composed.applied) v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:site"] };
+            else console.warn("[ai-builder][universal-site] composition skipped, keeping native base:", composed.reason);
+          } catch (e) {
+            console.warn("[ai-builder][universal-site] composition failed, keeping native base:", (e as Error).message);
           }
         }
         // SaaS: uma IA semântica na fila; o compilador nativo mantém toda a apresentação e execução.
@@ -1410,9 +1417,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // Booking, tabs, routine, store, delivery, personal and media cards use the same validated tree compositor as websites/SaaS.
         let appComposed = false;
         if (v2.ok && (await import("./nexora-engine-v2/universal/app-bridge")).readAppDoc(v2.html)) {
-          const composed = await (await import("./nexora-engine-v2/universal/app-compose.server")).composeApp(v2.html, v2Prompt);
-          if (composed.applied) { v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:app-cards"] }; appComposed = true; }
-          else v2 = { ok: false, reason: "APP_COMPOSITION_" + composed.reason, stages: ["app:composition_failed"], contract: null };
+          try {
+            const composed = await (await import("./nexora-engine-v2/universal/app-compose.server")).composeApp(v2.html, v2Prompt);
+            if (composed.applied) { v2 = { ...v2, html: composed.html, stages: [...v2.stages, "universal:app-cards"] }; appComposed = true; }
+            else console.warn("[ai-builder][universal-app] composition skipped, keeping native base:", composed.reason);
+          } catch (e) {
+            console.warn("[ai-builder][universal-app] composition failed, keeping native base:", (e as Error).message);
+          }
         }
         // Every app type is drawn by the universal compositor above; apps without composable cards keep the native drawing (no second visual AI).
         void appComposed;

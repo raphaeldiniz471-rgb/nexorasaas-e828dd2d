@@ -255,14 +255,13 @@ export function pickAccentHex(prompt: string): string | null {
 export type PromptPalette = { bg: string | null; fg: string | null; primary: string | null; accent: string | null; rawHexes: string[] };
 export function pickPromptPalette(prompt: string): PromptPalette {
   const source = String(prompt ?? "");
-  const rawHexes = [...new Set((source.match(/#[0-9a-f]{3,4}(?:[0-9a-f]{2}){0,2}\\b/gi) ?? []).map(h => h.toUpperCase()))];
+  const rawHexes = [...new Set((source.match(/#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi) ?? []).map(h => h.toUpperCase()))];
   const find = (labels: string[]) => {
     const escaped = labels.join("|");
-    const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + escaped + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#[0-9a-f]{3,4}(?:[0-9a-f]{2}){0,2})\\b", "i").exec(source);
+    const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + escaped + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))\\b", "i").exec(source);
     if (!match) return null;
     const hex = match[1].toUpperCase();
     if (hex.length === 4) return "#" + [...hex.slice(1)].map(c => c + c).join("");
-    if (hex.length === 5) return "#" + [...hex.slice(1)].map(c => c + c).join("");
     return hex;
   };
   return {

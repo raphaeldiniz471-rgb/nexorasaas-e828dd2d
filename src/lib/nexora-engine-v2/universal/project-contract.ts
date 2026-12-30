@@ -35,7 +35,7 @@ export type ProjectContract = {
 };
 
 type BuildProjectContractInput = { prompt: string; brand?: string | null; ir?: UniversalIR | null; userImageCount?: number };
-const HEX = /#[0-9a-f]{3,4}(?:[0-9a-f]{2}){0,2}\\b/gi;
+const HEX = /#(?:[0-9a-f]{3}|[0-9a-f]{6})\b/gi;
 const clean = (value: unknown): string => typeof value === "string" ? value.trim() : "";
 const detectArchetype = (prompt: string, ir?: UniversalIR | null): ProjectArchetype => {
   if (ir) {
@@ -48,21 +48,20 @@ const detectArchetype = (prompt: string, ir?: UniversalIR | null): ProjectArchet
     if (ir.meta.primaryKind === "application" || lane === "modular" || lane === "tabs" || lane === "screens") return "app";
     return "custom";
   }
-  if (/\\b(delivery|entrega\\s+de\\s+pedidos|motoboy|card[aá]pio)\\b/i.test(prompt)) return "delivery";
-  if (/\\b(agendamento|reservas?|booking|marcar\\s+hor[aá]rio)\\b/i.test(prompt)) return "booking";
-  if (/\\b(saas|software\\s+como\\s+servi[cç]o|assinaturas?|multiusu[aá]rio)\\b/i.test(prompt)) return "saas";
-  if (/\\b(e-?commerce|loja\\s+(?:virtual|online)|cat[aá]logo\\s+de\\s+produtos)\\b/i.test(prompt)) return "store";
-  if (/\\b(aplicativo|app\\s+(?:web|mobile)|aplica[cç][aã]o)\\b/i.test(prompt)) return "app";
-  if (/\\b(site|website|p[aá]gina\\s+institucional|landing\\s+page)\\b/i.test(prompt)) return "website";
+  if (/\b(delivery|entrega\s+de\s+pedidos|motoboy|card[aá]pio)\b/i.test(prompt)) return "delivery";
+  if (/\b(agendamento|reservas?|booking|marcar\s+hor[aá]rio)\b/i.test(prompt)) return "booking";
+  if (/\b(saas|software\s+como\s+servi[cç]o|assinaturas?|multiusu[aá]rio)\b/i.test(prompt)) return "saas";
+  if (/\b(e-?commerce|loja\s+(?:virtual|online)|cat[aá]logo\s+de\s+produtos)\b/i.test(prompt)) return "store";
+  if (/\b(aplicativo|app\s+(?:web|mobile)|aplica[cç][aã]o)\b/i.test(prompt)) return "app";
+  if (/\b(site|website|p[aá]gina\s+institucional|landing\s+page)\b/i.test(prompt)) return "website";
   return "custom";
 };
 const labelledHex = (prompt: string, labels: string[]): string | null => {
   const label = labels.join("|");
-  const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + label + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#[0-9a-f]{3,4}(?:[0-9a-f]{2}){0,2})\\b", "i").exec(prompt);
+  const match = new RegExp("(?:^|[\\n;,])\\s*(?:" + label + ")\\s*(?:da\\s+paleta\\s*)?[:=\\-]\\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))\\b", "i").exec(prompt);
   if (!match) return null;
-  let hex = match[1].toUpperCase();
-  if (hex.length === 4 || hex.length === 5) hex = "#" + [...hex.slice(1)].map(c => c + c).join("");
-  return hex;
+  const hex = match[1].toUpperCase();
+  return hex.length === 4 ? "#" + [...hex.slice(1)].map(c => c + c).join("") : hex;
 };
 export function buildProjectContract(input: BuildProjectContractInput): ProjectContract {
   const prompt = String(input.prompt ?? "");
@@ -70,26 +69,26 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
   const archetype = detectArchetype(prompt, ir);
   const rawHexes = [...new Set(prompt.match(HEX)?.map(hex => hex.toUpperCase()) ?? [])];
   const brand = clean(input.brand) || clean(ir?.meta.brand) ||
-    prompt.match(/(?:chamad[oa]|nome(?:\\s+do\\s+projeto)?)\\s+[\\"“]([^\\"”]{2,80})[\\"”]/i)?.[1]?.trim() ||
+    prompt.match(/(?:chamad[oa]|nome(?:\s+do\s+projeto)?)\s+["“]([^"”]{2,80})["”]/i)?.[1]?.trim() ||
     "Projeto Nexora";
-  const mode = ir?.visual.theme ?? (/\\b(dark|modo\\s+escuro|tema\\s+escuro|fundo\\s+escuro)\\b/i.test(prompt) ? "dark" : "light");
+  const mode = ir?.visual.theme ?? (/\b(dark|modo\s+escuro|tema\s+escuro|fundo\s+escuro)\b/i.test(prompt) ? "dark" : "light");
   const entities = ir ? ir.entities.map(entity => ({
     slug: entity.slug, label: entity.label,
     fields: entity.fields.map(field => ({ name: field.name, type: field.type, required: field.required, ...(field.options ? { options: [...field.options] } : {}) })),
   })) : [];
-  const routes = ir ? ir.screens.map(screen => screen.path) : [...new Set([...prompt.matchAll(/(?:rota|route|p[aá]gina)\\s*[:=]?\\s*(\\/[a-z0-9_/-]+)/gi)].map(m => m[1]))];
+  const routes = ir ? ir.screens.map(screen => screen.path) : [...new Set([...prompt.matchAll(/(?:rota|route|p[aá]gina)\s*[:=]?\s*(\/[a-z0-9_/-]+)/gi)].map(m => m[1]))];
   const requestedSections = ir ? ir.screens.map(screen => screen.label) :
-    prompt.split(/\\r?\\n/).map(line => line.trim()).filter(line => /\\b(se[cç][aã]o|tela|p[aá]gina|dashboard|painel|cat[aá]logo|checkout|login)\\b/i.test(line)).map(line => line.replace(/^[-*\\d.\\s]+/, ""));
+    prompt.split(/\r?\n/).map(line => line.trim()).filter(line => /\b(se[cç][aã]o|tela|p[aá]gina|dashboard|painel|cat[aá]logo|checkout|login)\b/i.test(line)).map(line => line.replace(/^[-*\d.\s]+/, ""));
   const visualBrief = [
-    ...prompt.split(/\\r?\\n/).map(line => line.trim()).filter(line => /\\b(layout|visual|estilo|design|tipografia|fonte|paleta|fundo|destaque|minimalista|editorial|responsivo|mobile|dark|claro|escuro)\\b/i.test(line)),
+    ...prompt.split(/\r?\n/).map(line => line.trim()).filter(line => /\b(layout|visual|estilo|design|tipografia|fonte|paleta|fundo|destaque|minimalista|editorial|responsivo|mobile|dark|claro|escuro)\b/i.test(line)),
     ...(ir ? [ir.visual.editorial ? "Direção editorial." : "", ir.visual.glass ? "Superfícies com glass." : ""].filter(Boolean) : []),
   ];
   const requiresAuth = ir ? ir.permissions.serverAuthRequired || ir.permissions.mode !== "public" :
-    /\\b(login|autentica[cç][aã]o|criar\\s+conta|usu[aá]rios?|painel\\s+(?:admin|do\\s+dono)|[áa]rea\\s+restrita)\\b/i.test(prompt);
+    /\b(login|autentica[cç][aã]o|criar\s+conta|usu[aá]rios?|painel\s+(?:admin|do\s+dono)|[áa]rea\s+restrita)\b/i.test(prompt);
   const requiresPayments = ir ? ir.capabilities.resolved.includes("commerce.payment") || Boolean(ir.commerce?.capabilities.payment) :
-    /\\b(pagamento|checkout|pix|cart[aã]o|gateway|cobran[cç]a)\\b/i.test(prompt);
-  const structuredOnly = (line: string) => /^(?:\\s*(?:fundo|texto|cor\\s+principal|destaque|background|foreground|primary|accent)\\s*[:=].*|\\s*(?:contato|whatsapp|telefone|e-?mail)\\s*[:=].*|\\s*(?:entidade|entity)\\s*[:=].*)$/i.test(line);
-  const unassignedLines = prompt.split(/\\r?\\n/).filter(line => line.trim() && !structuredOnly(line));
+    /\b(pagamento|checkout|pix|cart[aã]o|gateway|cobran[cç]a)\b/i.test(prompt);
+  const structuredOnly = (line: string) => /^(?:\s*(?:fundo|texto|cor\s+principal|destaque|background|foreground|primary|accent)\s*[:=].*|\s*(?:contato|whatsapp|telefone|e-?mail)\s*[:=].*|\s*(?:entidade|entity)\s*[:=].*)$/i.test(line);
+  const unassignedLines = prompt.split(/\r?\n/).filter(line => line.trim() && !structuredOnly(line));
   const imageCount = Number.isFinite(input.userImageCount) ? Math.max(0, Math.floor(input.userImageCount!)) : ir?.visual.userImageCount ?? 0;
   const assetDescription = visualBrief[0] || "Imagem original coerente com a identidade visual e a paleta descritas no prompt.";
   return {
@@ -97,11 +96,14 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
     originalPrompt: prompt,
     brand,
     intent: { archetype, summary: prompt.trim().slice(0, 320) || "Projeto definido pelo usuário." },
-    palette: { mode, bg: labelledHex(prompt, ["fundo", "background", "bg"]) ?? ir?.visual.palette?.bg ?? null,
+    palette: {
+      mode,
+      bg: labelledHex(prompt, ["fundo", "background", "bg"]) ?? ir?.visual.palette?.bg ?? null,
       fg: labelledHex(prompt, ["texto", "text", "foreground", "fg"]) ?? ir?.visual.palette?.fg ?? null,
       primary: labelledHex(prompt, ["cor\\s+principal", "primary", "prim[aá]ria"]) ?? null,
       accent: labelledHex(prompt, ["destaque", "accent", "cor\\s+de\\s+destaque"]) ?? ir?.visual.accent ?? null,
-      rawHexes },
+      rawHexes,
+    },
     backend: {
       entities,
       routes: routes.length ? routes : ["/"],
@@ -111,8 +113,15 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
     },
     frontend: { visualBrief, requestedSections, deliverables: ["styles/tokens.css", "pages/Home.tsx", "data/client.ts"], allowFreeLayout: true, allowOverlapAndMedia: true },
     media: { userImageCount: imageCount, neededAssets: [{ id: "hero-primary", role: "hero", description: assetDescription, targetPath: "public/media/hero.webp" }], forbidFakeAvatars: true },
-    execution: { maxParallelMs: 300_000, barrierRequired: true,
-      lanes: [{ id: "backend", mode: "parallel", budgetMs: 300_000 }, { id: "frontend", mode: "parallel", budgetMs: 300_000 }, { id: "media", mode: "parallel", budgetMs: 300_000 }, { id: "join_audit", mode: "barrier", budgetMs: 300_000 }],
-      unassignedLines },
+    execution: {
+      maxParallelMs: 300_000, barrierRequired: true,
+      lanes: [
+        { id: "backend", mode: "parallel", budgetMs: 300_000 },
+        { id: "frontend", mode: "parallel", budgetMs: 300_000 },
+        { id: "media", mode: "parallel", budgetMs: 300_000 },
+        { id: "join_audit", mode: "barrier", budgetMs: 300_000 },
+      ],
+      unassignedLines,
+    },
   };
 }

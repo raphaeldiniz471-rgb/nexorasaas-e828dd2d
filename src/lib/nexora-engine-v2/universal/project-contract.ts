@@ -105,7 +105,7 @@ export function buildProjectContract(input: BuildProjectContractInput): ProjectC
   const ir = input.ir ?? null;
   const archetype = detectArchetype(prompt, ir);
   const rawHexes = [...new Set(prompt.match(HEX)?.map(hex => hex.toUpperCase()) ?? [])];
-  const declaredBrand = prompt.match(/(?:chamad[oa]|nome(?:\s+do\s+projeto)?)\s+["“]?([A-ZÀ-Ú][A-Za-zÀ-ú0-9&.-]*(?:\s+[A-Za-zÀ-ú0-9&.-]+){0,4})["”]?/i)?.[1]?.trim();
+  const declaredBrand = prompt.match(/(?:chamad[oa]|nome(?:\s+do\s+projeto)?)\s+["“]?([A-ZÀ-Ú][A-Za-zÀ-ú0-9&.-]*(?:\s+[A-Za-zÀ-ú0-9&.-]+){0,4})["”]?/i)?.[1]?.trim().replace(/[.,;:]+$/, "");
   const brand = clean(input.brand) || clean(ir?.meta.brand) || declaredBrand || "Projeto Nexora";
   const mode = ir?.visual.theme ?? (/\b(dark|modo\s+escuro|tema\s+escuro|fundo\s+escuro)\b/i.test(prompt) ? "dark" : "light");
   const entities = ir ? ir.entities.map(entity => ({

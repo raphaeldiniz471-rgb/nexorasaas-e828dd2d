@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+import { hasIsolatedSupabaseTestEnv } from "./supabase-test-env";
 import {
   auditRuntimeCacheConsistency,
 } from "../runtime-cache-consistency-gate.server";
@@ -41,7 +42,7 @@ test("T1: gate estrutural aprova base atual (factory usa version + signatures)",
   expect(critical.length).toBe(0);
 });
 
-test("T2: registry incrementa versão por projeto", async () => {
+test.skipIf(!hasIsolatedSupabaseTestEnv)("T2: registry incrementa versão por projeto", async () => {
   const pid = "a0000000-0000-0000-0000-000000000000";
   const tid = "a0000000-0000-0000-0000-000000000000";
   await ensureTestProject(pid);
@@ -64,7 +65,7 @@ test("T2: registry incrementa versão por projeto", async () => {
   expect(v1).toBeGreaterThan(v0);
 });
 
-test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", async () => {
+test.skipIf(!hasIsolatedSupabaseTestEnv)("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", async () => {
   const pid = "b0000000-0000-0000-0000-000000000000";
   const tid = "b0000000-0000-0000-0000-000000000000";
   await ensureTestProject(pid);
@@ -86,7 +87,7 @@ test("T3: invalidateBusinessRuntimeCache bumpa registry (autoridade > TTL)", asy
   expect(after).toBeGreaterThan(before);
 });
 
-test("T4: invalidação atômica afeta projetos específicos", async () => {
+test.skipIf(!hasIsolatedSupabaseTestEnv)("T4: invalidação atômica afeta projetos específicos", async () => {
   const px = "c0000000-0000-0000-0000-000000000000";
   const py = "d0000000-0000-0000-0000-000000000000";
   await ensureTestProject(px);

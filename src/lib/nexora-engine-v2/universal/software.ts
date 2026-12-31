@@ -29,7 +29,7 @@ export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand
   const manifest = softwareManifest(plan);
   if (generative) {
     const allowedPaths = ["ui/AppShell.tsx", "ui/MainInterface.tsx", "ui/PublicShowcase.tsx", "ui/BentoDashboard.tsx", "ui/OperationsDrawer.tsx", "styles/generative.css"];
-    const artifactFiles = generative as Record<string, string>;
+    const artifactFiles = Object.fromEntries(Object.entries(generative));
     if (Object.keys(artifactFiles).some(path => !allowedPaths.includes(path)) || allowedPaths.some(path => typeof artifactFiles[path] !== "string") || JSON.stringify(generative).length > 250_000) {
       throw new Error("INVALID_GENERATIVE_INTERFACE");
     }

@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.project_memory (
 CREATE TABLE IF NOT EXISTS public.project_change_history (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID REFERENCES public.ai_builder_projects(id) ON DELETE CASCADE NOT NULL,
-    version_id UUID REFERENCES public.ai_builder_system_specs(id), -- Opcional, link para a versão técnica
+    version_id UUID, -- Opcional; identificador da versão técnica sem FK para tabela ausente no schema atual
     summary TEXT NOT NULL,
     impact_layers TEXT[] DEFAULT '{}',
     status TEXT DEFAULT 'success',

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as engineModule from "./index";
 import { JSDOM } from "jsdom";
-import { runUniversalEngine, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
+import { runUniversalEngine, semanticPlanFromUniversalIR, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
 import { adaptPromptContent, readPrice } from "./universal/adapter";
 import { buildUniversalIR } from "./ir/builder";
 import * as builderModule from "./ir/builder";
@@ -125,6 +125,17 @@ describe("Motor Universal — Bloco 4: pedido → conteúdo factual → telas", 
 });
 
 describe("Motor Universal — entrada do Criador", () => {
+  it("preserva relações explícitas entre entidades no contrato modular", () => {
+    const prompt = "Crie um SaaS chamado ClinicaFlow com Pacientes (nome, telefone) e Consultas (data, paciente)";
+    const ir = buildUniversalIR({ prompt });
+    expect(ir.entities.length).toBeGreaterThanOrEqual(2);
+    const consultations = ir.entities.find((entity) => entity.slug === "consultas");
+    expect(consultations?.relations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: "paciente", targetEntity: "pacientes", cardinality: "many_to_one", onDelete: "restrict" }),
+    ]));
+    expect(() => semanticPlanFromUniversalIR(ir, prompt)).not.toThrow();
+  });
+
   it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");
@@ -165,6 +176,11 @@ describe("Motor Universal — entrada do Criador", () => {
         tokens?: { mode: string; primary?: string };
         designTokens?: { mode: string; fontFamily: string; radius: number };
         ent?: Array<{ slug: string }>;
+        generativeContract?: { originalPrompt: string; intent: { summary: string }; frontend: { visualBrief: string[] }; execution: { unassignedLines: string[] }; media: { neededAssets: unknown[] } };
+        generativeAnatomy?: string;
+        generativeArtDirection?: { archetype: string };
+        sourcePrompt?: string;
+        ir?: unknown;
       };
       expect(data.software?.["manifest.json"]).toBeTruthy();
       expect(data.software?.["rules/check.js"]).toBeTruthy();
@@ -178,6 +194,14 @@ describe("Motor Universal — entrada do Criador", () => {
       expect(data.designTokens?.fontFamily).toBeTruthy();
       expect(data.designTokens?.radius).toBeGreaterThanOrEqual(0);
       expect(data.software?.["data/schema.sql"]).not.toMatch(/\b(drop\s+table|drop\s+column|truncate)\b/i);
+      expect(data.generativeContract?.originalPrompt).toBe("");
+      expect(data.generativeContract?.frontend.visualBrief).toEqual([]);
+      expect(data.generativeContract?.execution.unassignedLines).toEqual([]);
+      expect(data.generativeContract?.media.neededAssets).toEqual([]);
+      expect(data.generativeAnatomy).toBeTruthy();
+      expect(data.generativeArtDirection?.archetype).toBeTruthy();
+      expect(data).not.toHaveProperty("sourcePrompt");
+      expect(data).not.toHaveProperty("ir");
     }
     const store = runUniversalCreation({ prompt: STORE });
     expect(store.contract?.families).toContain("commerce");

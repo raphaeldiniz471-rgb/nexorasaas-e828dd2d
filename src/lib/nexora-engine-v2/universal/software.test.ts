@@ -46,9 +46,17 @@ describe("pacote de software modular", () => {
     const module = manifest.modules.find(item => item.id === "nexora_universal");
     expect(module?.view).toBe("modules/nexora_universal/View.tsx");
     expect(manifest.screens.some(screen => screen.module === "nexora_universal" && screen.audience === "owner")).toBe(true);
-    expect(files[module!.view]).toContain('await client.put(entity');
+    expect(files[module!.view]).toContain('return client.list(entity)');
+    expect(files[module!.view]).toContain('return client.put(entity');
+    expect(files[module!.view]).toContain('return client.remove(entity, id)');
     expect(files[module!.view]).toContain("allowedEntities");
-    expect(files["ui/MainInterface.tsx"]).toContain("onAction");
+    expect(files["ui/MainInterface.tsx"]).toContain('onAction("records.list"');
+    expect(files["ui/MainInterface.tsx"]).toContain("for(const entity of entityIds)");
+    expect(files["ui/MainInterface.tsx"]).not.toContain("Promise.all(entityIds");
+    expect(files["ui/MainInterface.tsx"]).toContain("Dados cadastrados");
+    expect(files["ui/MainInterface.tsx"]).toContain("initialEntity={selectedEntity}");
+    expect(files["ui/OperationsDrawer.tsx"]).toContain("Tipo de cadastro");
+    expect(files["ui/OperationsDrawer.tsx"]).toContain("initialEntity");
     expect(files["styles/generative.css"]).toContain(".nu-shell-sidebar");
     const dir = "/tmp/phase4-runtime-bridge-test";
     for (const [path, content] of Object.entries(files)) {
@@ -67,6 +75,33 @@ describe("pacote de software modular", () => {
       jsx: "automatic",
     });
     expect(result.errors).toEqual([]);
+  });
+
+  it("reconstrói os mesmos artefatos generativos a partir do IR persistido", () => {
+    const ir = buildUniversalIR({ prompt, brand: "Caixa Certo" });
+    const originalContract = buildProjectContract({ prompt, brand: "Caixa Certo", ir });
+    const persistedContract = buildProjectContract({ prompt: originalContract.originalPrompt, brand: originalContract.brand, ir });
+    const originalUi = compileGenerativeInterface(originalContract, resolveArtDirection(originalContract));
+    const rebuiltUi = compileGenerativeInterface(persistedContract, resolveArtDirection(persistedContract));
+    expect(rebuiltUi).toEqual(originalUi);
+    expect(compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, rebuiltUi)).toEqual(
+      compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, originalUi),
+    );
+  });
+
+  it("gera listagens e formulários independentes para todas as entidades", () => {
+    const multiPrompt = "Crie um SaaS de clínica.\nPacientes (nome, telefone)\nConsultas (data, paciente)";
+    const multiPlan = withNativeBusiness(nativeSemanticPlan(parseRequirements(multiPrompt), multiPrompt), multiPrompt);
+    const ir = buildUniversalIR({ prompt: multiPrompt });
+    const contract = buildProjectContract({ prompt: multiPrompt, brand: "Clínica", ir });
+    const generated = compileGenerativeInterface(contract, resolveArtDirection(contract));
+    const files = compileSoftwarePackage(multiPlan, multiPrompt, "Clínica", undefined, generated);
+    expect(files["ui/MainInterface.tsx"]).toContain('records["pacientes"]');
+    expect(files["ui/MainInterface.tsx"]).toContain('records["consultas"]');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('value={entity}');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('hidden={entity!=="pacientes"}');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('disabled={entity!=="consultas"}');
+    expect(files["modules/nexora_universal/View.tsx"]).toContain('"pacientes","consultas"');
   });
 
   it("os módulos React e o cliente gerados compilam juntos", async () => {

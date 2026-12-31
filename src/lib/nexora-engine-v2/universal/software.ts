@@ -46,13 +46,21 @@ import { MainInterface } from "../../ui/MainInterface";
 const allowedEntities = ${q(plan.requirements.entities.map(entity => entity.slug))};
 export function View({ client }: { client: Client }) {
   const onAction = async (action: string, payload?: Record<string, unknown>) => {
-    if (action !== "records.put") throw new Error("Ação não disponível neste módulo.");
     const entity = payload?.entity;
-    const id = payload?.id;
-    const row = payload?.row;
     if (typeof entity !== "string" || !allowedEntities.includes(entity)) throw new Error("Cadastro não autorizado.");
-    if (typeof id !== "string" || !row || typeof row !== "object" || Array.isArray(row)) throw new Error("Dados do registro inválidos.");
-    await client.put(entity, { ...(row as Record<string, unknown>), id } as RecordData);
+    if (action === "records.list") return client.list(entity);
+    if (action === "records.put") {
+      const id = payload?.id;
+      const row = payload?.row;
+      if (typeof id !== "string" || !row || typeof row !== "object" || Array.isArray(row)) throw new Error("Dados do registro inválidos.");
+      return client.put(entity, { ...(row as Record<string, unknown>), id } as RecordData);
+    }
+    if (action === "records.delete") {
+      const id = payload?.id;
+      if (typeof id !== "string") throw new Error("Identificador do registro inválido.");
+      return client.remove(entity, id);
+    }
+    throw new Error("Ação não disponível neste módulo.");
   };
   return <MainInterface brand={${q(brand)}} onAction={onAction} />;
 }

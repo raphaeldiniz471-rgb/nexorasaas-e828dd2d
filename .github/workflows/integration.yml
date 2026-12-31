@@ -1,8 +1,7 @@
 name: Integration (isolated database)
 
-# Homologação real da persistência. Usa um Supabase LOCAL e descartável criado dentro
-# do próprio runner (127.0.0.1) a partir de supabase/migrations. Não usa secrets e
-# nunca se conecta ao backend do app.
+# Homologação real usando Supabase LOCAL e descartável dentro do runner.
+# Não usa secrets nem se conecta ao backend de produção.
 on:
   workflow_dispatch:
   pull_request:
@@ -22,16 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Gate
+      - name: Enable isolated integration run
         id: gate
         run: |
-          if [ "${{ vars.NEXORA_INTEGRATION_ENABLED }}" = "true" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::HOMOLOGAÇÃO REAL IGNORADA: ambiente isolado não habilitado (variável NEXORA_INTEGRATION_ENABLED != true). Nenhum teste de escrita foi executado e nada foi aprovado."
-            echo "### Homologação real IGNORADA" >> "$GITHUB_STEP_SUMMARY"
-            echo "Variável \`NEXORA_INTEGRATION_ENABLED\` não está em \`true\`. Isto não é aprovação." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "### Homologação real habilitada" >> "$GITHUB_STEP_SUMMARY"
+          echo "A execução usa somente um Supabase local e descartável no runner." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout repository
         if: steps.gate.outputs.run == 'true'
@@ -54,11 +49,15 @@ jobs:
           version: latest
 
       - name: Start disposable database and apply repository migrations
+        id: local_db
         if: steps.gate.outputs.run == 'true'
-        run: supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,edge-runtime,realtime
+        run: |
+          supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,edge-runtime,realtime
+          echo "started=true" >> "$GITHUB_OUTPUT"
 
       - name: Export local credentials (masked) and confirm isolation
-        if: steps.gate.outputs.run == 'true'
+        id: local_env
+        if: steps.local_db.outputs.started == 'true'
         run: |
           eval "$(supabase status -o env)"
           case "$API_URL" in
@@ -79,19 +78,20 @@ jobs:
             echo "NEXORA_TEST_DB_URL=$DB_URL"
             echo "NEXORA_INTEGRATION_CONFIRM_ISOLATED=1"
           } >> "$GITHUB_ENV"
-          echo "Ambiente isolado: $API_URL (local, descartável)"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "Ambiente isolado confirmado: $API_URL (local, descartável)"
 
       - name: Real persistence tests
-        if: steps.gate.outputs.run == 'true'
+        if: steps.local_env.outputs.ready == 'true'
         run: bunx vitest run src/lib/__tests__/app-records-real-integration.test.ts
 
       - name: Database evidence (row security and row counts)
-        if: steps.gate.outputs.run == 'true' && always()
+        if: always() && steps.local_env.outputs.ready == 'true'
         run: |
           psql "$NEXORA_TEST_DB_URL" -c "select c.relname as tabela, c.relrowsecurity as rls_ativo, (select count(*) from pg_policies p where p.tablename = c.relname) as politicas from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and (c.relname like 'sx_v2%' or c.relname in ('app_end_users','app_end_user_roles','saas_schema_versions')) order by 1;"
           psql "$NEXORA_TEST_DB_URL" -c "select tablename, policyname, cmd, roles, qual from pg_policies where tablename like 'sx_v2%' order by 1, 2;"
           psql "$NEXORA_TEST_DB_URL" -c "select count(*) as projetos_de_teste from public.ai_builder_projects where name like 'TESTE-HOMOLOG%';"
 
       - name: Stop disposable database
-        if: steps.gate.outputs.run == 'true' && always()
+        if: always() && steps.local_db.outputs.started == 'true'
         run: supabase stop --no-backup

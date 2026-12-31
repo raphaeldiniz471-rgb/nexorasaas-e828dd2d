@@ -176,7 +176,7 @@ describe("Motor Universal — entrada do Criador", () => {
         tokens?: { mode: string; primary?: string };
         designTokens?: { mode: string; fontFamily: string; radius: number };
         ent?: Array<{ slug: string }>;
-        generativeContract?: { originalPrompt: string; intent: { summary: string } };
+        generativeContract?: { originalPrompt: string; intent: { summary: string }; frontend: { visualBrief: string[] }; execution: { unassignedLines: string[] }; media: { neededAssets: unknown[] } };
         generativeAnatomy?: string;
         generativeArtDirection?: { archetype: string };
         sourcePrompt?: string;
@@ -195,6 +195,9 @@ describe("Motor Universal — entrada do Criador", () => {
       expect(data.designTokens?.radius).toBeGreaterThanOrEqual(0);
       expect(data.software?.["data/schema.sql"]).not.toMatch(/\b(drop\s+table|drop\s+column|truncate)\b/i);
       expect(data.generativeContract?.originalPrompt).toBe("");
+      expect(data.generativeContract?.frontend.visualBrief).toEqual([]);
+      expect(data.generativeContract?.execution.unassignedLines).toEqual([]);
+      expect(data.generativeContract?.media.neededAssets).toEqual([]);
       expect(data.generativeAnatomy).toBeTruthy();
       expect(data.generativeArtDirection?.archetype).toBeTruthy();
       expect(data).not.toHaveProperty("sourcePrompt");

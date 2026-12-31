@@ -52,6 +52,8 @@ jobs:
         id: local_db
         if: steps.gate.outputs.run == 'true'
         run: |
+          # O config.toml atual pode não terminar com newline; separa as novas seções TOML.
+          printf '\n' >> supabase/config.toml
           # Evita colisões com portas já ocupadas no runner compartilhado.
           cat >> supabase/config.toml <<'PORTS'
           [db]
@@ -60,7 +62,7 @@ jobs:
           [api]
           port = 55431
           PORTS
-          supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,edge-runtime,realtime
+          supabase start -x studio,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,realtime
           echo "started=true" >> "$GITHUB_OUTPUT"
 
       - name: Export local credentials (masked) and confirm isolation

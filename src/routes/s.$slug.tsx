@@ -86,7 +86,7 @@ export const Route = createFileRoute("/s/$slug")({
             const generative = uiContract && data.generativeArtDirection && data.generativeAnatomy
               ? compileGenerativeInterface(uiContract, data.generativeArtDirection, data.generativeAnatomy)
               : presentGenerativePaths.length === generativePaths.length
-                ? Object.fromEntries(generativePaths.map((file) => [file, saved![file]!])) as import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeArtifacts
+                ? Object.fromEntries(generativePaths.map((file) => [file, saved![file]!])) as unknown as import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeArtifacts
                 : undefined;
             const compiled = compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"), undefined, generative);
             const savedMatchesContract = validSaved && Object.keys(saved!).length === Object.keys(compiled).length

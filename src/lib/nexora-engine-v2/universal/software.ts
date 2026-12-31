@@ -4,6 +4,7 @@ import type { Entity } from "../structure";
 import { businessBindings, guardViolation } from "../saas/business-execution";
 import { semanticSchema, validateSemantic, type SemanticPlan } from "../saas/semantic-contract";
 import { guardRequirements, guardSchemaSql } from "../saas/contract-guard";
+import type { GenerativeArtifacts } from "./generative-compiler";
 
 const q = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 const model = (e: Entity) => `export type RecordData = { id: string; created_at?: string;\n${e.fields.map(f => `  ${q(f.name)}${f.required ? "" : "?"}: ${["number", "money", "calc"].includes(f.type) ? "number" : f.options?.length ? f.options.map(q).join(" | ") : "string"} | null;`).join("\n")}\n};\n`;
@@ -15,7 +16,7 @@ export function softwareManifest(plan: SemanticPlan) {
     limitations: ["Modules run only inside the isolated React frame; the app session token stays in the parent host.", "Account isolation and business enforcement remain in the existing verified app API.", "The list API returns at most 1000 records; this package never claims complete totals."] };
 }
 
-export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand: string, projectId?: string, generative?: Record<string, string>): Record<string, string> {
+export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand: string, projectId?: string, generative?: GenerativeArtifacts): Record<string, string> {
   if (!guardRequirements(plan.requirements).ok) throw new Error("INVALID_SOFTWARE_RULE");
   const parsed = semanticSchema.safeParse(plan.semantic);
   if (!parsed.success || validateSemantic(parsed.data, plan.requirements, prompt).length) throw new Error("INVALID_SOFTWARE_CONTRACT");

@@ -27,7 +27,7 @@ export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand
   const bindings = businessBindings(parsed.data.business, plan.requirements);
   const manifest = softwareManifest(plan);
   if (generative) {
-    const allowedPaths = ["ui/MainInterface.tsx", "ui/OperationsDrawer.tsx", "styles/generative.css"];
+    const allowedPaths = ["ui/AppShell.tsx", "ui/MainInterface.tsx", "ui/PublicShowcase.tsx", "ui/BentoDashboard.tsx", "ui/OperationsDrawer.tsx", "styles/generative.css"];
     if (Object.keys(generative).some(path => !allowedPaths.includes(path)) || allowedPaths.some(path => typeof generative[path] !== "string") || JSON.stringify(generative).length > 250_000) {
       throw new Error("INVALID_GENERATIVE_INTERFACE");
     }

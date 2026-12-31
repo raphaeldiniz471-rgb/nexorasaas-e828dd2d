@@ -211,7 +211,7 @@ function injectModularPackage(
   const payload = {
     ...current,
     brand: ir.meta.brand,
-    generativeContract: { ...uiContract, originalPrompt: uiContract.intent.summary },
+    generativeContract: { ...uiContract, originalPrompt: "" },
     generativeArtDirection: artDirection,
     generativeAnatomy,
     ent: plan.requirements.entities,

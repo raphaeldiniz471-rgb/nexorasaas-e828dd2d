@@ -196,6 +196,7 @@ function injectModularPackage(
   files: Record<string, string>,
   tokens: UniversalDesignTokens,
   design: CompiledUniversalProject["design"],
+  sourcePrompt: string,
 ): string {
   const matches = [...html.matchAll(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/g)];
   if (matches.length !== 1 || !matches[0]?.[1]) throw new Error("INVALID_SOFTWARE_DOCUMENT: #nx-data ausente ou ambíguo.");
@@ -208,6 +209,8 @@ function injectModularPackage(
   const payload = {
     ...current,
     brand: ir.meta.brand,
+    sourcePrompt,
+    ir,
     ent: plan.requirements.entities,
     routes: plan.requirements.routes,
     dash: plan.requirements.dash ?? [],
@@ -287,7 +290,7 @@ function runUniversalCreationInternal(input: V2Input): UniversalCreation {
       const uiContract = buildProjectContract({ prompt: input.prompt, brand: ir.meta.brand, ir });
       const generatedUi = compileGenerativeInterface(uiContract, resolveArtDirection(uiContract));
       const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand, undefined, generatedUi);
-      const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design);
+      const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design, input.prompt);
       return { ok: true, html, stages: [...universalStages, "universal:semantic", "saas:compiled", "gate"], repaired: [], contract };
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "INVALID_SOFTWARE_CONTRACT", stages: universalStages, contract };

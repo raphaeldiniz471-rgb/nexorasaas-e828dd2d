@@ -1,5 +1,5 @@
 import type {ProjectContract} from "./project-contract";
-export interface VisualInspectionResult{ok:boolean;score:number;issues:string[];metrics:{characterCount:number;hasBentoGrid:boolean;hasNativeSvgCharts:boolean;hasInteractiveDrawer:boolean;hasPublicShowcase:boolean;mobileResponsiveRulesPresent:boolean;desktopResponsiveRulesPresent:boolean;minimumTextContrast:number|null}}
+export interface VisualInspectionResult{ok:boolean;score:number;issues:string[];metrics:{characterCount:number;hasBentoGrid:boolean;hasNativeSvgCharts:boolean;hasInteractiveDrawer:boolean;hasPublicShowcase:boolean;mobileResponsiveRulesPresent:boolean;desktopResponsiveRulesPresent:boolean;minimumTextContrast:number|null;hasEmptyStates:boolean;hasHardcodedDemoData:boolean}}
 function rgb(hex:string):[number,number,number]|null{let v=hex.trim().replace(/^#/,"");if(!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v))return null;if(v.length===3)v=v.split("").map(x=>x+x).join("");return [0,2,4].map(i=>parseInt(v.slice(i,i+2),16)) as [number,number,number]}
 function lum(c:[number,number,number]):number{const x=c.map(n=>{const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return x[0]*.2126+x[1]*.7152+x[2]*.0722}
 function contrast(f:string,b:string):number|null{const x=rgb(f),y=rgb(b);if(!x||!y)return null;const a=lum(x),z=lum(y);return (Math.max(a,z)+.05)/(Math.min(a,z)+.05)}
@@ -15,9 +15,9 @@ export function inspectVisualIntegrity(files:Record<string,string>,c:ProjectCont
  if(!desktopResponsiveRulesPresent)issues.push("MISSING_DESKTOP_LAYOUT_RULES");
  const fg=c.palette.fg??(c.palette.mode==="dark"?"#F4F4F5":"#18181B"),bg=c.palette.bg??(c.palette.mode==="dark"?"#101114":"#FAFAF8"),minimumTextContrast=contrast(fg,bg);
  if(minimumTextContrast===null)issues.push("BASE_TEXT_CONTRAST_UNVERIFIABLE");else if(minimumTextContrast<4.5)issues.push("BASE_TEXT_CONTRAST_BELOW_WCAG_AA");
- const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3;
+ const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3,hasEmptyStates=/data-nu-empty-state/.test(main),hasHardcodedDemoData=/1\\.284|94,8%|\\+12,4%|Produto \\d/.test(main);
  if(!hasActionDispatch)issues.push("ACTION_DISPATCH_CONTRACT_MISSING");
- if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");
- const checks=[shell.includes("nu-shell"),main.includes("nu-module-layout"),hasInteractiveDrawer||/<button|<input|<select/.test(main),hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,hasActionDispatch,hasSemanticModules,minimumTextContrast!==null&&minimumTextContrast>=4.5];
- return {ok:issues.length===0,score:Math.round(checks.filter(Boolean).length/checks.length*100),issues,metrics:{characterCount,hasBentoGrid,hasNativeSvgCharts,hasInteractiveDrawer,hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,minimumTextContrast}};
+ if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");\n if(!hasEmptyStates)issues.push("EMPTY_STATE_MISSING");\n if(hasHardcodedDemoData)issues.push("HARDCODED_DEMO_DATA_PRESENT");
+ const checks=[shell.includes("nu-shell"),main.includes("nu-module-layout"),hasInteractiveDrawer||/<button|<input|<select/.test(main),hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,hasActionDispatch,hasSemanticModules,minimumTextContrast!==null&&minimumTextContrast>=4.5,hasEmptyStates,!hasHardcodedDemoData];
+ return {ok:issues.length===0,score:Math.round(checks.filter(Boolean).length/checks.length*100),issues,metrics:{characterCount,hasBentoGrid,hasNativeSvgCharts,hasInteractiveDrawer,hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,minimumTextContrast,hasEmptyStates,hasHardcodedDemoData}};
 }

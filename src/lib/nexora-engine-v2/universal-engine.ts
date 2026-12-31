@@ -30,7 +30,7 @@ import { compileUniversalStore } from "./universal/application/store-compiler";
 import { buildProjectContract, type ProjectContract } from "./universal/project-contract";
 import { runParallelOrchestrator, type OrchestratorOutput } from "./universal/orchestrator";
 import { resolveArtDirection } from "./universal/art-direction";
-import { compileGenerativeInterface } from "./universal/generative-compiler";
+import { compileGenerativeInterface, resolveGenerativeAnatomy, type GenerativeAnatomy } from "./universal/generative-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -196,7 +196,9 @@ function injectModularPackage(
   files: Record<string, string>,
   tokens: UniversalDesignTokens,
   design: CompiledUniversalProject["design"],
-  sourcePrompt: string,
+  uiContract: ProjectContract,
+  artDirection: ReturnType<typeof resolveArtDirection>,
+  generativeAnatomy: GenerativeAnatomy,
 ): string {
   const matches = [...html.matchAll(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/g)];
   if (matches.length !== 1 || !matches[0]?.[1]) throw new Error("INVALID_SOFTWARE_DOCUMENT: #nx-data ausente ou ambíguo.");
@@ -209,8 +211,9 @@ function injectModularPackage(
   const payload = {
     ...current,
     brand: ir.meta.brand,
-    sourcePrompt,
-    ir,
+    generativeContract: { ...uiContract, originalPrompt: uiContract.intent.summary },
+    generativeArtDirection: artDirection,
+    generativeAnatomy,
     ent: plan.requirements.entities,
     routes: plan.requirements.routes,
     dash: plan.requirements.dash ?? [],
@@ -288,9 +291,11 @@ function runUniversalCreationInternal(input: V2Input): UniversalCreation {
       // Phase 4 UI is packaged into the same isolated module runtime as the verified records client.
       // The owner-only module receives a narrow adapter; the app token remains in the parent host.
       const uiContract = buildProjectContract({ prompt: input.prompt, brand: ir.meta.brand, ir });
-      const generatedUi = compileGenerativeInterface(uiContract, resolveArtDirection(uiContract));
+      const artDirection = resolveArtDirection(uiContract);
+      const generativeAnatomy = resolveGenerativeAnatomy(uiContract);
+      const generatedUi = compileGenerativeInterface(uiContract, artDirection, generativeAnatomy);
       const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand, undefined, generatedUi);
-      const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design, input.prompt);
+      const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design, uiContract, artDirection, generativeAnatomy);
       return { ok: true, html, stages: [...universalStages, "universal:semantic", "saas:compiled", "gate"], repaired: [], contract };
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "INVALID_SOFTWARE_CONTRACT", stages: universalStages, contract };

@@ -70,7 +70,18 @@ export const Route = createFileRoute("/s/$slug")({
             const saved = data.software;
             const validSaved = !!saved && !!saved["manifest.json"] && !!saved["rules/check.js"] && !!saved["rules/bindings.json"]
               && Object.entries(saved).every(([file, source]) => typeof source === "string" && file.length <= 180 && !file.startsWith("/") && !file.split("/").includes(".."));
-            const compiled = compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"));
+            const generativePaths = [
+              "ui/AppShell.tsx", "ui/MainInterface.tsx", "ui/PublicShowcase.tsx",
+              "ui/BentoDashboard.tsx", "ui/OperationsDrawer.tsx", "styles/generative.css",
+            ] as const;
+            const presentGenerativePaths = generativePaths.filter((file) => typeof saved?.[file] === "string");
+            if (presentGenerativePaths.length > 0 && presentGenerativePaths.length !== generativePaths.length) {
+              throw new Error("Pacote generativo publicado está incompleto");
+            }
+            const generative = presentGenerativePaths.length === generativePaths.length
+              ? Object.fromEntries(generativePaths.map((file) => [file, saved![file]!])) as import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeArtifacts
+              : undefined;
+            const compiled = compileSoftwarePackage(plan, evidence, String(data.brand ?? "Aplicativo"), undefined, generative);
             const savedMatchesContract = validSaved && Object.keys(saved!).length === Object.keys(compiled).length
               && Object.entries(compiled).every(([file, source]) => saved![file] === source);
             const files: Record<string, string> = savedMatchesContract ? saved! : compiled;

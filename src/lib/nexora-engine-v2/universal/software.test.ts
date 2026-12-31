@@ -75,6 +75,18 @@ describe("pacote de software modular", () => {
     expect(result.errors).toEqual([]);
   });
 
+  it("reconstrói os mesmos artefatos generativos a partir do IR persistido", () => {
+    const ir = buildUniversalIR({ prompt, brand: "Caixa Certo" });
+    const originalContract = buildProjectContract({ prompt, brand: "Caixa Certo", ir });
+    const persistedContract = buildProjectContract({ prompt: originalContract.originalPrompt, brand: originalContract.brand, ir });
+    const originalUi = compileGenerativeInterface(originalContract, resolveArtDirection(originalContract));
+    const rebuiltUi = compileGenerativeInterface(persistedContract, resolveArtDirection(persistedContract));
+    expect(rebuiltUi).toEqual(originalUi);
+    expect(compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, rebuiltUi)).toEqual(
+      compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, originalUi),
+    );
+  });
+
   it("gera listagens e formulários independentes para todas as entidades", () => {
     const multiPrompt = "Crie um SaaS de clínica.\nPacientes (nome, telefone)\nConsultas (data, paciente)";
     const multiPlan = withNativeBusiness(nativeSemanticPlan(parseRequirements(multiPrompt), multiPrompt), multiPrompt);

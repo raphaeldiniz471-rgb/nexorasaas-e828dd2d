@@ -17,7 +17,9 @@ export function inspectVisualIntegrity(files:Record<string,string>,c:ProjectCont
  if(minimumTextContrast===null)issues.push("BASE_TEXT_CONTRAST_UNVERIFIABLE");else if(minimumTextContrast<4.5)issues.push("BASE_TEXT_CONTRAST_BELOW_WCAG_AA");
  const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3,hasEmptyStates=/data-nu-empty-state/.test(main),hasHardcodedDemoData=/1\\.284|94,8%|\\+12,4%|Produto \\d/.test(main);
  if(!hasActionDispatch)issues.push("ACTION_DISPATCH_CONTRACT_MISSING");
- if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");\n if(!hasEmptyStates)issues.push("EMPTY_STATE_MISSING");\n if(hasHardcodedDemoData)issues.push("HARDCODED_DEMO_DATA_PRESENT");
+ if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");
+ if(!hasEmptyStates)issues.push("EMPTY_STATE_MISSING");
+ if(hasHardcodedDemoData)issues.push("HARDCODED_DEMO_DATA_PRESENT");
  const checks=[shell.includes("nu-shell"),main.includes("nu-module-layout"),hasInteractiveDrawer||/<button|<input|<select/.test(main),hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,hasActionDispatch,hasSemanticModules,minimumTextContrast!==null&&minimumTextContrast>=4.5,hasEmptyStates,!hasHardcodedDemoData];
  return {ok:issues.length===0,score:Math.round(checks.filter(Boolean).length/checks.length*100),issues,metrics:{characterCount,hasBentoGrid,hasNativeSvgCharts,hasInteractiveDrawer,hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,minimumTextContrast,hasEmptyStates,hasHardcodedDemoData}};
 }

@@ -29,6 +29,8 @@ import { compileUniversalMedia, isMediaApplication } from "./universal/applicati
 import { compileUniversalStore } from "./universal/application/store-compiler";
 import { buildProjectContract, type ProjectContract } from "./universal/project-contract";
 import { runParallelOrchestrator, type OrchestratorOutput } from "./universal/orchestrator";
+import { resolveArtDirection } from "./universal/art-direction";
+import { compileGenerativeInterface } from "./universal/generative-compiler";
 
 export interface UniversalEngineInput extends BuildIRInput {
   /** Storage namespace on the device; defaults to a slug of the brand. */
@@ -280,7 +282,11 @@ function runUniversalCreationInternal(input: V2Input): UniversalCreation {
       if (!shell || auditCompiledApp(shell, plan, input.prompt).length) {
         return { ok: false, reason: "INVALID_SAAS_DOCUMENT", stages: [...universalStages, "universal:semantic"], contract };
       }
-      const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand);
+      // Phase 4 UI is packaged into the same isolated module runtime as the verified records client.
+      // The owner-only module receives a narrow adapter; the app token remains in the parent host.
+      const uiContract = buildProjectContract({ prompt: input.prompt, brand: ir.meta.brand, ir });
+      const generatedUi = compileGenerativeInterface(uiContract, resolveArtDirection(uiContract));
+      const files = compileSoftwarePackage(plan, input.prompt, ir.meta.brand, undefined, generatedUi);
       const html = injectModularPackage(shell, ir, plan, files, universal.project.tokens, universal.project.design);
       return { ok: true, html, stages: [...universalStages, "universal:semantic", "saas:compiled", "gate"], repaired: [], contract };
     } catch (error) {

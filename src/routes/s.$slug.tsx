@@ -81,11 +81,11 @@ export const Route = createFileRoute("/s/$slug")({
             if (presentGenerativePaths.length > 0 && presentGenerativePaths.length !== generativePaths.length) {
               throw new Error("Pacote generativo publicado está incompleto");
             }
-            const generative = data.sourcePrompt && data.ir
-              ? compileGenerativeInterface(
-                  buildProjectContract({ prompt: data.sourcePrompt, brand: data.brand, ir: data.ir }),
-                  resolveArtDirection(buildProjectContract({ prompt: data.sourcePrompt, brand: data.brand, ir: data.ir })),
-                )
+            const uiContract = data.sourcePrompt && data.ir
+              ? buildProjectContract({ prompt: data.sourcePrompt, brand: data.brand, ir: data.ir })
+              : null;
+            const generative = uiContract
+              ? compileGenerativeInterface(uiContract, resolveArtDirection(uiContract))
               : presentGenerativePaths.length === generativePaths.length
                 ? Object.fromEntries(generativePaths.map((file) => [file, saved![file]!])) as import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeArtifacts
                 : undefined;

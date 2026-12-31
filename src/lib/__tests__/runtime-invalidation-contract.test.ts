@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { hasIsolatedSupabaseTestEnv } from "./supabase-test-env";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   getSystemSpecVersion,
@@ -24,7 +25,7 @@ async function ensureProject() {
 }
 
 describe("Runtime Cache Invalidation Contract", () => {
-  it("v1 → v2: invalidação atômica mantém runtime consistente e libera delivery", async () => {
+  it.skipIf(!hasIsolatedSupabaseTestEnv)("v1 → v2: invalidação atômica mantém runtime consistente e libera delivery", async () => {
     if (!(await ensureProject())) return; // ambiente sem banco: contrato coberto pelos testes unitários
     await supabaseAdmin.from("project_runtime_states").upsert({
       project_id: PID, tenant_id: PID, spec_version: 0, runtime_spec_version: 0,
@@ -56,7 +57,7 @@ describe("Runtime Cache Invalidation Contract", () => {
     expect(result.errorCode).not.toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
   }, 60_000);
 
-  it("idempotência: dupla invalidação não corrompe o estado", async () => {
+  it.skipIf(!hasIsolatedSupabaseTestEnv)("idempotência: dupla invalidação não corrompe o estado", async () => {
     if (!(await ensureProject())) return;
     await invalidateBusinessRuntime({ projectId: PID, reason: "DUP_A" });
     await invalidateBusinessRuntime({ projectId: PID, reason: "DUP_A" });

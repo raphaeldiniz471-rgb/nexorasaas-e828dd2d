@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { runApplicationPipeline } from '../application-engine.server';
 import { auditProjectContamination } from '../project-context-contamination-auditor.server';
 
 /**

@@ -34,8 +34,11 @@ GRANT ALL ON public.finance_usage TO service_role;
 ALTER TABLE public.finance_analyses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.finance_usage ENABLE ROW LEVEL SECURITY;
 
+-- Reapply exact ownership policies idempotently when an earlier migration created them.
+DROP POLICY IF EXISTS "Users can manage their own analyses" ON public.finance_analyses;
 CREATE POLICY "Users can manage their own analyses" ON public.finance_analyses
-    FOR ALL TO authenticated USING (auth.uid() = user_id);
+    FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can view their own usage" ON public.finance_usage;
 CREATE POLICY "Users can view their own usage" ON public.finance_usage
     FOR SELECT TO authenticated USING (auth.uid() = user_id);

@@ -46,9 +46,15 @@ describe("pacote de software modular", () => {
     const module = manifest.modules.find(item => item.id === "nexora_universal");
     expect(module?.view).toBe("modules/nexora_universal/View.tsx");
     expect(manifest.screens.some(screen => screen.module === "nexora_universal" && screen.audience === "owner")).toBe(true);
-    expect(files[module!.view]).toContain('await client.put(entity');
+    expect(files[module!.view]).toContain('return client.list(entity)');
+    expect(files[module!.view]).toContain('return client.put(entity');
+    expect(files[module!.view]).toContain('return client.remove(entity, id)');
     expect(files[module!.view]).toContain("allowedEntities");
-    expect(files["ui/MainInterface.tsx"]).toContain("onAction");
+    expect(files["ui/MainInterface.tsx"]).toContain('onAction("records.list"');
+    expect(files["ui/MainInterface.tsx"]).toContain("Dados cadastrados");
+    expect(files["ui/MainInterface.tsx"]).toContain("initialEntity={selectedEntity}");
+    expect(files["ui/OperationsDrawer.tsx"]).toContain("Tipo de cadastro");
+    expect(files["ui/OperationsDrawer.tsx"]).toContain("initialEntity");
     expect(files["styles/generative.css"]).toContain(".nu-shell-sidebar");
     const dir = "/tmp/phase4-runtime-bridge-test";
     for (const [path, content] of Object.entries(files)) {

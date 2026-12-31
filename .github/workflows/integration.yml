@@ -52,6 +52,8 @@ jobs:
         id: local_db
         if: steps.gate.outputs.run == 'true'
         run: |
+          # Evita colisões com portas já ocupadas no runner compartilhado.
+          sed -i '/^project_id/a [db]\\nport = 55432\\nshadow_port = 55430\\n[api]\\nport = 55431' supabase/config.toml
           supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,edge-runtime,realtime
           echo "started=true" >> "$GITHUB_OUTPUT"
 

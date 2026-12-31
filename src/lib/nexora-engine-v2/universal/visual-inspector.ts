@@ -13,9 +13,11 @@ export function inspectVisualIntegrity(files:Record<string,string>,c:ProjectCont
  if(!hasPublicShowcase)issues.push("PUBLIC_SHOWCASE_MISSING");
  if(!mobileResponsiveRulesPresent)issues.push("MISSING_MOBILE_LAYOUT_RULES");
  if(!desktopResponsiveRulesPresent)issues.push("MISSING_DESKTOP_LAYOUT_RULES");
- if(characterCount<=20000)issues.push("GENERATED_INTERFACE_TOO_SMALL");
  const fg=c.palette.fg??(c.palette.mode==="dark"?"#F4F4F5":"#18181B"),bg=c.palette.bg??(c.palette.mode==="dark"?"#101114":"#FAFAF8"),minimumTextContrast=contrast(fg,bg);
  if(minimumTextContrast===null)issues.push("BASE_TEXT_CONTRAST_UNVERIFIABLE");else if(minimumTextContrast<4.5)issues.push("BASE_TEXT_CONTRAST_BELOW_WCAG_AA");
- const checks=[shell.includes("nu-shell"),main.includes("nu-module-layout"),hasInteractiveDrawer||/<button|<input|<select/.test(main),hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,characterCount>20000,minimumTextContrast!==null&&minimumTextContrast>=4.5];
+ const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3;
+ if(!hasActionDispatch)issues.push("ACTION_DISPATCH_CONTRACT_MISSING");
+ if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");
+ const checks=[shell.includes("nu-shell"),main.includes("nu-module-layout"),hasInteractiveDrawer||/<button|<input|<select/.test(main),hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,hasActionDispatch,hasSemanticModules,minimumTextContrast!==null&&minimumTextContrast>=4.5];
  return {ok:issues.length===0,score:Math.round(checks.filter(Boolean).length/checks.length*100),issues,metrics:{characterCount,hasBentoGrid,hasNativeSvgCharts,hasInteractiveDrawer,hasPublicShowcase,mobileResponsiveRulesPresent,desktopResponsiveRulesPresent,minimumTextContrast}};
 }

@@ -48,20 +48,21 @@ export const Route = createFileRoute("/s/$slug")({
           try {
             const raw = /<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/.exec(spec.html)?.[1] ?? "";
             const data = JSON.parse(raw) as {
-              brand?: string; sourcePrompt?: string; ir?: import("@/lib/nexora-engine-v2/ir/schema").UniversalIR; software?: Record<string, string>; semantic?: unknown; tokens?: { primary?: string; mode?: "dark" | "light" };
+              brand?: string; generativeContract?: import("@/lib/nexora-engine-v2/universal/project-contract").ProjectContract;
+              generativeArtDirection?: import("@/lib/nexora-engine-v2/universal/art-direction").ArtDirectionSpec;
+              generativeAnatomy?: import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeAnatomy;
+              software?: Record<string, string>; semantic?: unknown; tokens?: { primary?: string; mode?: "dark" | "light" };
               ent?: import("@/lib/nexora-engine-v2/structure").Requirements["entities"];
               routes?: import("@/lib/nexora-engine-v2/structure").Requirements["routes"];
               dash?: import("@/lib/nexora-engine-v2/structure").Requirements["dash"];
               tables?: Record<string, string> | null;
             };
-            const [{ softwarePublishedDocument }, { compileSoftwarePackage }, { semanticSchema }, { transform }, { buildProjectContract }, { compileGenerativeInterface }, { resolveArtDirection }] = await Promise.all([
+            const [{ softwarePublishedDocument }, { compileSoftwarePackage }, { semanticSchema }, { transform }, { compileGenerativeInterface }] = await Promise.all([
               import("@/lib/nexora-engine-v2/universal/software-runtime"),
               import("@/lib/nexora-engine-v2/universal/software"),
               import("@/lib/nexora-engine-v2/saas/semantic-contract"),
               import("sucrase"),
-              import("@/lib/nexora-engine-v2/universal/project-contract"),
               import("@/lib/nexora-engine-v2/universal/generative-compiler"),
-              import("@/lib/nexora-engine-v2/universal/art-direction"),
             ]);
             const parsed = semanticSchema.safeParse(data.semantic);
             if (!parsed.success || !data.ent || !data.routes) throw new Error("Contrato modular inválido");
@@ -81,11 +82,9 @@ export const Route = createFileRoute("/s/$slug")({
             if (presentGenerativePaths.length > 0 && presentGenerativePaths.length !== generativePaths.length) {
               throw new Error("Pacote generativo publicado está incompleto");
             }
-            const uiContract = data.sourcePrompt && data.ir
-              ? buildProjectContract({ prompt: data.sourcePrompt, brand: data.brand, ir: data.ir })
-              : null;
-            const generative = uiContract
-              ? compileGenerativeInterface(uiContract, resolveArtDirection(uiContract))
+            const uiContract = data.generativeContract;
+            const generative = uiContract && data.generativeArtDirection && data.generativeAnatomy
+              ? compileGenerativeInterface(uiContract, data.generativeArtDirection, data.generativeAnatomy)
               : presentGenerativePaths.length === generativePaths.length
                 ? Object.fromEntries(generativePaths.map((file) => [file, saved![file]!])) as import("@/lib/nexora-engine-v2/universal/generative-compiler").GenerativeArtifacts
                 : undefined;

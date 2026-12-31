@@ -52,7 +52,7 @@ function moduleCode(m:Module,i:number):string{
  else if(m.kind==="result")body='<div className="nu-result"><strong>—</strong><p>Preencha os parâmetros para obter o resultado.</p></div>';
  else body='<div className="nu-empty-state" data-nu-empty-state="records"><strong>Nenhum registro cadastrado</strong><p>Quando houver registros reais, eles serão exibidos neste espaço.</p><button type="button">Criar primeiro registro</button></div>';
  const action=m.kind==="products"?"catalog.create":m.kind==="calendar"?"booking.availability":m.kind==="kanban"?"workflow.create":m.kind==="calculator"||m.kind==="controls"?"utility.calculate":["entity","table"].includes(m.kind)?"records.create":"module."+id+".action";body=body.replace(/<button type="button"/g, '<button type="button" data-nu-action="'+action+'"');
- return '<section id="'+id+'" className="nu-module nu-'+m.kind+'"><header><div><small>MÓDULO '+String(i+1).padStart(2,"0")+'</small><h2>'+title+'</h2><p>'+safe(m.description)+'</p></div><button type="button" aria-label="Ações">⋯</button></header>'+body+'</section>';
+ return '<section id="'+id+'" data-entity="'+id+'" className="nu-module nu-'+m.kind+'"><header><div><small>MÓDULO '+String(i+1).padStart(2,"0")+'</small><h2>'+title+'</h2><p>'+safe(m.description)+'</p></div><button type="button" aria-label="Ações">⋯</button></header>'+body+'</section>';
 }
 function main(c:ProjectContract,a:Anatomy,ms:Module[]):string{
  const blocks=ms.map(moduleCode).join("\n");

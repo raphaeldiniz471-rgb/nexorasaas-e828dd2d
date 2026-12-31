@@ -8,7 +8,7 @@ type Anatomy="metrics"|"catalog"|"booking"|"workflow"|"utility"|"operations"|"ed
 type Module={id:string;title:string;kind:string;description:string};
 const match=(s:string,r:RegExp)=>r.test(s);
 const safe=(s:string)=>s.replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]||c));
-const jsLiteral=(value:string)=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\\u2028/g,"\\\\u2028").replace(/\\u2029/g,"\\\\u2029");
+const jsLiteral=(value:string)=>JSON.stringify(value).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
 const slug=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-")||"item";
 const fieldKey=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"field";
 function anatomy(c:ProjectContract):Anatomy{

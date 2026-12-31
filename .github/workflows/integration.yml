@@ -1,0 +1,97 @@
+name: Integration (isolated database)
+
+# Homologação real da persistência. Usa um Supabase LOCAL e descartável criado dentro
+# do próprio runner (127.0.0.1) a partir de supabase/migrations. Não usa secrets e
+# nunca se conecta ao backend do app.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-persistence:
+    name: Real persistence on disposable database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Gate
+        id: gate
+        run: |
+          if [ "${{ vars.NEXORA_INTEGRATION_ENABLED }}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::HOMOLOGAÇÃO REAL IGNORADA: ambiente isolado não habilitado (variável NEXORA_INTEGRATION_ENABLED != true). Nenhum teste de escrita foi executado e nada foi aprovado."
+            echo "### Homologação real IGNORADA" >> "$GITHUB_STEP_SUMMARY"
+            echo "Variável \`NEXORA_INTEGRATION_ENABLED\` não está em \`true\`. Isto não é aprovação." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        if: steps.gate.outputs.run == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Setup Supabase CLI
+        if: steps.gate.outputs.run == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start disposable database and apply repository migrations
+        if: steps.gate.outputs.run == 'true'
+        run: supabase start -x studio,imgproxy,inbucket,logflare,vector,supavisor,edge-runtime,realtime
+
+      - name: Export local credentials (masked) and confirm isolation
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          eval "$(supabase status -o env)"
+          case "$API_URL" in
+            http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "::error::RECUSADO: a URL do banco não é local."; exit 1 ;;
+          esac
+          APP_REF=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml)
+          if [ -z "$APP_REF" ] || echo "$API_URL$DB_URL" | grep -q "$APP_REF"; then
+            echo "::error::RECUSADO: não foi possível comprovar o isolamento."; exit 1
+          fi
+          AUTH_SECRET=$(openssl rand -hex 32)
+          for v in "$SERVICE_ROLE_KEY" "$ANON_KEY" "$AUTH_SECRET"; do echo "::add-mask::$v"; done
+          {
+            echo "SUPABASE_TEST_URL=$API_URL"
+            echo "SUPABASE_TEST_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_TEST_ANON_KEY=$ANON_KEY"
+            echo "APP_AUTH_TEST_SECRET=$AUTH_SECRET"
+            echo "NEXORA_TEST_DB_URL=$DB_URL"
+            echo "NEXORA_INTEGRATION_CONFIRM_ISOLATED=1"
+          } >> "$GITHUB_ENV"
+          echo "Ambiente isolado: $API_URL (local, descartável)"
+
+      - name: Real persistence tests
+        if: steps.gate.outputs.run == 'true'
+        run: bunx vitest run src/lib/__tests__/app-records-real-integration.test.ts
+
+      - name: Database evidence (row security and row counts)
+        if: steps.gate.outputs.run == 'true' && always()
+        run: |
+          psql "$NEXORA_TEST_DB_URL" -c "select c.relname as tabela, c.relrowsecurity as rls_ativo, (select count(*) from pg_policies p where p.tablename = c.relname) as politicas from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and (c.relname like 'sx_v2%' or c.relname in ('app_end_users','app_end_user_roles','saas_schema_versions')) order by 1;"
+          psql "$NEXORA_TEST_DB_URL" -c "select tablename, policyname, cmd, roles, qual from pg_policies where tablename like 'sx_v2%' order by 1, 2;"
+          psql "$NEXORA_TEST_DB_URL" -c "select count(*) as projetos_de_teste from public.ai_builder_projects where name like 'TESTE-HOMOLOG%';"
+
+      - name: Stop disposable database
+        if: steps.gate.outputs.run == 'true' && always()
+        run: supabase stop --no-backup

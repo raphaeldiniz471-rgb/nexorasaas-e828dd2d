@@ -75,6 +75,21 @@ describe("pacote de software modular", () => {
     expect(result.errors).toEqual([]);
   });
 
+  it("gera listagens e formulários independentes para todas as entidades", () => {
+    const multiPrompt = "Crie um SaaS de clínica.\nPacientes (nome, telefone)\nConsultas (data, paciente)";
+    const multiPlan = withNativeBusiness(nativeSemanticPlan(parseRequirements(multiPrompt), multiPrompt), multiPrompt);
+    const ir = buildUniversalIR({ prompt: multiPrompt });
+    const contract = buildProjectContract({ prompt: multiPrompt, brand: "Clínica", ir });
+    const generated = compileGenerativeInterface(contract, resolveArtDirection(contract));
+    const files = compileSoftwarePackage(multiPlan, multiPrompt, "Clínica", undefined, generated);
+    expect(files["ui/MainInterface.tsx"]).toContain('records["pacientes"]');
+    expect(files["ui/MainInterface.tsx"]).toContain('records["consultas"]');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('value={entity}');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('hidden={entity!=="pacientes"}');
+    expect(files["ui/OperationsDrawer.tsx"]).toContain('disabled={entity!=="consultas"}');
+    expect(files["modules/nexora_universal/View.tsx"]).toContain('"pacientes","consultas"');
+  });
+
   it("os módulos React e o cliente gerados compilam juntos", async () => {
     const files = compileSoftwarePackage(plan(), prompt, "Caixa Certo");
     const dir = "/tmp/f1-source-test";

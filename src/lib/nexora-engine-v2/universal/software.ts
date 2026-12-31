@@ -29,7 +29,8 @@ export function compileSoftwarePackage(plan: SemanticPlan, prompt: string, brand
   const manifest = softwareManifest(plan);
   if (generative) {
     const allowedPaths = ["ui/AppShell.tsx", "ui/MainInterface.tsx", "ui/PublicShowcase.tsx", "ui/BentoDashboard.tsx", "ui/OperationsDrawer.tsx", "styles/generative.css"];
-    if (Object.keys(generative).some(path => !allowedPaths.includes(path)) || allowedPaths.some(path => typeof generative[path] !== "string") || JSON.stringify(generative).length > 250_000) {
+    const artifactFiles = generative as Record<string, string>;
+    if (Object.keys(artifactFiles).some(path => !allowedPaths.includes(path)) || allowedPaths.some(path => typeof artifactFiles[path] !== "string") || JSON.stringify(generative).length > 250_000) {
       throw new Error("INVALID_GENERATIVE_INTERFACE");
     }
     if (manifest.modules.some(module => module.id === "nexora_universal")) throw new Error("DUPLICATE_GENERATIVE_MODULE");

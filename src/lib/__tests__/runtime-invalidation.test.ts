@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { hasIsolatedSupabaseTestEnv } from "./supabase-test-env";
 import { 
   getSystemSpecVersion, 
   incrementSystemSpecVersion, 
@@ -10,7 +11,7 @@ import { evaluateProjectQualityGate } from "../project-quality-gate.server";
 import { invalidateBusinessRuntimeCache } from "../business-runtime-factory.server";
 
 describe("Root-Cause Invalidation & Delivery Gate Consistency", () => {
-  it("should block delivery when runtime is stale (missing invalidation)", async () => {
+  it.skipIf(!hasIsolatedSupabaseTestEnv)("should block delivery when runtime is stale (missing invalidation)", async () => {
     const projectId = "delivery-block-test";
     const tenantId = "tenant-test";
     const prompt = "test prompt";
@@ -28,7 +29,7 @@ describe("Root-Cause Invalidation & Delivery Gate Consistency", () => {
     expect(result.errorCode).toBe("RUNTIME_CACHE_INVALIDATION_MISSING");
   });
 
-  it("should allow delivery after proper factory invalidation", async () => {
+  it.skipIf(!hasIsolatedSupabaseTestEnv)("should allow delivery after proper factory invalidation", async () => {
     const projectId = "delivery-pass-test";
     const tenantId = "tenant-test";
     const prompt = "test prompt";

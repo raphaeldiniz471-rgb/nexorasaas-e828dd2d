@@ -35,6 +35,8 @@ GRANT ALL ON public.architectural_knowledge TO service_role;
 
 ALTER TABLE public.architectural_knowledge ENABLE ROW LEVEL SECURITY;
 
+-- Idempotente: a política pode ter sido criada por uma migration anterior.
+DROP POLICY IF EXISTS "Allow public read for authenticated" ON public.architectural_knowledge;
 CREATE POLICY "Allow public read for authenticated" ON public.architectural_knowledge
     FOR SELECT TO authenticated USING (true);
 

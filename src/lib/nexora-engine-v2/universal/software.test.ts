@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileSoftwarePackage, softwareManifest } from "./software";
 import { buildProjectContract } from "./project-contract";
+import { buildUniversalIR } from "../ir/builder";
 import { resolveArtDirection } from "./art-direction";
 import { compileGenerativeInterface } from "./generative-compiler";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
@@ -34,7 +35,8 @@ describe("pacote de software modular", () => {
     writeFileSync("/tmp/browser/f1/app.html", html!);
   });
   it("integra a interface universal da Fase 4 ao módulo owner e ao cliente validado", async () => {
-    const contract = buildProjectContract({ prompt, brand: "Caixa Certo" });
+    const ir = buildUniversalIR({ prompt, brand: "Caixa Certo" });
+    const contract = buildProjectContract({ prompt, brand: "Caixa Certo", ir });
     const generated = compileGenerativeInterface(contract, resolveArtDirection(contract));
     const files = compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, generated);
     const manifest = JSON.parse(files["manifest.json"] ?? "{}") as {

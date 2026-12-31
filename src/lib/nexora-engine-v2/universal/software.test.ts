@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { compileSoftwarePackage, softwareManifest } from "./software";
+import { buildProjectContract } from "./project-contract";
+import { buildUniversalIR } from "../ir/builder";
+import { resolveArtDirection } from "./art-direction";
+import { compileGenerativeInterface } from "./generative-compiler";
 import { nativeSemanticPlan } from "../saas/semantic-contract";
 import { withNativeBusiness } from "../saas/native-business";
 import { compileFormula, parseRequirements } from "../structure";
@@ -30,6 +34,41 @@ describe("pacote de software modular", () => {
     mkdirSync("/tmp/browser/f1", { recursive: true });
     writeFileSync("/tmp/browser/f1/app.html", html!);
   });
+  it("integra a interface universal da Fase 4 ao módulo owner e ao cliente validado", async () => {
+    const ir = buildUniversalIR({ prompt, brand: "Caixa Certo" });
+    const contract = buildProjectContract({ prompt, brand: "Caixa Certo", ir });
+    const generated = compileGenerativeInterface(contract, resolveArtDirection(contract));
+    const files = compileSoftwarePackage(plan(), prompt, "Caixa Certo", undefined, generated);
+    const manifest = JSON.parse(files["manifest.json"] ?? "{}") as {
+      modules: Array<{ id: string; view: string }>;
+      screens: Array<{ module: string | null; audience: string }>;
+    };
+    const module = manifest.modules.find(item => item.id === "nexora_universal");
+    expect(module?.view).toBe("modules/nexora_universal/View.tsx");
+    expect(manifest.screens.some(screen => screen.module === "nexora_universal" && screen.audience === "owner")).toBe(true);
+    expect(files[module!.view]).toContain('await client.put(entity');
+    expect(files[module!.view]).toContain("allowedEntities");
+    expect(files["ui/MainInterface.tsx"]).toContain("onAction");
+    expect(files["styles/generative.css"]).toContain(".nu-shell-sidebar");
+    const dir = "/tmp/phase4-runtime-bridge-test";
+    for (const [path, content] of Object.entries(files)) {
+      const full = join(dir, path);
+      mkdirSync(join(full, ".."), { recursive: true });
+      writeFileSync(full, content);
+    }
+    const result = await build({
+      entryPoints: [join(dir, module!.view)],
+      outdir: "/tmp/phase4-runtime-bridge-output",
+      write: false,
+      bundle: true,
+      platform: "browser",
+      format: "esm",
+      external: ["react"],
+      jsx: "automatic",
+    });
+    expect(result.errors).toEqual([]);
+  });
+
   it("os módulos React e o cliente gerados compilam juntos", async () => {
     const files = compileSoftwarePackage(plan(), prompt, "Caixa Certo");
     const dir = "/tmp/f1-source-test";

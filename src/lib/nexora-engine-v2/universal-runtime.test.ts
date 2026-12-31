@@ -127,6 +127,8 @@ describe("Universal runtime — Bloco 3", () => {
     expect(d.querySelector(".nu-notice")).toBeNull();
 
     const dev = compileUniversalProject({ ir: irFor(), runtime: { projectKey: "aurora", privatePreview: true } });
+    expect(dev.ok).toBe(true);
+    if (!dev.ok) throw new Error("A compilação da prévia privada deveria ser válida.");
     const recordsHtml = dev.project?.screens.find(s => s.id === "records")?.html ?? "";
     const rd = new JSDOM(recordsHtml).window.document;
     expect(rd.querySelector(".nu-notice")?.textContent).toContain("Contas e armazenamento protegido ainda não estão conectados");

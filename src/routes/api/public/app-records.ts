@@ -73,7 +73,7 @@ export const Route = createFileRoute("/api/public/app-records")({
         // Alertas são opcionais em projetos que ainda não materializaram a tabela.
         // A ausência da relação não pode invalidar a leitura dos cadastros.
         const { data: alerts, error: alertError } = await db.from("nx_saas_alerts").select("entity,record_id,rule_id,message").eq("project_id", d.p).eq("user_id", account.id).eq("active", true).order("updated_at", { ascending: false }).limit(1000);
-        if (alertError && alertError.code !== "42P01") return reply({ error: "Não foi possível carregar alertas" }, 500);
+        if (alertError && !["42P01", "PGRST205"].includes(alertError.code ?? "")) return reply({ error: "Não foi possível carregar alertas" }, 500);
         return reply({ ok: true, rows, alerts: alerts ?? [] });
       }
       if (d.a === "del") {

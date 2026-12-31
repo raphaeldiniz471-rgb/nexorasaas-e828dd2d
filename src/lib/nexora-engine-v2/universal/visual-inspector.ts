@@ -15,7 +15,7 @@ export function inspectVisualIntegrity(files:Record<string,string>,c:ProjectCont
  if(!desktopResponsiveRulesPresent)issues.push("MISSING_DESKTOP_LAYOUT_RULES");
  const fg=c.palette.fg??(c.palette.mode==="dark"?"#F4F4F5":"#18181B"),bg=c.palette.bg??(c.palette.mode==="dark"?"#101114":"#FAFAF8"),minimumTextContrast=contrast(fg,bg);
  if(minimumTextContrast===null)issues.push("BASE_TEXT_CONTRAST_UNVERIFIABLE");else if(minimumTextContrast<4.5)issues.push("BASE_TEXT_CONTRAST_BELOW_WCAG_AA");
- const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3,hasEmptyStates=/data-nu-empty-state/.test(main),hasHardcodedDemoData=/1\.284|94,8%|\+12,4%|Produto \d/.test(main);
+ const hasActionDispatch=/data-nu-action|onAction/.test(main),hasSemanticModules=(main.match(/className="nu-module/g)||[]).length>=3,hasEmptyStates=/data-nu-empty-state|className="nu-result"/.test(main),hasHardcodedDemoData=/1\.284|94,8%|\+12,4%|Produto \d/.test(main);
  if(!hasActionDispatch)issues.push("ACTION_DISPATCH_CONTRACT_MISSING");
  if(!hasSemanticModules)issues.push("INSUFFICIENT_SEMANTIC_MODULES");
  if(!hasEmptyStates)issues.push("EMPTY_STATE_MISSING");

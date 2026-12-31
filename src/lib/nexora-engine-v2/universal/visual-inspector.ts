@@ -40,10 +40,7 @@ function contrastRatio(foreground: string, background: string): number | null {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-export function inspectVisualIntegrity(
-  files: Record<string, string>,
-  contract: ProjectContract,
-): VisualInspectionResult {
+export function inspectVisualIntegrity(files: Record<string, string>, contract: ProjectContract): VisualInspectionResult {
   const issues: string[] = [];
   const css = files["styles/generative.css"] ?? "";
   const appShell = files["ui/AppShell.tsx"] ?? "";
@@ -54,7 +51,7 @@ export function inspectVisualIntegrity(
 
   const hasBentoGrid = dashboard.includes("nu-bento-grid") && css.includes(".nu-bento-grid");
   const hasNativeSvgCharts = dashboard.includes("<svg") && dashboard.includes("<path");
-  const hasInteractiveDrawer = drawer.includes("role=\\"dialog\\"") && drawer.includes("onClose") && drawer.includes("<form");
+  const hasInteractiveDrawer = drawer.includes('role="dialog"') && drawer.includes("onClose") && drawer.includes("<form");
   const hasPublicShowcase = showcase.includes("nu-hero") && showcase.includes("nu-grid-pillars");
   const mobileResponsiveRulesPresent = css.includes("@media(max-width:640px)") && css.includes("grid-column:span 12");
   const desktopResponsiveRulesPresent = css.includes("@media(min-width:641px) and (max-width:1024px)") && css.includes("grid-column:span 6");
@@ -74,20 +71,10 @@ export function inspectVisualIntegrity(
   else if (minimumTextContrast < 4.5) issues.push("BASE_TEXT_CONTRAST_BELOW_WCAG_AA");
 
   const checks = [hasBentoGrid, hasNativeSvgCharts, hasInteractiveDrawer, hasPublicShowcase, mobileResponsiveRulesPresent, desktopResponsiveRulesPresent, minimumTextContrast !== null && minimumTextContrast >= 4.5];
-  const score = Math.round((checks.filter(Boolean).length / checks.length) * 100);
   return {
     ok: issues.length === 0,
-    score,
+    score: Math.round((checks.filter(Boolean).length / checks.length) * 100),
     issues,
-    metrics: {
-      characterCount,
-      hasBentoGrid,
-      hasNativeSvgCharts,
-      hasInteractiveDrawer,
-      hasPublicShowcase,
-      mobileResponsiveRulesPresent,
-      desktopResponsiveRulesPresent,
-      minimumTextContrast,
-    },
+    metrics: { characterCount, hasBentoGrid, hasNativeSvgCharts, hasInteractiveDrawer, hasPublicShowcase, mobileResponsiveRulesPresent, desktopResponsiveRulesPresent, minimumTextContrast },
   };
 }

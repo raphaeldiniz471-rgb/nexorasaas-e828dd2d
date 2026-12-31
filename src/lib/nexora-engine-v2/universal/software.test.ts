@@ -51,6 +51,8 @@ describe("pacote de software modular", () => {
     expect(files[module!.view]).toContain('return client.remove(entity, id)');
     expect(files[module!.view]).toContain("allowedEntities");
     expect(files["ui/MainInterface.tsx"]).toContain('onAction("records.list"');
+    expect(files["ui/MainInterface.tsx"]).toContain("for(const entity of entityIds)");
+    expect(files["ui/MainInterface.tsx"]).not.toContain("Promise.all(entityIds");
     expect(files["ui/MainInterface.tsx"]).toContain("Dados cadastrados");
     expect(files["ui/MainInterface.tsx"]).toContain("initialEntity={selectedEntity}");
     expect(files["ui/OperationsDrawer.tsx"]).toContain("Tipo de cadastro");

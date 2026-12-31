@@ -1,0 +1,9 @@
+import type { ProjectContract } from "./project-contract";
+export type VisualArchetype = "editorial_minimal" | "tech_command" | "corporate_clean" | "creative_vibrant";
+export interface ArtDirectionSpec { archetype: VisualArchetype; typography:{headingFont:string;bodyFont:string;scaleRatio:number;titleLetterSpacing:string}; geometry:{radius:number;innerRadius:number;bentoDensity:"spacious"|"balanced"|"compact"}; lighting:{elevationShadow:string;subtleGlow:string;cardBackdrop:string}; dataPresentation:{primaryChartType:"bezier_area"|"trend_bars"|"donut_split";showSparklines:boolean} }
+export function resolveArtDirection(c:ProjectContract):ArtDirectionSpec {
+ const p=c.originalPrompt.toLowerCase();
+ const archetype:VisualArchetype=/tech|log[íi]st|telemetr|engenhar|dev|saas|api|painel|dashboard/i.test(p)?"tech_command":/criativ|moda|est[ée]tic|design|fotograf|beleza|arte|boutique/i.test(p)?"editorial_minimal":/m[úu]sic|jog|game|balada|infantil|vibra/i.test(p)?"creative_vibrant":"corporate_clean";
+ const dark=c.palette.mode==="dark", editorial=archetype==="editorial_minimal", tech=archetype==="tech_command";
+ return {archetype,typography:{headingFont:editorial?"Playfair Display, serif":tech?"Space Grotesk, sans-serif":"Inter, sans-serif",bodyFont:editorial?"Plus Jakarta Sans, sans-serif":"Inter, sans-serif",scaleRatio:editorial?1.25:1.2,titleLetterSpacing:tech?"-0.03em":editorial?"-0.02em":"-0.01em"},geometry:{radius:editorial?14:tech?8:10,innerRadius:editorial?10:tech?6:8,bentoDensity:editorial?"spacious":tech?"compact":"balanced"},lighting:{elevationShadow:dark?"0 16px 32px -12px rgba(0,0,0,.6)":"0 16px 32px -12px rgba(15,23,42,.07)",subtleGlow:tech?"rgba(14,165,233,.15)":"rgba(0,0,0,.04)",cardBackdrop:dark?"rgba(24,24,27,.9)":"rgba(255,255,255,.95)"},dataPresentation:{primaryChartType:tech||editorial?"bezier_area":"donut_split",showSparklines:true}};
+}

@@ -1,4 +1,7 @@
 import type { ProjectContract } from "./project-contract";
+import { resolveArtDirection } from "./art-direction";
+import { compileGenerativeInterface } from "./generative-compiler";
+import { inspectVisualIntegrity } from "./visual-inspector";
 
 export type LaneExecutionResult = {
   laneId: "backend" | "frontend" | "media" | "join_audit";
@@ -89,8 +92,11 @@ export function runParallelOrchestrator(input: RunOrchestrationInput): Orchestra
   const fg = contract.palette.fg ?? (contract.palette.mode === "dark" ? "#EDEDEC" : "#1F1E1C");
   const primary = contract.palette.primary ?? "#1F1E1C";
   const accent = contract.palette.accent ?? primary;
+  const artDirection = resolveArtDirection(contract);
+  const generativeUi = compileGenerativeInterface(contract, artDirection);
   const frontendArtifacts = {
     "styles/tokens.css": ":root {\n  --nu-bg: " + bg + ";\n  --nu-fg: " + fg + ";\n  --nu-primary: " + primary + ";\n  --nu-accent: " + accent + ";\n}",
+    ...generativeUi,
     "ui/DemoMode.tsx": "import React, { createContext, useContext, useState } from \"react\";\nexport const DemoModeContext = createContext<{ enabled: boolean; toggle: () => void }>({ enabled: false, toggle: () => undefined });\nexport const useDemoMode = () => useContext(DemoModeContext);\nexport function DemoModeProvider({ children }: { children: React.ReactNode }) {\n  const [enabled, setEnabled] = useState(false);\n  return <DemoModeContext.Provider value={{ enabled, toggle: () => setEnabled(value => !value) }}>{children}</DemoModeContext.Provider>;\n}",
   };
   const frontendDuration = Math.max(0, clock() - frontendStart);
@@ -116,6 +122,8 @@ export function runParallelOrchestrator(input: RunOrchestrationInput): Orchestra
   if (contract.backend.security.noDemoRowsInDatabase !== true) issues.push("DEMO_DATABASE_POLICY_NOT_DECLARED");
   if (contract.backend.entities.length && !/enable row level security/i.test(files["data/schema.sql"])) issues.push("RLS_MISSING");
   if (contract.backend.entities.length && !/auth\.uid\(\)/i.test(files["data/schema.sql"])) issues.push("OWNER_POLICY_MISSING");
+  const visualCheck = inspectVisualIntegrity(files, contract);
+  if (!visualCheck.ok) issues.push(...visualCheck.issues);
   const joinAudit = { laneId: "join_audit" as const, ok: issues.length === 0, durationMs: Math.max(0, clock() - joinStart), artifacts: {}, issues: [...issues] };
   const barrierPassed = joinAudit.ok && backendIssues.length === 0 && frontendIssues.length === 0 && mediaIssues.length === 0;
   const totalDurationMs = Math.max(0, clock() - startedAt);

@@ -29,6 +29,7 @@ export const startSocialOAuth = createServerFn({ method: "POST" })
  * Conclui o OAuth usando exclusivamente o state HMAC validado no servidor.
  * A rota de retorno pode abrir em outra aba/dispositivo sem a sessão do navegador original.
  */
+// @security public-endpoint - valida state HMAC emitido pelo servidor antes de gravar tokens com supabaseAdmin
 export const completeSocialOAuth = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ code: z.string().min(1), state: z.string().min(1) }).parse(d))
   .handler(async ({ data }) => {

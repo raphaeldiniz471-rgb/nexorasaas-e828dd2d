@@ -124,7 +124,18 @@ describe("Universal runtime — Bloco 3", () => {
   it("sem JavaScript os botões continuam desativados e o aviso é honesto", () => {
     const d = new JSDOM(page("commerce")).window.document;
     for (const b of d.querySelectorAll("[data-nx-action]")) expect(b.hasAttribute("disabled")).toBe(true);
-    expect(d.querySelector(".nu-notice")!.textContent).toContain("ainda não estão conectadas");
+    expect(d.querySelector(".nu-notice")).toBeNull();
+
+    const privateIr = irFor();
+    const recordsScreen = privateIr.screens.find(s => s.id === "records");
+    if (!recordsScreen) throw new Error("A tela records deveria existir no IR de teste.");
+    recordsScreen.access = "owner";
+    const dev = compileUniversalProject({ ir: privateIr, runtime: { projectKey: "aurora", privatePreview: true } });
+    expect(dev.ok).toBe(true);
+    if (!dev.ok) throw new Error("A compilação da prévia privada deveria ser válida.");
+    const recordsHtml = dev.project.screens.find(s => s.id === "records")?.html ?? "";
+    const rd = new JSDOM(recordsHtml).window.document;
+    expect(rd.querySelector(".nu-notice")?.textContent).toContain("Contas e armazenamento protegido ainda não estão conectados");
   });
   it("produtos com variantes exibem seletores nativos dos atributos declarados", () => {
     const b = boot(page("commerce", { ir: commerceWithVariants(), content: CONTENT }));

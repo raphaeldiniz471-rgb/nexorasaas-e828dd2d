@@ -283,3 +283,6 @@ export { buildProjectContract } from "./universal/project-contract";
 export type { ProjectContract, ProjectArchetype } from "./universal/project-contract";
 
 export { runParallelOrchestrator, type OrchestratorOutput, type RunOrchestrationInput } from "./universal/orchestrator";
+export {resolveArtDirection,type ArtDirectionSpec} from "./universal/art-direction";
+export {compileGenerativeInterface} from "./universal/generative-compiler";
+export {inspectVisualIntegrity,type VisualInspectionResult} from "./universal/visual-inspector";

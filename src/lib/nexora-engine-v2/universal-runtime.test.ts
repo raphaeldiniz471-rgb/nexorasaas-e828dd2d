@@ -124,7 +124,12 @@ describe("Universal runtime — Bloco 3", () => {
   it("sem JavaScript os botões continuam desativados e o aviso é honesto", () => {
     const d = new JSDOM(page("commerce")).window.document;
     for (const b of d.querySelectorAll("[data-nx-action]")) expect(b.hasAttribute("disabled")).toBe(true);
-    expect(d.querySelector(".nu-notice")!.textContent).toContain("ainda não estão conectadas");
+    expect(d.querySelector(".nu-notice")).toBeNull();
+
+    const dev = compileUniversalProject({ ir: irFor(), runtime: { projectKey: "aurora", privatePreview: true } });
+    const recordsHtml = dev.project?.screens.find(s => s.id === "records")?.html ?? "";
+    const rd = new JSDOM(recordsHtml).window.document;
+    expect(rd.querySelector(".nu-notice")?.textContent).toContain("Contas e armazenamento protegido ainda não estão conectados");
   });
   it("produtos com variantes exibem seletores nativos dos atributos declarados", () => {
     const b = boot(page("commerce", { ir: commerceWithVariants(), content: CONTENT }));

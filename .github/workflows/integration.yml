@@ -91,6 +91,16 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "Ambiente isolado confirmado: $API_URL (local, descartável)"
 
+      # app_end_users et ses rôles sont maintenus par Drizzle, pas par supabase/migrations.
+      # On applique uniquement les migrations nécessaires au runtime d'auth dans la DB jetable.
+      - name: Apply runtime-owned app authentication migrations
+        if: steps.local_env.outputs.ready == 'true'
+        run: |
+          psql "$NEXORA_TEST_DB_URL" -v ON_ERROR_STOP=1 -f drizzle/migrations/0065_app_end_users.sql
+          psql "$NEXORA_TEST_DB_URL" -v ON_ERROR_STOP=1 -f drizzle/migrations/0086_app_end_user_roles.sql
+          psql "$NEXORA_TEST_DB_URL" -v ON_ERROR_STOP=1 -f drizzle/migrations/0087_app_end_user_roles_fk_index.sql
+          psql "$NEXORA_TEST_DB_URL" -v ON_ERROR_STOP=1 -f drizzle/migrations/0088_app_end_user_profile.sql
+
       - name: Real persistence tests
         if: steps.local_env.outputs.ready == 'true'
         run: bunx vitest run src/lib/__tests__/app-records-real-integration.test.ts

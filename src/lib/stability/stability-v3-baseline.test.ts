@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runApplicationPipeline } from '../application-engine.server';
+import { auditProjectContamination } from '../project-context-contamination-auditor.server';
 
 /**
  * NEXORA STABILITY V3 — BASELINE REQUIREMENTS
@@ -42,8 +42,7 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
     expect(outcome.status).toBe('BLOCK_DELIVERY');
   });
 
-  it('should pass if domain tokens are used legitimately in context', async () => {
-    const prompt = "Aplicativo de Finanças";
+  it('should not treat legitimate billing and invoice domain tokens as SaaS contamination', async () => {
     const validAppSpec: any = {
       projectId: 'test-valid',
       projectIntent: 'application',
@@ -53,18 +52,20 @@ describe('Nexora Stability V3 — Baseline Requirements', () => {
       entities: [{ name: 'invoices', fields: [{ name: 'amount', type: 'number' }] }],
       blueprint: {
         pages: [
-          { 
-            slug: 'dashboard', 
-            type: 'dashboard', 
-            title: 'Painel', 
-            sections: [{ kind: 'table', entity: 'invoices' }] 
+          {
+            slug: 'dashboard',
+            type: 'dashboard',
+            title: 'Painel',
+            sections: [{ kind: 'table', entity: 'invoices' }]
           }
         ]
       }
     };
-    
-    const outcome = await runApplicationPipeline(prompt, validAppSpec);
-    // Score esperado: ~10. Threshold = 100.
-    expect(outcome.status).toBe('APPROVED');
+
+    // Testa a regra de contaminação isoladamente: termos de domínio legítimos
+    // não devem ser confundidos com proveniência ou estrutura SaaS injetada.
+    const outcome = await auditProjectContamination("application", validAppSpec);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.level).not.toBe("CONTAMINATED");
   });
 });

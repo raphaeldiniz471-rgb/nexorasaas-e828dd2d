@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import * as engineModule from "./index";
 import { JSDOM } from "jsdom";
-import { runUniversalEngine, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
+import { runUniversalEngine, semanticPlanFromUniversalIR, universalProjectKey, type UniversalEngineResult } from "./universal-engine";
 import { adaptPromptContent, readPrice } from "./universal/adapter";
 import { buildUniversalIR } from "./ir/builder";
 import * as builderModule from "./ir/builder";
@@ -125,6 +125,17 @@ describe("Motor Universal — Bloco 4: pedido → conteúdo factual → telas", 
 });
 
 describe("Motor Universal — entrada do Criador", () => {
+  it("preserva relações explícitas entre entidades no contrato modular", () => {
+    const prompt = "Crie um SaaS chamado ClinicaFlow com Pacientes (nome, telefone) e Consultas (data, paciente)";
+    const ir = buildUniversalIR({ prompt });
+    expect(ir.entities.length).toBeGreaterThanOrEqual(2);
+    const consultations = ir.entities.find((entity) => entity.slug === "consultas");
+    expect(consultations?.relations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: "paciente", targetEntity: "pacientes", cardinality: "many_to_one", onDelete: "restrict" }),
+    ]));
+    expect(() => semanticPlanFromUniversalIR(ir, prompt)).not.toThrow();
+  });
+
   it("lê o contrato e entrega o mesmo projeto dos montadores comprovados", async () => {
     const { runUniversalCreation } = await import("./universal-engine");
     const { runEngineV2 } = await import("./index");

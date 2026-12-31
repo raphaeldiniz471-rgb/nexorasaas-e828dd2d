@@ -129,7 +129,7 @@ describe("Universal runtime — Bloco 3", () => {
     const privateIr = irFor();
     const recordsScreen = privateIr.screens.find(s => s.id === "records");
     if (!recordsScreen) throw new Error("A tela records deveria existir no IR de teste.");
-    recordsScreen.access = "private";
+    recordsScreen.access = "owner";
     const dev = compileUniversalProject({ ir: privateIr, runtime: { projectKey: "aurora", privatePreview: true } });
     expect(dev.ok).toBe(true);
     if (!dev.ok) throw new Error("A compilação da prévia privada deveria ser válida.");

@@ -25,7 +25,7 @@ export function saasViewLabels(html: string): string[] {
 
 /** Only verified same-origin image proxy URLs are allowed into the compiled document. */
 function applyVerifiedItemImages(html: string, raw: Record<string, string>): string {
-  const safe = Object.entries(raw).filter(([name, url]) => name.trim() && /^\/api\/public\/site-image\?path=[a-zA-Z0-9%_.-]+$/.test(url)).slice(0, 120);
+  const safe = Object.entries(raw).filter(([name, url]) => name.trim() && /^\/api\/public\/site-image\?path=[a-zA-Z0-9%_.-]+$/.test(url));
   if (!safe.length || !html.includes('id="nx-data"')) return html;
   const match = html.match(/(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/);
   if (!match) return html;

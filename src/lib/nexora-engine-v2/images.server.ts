@@ -20,6 +20,8 @@ export function withDeadline<T>(work: Promise<T>, ms: number, fallback: () => T)
 }
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+// Stable suffix prevents distinct names that normalize to the same slug from overwriting one another.
+const stableImageHash = (value: string) => { let hash = 2166136261; for (let i = 0; i < value.length; i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash, 16777619); } return (hash >>> 0).toString(36); };
 
 async function generateOne(apiKey: string, prompt: string, size = "1024x1024", quality: string = ITEM_QUALITY): Promise<Uint8Array | null> {
   const res = await fetch(`${GATEWAY}/v1/images/generations`, {
@@ -127,10 +129,12 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
   const { reserveCredits, confirmCredits, releaseCredits } = await import("@/lib/credit-engine/engine.server");
   const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
   const batchSize = Math.max(1, Math.min(IMAGE_BATCH_SIZE, opts.batchSize ?? IMAGE_BATCH_SIZE));
-  const batch = unique.slice(0, batchSize), remaining = unique.slice(batchSize);
+  const unfilled = unique.filter((name) => !urls[name]);
+  const batch = unfilled.slice(0, batchSize), remaining = unfilled.slice(batchSize);
   const cine = /cinematogr|cinem[aá]tic/i.test(opts.prompt);
   const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^\.\n]{3,90})/i)?.[1];
   const look = (cine ? "Cinematic dramatic lighting, moody editorial look, rich contrast, dark premium set" : "Clean light background, soft lighting") + (ref ? ", visual style inspired by: " + ref : "");
+  const releaseReservation = async (operationId: string, reason: string): Promise<boolean> => { try { return (await releaseCredits(operationId, reason)).ok; } catch { return false; } };
   for (const name of batch) {
     if (urls[name]) { statuses[name] = "ok"; continue; }
     if (opts.deadlineAt && Date.now() >= opts.deadlineAt) { pending.push(name, ...remaining); break; }
@@ -145,7 +149,7 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
         : opts.service
           ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
           : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
-      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, opts.jobId, slug(name), priorAttempts + 1]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
+      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, opts.jobId, stableImageHash(name), priorAttempts + 1]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
       if (!reservation.ok) {
         statuses[name] = reservation.code === "NO_CREDITS" ? "payment_required" : "failed_technical";
         if (statuses[name] === "payment_required") return { urls, statuses, attempts, pending: [], paymentRequired: true };
@@ -154,17 +158,18 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
       attempts[name] = priorAttempts + 1;
       try {
         const bytes = await generateOne(apiKey, prompt);
-        if (!bytes) { await releaseCredits(reservation.operationId, "image_generation_empty"); statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
-        const storagePath = opts.projectId + "/v2-" + slug(name) + ".png";
+        if (!bytes) { if (!(await releaseReservation(reservation.operationId, "image_generation_empty"))) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true }; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        const storagePath = opts.projectId + "/v2-" + slug(name) + "-" + stableImageHash(name) + ".png";
         const up = await supabaseAdmin.storage.from("ai-site-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
-        if (up.error) { await releaseCredits(reservation.operationId, "image_storage_failed"); statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        if (up.error) { if (!(await releaseReservation(reservation.operationId, "image_storage_failed"))) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true }; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
         const confirmed = await confirmCredits(reservation.operationId);
         urls[name] = urlFor(storagePath);
         if (!confirmed.ok) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true };
         statuses[name] = "ok";
         await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
       } catch (error) {
-        await releaseCredits(reservation.operationId, "image_generation_failed");
+        const released = await releaseReservation(reservation.operationId, "image_generation_failed");
+        if (!released) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true };
         const message = String((error as Error)?.message ?? "");
         if (message === "STOP_402" || message === "STOP_403") { statuses[name] = "payment_required"; return { urls, statuses, attempts, pending: [], paymentRequired: true }; }
         statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name);

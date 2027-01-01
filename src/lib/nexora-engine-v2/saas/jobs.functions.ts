@@ -222,7 +222,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (!req || !semantic.success) return { ok: true, data: { shell: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
       const billed = await composeWithSaasCredits(job, "shell", () => composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "dashboard"));
-      if (billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+      if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
       return { ok: true, data: billed.applied ? { shell: "synthesis", html: billed.html, synthesisWarnings: billed.warnings, synthesisParts: billed.parts, ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}), ...(billed.panelSkip ? { synthesisPanelSkipped: billed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: billed.reason, ...(billed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
     }
     // Only the compiled contract may ask for a new appearance; old HTML is not sent to a second generator.
@@ -236,7 +236,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       if (!req || !semantic.success) return { ok: true, data: { design: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
       const billed = await composeWithSaasCredits(job, "design", () => composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "presentation"));
-      if (billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+      if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
       if (!billed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: billed.reason, ...(billed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
       return { ok: true, data: { design: "synthesis", html: billed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...(billed.parts ?? [])])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...(billed.warnings ?? [])], ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}) } };
     }
@@ -252,7 +252,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!id) return { ok: true };
     const { composeSaasOperate } = await import("../universal/saas-compose.server");
     const billed = await composeWithSaasCredits(job, "operate:" + id, () => composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0, native: String(job.data.base ?? html) }));
-    if (billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+    if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
     const composed = billed;
     const moduleResults: ModuleResult[] = [...results, composed.applied ? { id, status: "applied" } : { id, status: "native", reason: composed.reason }];
     const more = !!nextModule(ids, moduleResults);

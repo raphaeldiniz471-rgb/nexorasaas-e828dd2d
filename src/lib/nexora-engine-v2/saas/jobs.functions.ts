@@ -152,7 +152,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       items: pending, jobId: job.id, existing: (job.data.itemImages ?? {}) as Record<string, string>,
       attempts: (job.data.imageAttempts ?? {}) as Record<string, number>,
       deadlineAt: Number(job.data.startedAt ?? job.startedAt) + MAX_JOB_DURATION_MS,
-      service: /R\\$\\s?\\d|\\b(agend\\w*|barbear\\w*|sal[aã]o|cl[ií]nica|servi[cç]os?|est[eé]tica|consult[oó]rio|oficina|pet ?shop)\\b/i.test(String(job.data.prompt ?? "")),
+      service: /servi[cç]o|agend|barbear|sal[aã]o|cl[ií]nica|est[eé]tica|consult[oó]rio|oficina|pet ?shop/i.test(String(job.data.prompt ?? "")),
     });
     const done = { ...((job.data.imagesDone ?? {}) as Record<string, string>), ...result.statuses };
     const failed = Object.entries(done).filter(([, status]) => status === "failed_technical").map(([name]) => name);

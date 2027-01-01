@@ -1327,7 +1327,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           (async () => {
             if (freeSite || kindV2 === "saas") return;
             if (sovereignTabs || screensV2) {
-              const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 100);
+              const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, Number.MAX_SAFE_INTEGER);
               const chm = await import("./nexora-engine-v2/chameleon");
               if (!subj.items.length && !subj.team.length && chm.isChameleonPrompt(data.message)) subj.items = chm.buildChameleonSpec(data.message, project.name ?? "").categories.slice(0, 6);
               subj.items = subj.items.filter((x: string) => !/^(geral|itens?|outros?|novos?|diversos|registros?)$/i.test(x.trim()));

@@ -189,7 +189,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     let pending = Array.isArray(job.data.imagesPending) ? (job.data.imagesPending as string[]) : [];
     if (!initialized) {
       const { tabPhotoSubjects } = await import("../prompt-tabs");
-      const subjects = tabPhotoSubjects(String(job.data.prompt ?? ""), 100);
+      const subjects = tabPhotoSubjects(String(job.data.prompt ?? ""), Number.MAX_SAFE_INTEGER);
       job.data.imagePortraits = [...new Set((subjects.team ?? []).map((x) => String(x).trim()).filter(Boolean))];
       pending = [...new Set([...(subjects.items ?? []), ...(subjects.team ?? [])].map((x) => String(x).trim()).filter(Boolean))];
     }

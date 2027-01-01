@@ -236,7 +236,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       const billed = await composeWithSaasCredits(job, "design", () => composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "presentation"));
       if (billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
       if (!billed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: billed.reason, ...(billed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
-      return { ok: true, data: { design: "synthesis", html: billed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...billed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...billed.warnings], ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}) } };
+      return { ok: true, data: { design: "synthesis", html: billed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...billed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...(billed.warnings ?? [])], ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}) } };
     }
     return { ok: true, data: { design: "native", synthesisPageSkipped: "unsupported_document" } };
   }

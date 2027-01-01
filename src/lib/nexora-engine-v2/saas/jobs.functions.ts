@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type StepRunner } from "./jobs";
+import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, MAX_JOB_DURATION_MS, type SaasJob, type StepRunner } from "./jobs";
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
@@ -55,7 +55,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: ai?.semantic.business ? "ai" : "native", ...(!ai && report.issues.length ? { planningAiIssues: report.issues } : {}) } };
   }
   // Every mutation/delivery entry point rechecks the same gate, including resumed jobs.
-  if (["guard", "schema", "migrate", "screens", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {
+  if (["guard", "schema", "migrate", "screens", "images", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {
     const parsed = semanticSchema.safeParse(job.data.semantic);
     const invalid = !parsed.success || !req || validateSemantic(parsed.data, req, String(job.data.prompt ?? "")).length > 0;
     const hold = invalid || !parsed.success ? { kind: "invalid", questions: [], reasons: ["Contrato inválido."] } : planningHold(parsed.data);
@@ -134,6 +134,30 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const html = String(job.data.html ?? ""), state = job.data.inspection as (InspectionState & { hash?: string }) | undefined;
     if (!html || !isCompiledApp(html) || state?.hash === docHash(html)) return { ok: true };
     return { ok: false, wait: true, issues: [] };
+  }
+  if (step === "images") {
+    const pid = String(job.data.projectId ?? ""), uid = String(job.data.userId ?? "");
+    if (!pid || !uid) return { ok: true, data: { imagesPending: [], imagesInitialized: true } };
+    const initialized = job.data.imagesInitialized === true;
+    let pending = Array.isArray(job.data.imagesPending) ? (job.data.imagesPending as string[]) : [];
+    if (!initialized) {
+      const { tabPhotoSubjects } = await import("../prompt-tabs");
+      const subjects = tabPhotoSubjects(String(job.data.prompt ?? ""), 100);
+      pending = [...new Set([...(subjects.items ?? []), ...(subjects.team ?? [])].map((x) => String(x).trim()).filter(Boolean))];
+    }
+    if (!pending.length) return { ok: true, data: { imagesInitialized: true, imagesPending: [], imagesDone: job.data.imagesDone ?? {}, imagesFailed: job.data.imagesFailed ?? [] } };
+    const { generateItemImagesBatchedV2 } = await import("../images.server");
+    const result = await generateItemImagesBatchedV2({
+      prompt: String(job.data.prompt ?? ""), projectId: pid, userId: uid, brand: String(job.data.brand ?? "SaaS"),
+      items: pending, existing: (job.data.itemImages ?? {}) as Record<string, string>,
+      attempts: (job.data.imageAttempts ?? {}) as Record<string, number>,
+      deadlineAt: Number(job.data.startedAt ?? job.startedAt) + MAX_JOB_DURATION_MS,
+      service: /R\\$\\s?\\d|\\b(agend\\w*|barbear\\w*|sal[aã]o|cl[ií]nica|servi[cç]os?|est[eé]tica|consult[oó]rio|oficina|pet ?shop)\\b/i.test(String(job.data.prompt ?? "")),
+    });
+    const done = { ...((job.data.imagesDone ?? {}) as Record<string, string>), ...result.statuses };
+    const failed = Object.entries(done).filter(([, status]) => status === "failed_technical").map(([name]) => name);
+    const data = { imagesInitialized: true, itemImages: result.urls, imageAttempts: result.attempts, imagesDone: done, imagesFailed: failed, imagesPending: result.pending, ...(result.paymentRequired ? { imagePaymentRequired: true } : {}) };
+    return { ok: true, ...(result.pending.length && !result.paymentRequired ? { again: true } : {}), data };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.

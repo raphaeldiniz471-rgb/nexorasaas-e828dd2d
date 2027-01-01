@@ -77,7 +77,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
   const people = new Set(opts.portraits ?? []);
-  await withDeadline(Promise.all([...opts.items, ...(opts.portraits ?? [])].slice(0, MAX_IMAGES).map(async (name, idx) => {
+  await withDeadline(Promise.all([...opts.items, ...(opts.portraits ?? [])].map(async (name, idx) => {
     try {
       const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
       if (reused) { out[name] = reused; return; }

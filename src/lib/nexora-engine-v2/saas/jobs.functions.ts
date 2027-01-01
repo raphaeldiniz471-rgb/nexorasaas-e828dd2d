@@ -205,7 +205,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const composedHtml = applyVerifiedItemImages(String(job.data.html ?? ""), result.urls);
     const done = { ...((job.data.imagesDone ?? {}) as Record<string, string>), ...result.statuses };
     const failed = Object.entries(done).filter(([, status]) => status === "failed_technical").map(([name]) => name);
-    const data = { ...(composedHtml ? { html: composedHtml } : {}), imagesInitialized: true, itemImages: result.urls, imageAttempts: result.attempts, imagesDone: done, imagesFailed: failed, imagesPending: result.pending, ...(result.paymentRequired ? { imagePaymentRequired: true } : {}) };
+    const data = { ...(composedHtml ? { html: composedHtml } : {}), imagesInitialized: true, imagePortraits: job.data.imagePortraits ?? [], itemImages: result.urls, imageAttempts: result.attempts, imagesDone: done, imagesFailed: failed, imagesPending: result.pending, ...(result.paymentRequired ? { imagePaymentRequired: true } : {}) };
     return { ok: true, ...(result.pending.length && !result.paymentRequired ? { again: true } : {}), data };
   }
   if (step === "shell") {

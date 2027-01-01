@@ -190,13 +190,14 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!initialized) {
       const { tabPhotoSubjects } = await import("../prompt-tabs");
       const subjects = tabPhotoSubjects(String(job.data.prompt ?? ""), 100);
-      pending = [...new Set([...(subjects.items ?? []), ...(subjects.team ?? [])].map((x) => String(x).trim()).filter(Boolean))];
+      job.data.imagePortraits = [...new Set((subjects.team ?? []).map((x) => String(x).trim()).filter(Boolean))];
+      pending = [...new Set((subjects.items ?? []).map((x) => String(x).trim()).filter(Boolean))];
     }
     if (!pending.length) return { ok: true, data: { imagesInitialized: true, imagesPending: [], imagesDone: job.data.imagesDone ?? {}, imagesFailed: job.data.imagesFailed ?? [] } };
     const { generateItemImagesBatchedV2 } = await import("../images.server");
     const result = await generateItemImagesBatchedV2({
       prompt: String(job.data.prompt ?? ""), projectId: pid, userId: uid, brand: String(job.data.brand ?? "SaaS"),
-      items: pending, jobId: job.id, existing: (job.data.itemImages ?? {}) as Record<string, string>,
+      items: pending, portraits: Array.isArray(job.data.imagePortraits) ? job.data.imagePortraits as string[] : [], jobId: job.id, existing: (job.data.itemImages ?? {}) as Record<string, string>,
       attempts: (job.data.imageAttempts ?? {}) as Record<string, number>,
       deadlineAt: Number(job.data.startedAt ?? job.startedAt) + MAX_JOB_DURATION_MS,
       service: /servi[cç]o|agend|barbear|sal[aã]o|cl[ií]nica|est[eé]tica|consult[oó]rio|oficina|pet ?shop/i.test(String(job.data.prompt ?? "")),
@@ -251,7 +252,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const composed = billed;
     const moduleResults: ModuleResult[] = [...results, composed.applied ? { id, status: "applied" } : { id, status: "native", reason: composed.reason }];
     const more = !!nextModule(ids, moduleResults);
-    if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason } };
+    if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason, ...(composed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
     return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.shellSkip ? { synthesisShellSkipped: composed.shellSkip } : {}) } };
   }
   if (step === "deliver") {

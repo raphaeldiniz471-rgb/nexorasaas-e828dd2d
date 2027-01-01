@@ -100,12 +100,13 @@ export type BatchedImageStatus = "ok" | "reused" | "failed_technical" | "payment
 export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean };
 
 /** Processa até cinco imagens por chamada; o job persistido retoma pending no polling seguinte. */
-export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; jobId: string; brand: string; items: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
+export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; jobId: string; brand: string; items: string[]; portraits?: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
   const urls = { ...(opts.existing ?? {}) };
   const statuses: Record<string, BatchedImageStatus> = {};
   const attempts = { ...(opts.attempts ?? {}) };
   const pending: string[] = [];
-  const unique = [...new Set(opts.items.map((x) => String(x).trim()).filter(Boolean))];
+  const people = new Set((opts.portraits ?? []).map((x) => String(x).trim()).filter(Boolean));
+  const unique = [...new Set([...opts.items, ...(opts.portraits ?? [])].map((x) => String(x).trim()).filter(Boolean))];
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/i.test(opts.projectId) || !opts.userId) {
     for (const name of unique) if (!urls[name]) statuses[name] = "failed_technical";
@@ -125,12 +126,14 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
     const priorAttempts = Number(attempts[name] ?? 0);
     if (priorAttempts >= 3) { statuses[name] = "failed_technical"; continue; }
     try {
-      const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
+      const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
       if (reused) { urls[name] = reused; statuses[name] = "reused"; continue; }
       const angle = photoAngle(opts.prompt, priorAttempts);
-      const prompt = opts.service
-        ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
-        : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
+      const prompt = people.has(name)
+        ? "Professional editorial portrait photo of a real professional named \"" + name + "\" working at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), confident friendly expression, authentic workplace, " + look + ", photorealistic, no text, no watermark."
+        : opts.service
+          ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
+          : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
       const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, opts.jobId, slug(name), priorAttempts + 1]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
       if (!reservation.ok) {
         statuses[name] = reservation.code === "NO_CREDITS" ? "payment_required" : "failed_technical";
@@ -148,7 +151,7 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
         urls[name] = urlFor(storagePath);
         if (!confirmed.ok) { statuses[name] = "failed_technical"; continue; }
         statuses[name] = "ok";
-        await saveToCatalog(supabaseAdmin, opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
+        await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
       } catch (error) {
         await releaseCredits(reservation.operationId, "image_generation_failed");
         const message = String((error as Error)?.message ?? "");

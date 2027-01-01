@@ -21,6 +21,15 @@ describe("fila de jobs SaaS", () => {
     expect(j.repairs).toBe(2);
     expect(j.issues).toEqual(["NO_RLS"]);
   });
+  it("ao atingir 15 minutos, pula novas etapas de IA e segue para entrega", async () => {
+    const j0 = newJob("deadline", 0);
+    let calls: string[] = [];
+    const j = await advanceJob(j0, async (step) => { calls.push(step); return { ok: true }; }, () => 15 * 60_000 + 1);
+    expect(calls[0]).toBe("deliver");
+    expect(calls).not.toContain("screens");
+    expect(j.data.deadlineExceeded).toBe(true);
+    expect(j.step).toBe("done");
+  });
   it("cada etapa de IA abre sua própria chamada (nunca duas IAs juntas)", async () => {
     const seen: string[][] = [];
     let j = newJob("d", 0);

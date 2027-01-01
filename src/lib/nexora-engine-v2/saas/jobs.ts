@@ -11,6 +11,8 @@ export const HEAVY_STEPS: SaasStep[] = ["enrich", "plan", "screens", "shell", "d
 export const STEP_LABEL: Record<SaasStep, string> = { enrich: "Entendendo o seu negócio", plan: "Projetando a estrutura do sistema", guard: "Conferindo regras e segurança", schema: "Montando o banco de dados", migrate: "Criando as tabelas", screens: "Organizando as telas", shell: "Compondo a identidade visual", design: "Conferindo cores e detalhes", operate: "Desenhando as telas de trabalho", repair: "Corrigindo a tela com a IA", inspect: "Testando o sistema antes da entrega", deliver: "Finalizando a entrega", done: "Pronto", failed: "Não foi possível concluir" };
 export const STEP_BUDGET_MS = 20_000;
 export const MAX_REPAIRS = 2;
+/** Global wall-clock ceiling across every polling request for one job. */
+export const MAX_JOB_DURATION_MS = 15 * 60_000;
 
 export type SaasJob = {
   id: string; step: SaasStep; repairs: number; data: Record<string, unknown>;
@@ -20,7 +22,7 @@ export type StepResult = { ok: true; data?: Record<string, unknown>; /** Another
 export type StepRunner = (step: SaasStep, job: SaasJob) => Promise<StepResult>;
 
 export function newJob(id: string, now: number, data: Record<string, unknown> = {}): SaasJob {
-  return { id, step: "enrich", repairs: 0, data, issues: [], startedAt: now, updatedAt: now };
+  return { id, step: "enrich", repairs: 0, data: { ...data, startedAt: data.startedAt ?? now }, issues: [], startedAt: now, updatedAt: now };
 }
 
 export function nextStep(s: SaasStep): SaasStep {
@@ -33,8 +35,16 @@ export async function advanceJob(job: SaasJob, run: StepRunner, now: () => numbe
   if (job.data.planningHold) return job;
   const t0 = now();
   let j = { ...job };
+  const startedAt = Number(j.data.startedAt ?? j.startedAt);
+  if (Number.isFinite(startedAt) && t0 - startedAt >= MAX_JOB_DURATION_MS && j.step !== "deliver" && j.step !== "done" && j.step !== "failed") {
+    j = { ...j, step: "deliver", data: { ...j.data, deadlineExceeded: true, deadlineReachedAt: t0 }, issues: [], updatedAt: t0 };
+  }
   let first = true;
   while (j.step !== "done" && j.step !== "failed" && budget - (now() - t0) >= minLeft) {
+    const elapsed = now() - startedAt;
+    if (Number.isFinite(startedAt) && elapsed >= MAX_JOB_DURATION_MS && j.step !== "deliver") {
+      j = { ...j, step: "deliver", data: { ...j.data, deadlineExceeded: true, deadlineReachedAt: now() }, issues: [], updatedAt: now() };
+    }
     if (!first && heavy.includes(j.step)) break; // IA só roda no início da chamada: orçamento inteiro para ela
     first = false;
     const r = await run(j.step, j);

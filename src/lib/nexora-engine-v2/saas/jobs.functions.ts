@@ -206,7 +206,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const done = { ...((job.data.imagesDone ?? {}) as Record<string, string>), ...result.statuses };
     const failed = Object.entries(done).filter(([, status]) => status === "failed_technical").map(([name]) => name);
     const data = { ...(composedHtml ? { html: composedHtml } : {}), imagesInitialized: true, imagePortraits: job.data.imagePortraits ?? [], itemImages: result.urls, imageAttempts: result.attempts, imagesDone: done, imagesFailed: failed, imagesPending: result.pending, ...(result.paymentRequired ? { imagePaymentRequired: true } : {}) };
-    return { ok: true, ...(result.pending.length && !result.paymentRequired ? { again: true } : {}), data };
+    if (result.billingPending) return { ok: false, hold: true, issues: ["A confirmação dos créditos de uma imagem está pendente."], data: { ...data, planningHold: { kind: "invalid", questions: [], reasons: ["A geração foi pausada para reconciliar a cobrança. A imagem concluída foi preservada."] } } };\n    return { ok: true, ...(result.pending.length && !result.paymentRequired ? { again: true } : {}), data };
   }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.

@@ -97,7 +97,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
 }
 
 export type BatchedImageStatus = "ok" | "reused" | "failed_technical" | "payment_required";
-export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean };
+export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean; billingPending?: boolean };
 
 /** Processa até cinco imagens por chamada; o job persistido retoma pending no polling seguinte. */
 export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; jobId: string; brand: string; items: string[]; portraits?: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
@@ -149,7 +149,7 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
         if (up.error) { await releaseCredits(reservation.operationId, "image_storage_failed"); statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
         const confirmed = await confirmCredits(reservation.operationId);
         urls[name] = urlFor(storagePath);
-        if (!confirmed.ok) { statuses[name] = "failed_technical"; continue; }
+        if (!confirmed.ok) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true };
         statuses[name] = "ok";
         await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
       } catch (error) {

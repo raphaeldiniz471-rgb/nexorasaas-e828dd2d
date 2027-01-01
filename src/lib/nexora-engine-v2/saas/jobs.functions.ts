@@ -52,7 +52,9 @@ function applyVerifiedItemImages(html: string, raw: Record<string, string>): str
 }
 
 /** Each paid synthesis checkpoint reserves once and confirms only an accepted composition. */
-async function composeWithSaasCredits(job: SaasJob, scope: string, compose: () => Promise<{ applied: boolean; reason?: string; html?: string; warnings?: string[]; parts?: string[]; pageSkip?: string | null; panelSkip?: string | null; shellSkip?: string | null }>) {
+type SaasCompositionResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null; shellSkip?: string | null } | { applied: false; reason: string };
+
+async function composeWithSaasCredits(job: SaasJob, scope: string, compose: () => Promise<SaasCompositionResult>): Promise<SaasCompositionResult> {
   const { reserveCredits, confirmCredits, releaseCredits } = await import("@/lib/credit-engine/engine.server");
   const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
   const userId = String(job.data.userId ?? ""), projectId = String(job.data.projectId ?? "");

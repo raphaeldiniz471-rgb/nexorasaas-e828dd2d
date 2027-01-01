@@ -37,6 +37,7 @@ function applyVerifiedItemImages(html: string, raw: Record<string, string>): str
   const cards = /<li class="nx-module"[^>]*>[\s\S]*?<\/li>/g;
   const used = new Set<number>();
   out = out.replace(cards, (card) => {
+    if (card.includes('class="nx-item-photo"')) return card;
     const entry = safe.find(([name], index) => !used.has(index) && card.includes(esc(name)));
     if (!entry) return card;
     const index = safe.indexOf(entry);

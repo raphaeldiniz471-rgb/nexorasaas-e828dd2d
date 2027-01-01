@@ -91,7 +91,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
       const path = `${opts.projectId}/v2-${slug(name)}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
-    } catch { /* falha individual mantém visual padrão */ }
+    } catch (error) {\n      const message = String((error as Error)?.message ?? "");\n      if (message === "STOP_402" || message === "STOP_403") { Object.assign(error as object, { partialUrls: { ...out } }); throw error; }\n      /* falha individual mantém visual padrão */\n    }
   })).then(() => undefined), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
   return { ...out };
 }

@@ -1336,7 +1336,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
             if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 20 : 12) });
-          })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
+          })().catch((e) => { const err = e as Error & { partialUrls?: Record<string, string> }; if (err.message === "STOP_402" || err.message === "STOP_403") itemImages = { ...itemImages, ...(err.partialUrls ?? {}) }; console.warn("[ai-builder][v2] fotos por IA ignoradas", err.message); }),
           (async () => {
             if (freeSite) {
               const { shouldGenerateSiteCover } = await import("./nexora-engine-v2/image-policy");

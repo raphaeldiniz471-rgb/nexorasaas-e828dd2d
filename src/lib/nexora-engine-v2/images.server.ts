@@ -9,7 +9,7 @@ const GATEWAY = "https://ai.gateway.lovable.dev";
 const MODEL = "openai/gpt-image-2.5-sunburst";
 export const HERO_QUALITY = "medium";
 export const ITEM_QUALITY = "medium";
-const MAX_IMAGES = 20; // lote paralelo: cobre capa à parte + todos os itens/equipe
+const IMAGE_BATCH_SIZE = 5; // chamadas pequenas para respeitar o limite da borda
 // Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;
 // o que atrasar mantém o visual padrão — o projeto é sempre entregue.
 export const IMAGE_BATCH_DEADLINE_MS = 14_000;
@@ -96,6 +96,69 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   return { ...out };
 }
 
+export type BatchedImageStatus = "ok" | "reused" | "failed_technical" | "payment_required";
+export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean };
+
+/** Processa até cinco imagens por chamada; o job persistido retoma pending no polling seguinte. */
+export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; brand: string; items: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
+  const urls = { ...(opts.existing ?? {}) };
+  const statuses: Record<string, BatchedImageStatus> = {};
+  const attempts = { ...(opts.attempts ?? {}) };
+  const pending: string[] = [];
+  const unique = [...new Set(opts.items.map((x) => String(x).trim()).filter(Boolean))];
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/i.test(opts.projectId) || !opts.userId) {
+    for (const name of unique) if (!urls[name]) statuses[name] = "failed_technical";
+    return { urls, statuses, attempts, pending: [], paymentRequired: false };
+  }
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { reserveCredits, confirmCredits, releaseCredits } = await import("@/lib/credit-engine/engine.server");
+  const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
+  const batchSize = Math.max(1, Math.min(IMAGE_BATCH_SIZE, opts.batchSize ?? IMAGE_BATCH_SIZE));
+  const batch = unique.slice(0, batchSize), remaining = unique.slice(batchSize);
+  const cine = /cinematogr|cinem[aá]tic/i.test(opts.prompt);
+  const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^\.\n]{3,90})/i)?.[1];
+  const look = (cine ? "Cinematic dramatic lighting, moody editorial look, rich contrast, dark premium set" : "Clean light background, soft lighting") + (ref ? ", visual style inspired by: " + ref : "");
+  for (const name of batch) {
+    if (urls[name]) { statuses[name] = "ok"; continue; }
+    if (opts.deadlineAt && Date.now() >= opts.deadlineAt) { pending.push(name, ...remaining); break; }
+    const priorAttempts = Number(attempts[name] ?? 0);
+    if (priorAttempts >= 3) { statuses[name] = "failed_technical"; continue; }
+    try {
+      const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
+      if (reused) { urls[name] = reused; statuses[name] = "reused"; continue; }
+      const angle = photoAngle(opts.prompt, priorAttempts);
+      const prompt = opts.service
+        ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
+        : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
+      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, slug(name)]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
+      if (!reservation.ok) {
+        statuses[name] = reservation.code === "NO_CREDITS" ? "payment_required" : "failed_technical";
+        if (statuses[name] === "payment_required") return { urls, statuses, attempts, pending: [], paymentRequired: true };
+        attempts[name] = priorAttempts + 1; if (attempts[name] < 3) pending.push(name); continue;
+      }
+      attempts[name] = priorAttempts + 1;
+      try {
+        const bytes = await generateOne(apiKey, prompt);
+        if (!bytes) { await releaseCredits(reservation.operationId, "image_generation_empty"); statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        const storagePath = opts.projectId + "/v2-" + slug(name) + ".png";
+        const up = await supabaseAdmin.storage.from("ai-site-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+        if (up.error) { await releaseCredits(reservation.operationId, "image_storage_failed"); statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        const confirmed = await confirmCredits(reservation.operationId);
+        urls[name] = urlFor(storagePath);
+        if (!confirmed.ok) { statuses[name] = "failed_technical"; continue; }
+        statuses[name] = "ok";
+        await saveToCatalog(supabaseAdmin, opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
+      } catch (error) {
+        await releaseCredits(reservation.operationId, "image_generation_failed");
+        const message = String((error as Error)?.message ?? "");
+        if (message === "STOP_402" || message === "STOP_403") { statuses[name] = "payment_required"; return { urls, statuses, attempts, pending: [], paymentRequired: true }; }
+        statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name);
+      }
+    } catch { attempts[name] = priorAttempts + 1; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); }
+  }
+  return { urls, statuses, attempts, pending: [...pending, ...remaining], paymentRequired: false };
+}
 /** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
 /** Cena do banner por nicho: ternos → homens de terno; roupas → lifestyle; demais → produto em uso. */
 export function heroScene(prompt: string): string {

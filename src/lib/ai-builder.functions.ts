@@ -1259,6 +1259,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let raw = "";
     let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
+    let imagePaymentRequiredV2 = false;
     let saasDefer: { prompt: string; cover: string | null } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
@@ -1295,7 +1296,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // Imagens IA na quantidade necessária por tipo, todas em paralelo:
         // lojas/marketplaces → fotos de produtos; SaaS/apps → logo + capa + 2 ícones.
         let itemImages: Record<string, string> = {};
-        let imagePaymentRequiredV2 = false;
         let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
         // 1º CONTATO = IA: a leitura semântica roda antes de qualquer classificador; regex só como reserva.
         let earlyRead: unknown = null;

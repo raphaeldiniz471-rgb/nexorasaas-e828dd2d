@@ -9,7 +9,7 @@ const GATEWAY = "https://ai.gateway.lovable.dev";
 const MODEL = "openai/gpt-image-2.5-sunburst";
 export const HERO_QUALITY = "medium";
 export const ITEM_QUALITY = "medium";
-const MAX_IMAGES = 20; // lote paralelo: cobre capa à parte + todos os itens/equipe
+const IMAGE_BATCH_SIZE = 5; // chamadas pequenas para respeitar o limite da borda
 // Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;
 // o que atrasar mantém o visual padrão — o projeto é sempre entregue.
 export const IMAGE_BATCH_DEADLINE_MS = 14_000;
@@ -20,6 +20,8 @@ export function withDeadline<T>(work: Promise<T>, ms: number, fallback: () => T)
 }
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+// Stable suffix prevents distinct names that normalize to the same slug from overwriting one another.
+const stableImageHash = (value: string) => { let hash = 2166136261; for (let i = 0; i < value.length; i++) { hash ^= value.charCodeAt(i); hash = Math.imul(hash, 16777619); } return (hash >>> 0).toString(36); };
 
 async function generateOne(apiKey: string, prompt: string, size = "1024x1024", quality: string = ITEM_QUALITY): Promise<Uint8Array | null> {
   const res = await fetch(`${GATEWAY}/v1/images/generations`, {
@@ -77,25 +79,105 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
   const people = new Set(opts.portraits ?? []);
-  await withDeadline(Promise.all([...opts.items, ...(opts.portraits ?? [])].slice(0, MAX_IMAGES).map(async (name, idx) => {
-    try {
-      const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
-      if (reused) { out[name] = reused; return; }
-      const angle = photoAngle(opts.prompt, idx);
-      const prompt = people.has(name)
-        ? `Professional editorial portrait photo of a real professional named "${name}" working at "${opts.brand}" (${photoSubject(opts.prompt)}), confident friendly expression, upper body, in the actual workplace, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
-        : opts.service ? `Editorial photo of the service "${name}" being performed at "${opts.brand}" (${photoSubject(opts.prompt)}), real people, authentic professional setting, close-up on the result, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
-        : `Professional e-commerce studio product photo of "${name}" (${photoSubject(opts.prompt)}) for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
-      const bytes = await generateOne(apiKey, prompt);
-      if (!bytes) return;
-      const path = `${opts.projectId}/v2-${slug(name)}.png`;
-      const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
-    } catch { /* falha individual mantém visual padrão */ }
-  })).then(() => undefined), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
+  await withDeadline((async () => {
+    const names = [...opts.items, ...(opts.portraits ?? [])];
+    for (let offset = 0; offset < names.length; offset += IMAGE_BATCH_SIZE) {
+      const batch = names.slice(offset, offset + IMAGE_BATCH_SIZE);
+      await Promise.all(batch.map(async (name, localIndex) => {
+        const idx = offset + localIndex;
+        try {
+          const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
+          if (reused) { out[name] = reused; return; }
+          const angle = photoAngle(opts.prompt, idx);
+          const prompt = people.has(name)
+            ? "Professional editorial portrait photo of a real professional named \"" + name + "\" working at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), confident friendly expression, upper body, in the actual workplace, " + look + ", shallow depth of field, photorealistic, no text, no watermark."
+            : opts.service ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), real people, authentic professional setting, close-up on the result, " + look + ", shallow depth of field, photorealistic, no text, no watermark."
+            : "Professional e-commerce studio product photo of \"" + name + "\" (" + photoSubject(opts.prompt) + ") for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.";
+          const bytes = await generateOne(apiKey, prompt);
+          if (!bytes) return;
+          const storagePath = opts.projectId + "/v2-" + slug(name) + ".png";
+          const up = await supabaseAdmin.storage.from("ai-site-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+          if (!up.error) { out[name] = urlFor(storagePath); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {}); }
+        } catch (error) {
+          const message = String((error as Error)?.message ?? "");
+          if (message === "STOP_402" || message === "STOP_403") { Object.assign(error as object, { partialUrls: { ...out } }); throw error; }
+          /* falha individual mantém visual padrão */
+        }
+      }));
+    }
+  })(), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
   return { ...out };
 }
 
+export type BatchedImageStatus = "ok" | "reused" | "failed_technical" | "payment_required";
+export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean; billingPending?: boolean };
+
+/** Processa até cinco imagens por chamada; o job persistido retoma pending no polling seguinte. */
+export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; jobId: string; brand: string; items: string[]; portraits?: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
+  const urls = { ...(opts.existing ?? {}) };
+  const statuses: Record<string, BatchedImageStatus> = {};
+  const attempts = { ...(opts.attempts ?? {}) };
+  const pending: string[] = [];
+  const people = new Set((opts.portraits ?? []).map((x) => String(x).trim()).filter(Boolean));
+  const unique = [...new Set([...opts.items, ...(opts.portraits ?? [])].map((x) => String(x).trim()).filter(Boolean))];
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/i.test(opts.projectId) || !opts.userId) {
+    for (const name of unique) if (!urls[name]) statuses[name] = "failed_technical";
+    return { urls, statuses, attempts, pending: [], paymentRequired: false };
+  }
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { reserveCredits, confirmCredits, releaseCredits } = await import("@/lib/credit-engine/engine.server");
+  const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
+  const batchSize = Math.max(1, Math.min(IMAGE_BATCH_SIZE, opts.batchSize ?? IMAGE_BATCH_SIZE));
+  const unfilled = unique.filter((name) => !urls[name]);
+  const batch = unfilled.slice(0, batchSize), remaining = unfilled.slice(batchSize);
+  const cine = /cinematogr|cinem[aá]tic/i.test(opts.prompt);
+  const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^\.\n]{3,90})/i)?.[1];
+  const look = (cine ? "Cinematic dramatic lighting, moody editorial look, rich contrast, dark premium set" : "Clean light background, soft lighting") + (ref ? ", visual style inspired by: " + ref : "");
+  const releaseReservation = async (operationId: string, reason: string): Promise<boolean> => { try { return (await releaseCredits(operationId, reason)).ok; } catch { return false; } };
+  for (const name of batch) {
+    if (urls[name]) { statuses[name] = "ok"; continue; }
+    if (opts.deadlineAt && Date.now() >= opts.deadlineAt) { pending.push(name, ...remaining); break; }
+    const priorAttempts = Number(attempts[name] ?? 0);
+    if (priorAttempts >= 3) { statuses[name] = "failed_technical"; continue; }
+    try {
+      const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
+      if (reused) { urls[name] = reused; statuses[name] = "reused"; continue; }
+      const angle = photoAngle(opts.prompt, priorAttempts);
+      const prompt = people.has(name)
+        ? "Professional editorial portrait photo of a real professional named \"" + name + "\" working at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), confident friendly expression, authentic workplace, " + look + ", photorealistic, no text, no watermark."
+        : opts.service
+          ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
+          : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
+      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, opts.jobId, stableImageHash(name), priorAttempts + 1]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
+      if (!reservation.ok) {
+        statuses[name] = reservation.code === "NO_CREDITS" ? "payment_required" : "failed_technical";
+        if (statuses[name] === "payment_required") return { urls, statuses, attempts, pending: [], paymentRequired: true };
+        attempts[name] = priorAttempts + 1; if (attempts[name] < 3) pending.push(name); continue;
+      }
+      attempts[name] = priorAttempts + 1;
+      try {
+        const bytes = await generateOne(apiKey, prompt);
+        if (!bytes) { if (!(await releaseReservation(reservation.operationId, "image_generation_empty"))) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true }; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        const storagePath = opts.projectId + "/v2-" + slug(name) + "-" + stableImageHash(name) + ".png";
+        const up = await supabaseAdmin.storage.from("ai-site-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+        if (up.error) { if (!(await releaseReservation(reservation.operationId, "image_storage_failed"))) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true }; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); continue; }
+        const confirmed = await confirmCredits(reservation.operationId);
+        urls[name] = urlFor(storagePath);
+        if (!confirmed.ok) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true };
+        statuses[name] = "ok";
+        await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {});
+      } catch (error) {
+        const released = await releaseReservation(reservation.operationId, "image_generation_failed");
+        if (!released) return { urls, statuses: { ...statuses, [name]: "failed_technical" }, attempts, pending: [], paymentRequired: false, billingPending: true };
+        const message = String((error as Error)?.message ?? "");
+        if (message === "STOP_402" || message === "STOP_403") { statuses[name] = "payment_required"; return { urls, statuses, attempts, pending: [], paymentRequired: true }; }
+        statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name);
+      }
+    } catch { attempts[name] = priorAttempts + 1; statuses[name] = "failed_technical"; if (attempts[name] < 3) pending.push(name); }
+  }
+  return { urls, statuses, attempts, pending: [...pending, ...remaining], paymentRequired: false };
+}
 /** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
 /** Cena do banner por nicho: ternos → homens de terno; roupas → lifestyle; demais → produto em uso. */
 export function heroScene(prompt: string): string {

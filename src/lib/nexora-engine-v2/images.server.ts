@@ -100,7 +100,7 @@ export type BatchedImageStatus = "ok" | "reused" | "failed_technical" | "payment
 export type BatchedImageResult = { urls: Record<string, string>; statuses: Record<string, BatchedImageStatus>; attempts: Record<string, number>; pending: string[]; paymentRequired: boolean };
 
 /** Processa até cinco imagens por chamada; o job persistido retoma pending no polling seguinte. */
-export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; brand: string; items: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
+export async function generateItemImagesBatchedV2(opts: { prompt: string; projectId: string; userId: string; jobId: string; brand: string; items: string[]; existing?: Record<string, string>; attempts?: Record<string, number>; deadlineAt?: number; batchSize?: number; service?: boolean }): Promise<BatchedImageResult> {
   const urls = { ...(opts.existing ?? {}) };
   const statuses: Record<string, BatchedImageStatus> = {};
   const attempts = { ...(opts.attempts ?? {}) };
@@ -131,7 +131,7 @@ export async function generateItemImagesBatchedV2(opts: { prompt: string; projec
       const prompt = opts.service
         ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), authentic professional setting, " + look + ", photorealistic, no text, no watermark."
         : "Professional e-commerce studio product photo of \"" + name + "\" for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, photorealistic, no text, no watermark.";
-      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, slug(name)]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
+      const reservation = await reserveCredits({ userId: opts.userId, operation: OPERATION.IMAGE, idempotencyKey: buildIdempotencyKey(["image", opts.projectId, opts.jobId, slug(name)]), projectId: opts.projectId, correlationId: "saas-images:" + opts.projectId, metadata: { item: name, batch: true } });
       if (!reservation.ok) {
         statuses[name] = reservation.code === "NO_CREDITS" ? "payment_required" : "failed_technical";
         if (statuses[name] === "payment_required") return { urls, statuses, attempts, pending: [], paymentRequired: true };

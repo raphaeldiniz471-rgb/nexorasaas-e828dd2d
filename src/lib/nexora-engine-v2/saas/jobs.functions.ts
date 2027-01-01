@@ -149,7 +149,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const { generateItemImagesBatchedV2 } = await import("../images.server");
     const result = await generateItemImagesBatchedV2({
       prompt: String(job.data.prompt ?? ""), projectId: pid, userId: uid, brand: String(job.data.brand ?? "SaaS"),
-      items: pending, existing: (job.data.itemImages ?? {}) as Record<string, string>,
+      items: pending, jobId: job.id, existing: (job.data.itemImages ?? {}) as Record<string, string>,
       attempts: (job.data.imageAttempts ?? {}) as Record<string, number>,
       deadlineAt: Number(job.data.startedAt ?? job.startedAt) + MAX_JOB_DURATION_MS,
       service: /R\\$\\s?\\d|\\b(agend\\w*|barbear\\w*|sal[aã]o|cl[ií]nica|servi[cç]os?|est[eé]tica|consult[oó]rio|oficina|pet ?shop)\\b/i.test(String(job.data.prompt ?? "")),
@@ -250,7 +250,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
 
 export const view = (j: SaasJob) => {
   const parsed = semanticSchema.safeParse(j.data.semantic);
-  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], awaiting: j.step === "inspect" && j.data.awaiting === "inspect", screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: [...(parsed.success ? planningWarnings(parsed.data) : []), ...(j.data.deadlineExceeded ? ["O limite global de 15 minutos foi atingido. Novas chamadas de IA foram interrompidas; a entrega continuou com os recursos nativos disponíveis."] : []), ...(Array.isArray(j.data.ceilingSkipped) && j.data.ceilingSkipped.length ? ["Parte do desenho sob medida não foi iniciada porque a construção atingiu o orçamento de tempo. Essas telas mantêm o desenho padrão."] : []), ...((j.data.inspection as InspectionState | undefined)?.status === "skipped" ? ["O teste automático de telas não pôde ser executado neste navegador; a entrega passou apenas pela conferência do contrato."] : [])] };
+  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], awaiting: j.step === "inspect" && j.data.awaiting === "inspect", screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: [...(parsed.success ? planningWarnings(parsed.data) : []), ...(j.data.imagePaymentRequired ? ["A geração de imagens foi interrompida por falta de autorização de créditos; as imagens já concluídas foram preservadas."] : []), ...(Array.isArray(j.data.imagesFailed) && j.data.imagesFailed.length ? ["Algumas imagens não puderam ser geradas após as tentativas técnicas; o projeto manteve os espaços visuais nativos."] : []), ...(j.data.deadlineExceeded ? ["O limite global de 15 minutos foi atingido. Novas chamadas de IA foram interrompidas; a entrega continuou com os recursos nativos disponíveis."] : []), ...(Array.isArray(j.data.ceilingSkipped) && j.data.ceilingSkipped.length ? ["Parte do desenho sob medida não foi iniciada porque a construção atingiu o orçamento de tempo. Essas telas mantêm o desenho padrão."] : []), ...((j.data.inspection as InspectionState | undefined)?.status === "skipped" ? ["O teste automático de telas não pôde ser executado neste navegador; a entrega passou apenas pela conferência do contrato."] : [])] };
 };
 
 export const startSaasJob = createServerFn({ method: "POST" })

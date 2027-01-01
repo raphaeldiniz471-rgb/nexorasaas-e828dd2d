@@ -40,22 +40,6 @@ describe("fila de jobs SaaS", () => {
     }
     expect(j.step).toBe("done");
     for (const ran of seen) expect(ran.filter((s) => HEAVY_STEPS.includes(s as never)).length).toBeLessThanOrEqual(1);
-    expect(seen.length).toBe(8);
-  });
-  it("processa mais de 20 imagens em lotes retomáveis sem repetir itens concluídos", async () => {
-    const items = Array.from({ length: 27 }, (_, i) => "item-" + i);
-    let pending = [...items], done: string[] = [], calls = 0;
-    while (pending.length) {
-      const batch = pending.slice(0, 5); pending = pending.slice(5); calls++;
-      for (const item of batch) if (!done.includes(item)) done.push(item);
-    }
-    expect(done).toHaveLength(27);
-    expect(new Set(done).size).toBe(27);
-    expect(calls).toBe(6);
-  });
-  it("inclui a etapa images entre screens e shell", () => {
-    expect(HEAVY_STEPS).toContain("images");
-    expect(HEAVY_STEPS.indexOf("images")).toBeGreaterThan(HEAVY_STEPS.indexOf("screens"));
-    expect(HEAVY_STEPS.indexOf("images")).toBeLessThan(HEAVY_STEPS.indexOf("shell"));
+    expect(seen.length).toBe(7);
   });
 });

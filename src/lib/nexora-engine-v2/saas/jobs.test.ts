@@ -2,21 +2,22 @@ import { describe, it, expect } from "vitest";
 import { advanceJob, newJob, jobProgress, HEAVY_STEPS } from "./jobs";
 
 const clock = (step = 400) => { let t = 0; return () => (t += step); };
+const FULL_PIPELINE_BUDGET = 120_000;
 
 describe("fila de jobs SaaS", () => {
   it("conclui todas as etapas quando há orçamento", async () => {
-    const j = await advanceJob(newJob("a", 0), async () => ({ ok: true }), clock());
+    const j = await advanceJob(newJob("a", 0), async () => ({ ok: true }), clock(), FULL_PIPELINE_BUDGET);
     expect(j.step).toBe("done");
     expect(jobProgress(j)).toBe(100);
   });
   it("pausa ao faltar tempo e retoma no próximo polling", async () => {
     const j1 = await advanceJob(newJob("b", 0), async () => ({ ok: true }), clock(7000));
     expect(j1.step).not.toBe("done");
-    const j2 = await advanceJob(j1, async () => ({ ok: true }), clock());
+    const j2 = await advanceJob(j1, async () => ({ ok: true }), clock(), FULL_PIPELINE_BUDGET);
     expect(j2.step).toBe("done");
   });
   it("repara no máximo 2 vezes e depois falha", async () => {
-    const j = await advanceJob(newJob("c", 0), async (s) => (s === "guard" ? { ok: false, issues: ["NO_RLS"], repairTo: "plan" } : { ok: true }), clock());
+    const j = await advanceJob(newJob("c", 0), async (s) => (s === "guard" ? { ok: false, issues: ["NO_RLS"], repairTo: "plan" } : { ok: true }), clock(), FULL_PIPELINE_BUDGET);
     expect(j.step).toBe("failed");
     expect(j.repairs).toBe(2);
     expect(j.issues).toEqual(["NO_RLS"]);

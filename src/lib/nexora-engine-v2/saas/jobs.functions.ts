@@ -32,7 +32,22 @@ function applyVerifiedItemImages(html: string, raw: Record<string, string>): str
   let data: Record<string, unknown>;
   try { data = JSON.parse(match[2]) as Record<string, unknown>; } catch { return html; }
   data.itemImages = Object.fromEntries(safe);
-  return html.replace(match[0], match[1] + JSON.stringify(data).replace(/</g, "\\u003c") + match[3]);
+  let out = html.replace(match[0], match[1] + JSON.stringify(data).replace(/</g, "\\u003c") + match[3]);
+  const esc = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+  const cards = /<li class="nx-module"[^>]*>[\s\S]*?<\/li>/g;
+  const used = new Set<number>();
+  out = out.replace(cards, (card) => {
+    const entry = safe.find(([name], index) => !used.has(index) && card.includes(esc(name)));
+    if (!entry) return card;
+    const index = safe.indexOf(entry);
+    used.add(index);
+    const [name, url] = entry;
+    const at = card.indexOf(">");
+    if (at < 0) return card;
+    return card.slice(0, at + 1) + '<img class="nx-item-photo" src="' + url + '" alt="' + esc(name) + '" loading="lazy">' + card.slice(at + 1);
+  });
+  return out.replace(/(<style id="nx-visual">)/, "$1" + ".nx-item-photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:0 0 12px}");
+
 }
 
 /** Each paid synthesis checkpoint reserves once and confirms only an accepted composition. */

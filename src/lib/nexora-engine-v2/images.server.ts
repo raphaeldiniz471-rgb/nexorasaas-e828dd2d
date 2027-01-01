@@ -77,22 +77,33 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
   const people = new Set(opts.portraits ?? []);
-  await withDeadline(Promise.all([...opts.items, ...(opts.portraits ?? [])].map(async (name, idx) => {
-    try {
-      const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
-      if (reused) { out[name] = reused; return; }
-      const angle = photoAngle(opts.prompt, idx);
-      const prompt = people.has(name)
-        ? `Professional editorial portrait photo of a real professional named "${name}" working at "${opts.brand}" (${photoSubject(opts.prompt)}), confident friendly expression, upper body, in the actual workplace, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
-        : opts.service ? `Editorial photo of the service "${name}" being performed at "${opts.brand}" (${photoSubject(opts.prompt)}), real people, authentic professional setting, close-up on the result, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
-        : `Professional e-commerce studio product photo of "${name}" (${photoSubject(opts.prompt)}) for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
-      const bytes = await generateOne(apiKey, prompt);
-      if (!bytes) return;
-      const path = `${opts.projectId}/v2-${slug(name)}.png`;
-      const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
-    } catch (error) {\n      const message = String((error as Error)?.message ?? "");\n      if (message === "STOP_402" || message === "STOP_403") { Object.assign(error as object, { partialUrls: { ...out } }); throw error; }\n      /* falha individual mantém visual padrão */\n    }
-  })).then(() => undefined), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
+  await withDeadline((async () => {
+    const names = [...opts.items, ...(opts.portraits ?? [])];
+    for (let offset = 0; offset < names.length; offset += IMAGE_BATCH_SIZE) {
+      const batch = names.slice(offset, offset + IMAGE_BATCH_SIZE);
+      await Promise.all(batch.map(async (name, localIndex) => {
+        const idx = offset + localIndex;
+        try {
+          const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
+          if (reused) { out[name] = reused; return; }
+          const angle = photoAngle(opts.prompt, idx);
+          const prompt = people.has(name)
+            ? "Professional editorial portrait photo of a real professional named \"" + name + "\" working at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), confident friendly expression, upper body, in the actual workplace, " + look + ", shallow depth of field, photorealistic, no text, no watermark."
+            : opts.service ? "Editorial photo of the service \"" + name + "\" being performed at \"" + opts.brand + "\" (" + photoSubject(opts.prompt) + "), real people, authentic professional setting, close-up on the result, " + look + ", shallow depth of field, photorealistic, no text, no watermark."
+            : "Professional e-commerce studio product photo of \"" + name + "\" (" + photoSubject(opts.prompt) + ") for the brand \"" + opts.brand + "\". " + angle + ". " + look + ", warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.";
+          const bytes = await generateOne(apiKey, prompt);
+          if (!bytes) return;
+          const storagePath = opts.projectId + "/v2-" + slug(name) + ".png";
+          const up = await supabaseAdmin.storage.from("ai-site-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+          if (!up.error) { out[name] = urlFor(storagePath); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, storagePath, prompt).catch(() => {}); }
+        } catch (error) {
+          const message = String((error as Error)?.message ?? "");
+          if (message === "STOP_402" || message === "STOP_403") { Object.assign(error as object, { partialUrls: { ...out } }); throw error; }
+          /* falha individual mantém visual padrão */
+        }
+      }));
+    }
+  })(), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
   return { ...out };
 }
 

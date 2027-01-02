@@ -1350,7 +1350,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
             visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: kindV2, skipHero: !!attachedHero, modules: kindV2 === "store" ? [] : (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
-          })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
+          })().catch((e) => { const err = e as Error & { partialUrls?: Record<string, string> }; if (err.message === "STOP_402" || err.message === "STOP_403") { imagePaymentRequiredV2 = true; const partial = err.partialUrls ?? {}; visuals = { ...(visuals ?? {}), ...partial } as typeof visuals; } console.warn("[ai-builder][v2] visual por IA ignorado", err.message); }),
           readP,
         ]);
         const arch = architect as import("./nexora-engine-v2/architect/spec").ArchitectSpec | null;

@@ -37,7 +37,7 @@ Estas rotas EXISTEM no HTML final, inclusive as não selecionadas no CONTRATO RE
 A marca aparece como texto "${brand}". Outros textos só como legendas curtas de grupo, sem números. Sem b: e sem k:. O ícone de cada tela é colocado pelo sistema antes do nome.
 No celular o sistema transforma o menu em faixa horizontal no topo; em m apenas reduza espaçamentos.` : 'Em shell devolva { "t": "div", "x": "", "s": "", "m": "", "r": "", "c": [] }.'}`;
 /** Creator step: one call draws this project's working screens around their untouched native record areas. Failure keeps them native. */
-export async function composeSaasOperate(html: string, plan: SemanticPlan, prompt: string, options?: { screenIds: string[]; diagnostic?: string; shell?: boolean; native?: string }): Promise<ComposeResult> {
+export async function composeSaasOperate(html: string, plan: SemanticPlan, prompt: string, options?: { screenIds: string[]; diagnostic?: string; shell?: boolean; native?: string; images?: Record<string, string> }): Promise<ComposeResult> {
   try {
     const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
     if (typeof d.brand !== "string") return { applied: false, reason: "skipped" };
@@ -52,7 +52,7 @@ export async function composeSaasOperate(html: string, plan: SemanticPlan, promp
     if (labels.size !== (native?.hrefs.length ?? 0)) labels.clear();
     if (options?.shell === false) labels.clear();
     let frame: ReturnType<typeof shellFromWire> = null;
-    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide, [...labels], d.brand) + (options?.diagnostic ? `\nCORREÇÃO: reescreva apenas a árvore solicitada para resolver estes defeitos observados. Preserve o objetivo, a copy e a paleta do pedido. Nunca tente corrigir scripts ou regras: ${options.diagnostic}` : ""), wire: { schema: operateWireSchema, expand: raw => { frame = labels.size ? shellFromWire((raw as { shell?: unknown } | null)?.shell, labels) : null; return expandOperateWire(raw); } } });
+    const r = await requestUniversalSynthesis({ prompt, ir, screenIds: ids, brief: operateBrief(wide, [...labels], d.brand) + (options?.diagnostic ? `\nCORREÇÃO: reescreva apenas a árvore solicitada para resolver estes defeitos observados. Preserve o objetivo, a copy e a paleta do pedido. Nunca tente corrigir scripts ou regras: ${options.diagnostic}` : ""), images: options?.images, wire: { schema: operateWireSchema, expand: raw => { frame = labels.size ? shellFromWire((raw as { shell?: unknown } | null)?.shell, labels) : null; return expandOperateWire(raw); } } });
     if (!r.ok) return { applied: false, reason: r.reason };
     const base = mergeSaved(d.universal?.composition as UniversalSynthesis | undefined, r.synthesis), shell = frame as ReturnType<typeof shellFromWire>;
     // The frame is accepted or dropped on its own: a refused menu never costs the composed screens.
@@ -82,7 +82,7 @@ export async function repairSaasDesign(html: string, plan: SemanticPlan, prompt:
     return out && !auditCompiledApp(out, plan, prompt).length ? { applied: true, html: out, warnings: result.synthesis.warnings, parts: [screen], pageSkip: null, panelSkip: null } : { applied: false, reason: "audit" };
   } catch { return { applied: false, reason: "invalid" }; }
 }
-export async function composeSaasDashboard(html: string, plan: SemanticPlan, prompt: string, part: "dashboard" | "presentation" | "both" = "both"): Promise<ComposeResult> {
+export async function composeSaasDashboard(html: string, plan: SemanticPlan, prompt: string, part: "dashboard" | "presentation" | "both" = "both", images?: Record<string, string>): Promise<ComposeResult> {
   try {
     const d = JSON.parse(html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
     if (typeof d.brand !== "string") return { applied: false, reason: "skipped" };
@@ -93,8 +93,8 @@ export async function composeSaasDashboard(html: string, plan: SemanticPlan, pro
     const pageHome = part !== "dashboard" ? home : null;
     if (!dash.length && !pageHome) return { applied: false, reason: "no_dashboard" };
     // The Creator selects one part per checkpoint; other callers run sequentially, never competing for inference slots.
-    const a = dash.length ? await requestUniversalSynthesis({ prompt, ir, screenIds: dash }) : null;
-    const b = pageHome ? await requestUniversalSynthesis({ prompt, ir, screenIds: [pageHome], brief: publicBrief(plan, ir, d.commercialCopy && typeof d.commercialCopy === "object" ? d.commercialCopy as Record<string, unknown> : undefined) }) : null;
+    const a = dash.length ? await requestUniversalSynthesis({ prompt, ir, screenIds: dash, images }) : null;
+    const b = pageHome ? await requestUniversalSynthesis({ prompt, ir, screenIds: [pageHome], images, brief: publicBrief(plan, ir, d.commercialCopy && typeof d.commercialCopy === "object" ? d.commercialCopy as Record<string, unknown> : undefined) }) : null;
     const panel = a?.ok ? a.synthesis : null;
     // Native acceptance of the sales page: no unbacked claim, no request sentence as copy, and a real way into the account.
     const auth = ir.screens.find(s => s.blocks.includes("auth"))?.id, nodes = b?.ok ? b.synthesis.screens.flatMap(s => s.nodes) : [];

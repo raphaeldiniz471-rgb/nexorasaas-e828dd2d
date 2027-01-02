@@ -214,7 +214,11 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
         if (up.error) return null;
         if (tag) await saveToCatalog(supabaseAdmin, "hero", tag, path, prompt).catch(() => {});
         return urlFor(path);
-      } catch { return null; }
+      } catch (error) {
+        const message = String((error as Error)?.message ?? "");
+        if (message === "STOP_402" || message === "STOP_403") { Object.assign(error as object, { partialUrls: { ...out } }); throw error; }
+        return null;
+      }
     })(), opts.deadlineMs ?? HERO_FAST_MS, () => null);
     out.hero = (await fresh) ?? (await stock);
     return out;
@@ -245,7 +249,16 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
       await saveToCatalog(supabaseAdmin, mod ? "icon" : "brand", mod ?? `${opts.brand} ${key}`, path, prompt).catch(() => {});
       partial[i] = urlFor(path);
       return partial[i];
-    } catch { return null; }
+    } catch (error) {
+      const message = String((error as Error)?.message ?? "");
+      if (message === "STOP_402" || message === "STOP_403") {
+        const partialUrls: Record<string, string> = {};
+        jobs.forEach(([name], index) => { if (partial[index]) partialUrls[name] = partial[index] as string; });
+        Object.assign(error as object, { partialUrls });
+        throw error;
+      }
+      return null;
+    }
   })), IMAGE_BATCH_DEADLINE_MS, () => [...partial]);
   jobs.forEach(([key], i) => { const url = urls[i]; if (!url) return; if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url); });
   return out;

@@ -1259,6 +1259,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let raw = "";
     let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
+    let imagePaymentRequiredV2 = false;
     let saasDefer: { prompt: string; cover: string | null } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
@@ -1326,7 +1327,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           (async () => {
             if (freeSite || kindV2 === "saas") return;
             if (sovereignTabs || screensV2) {
-              const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 20);
+              const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, Number.MAX_SAFE_INTEGER);
               const chm = await import("./nexora-engine-v2/chameleon");
               if (!subj.items.length && !subj.team.length && chm.isChameleonPrompt(data.message)) subj.items = chm.buildChameleonSpec(data.message, project.name ?? "").categories.slice(0, 6);
               subj.items = subj.items.filter((x: string) => !/^(geral|itens?|outros?|novos?|diversos|registros?)$/i.test(x.trim()));
@@ -1335,8 +1336,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             }
             if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
-            if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 20 : 12) });
-          })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
+            if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
+          })().catch((e) => { const err = e as Error & { partialUrls?: Record<string, string> }; if (err.message === "STOP_402" || err.message === "STOP_403") { imagePaymentRequiredV2 = true; itemImages = { ...itemImages, ...(err.partialUrls ?? {}) }; } console.warn("[ai-builder][v2] fotos por IA ignoradas", err.message); }),
           (async () => {
             if (freeSite) {
               const { shouldGenerateSiteCover } = await import("./nexora-engine-v2/image-policy");
@@ -1725,6 +1726,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       quality: qualityMeta,
       structural: structuralReport,
       publishBlocked,
+      ...(imagePaymentRequiredV2 ? { imagePaymentRequired: true } : {}),
     };
     } catch (error) {
       console.error("[chatBuilder] falha capturada", error);

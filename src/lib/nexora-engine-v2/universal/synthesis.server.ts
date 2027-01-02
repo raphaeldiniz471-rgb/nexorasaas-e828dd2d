@@ -39,7 +39,7 @@ export function synthesisJSONSchema(screenIds: string[]) {
   const n = obj({ id, tag: { type: "string", enum: [...FREE_TAGS] }, text: nullableString, styles, mobile: styles, children: list(id), binding: { anyOf: [id, nul] }, target: { anyOf: [field, nul] }, block: { anyOf: [{ type: "string", enum: ["presentation", "commerce", "booking", "records", "routine", "finance", "auth", "media"] }, nul] } });
   return obj({ version: { type: "string", enum: ["nexora.synthesis.v1"] }, screens: list(obj({ id: { type: "string", enum: screenIds }, root: id, nodes: list(n) })), bindings: list(obj({ id, kind: { type: "string", enum: [...FREE_KINDS] }, label: str, format: { type: "string", enum: ["number", "money", "percent"] }, queries: list(query), denominator: { anyOf: [query, nul] }, group: { anyOf: [field, nul] }, icon: { anyOf: [{ type: "string", enum: [...FREE_ICONS] }, nul] } })), warnings: list(str) });
 }
-export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "invalid" | "refused"; issues: string[] };
+export type SynthesisResult = { ok: true; synthesis: UniversalSynthesis } | { ok: false; reason: "unavailable" | "payment_required" | "invalid" | "refused"; issues: string[] };
 /** One stream consumed to completion; no timer cancellation, inference retries, or altered native fallback. */
 export async function requestUniversalSynthesis(input: { prompt: string; ir: UniversalIR; screenIds?: string[]; brief?: string; slots?: readonly string[]; wire?: { schema: (ids: string[]) => unknown; expand: (raw: unknown) => unknown }; onDraft?: (draft: unknown) => void }): Promise<SynthesisResult> {
   const ids = input.screenIds ?? input.ir.screens.filter(s => s.blocks.includes("dashboard") || (s.access === "public" && s.blocks.includes("presentation"))).map(s => s.id);
@@ -68,8 +68,12 @@ export async function requestUniversalSynthesis(input: { prompt: string; ir: Uni
     return { ok: true, synthesis: removeDuplicateSynthesisRail(checked.synthesis) };
   } catch (error) {
     // Never expose provider text, request contents or keys; safe category is enough for the existing job caller.
-    console.warn("[universal-synthesis]", error instanceof GatewayError ? error.code : "application_error");
-    return { ok: false, reason: "unavailable", issues: ["A síntese não ficou disponível. Nenhuma composição foi aplicada e não houve nova tentativa automática."] };
+    const status = Number((error as { status?: unknown; statusCode?: unknown } | null)?.status ?? (error as { statusCode?: unknown } | null)?.statusCode ?? 0);
+    const paymentRequired = status === 402 || status === 403;
+    console.warn("[universal-synthesis]", error instanceof GatewayError ? error.code : "application_error", paymentRequired ? status : undefined);
+    return paymentRequired
+      ? { ok: false, reason: "payment_required", issues: ["A composição foi pausada porque a autorização de créditos foi recusada. Nenhuma composição foi aplicada."] }
+      : { ok: false, reason: "unavailable", issues: ["A síntese não ficou disponível. Nenhuma composição foi aplicada e não houve nova tentativa automática."] };
   }
 }
 

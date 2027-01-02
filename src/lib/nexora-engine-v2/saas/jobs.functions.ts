@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type StepRunner } from "./jobs";
+import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, MAX_JOB_DURATION_MS, type SaasJob, type StepRunner } from "./jobs";
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 import { nativeSemanticPlan } from "./semantic-contract";
@@ -21,6 +21,56 @@ export function saasViewIds(html: string): string[] {
 export function saasViewLabels(html: string): string[] {
   const m = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
   try { return ((JSON.parse(m?.[1] ?? "{}").views ?? []) as Array<[string, string]>).map((v) => String(v[1])).slice(0, 20); } catch { return []; }
+}
+
+/** Only verified same-origin image proxy URLs are allowed into the compiled document. */
+function applyVerifiedItemImages(html: string, raw: Record<string, string>): string {
+  const safe = Object.entries(raw).filter(([name, url]) => name.trim() && /^\/api\/public\/site-image\?path=[a-zA-Z0-9%_.-]+$/.test(url));
+  if (!safe.length || !html.includes('id="nx-data"')) return html;
+  const match = html.match(/(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/);
+  if (!match) return html;
+  let data: Record<string, unknown>;
+  try { data = JSON.parse(match[2]) as Record<string, unknown>; } catch { return html; }
+  data.itemImages = Object.fromEntries(safe);
+  let out = html.replace(match[0], match[1] + JSON.stringify(data).replace(/</g, "\\u003c") + match[3]);
+  const esc = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+  const cards = /<li class="nx-module"[^>]*>[\s\S]*?<\/li>/g;
+  const used = new Set<number>();
+  out = out.replace(cards, (card) => {
+    if (card.includes('class="nx-item-photo"')) return card;
+    const entry = safe.find(([name], index) => !used.has(index) && card.includes(esc(name)));
+    if (!entry) return card;
+    const index = safe.indexOf(entry);
+    used.add(index);
+    const [name, url] = entry;
+    const at = card.indexOf(">");
+    if (at < 0) return card;
+    return card.slice(0, at + 1) + '<img class="nx-item-photo" src="' + url + '" alt="' + esc(name) + '" loading="lazy">' + card.slice(at + 1);
+  });
+  return out.replace(/(<style id="nx-visual">)/, "$1" + ".nx-item-photo{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:0 0 12px}");
+
+}
+
+/** Each paid synthesis checkpoint reserves once and confirms only an accepted composition. */
+type SaasCompositionResult = { applied: true; html: string; warnings: string[]; parts: string[]; pageSkip: string | null; panelSkip: string | null; shellSkip?: string | null } | { applied: false; reason: string };
+
+async function composeWithSaasCredits(job: SaasJob, scope: string, compose: () => Promise<SaasCompositionResult>): Promise<SaasCompositionResult> {
+  const { reserveCredits, confirmCredits, releaseCredits } = await import("@/lib/credit-engine/engine.server");
+  const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
+  const userId = String(job.data.userId ?? ""), projectId = String(job.data.projectId ?? "");
+  if (!userId || !projectId) return { applied: false as const, reason: "missing_owner" };
+  const reservation = await reserveCredits({ userId, operation: OPERATION.VISUAL_SIMPLE, idempotencyKey: buildIdempotencyKey(["saas-design", projectId, job.id, scope]), projectId, correlationId: "saas-design:" + job.id + ":" + scope, metadata: { jobId: job.id, checkpoint: scope } });
+  if (!reservation.ok) return { applied: false as const, reason: reservation.code === "NO_CREDITS" ? "payment_required" : "credit_engine_unavailable" };
+  try {
+    const result = await compose();
+    if (!result.applied) { await releaseCredits(reservation.operationId, "synthesis_" + (result.reason ?? "not_applied")); return result; }
+    const confirmed = await confirmCredits(reservation.operationId, { aiReference: "saas:" + job.id + ":" + scope });
+    if (!confirmed.ok) return { applied: false as const, reason: "billing_confirmation_pending" };
+    return result;
+  } catch (error) {
+    await releaseCredits(reservation.operationId, "synthesis_exception");
+    throw error;
+  }
 }
 
 /** HTML de partida: o que já está em construção no job, senão a versão atual do projeto. */
@@ -55,7 +105,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     return { ok: true, data: { req: plan.requirements, semantic: plan.semantic, planningRepairs: plan.planningRepairs ?? [], planner: ai?.semantic.business ? "ai" : "native", ...(!ai && report.issues.length ? { planningAiIssues: report.issues } : {}) } };
   }
   // Every mutation/delivery entry point rechecks the same gate, including resumed jobs.
-  if (["guard", "schema", "migrate", "screens", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {
+  if (["guard", "schema", "migrate", "screens", "images", "deliver"].includes(step) && (job.data.planningVersion === 2 || (job.data.semantic as { business?: unknown } | undefined)?.business)) {
     const parsed = semanticSchema.safeParse(job.data.semantic);
     const invalid = !parsed.success || !req || validateSemantic(parsed.data, req, String(job.data.prompt ?? "")).length > 0;
     const hold = invalid || !parsed.success ? { kind: "invalid", questions: [], reasons: ["Contrato inválido."] } : planningHold(parsed.data);
@@ -135,6 +185,33 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!html || !isCompiledApp(html) || state?.hash === docHash(html)) return { ok: true };
     return { ok: false, wait: true, issues: [] };
   }
+  if (step === "images") {
+    const pid = String(job.data.projectId ?? ""), uid = String(job.data.userId ?? "");
+    if (!pid || !uid) return { ok: true, data: { imagesPending: [], imagesInitialized: true } };
+    const initialized = job.data.imagesInitialized === true;
+    let pending = Array.isArray(job.data.imagesPending) ? (job.data.imagesPending as string[]) : [];
+    if (!initialized) {
+      const { tabPhotoSubjects } = await import("../prompt-tabs");
+      const subjects = tabPhotoSubjects(String(job.data.prompt ?? ""), Number.MAX_SAFE_INTEGER);
+      job.data.imagePortraits = [...new Set((subjects.team ?? []).map((x) => String(x).trim()).filter(Boolean))];
+      pending = [...new Set([...(subjects.items ?? []), ...(subjects.team ?? [])].map((x) => String(x).trim()).filter(Boolean))];
+    }
+    if (!pending.length) return { ok: true, data: { imagesInitialized: true, imagesPending: [], imagesDone: job.data.imagesDone ?? {}, imagesFailed: job.data.imagesFailed ?? [] } };
+    const { generateItemImagesBatchedV2 } = await import("../images.server");
+    const result = await generateItemImagesBatchedV2({
+      prompt: String(job.data.prompt ?? ""), projectId: pid, userId: uid, brand: String(job.data.brand ?? "SaaS"),
+      items: pending, portraits: Array.isArray(job.data.imagePortraits) ? job.data.imagePortraits as string[] : [], jobId: job.id, existing: (job.data.itemImages ?? {}) as Record<string, string>,
+      attempts: (job.data.imageAttempts ?? {}) as Record<string, number>,
+      deadlineAt: Number(job.data.startedAt ?? job.startedAt) + MAX_JOB_DURATION_MS,
+      service: /servi[cç]o|agend|barbear|sal[aã]o|cl[ií]nica|est[eé]tica|consult[oó]rio|oficina|pet ?shop/i.test(String(job.data.prompt ?? "")),
+    });
+    const composedHtml = applyVerifiedItemImages(String(job.data.html ?? ""), result.urls);
+    const done = { ...((job.data.imagesDone ?? {}) as Record<string, string>), ...result.statuses };
+    const failed = Object.entries(done).filter(([, status]) => status === "failed_technical").map(([name]) => name);
+    const data = { ...(composedHtml ? { html: composedHtml } : {}), imagesInitialized: true, imagePortraits: job.data.imagePortraits ?? [], itemImages: result.urls, imageAttempts: result.attempts, imagesDone: done, imagesFailed: failed, imagesPending: result.pending, ...(result.paymentRequired ? { imagePaymentRequired: true } : {}) };
+    if (result.billingPending) return { ok: false, hold: true, issues: ["A confirmação dos créditos de uma imagem está pendente."], data: { ...data, planningHold: { kind: "invalid", questions: [], reasons: ["A geração foi pausada para reconciliar a cobrança. A imagem concluída foi preservada."] } } };
+    return { ok: true, ...(result.pending.length && !result.paymentRequired ? { again: true } : {}), data };
+  }
   if (step === "shell") {
     // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.
     const html = String(job.data.html ?? "");
@@ -144,8 +221,9 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       const semantic = semanticSchema.safeParse(job.data.semantic);
       if (!req || !semantic.success) return { ok: true, data: { shell: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
-      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "dashboard");
-      return { ok: true, data: composed.applied ? { shell: "synthesis", html: composed.html, synthesisWarnings: composed.warnings, synthesisParts: composed.parts, ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}), ...(composed.panelSkip ? { synthesisPanelSkipped: composed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: composed.reason } };
+      const billed = await composeWithSaasCredits(job, "shell", () => composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "dashboard"));
+      if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+      return { ok: true, data: billed.applied ? { shell: "synthesis", html: billed.html, synthesisWarnings: billed.warnings, synthesisParts: billed.parts, ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}), ...(billed.panelSkip ? { synthesisPanelSkipped: billed.panelSkip } : {}) } : { shell: "native", synthesisSkipped: billed.reason, ...(billed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
     }
     // Only the compiled contract may ask for a new appearance; old HTML is not sent to a second generator.
     return { ok: true, data: { shell: "native", synthesisSkipped: "unsupported_document" } };
@@ -157,9 +235,10 @@ export const saasStepRunner: StepRunner = async (step, job) => {
       const semantic = semanticSchema.safeParse(job.data.semantic);
       if (!req || !semantic.success) return { ok: true, data: { design: "native" } };
       const { composeSaasDashboard } = await import("../universal/saas-compose.server");
-      const composed = await composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "presentation");
-      if (!composed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: composed.reason } };
-      return { ok: true, data: { design: "synthesis", html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.pageSkip ? { synthesisPageSkipped: composed.pageSkip } : {}) } };
+      const billed = await composeWithSaasCredits(job, "design", () => composeSaasDashboard(html, { requirements: req, semantic: semantic.data }, String(job.data.prompt ?? ""), "presentation"));
+      if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+      if (!billed.applied) return { ok: true, data: { design: "native", synthesisPageSkipped: billed.reason, ...(billed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
+      return { ok: true, data: { design: "synthesis", html: billed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...(billed.parts ?? [])])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...(billed.warnings ?? [])], ...(billed.pageSkip ? { synthesisPageSkipped: billed.pageSkip } : {}) } };
     }
     return { ok: true, data: { design: "native", synthesisPageSkipped: "unsupported_document" } };
   }
@@ -172,10 +251,12 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     const results = (job.data.moduleResults ?? []) as ModuleResult[], id = nextModule(ids, results);
     if (!id) return { ok: true };
     const { composeSaasOperate } = await import("../universal/saas-compose.server");
-    const composed = await composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0, native: String(job.data.base ?? html) });
+    const billed = await composeWithSaasCredits(job, "operate:" + id, () => composeSaasOperate(html, plan, String(job.data.prompt ?? ""), { screenIds: [id], shell: results.length === 0, native: String(job.data.base ?? html) }));
+    if (!billed.applied && billed.reason === "billing_confirmation_pending") return { ok: false, hold: true, issues: ["A confirmação dos créditos de composição está pendente."], data: { planningHold: { kind: "invalid", questions: [], reasons: ["A entrega foi pausada para reconciliar a cobrança da composição."] } } };
+    const composed = billed;
     const moduleResults: ModuleResult[] = [...results, composed.applied ? { id, status: "applied" } : { id, status: "native", reason: composed.reason }];
     const more = !!nextModule(ids, moduleResults);
-    if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason } };
+    if (!composed.applied) return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, synthesisOperateSkipped: composed.reason, ...(composed.reason === "payment_required" ? { designPaymentRequired: true } : {}) } };
     return { ok: true, ...(more ? { again: true } : {}), data: { moduleIds: ids, moduleResults, html: composed.html, synthesisParts: [...new Set([...(Array.isArray(job.data.synthesisParts) ? job.data.synthesisParts : []), ...composed.parts])], synthesisWarnings: [...(Array.isArray(job.data.synthesisWarnings) ? job.data.synthesisWarnings : []), ...composed.warnings], ...(composed.shellSkip ? { synthesisShellSkipped: composed.shellSkip } : {}) } };
   }
   if (step === "deliver") {
@@ -226,7 +307,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
 
 export const view = (j: SaasJob) => {
   const parsed = semanticSchema.safeParse(j.data.semantic);
-  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], awaiting: j.step === "inspect" && j.data.awaiting === "inspect", screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: [...(parsed.success ? planningWarnings(parsed.data) : []), ...(Array.isArray(j.data.ceilingSkipped) && j.data.ceilingSkipped.length ? ["Parte do desenho sob medida não foi iniciada porque a construção atingiu o orçamento de tempo. Essas telas mantêm o desenho padrão."] : []), ...((j.data.inspection as InspectionState | undefined)?.status === "skipped" ? ["O teste automático de telas não pôde ser executado neste navegador; a entrega passou apenas pela conferência do contrato."] : [])] };
+  return { id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], awaiting: j.step === "inspect" && j.data.awaiting === "inspect", screens: (j.data.screens as string[]) ?? [], hold: (j.data.planningHold as PlanningHold | undefined) ?? null, warnings: [...(parsed.success ? planningWarnings(parsed.data) : []), ...(j.data.imagePaymentRequired ? ["A geração de imagens foi interrompida por falta de autorização de créditos; as imagens já concluídas foram preservadas."] : []), ...(j.data.designPaymentRequired ? ["A composição visual por IA foi pausada por falta de créditos; o desenho nativo foi mantido."] : []), ...(Array.isArray(j.data.imagesFailed) && j.data.imagesFailed.length ? ["Algumas imagens não puderam ser geradas após as tentativas técnicas; o projeto manteve os espaços visuais nativos."] : []), ...(j.data.deadlineExceeded ? ["O limite global de 15 minutos foi atingido. Novas chamadas de IA foram interrompidas; a entrega continuou com os recursos nativos disponíveis."] : []), ...(Array.isArray(j.data.ceilingSkipped) && j.data.ceilingSkipped.length ? ["Parte do desenho sob medida não foi iniciada porque a construção atingiu o orçamento de tempo. Essas telas mantêm o desenho padrão."] : []), ...((j.data.inspection as InspectionState | undefined)?.status === "skipped" ? ["O teste automático de telas não pôde ser executado neste navegador; a entrega passou apenas pela conferência do contrato."] : [])] };
 };
 
 export const startSaasJob = createServerFn({ method: "POST" })

@@ -421,7 +421,7 @@ ${digital ? digitalCss(dk, dark) + DIGITAL_JS : ""}${entryGate(brand)}<div class
 }
 
 /** Itens das abas que merecem foto: serviços com preço e nomes da equipe (mesma chave que `photo()` usa). */
-export function tabPhotoSubjects(prompt: string, max = 20): { items: string[]; team: string[] } {
+export function tabPhotoSubjects(prompt: string, max = Number.MAX_SAFE_INTEGER): { items: string[]; team: string[] } {
   const declared = extractDeclaredTabs(prompt), items: string[] = [], team: string[] = [];
   // Sem abas escritas: o app de telas é montado do próprio texto → fotos das linhas com preço.
   const tabs = declared.length >= 2 ? declared : [{ title: "Catálogo", lines: String(prompt ?? "").split(/\r?\n|(?<=[.!?])\s+/).map((x) => unquote(x).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((x) => PRICE.test(x)) }];
@@ -435,6 +435,5 @@ export function tabPhotoSubjects(prompt: string, max = 20): { items: string[]; t
       else if (!priced && isTeam && !team.includes(name)) team.push(name);
     }
   }
-  const t = team.slice(0, 3);
-  return { items: items.slice(0, Math.max(0, max - t.length)), team: t };
+  return { items: items.slice(0, Math.max(0, max - team.length)), team };
 }
